@@ -1,0 +1,20 @@
+{"values": [
+  "minecraft:warden",
+  "minecraft:ender_dragon",
+  "minecraft:wither",
+  {"id": "croaks:ribbot", "required": false},
+  {"id": "croaks:ribbot_wood", "required": false},
+  {"id": "croaks:ribbot_mushroom", "required": false},
+  {"id": "croaks:ribbot_brown_mushroom", "required": false},
+  {"id": "croaks:ribbot_iron", "required": false},
+  {"id": "croaks:ribbot_jonahanoj", "required": false},
+  {"id": "croaks:barrel_bot_entity", "required": false},
+  {"id": "croaks:raid", "required": false},
+  {"id": "croaks:raid_core", "required": false},
+  {"id": "ars_nouveau:dummy", "required": false},
+  {"id": "ars_nouveau:ally_vex", "required": false},
+  {"id": "ars_nouveau:summon_skeleton", "required": false},
+  {"id": "ars_nouveau:animated_block", "required": false},
+  {"id": "ars_nouveau:animated_head", "required": false},
+  {"id": "ars_nouveau:wilden_boss", "required": false}
+]}

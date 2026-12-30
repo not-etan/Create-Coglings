@@ -1,0 +1,2 @@
+{"display": {"icon": {"id": "create_coglings:cogling"}, "title": {"translate": "advancement.create_coglings.root"}, "description": {"translate": "advancement.create_coglings.root.desc"}, "background": "create_coglings:textures/block/winding_dock_trim.png", "show_toast": true, "announce_to_chat": true},
+ "criteria": {"has": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": "create_coglings:cogling"}]}}}}

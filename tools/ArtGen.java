@@ -1,0 +1,437 @@
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+import java.util.List;
+import javax.imageio.ImageIO;
+
+/**
+ * Single source of truth for the Cogling's shape and every texture in the mod.
+ * Run: java tools/ArtGen.java   (from the project folder)
+ * Writes the block, item and screen textures. All pictures are drawn by this code. The Cogling itself (shape and sheets of every look)
+ * is written by tools/looks/LookExport.java, which build.sh runs; this file holds the original look.
+ */
+public class ArtGen {
+    // ---------------------------------------------------------------- shape
+    record Cube(int u, int v, float x, float y, float z, int w, int h, int d, float grow) {}
+    static class Part { String name, parent; float px, py, pz, rx, ry, rz; List<Cube> cubes = new ArrayList<>();
+        Part c(int u, int v, double x, double y, double z, int w, int h, int d) { return c(u, v, x, y, z, w, h, d, 0); }
+        Part c(int u, int v, double x, double y, double z, int w, int h, int d, double g) { cubes.add(new Cube(u, v, (float) x, (float) y, (float) z, w, h, d, (float) g)); return this; } }
+    static final LinkedHashMap<String, Part> PARTS = new LinkedHashMap<>();
+    static Part part(String n, String parent, double x, double y, double z, double ryDeg) { Part p = new Part(); p.name = n; p.parent = parent; p.px = (float) x; p.py = (float) y; p.pz = (float) z; p.ry = (float) ryDeg; PARTS.put(n, p); return p; }
+
+    static void shape() {
+        part("right_leg", null, -2, 19, 0, 0).c(52, 13, -1, 0, -1, 2, 3, 2).c(28, 20, -1.5, 3, -2.5, 3, 2, 4);
+        part("left_leg", null, 2, 19, 0, 0).c(52, 13, -1, 0, -1, 2, 3, 2).c(28, 20, -1.5, 3, -2.5, 3, 2, 4);
+        part("body", null, 0, 19, 0, 0).c(0, 13, -4, -7, -3, 8, 7, 6).c(0, 49, -4, -2, -3, 8, 1, 6, 0.35).c(30, 4, -2, -6.5, -3.6, 4, 4, 1);
+        part("needle", "body", 0, -4.5, -3.65, 0).c(40, 4, -0.5, -1.5, 0, 1, 2, 0);
+        part("collar", "body", 0, -7.5, 0, 0).c(0, 26, -4, -0.5, -4, 8, 1, 8);
+        for (int i = 0; i < 4; i++) part("tooth" + i, "collar", 0, i % 2 == 0 ? 0 : 0.02, 0, i * 45).c(0, 35, -5.5, -0.5, -1, 11, 1, 2);
+        part("head", "body", 0, -8, 0, 0).c(0, 0, -4, -6, -3.5, 8, 6, 7).c(30, 0, -3.5, -4.5, -4.25, 3, 3, 1).c(38, 0, 0.5, -4.5, -4.25, 3, 3, 1)
+            .c(46, 0, -5, -4, -1, 1, 2, 2).c(46, 0, 4, -4, -1, 1, 2, 2);
+        part("cap", "head", 0, -6, 0, 0).c(0, 56, -3, -1, -2.5, 6, 1, 5).c(52, 0, -1, -2, -1, 2, 1, 2);
+        part("right_arm", "body", -5, -5.5, 0, 0).c(28, 13, -1, -1, -1, 2, 5, 2).c(36, 13, -1.5, 4, -1.5, 3, 2, 3).c(48, 13, -1.5, 6, -0.5, 1, 2, 1).c(48, 13, 0.5, 6, -0.5, 1, 2, 1);
+        part("left_arm", "body", 5, -5.5, 0, 0).c(28, 13, -1, -1, -1, 2, 5, 2).c(36, 13, -1.5, 4, -1.5, 3, 2, 3).c(48, 13, -1.5, 6, -0.5, 1, 2, 1).c(48, 13, 0.5, 6, -0.5, 1, 2, 1);
+        part("key", "body", 0, -5, 3, 0).c(42, 20, -0.5, -0.5, 0, 1, 1, 2).c(42, 23, -4.5, -2.5, 2, 9, 5, 1);
+        part("fine_key", "body", 0, -5, 3, 0).c(42, 20, -0.5, -0.5, 0, 1, 1, 2).c(42, 29, -4.5, -2.5, 2, 9, 5, 1);
+    }
+
+    // ---------------------------------------------------------------- paint
+    static final int[] BRASS = {0x602f24, 0x76462d, 0x995a3d, 0xb57849, 0xd3a155, 0xfbcc68, 0xffeb94, 0xfff9c7};
+    static final int[] ANDESITE = {0x3c3f3e, 0x505351, 0x60635f, 0x707570, 0x828784, 0x8f9691, 0x9aa49d, 0xb4bdb4};
+    static final int[] COPPER = {0x4f2418, 0x6d3421, 0x904931, 0xa75a40, 0xc15a36, 0xe07850, 0xf49a7c, 0xfbc3b6};
+    static final int[] WOOD = {0x2a1a0d, 0x3a2411, 0x46301a, 0x553a1f, 0x614b2e, 0x70522e, 0x82613a, 0x957145};
+    static final int[] IRON = {0x1f2024, 0x2c2e33, 0x3a3c42, 0x484a4f, 0x5a5d62, 0x6e7177, 0x868a90, 0xa9adb3};
+    static final int[] PAINT = {0x4a4a4a, 0x6a6a6a, 0x8a8a8a, 0xa6a6a6, 0xc0c0c0, 0xdcdcdc, 0xf2f2f2, 0xffffff}; // tinted by the dye colour in game
+
+    static class Img { final BufferedImage b; final Random r; Img(int w, int h, long seed) { b = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB); r = new Random(seed); }
+        void px(int x, int y, int rgb) { if (x >= 0 && y >= 0 && x < b.getWidth() && y < b.getHeight()) b.setRGB(x, y, 0xff000000 | rgb); }
+        void clear(int x, int y) { b.setRGB(x, y, 0); }
+        void rect(int x, int y, int w, int h, int rgb) { for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) px(x + i, y + j, rgb); }
+        /** metal plate: lit top and left edge, shaded bottom and right edge, faint streaks inside. mid = ramp index of the middle tone */
+        void plate(int x, int y, int w, int h, int[] m, int mid) {
+            for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
+                int t = mid; if (h > 3) t += j < h / 3 ? 1 : j >= h - h / 3 ? -1 : 0;
+                if (w > 2 && h > 2) { if (j == 0 || i == 0) t++; if (j == h - 1 || i == w - 1) t--; }
+                if (r.nextInt(6) == 0) t += r.nextBoolean() ? 1 : -1;
+                px(x + i, y + j, m[Math.max(0, Math.min(7, t))]);
+            } }
+        void planks(int x, int y, int w, int h, int mid) {
+            for (int i = 0; i < w; i++) { boolean seam = i % 3 == 2; int run = 0, t = mid;
+                for (int j = 0; j < h; j++) { if (run-- <= 0) { t = mid + r.nextInt(3) - 1; run = 1 + r.nextInt(3); } px(x + i, y + j, WOOD[Math.max(0, Math.min(7, seam ? mid - 2 : t))]); } } }
+        void frame(int x, int y, int w, int h, int[] m, int hi, int lo) { for (int i = 0; i < w; i++) { px(x + i, y, m[hi]); px(x + i, y + h - 1, m[lo]); } for (int j = 1; j < h - 1; j++) { px(x, y + j, m[hi - 1]); px(x + w - 1, y + j, m[lo + 1]); } }
+        void art(int x, int y, Map<Character, Integer> pal, String... rows) { for (int j = 0; j < rows.length; j++) for (int i = 0; i < rows[j].length(); i++) { Integer c = pal.get(rows[j].charAt(i)); if (c != null) px(x + i, y + j, c); } }
+        void save(String f) throws IOException { File o = new File(RES + "textures/" + f + ".png"); o.getParentFile().mkdirs(); ImageIO.write(b, "png", o); }
+    }
+    interface Painter { void face(Img g, String side, int x, int y, int w, int h); }
+    /** calls the painter once per face with that face's rectangle in vanilla box UV layout */
+    static void box(Img g, int u, int v, int w, int h, int d, Painter p) {
+        p.face(g, "top", u + d, v, w, d); p.face(g, "bottom", u + d + w, v, w, d);
+        p.face(g, "right", u, v + d, d, h); p.face(g, "front", u + d, v + d, w, h); p.face(g, "left", u + d + w, v + d, d, h); p.face(g, "back", u + 2 * d + w, v + d, w, h);
+    }
+
+    static Img[] entity() {
+        Img g = new Img(64, 64, 11), paint = new Img(64, 64, 12), glow = new Img(64, 64, 13);
+        // head: riveted brass shell
+        box(g, 0, 0, 8, 6, 7, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, BRASS, s.equals("bottom") ? 2 : 5);
+            if (s.equals("top") || s.equals("bottom")) return;
+            for (int k = 0; k < w; k++) i.px(x + k, y + h - 1, BRASS[3]);                 // rolled rim
+            i.px(x, y, BRASS[7]); i.px(x + w - 1, y, BRASS[6]); i.px(x, y + h - 2, BRASS[2]); i.px(x + w - 1, y + h - 2, BRASS[2]);
+            if (s.equals("front")) { i.px(x + 3, y + h - 1, IRON[0]); i.px(x + 4, y + h - 1, IRON[0]); i.px(x + 3, y + 1, BRASS[3]); i.px(x + 4, y + 1, BRASS[3]); } // mouth grille
+            if (s.equals("back")) for (int k = 2; k < 6; k++) { i.px(x + k, y + 2, IRON[1]); i.px(x + k, y + 3, BRASS[6]); } });
+        for (int e = 0; e < 2; e++) box(g, 30 + 8 * e, 0, 3, 3, 1, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, ANDESITE, 3); if (s.equals("front")) {
+            i.art(x, y, Map.of('a', ANDESITE[6], 'b', ANDESITE[3], 'c', 0xffb648, 'd', 0xff8a2a), "aab", "acb", "bbb"); i.px(x + 1, y + 1, 0xffc65c); } });
+        // eyes: glass with a warm filament; the glow sheet lights the same pixels at night
+        for (int e = 0; e < 2; e++) { int x = 31 + 8 * e, y = 1; int[][] c = {{0xffd27a, 0xffc14f, 0xf29a34}, {0xffe9a8, 0xfff6d5, 0xffb347}, {0xf29a34, 0xffb347, 0xc96f22}};
+            for (int j = 0; j < 3; j++) for (int k = 0; k < 3; k++) { g.px(x + k, y + j, c[j][k]); glow.px(x + k, y + j, c[j][k]); } }
+        box(g, 46, 0, 1, 2, 2, (i, s, x, y, w, h) -> i.plate(x, y, w, h, ANDESITE, 4));
+        box(g, 52, 0, 2, 1, 2, (i, s, x, y, w, h) -> i.plate(x, y, w, h, BRASS, 5));
+        // body: planked barrel in an andesite frame, like a casing
+        box(g, 0, 13, 8, 7, 6, (i, s, x, y, w, h) -> { if (s.equals("top") || s.equals("bottom")) { i.plate(x, y, w, h, ANDESITE, 3); return; }
+            i.planks(x, y, w, h, 4); i.frame(x, y, w, h, ANDESITE, 5, 1); i.px(x, y, ANDESITE[7]); i.px(x + w - 1, y, ANDESITE[4]);
+            if (s.equals("back")) { i.rect(x + 3, y + 1, 2, 2, BRASS[4]); i.px(x + 3, y + 1, IRON[0]); i.px(x + 4, y + 2, BRASS[2]); } });
+        // gauge
+        box(g, 30, 4, 4, 4, 1, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, BRASS, 4); if (s.equals("front")) i.art(x, y, Map.of('o', BRASS[2], 'O', BRASS[6], 'w', 0xf3ead2, 'g', 0x7fae5a, 'r', 0xc9483a, 'k', 0xd8c9a4), "OOOo", "Orgo", "Owko", "oooo"); });
+        g.px(40, 4, IRON[0]); g.px(40, 5, IRON[1]); g.px(41, 4, IRON[0]); g.px(41, 5, IRON[1]);
+        // cog collar
+        box(g, 0, 26, 8, 1, 8, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, BRASS, s.equals("bottom") ? 2 : 4); if (h == 8) { i.frame(x, y, w, h, BRASS, 6, 2); i.frame(x + 1, y + 1, 6, 6, BRASS, 3, 2); } });
+        box(g, 0, 35, 11, 1, 2, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, BRASS, s.equals("bottom") ? 2 : 4); if (h == 2) for (int j = 0; j < 2; j++) { i.px(x, y + j, BRASS[6]); i.px(x + w - 1, y + j, BRASS[6]); } });
+        // painted parts: neutral here, copper by default, any dye in game
+        Painter band = (i, s, x, y, w, h) -> i.plate(x, y, w, h, PAINT, s.equals("bottom") ? 2 : 4);
+        box(paint, 0, 49, 8, 1, 6, band); box(paint, 0, 56, 6, 1, 5, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, PAINT, 4); if (h == 5) { i.frame(x, y, w, h, PAINT, 6, 2); i.px(x + 1, y + 1, PAINT[7]); } });
+        box(g, 28, 13, 2, 5, 2, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, ANDESITE, 4); if (h == 5) for (int k = 0; k < w; k++) { i.px(x + k, y + 2, ANDESITE[1]); i.px(x + k, y + 3, ANDESITE[6]); } });
+        box(paint, 28, 13, 2, 5, 2, (i, s, x, y, w, h) -> { if (h == 5) { i.rect(x, y, w, 2, PAINT[4]); i.px(x, y, PAINT[6]); i.px(x + 1, y + 1, PAINT[2]); } else if (s.equals("top")) i.plate(x, y, w, h, PAINT, 5); });
+        box(g, 36, 13, 3, 2, 3, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, BRASS, s.equals("bottom") ? 2 : 4); });
+        box(g, 48, 13, 1, 2, 1, (i, s, x, y, w, h) -> i.plate(x, y, w, h, IRON, 5));
+        box(g, 52, 13, 2, 3, 2, (i, s, x, y, w, h) -> i.plate(x, y, w, h, IRON, 4));
+        box(g, 28, 20, 3, 2, 4, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, ANDESITE, s.equals("bottom") ? 1 : 4); if (h == 2) for (int k = 0; k < w; k++) i.px(x + k, y + 1, ANDESITE[1]); if (s.equals("front")) i.px(x + 1, y, BRASS[6]); });
+        box(g, 42, 20, 1, 1, 2, (i, s, x, y, w, h) -> i.plate(x, y, w, h, IRON, 5));
+        String[] bow = {".aa...aa.", "a..a.a..a", "a..aca..a", "b..b.b..b", ".bb...bb."};
+        for (int k = 0; k < 2; k++) { int[] m = k == 0 ? BRASS : COPPER; int v = 24 + 6 * k;
+            for (int f = 0; f < 2; f++) for (int j = 0; j < 5; j++) for (int i = 0; i < 9; i++) { char c = bow[j].charAt(i); if (c != '.') g.px(43 + 10 * f + i, v + j, c == 'c' ? (k == 0 ? IRON[5] : 0xff8585) : m[(c == 'a' ? 6 : 4) - f]); }
+            for (int f = 0; f < 2; f++) for (int i : new int[]{1, 2, 6, 7}) g.px(43 + 9 * f + i, v - 1, m[5 - 2 * f]);
+            for (int j = 1; j < 4; j++) { g.px(42, v + j, m[4]); g.px(52, v + j, m[4]); } }
+        return new Img[]{g, paint, glow};
+    }
+    /** item sheet: the skin with copper paint baked in, stitched into the item atlas */
+    static Img itemSheet(Img g, Img paint) { int H = g.b.getHeight(); Img it = new Img(64, H, 1); for (int y = 0; y < H; y++) for (int x = 0; x < 64; x++) { int p = paint.b.getRGB(x, y); if ((p & 0xff000000) != 0) it.px(x, y, mul(p, 0xd9724c)); else it.b.setRGB(x, y, g.b.getRGB(x, y)); } return it; }
+    static int mul(int a, int b) { int r = 0; for (int s = 0; s < 24; s += 8) r |= ((a >> s & 255) * (b >> s & 255) / 255) << s; return r; }
+
+    static void block() throws IOException {
+        // sides: planks in an andesite frame with a firebox grate
+        for (int lit = 0; lit < 2; lit++) { Img g = new Img(16, 16, 21); g.planks(0, 0, 16, 16, 4); g.frame(0, 0, 16, 16, ANDESITE, 5, 1);
+            g.rect(3, 6, 10, 7, IRON[2]); g.frame(3, 6, 10, 7, IRON, 6, 1); int[][] f = {{0xffe28a, 0xffb347, 0xf07a22, 0xc24a17}, {0x26201e, 0x1c1817, 0x171413, 0x120f0f}};
+            for (int j = 0; j < 5; j++) for (int i = 0; i < 8; i++) g.px(4 + i, 7 + j, i % 2 == 1 ? IRON[3 - (j > 2 ? 1 : 0)] : f[1 - lit][Math.max(0, Math.min(3, 3 - j + g.r.nextInt(2)))]);
+            g.px(3, 6, BRASS[6]); g.px(12, 6, BRASS[5]); g.px(3, 12, BRASS[4]); g.px(12, 12, BRASS[3]); g.save(lit == 1 ? "block/winding_dock_side_lit" : "block/winding_dock_side"); }
+        // front: dark socket plate in a brass ring
+        { Img g = new Img(16, 16, 22); g.planks(0, 0, 16, 16, 4); g.frame(0, 0, 16, 16, ANDESITE, 5, 1);
+          for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double d = Math.hypot(x - 7.5, y - 7.5); if (d < 5.1) g.px(x, y, d < 2.2 ? IRON[0] : d < 3.7 ? IRON[2] : BRASS[Math.max(1, Math.min(7, 4 + (int) Math.round((15 - x - y) / 4.0)))]); }
+          for (int[] c : new int[][]{{1, 1}, {14, 1}, {1, 14}, {14, 14}}) g.px(c[0], c[1], BRASS[5]); g.save("block/winding_dock_front"); }
+        // back: shaft opening
+        { Img g = new Img(16, 16, 23); g.planks(0, 0, 16, 16, 4); g.frame(0, 0, 16, 16, ANDESITE, 5, 1); g.rect(4, 4, 8, 8, ANDESITE[2]); g.frame(4, 4, 8, 8, ANDESITE, 6, 1); g.rect(5, 5, 6, 6, 0x0c0b0b); g.save("block/winding_dock_back"); }
+        // copper roof
+        { Img g = new Img(16, 16, 24); g.plate(0, 0, 16, 16, COPPER, 4); g.frame(0, 0, 16, 16, COPPER, 6, 2); for (int i = 1; i < 15; i++) { g.px(i, 5, COPPER[2]); g.px(i, 10, COPPER[2]); g.px(i, 6, COPPER[6]); g.px(i, 11, COPPER[6]); } for (int[] c : new int[][]{{2, 2}, {13, 2}, {2, 13}, {13, 13}, {2, 8}, {13, 8}}) g.px(c[0], c[1], COPPER[7]); g.save("block/winding_dock_roof"); }
+        // andesite trim (base, rims)
+        { Img g = new Img(16, 16, 25); for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) g.px(x, y, ANDESITE[3 + (g.r.nextInt(5) == 0 ? 1 : 0) - (g.r.nextInt(7) == 0 ? 1 : 0)]); g.frame(0, 0, 16, 16, ANDESITE, 6, 1); for (int x = 0; x < 16; x++) { g.px(x, 14, ANDESITE[2]); g.px(x, 13, ANDESITE[6]); g.px(x, 15, ANDESITE[1]); } g.save("block/winding_dock_trim"); }
+        // iron (chimney, chuck)
+        { Img g = new Img(16, 16, 26); g.plate(0, 0, 16, 16, IRON, 4); g.rect(5, 5, 6, 6, 0x0c0b0b); g.save("block/winding_dock_iron"); }
+        { Img g = new Img(16, 16, 27); g.plate(0, 0, 16, 16, BRASS, 4); g.frame(0, 0, 16, 16, BRASS, 6, 2); g.save("block/winding_dock_brass"); }
+    }
+
+    static void items() throws IOException {
+        Map<Character, Integer> p = new HashMap<>(); for (int i = 0; i < 8; i++) { p.put((char) ('0' + i), BRASS[i]); p.put((char) ('a' + i), WOOD[i]); p.put((char) ('A' + i), IRON[i]); p.put((char) ('s' + i), ANDESITE[i]); }
+        p.put('P', 0xf4e6c2); p.put('Q', 0xe3cf9f); p.put('R', 0xc9ae78); p.put('S', 0x8d6f45); p.put('T', 0x3b2c1c); p.put('U', 0xfff6dd); p.put('X', 0xc15a36);
+        Img g = new Img(16, 16, 1); g.art(0, 0, p, // punch card: stiff paper with rows of holes and a clipped corner
+            "................", "....SSSSSSSS....", "...SUUUUUUUPS...", "...SUPPPPPPPQS..", "...SPXXXXXPPQS..", "...SPPPPPPPPQS..", "...SPTPTTPTPQS..", "...SPPPPPPPPQS..", "...SPTTPTPPPQS..", "...SPPPPPPPPQS..", "...SPPTPTTTPQS..", "...SPPPPPPPPQS..", "...SPTPTPPTPQS..", "...SQQQQQQQQRS..", "....SSSSSSSSS...", "................"); g.save("item/punch_card");
+        g = new Img(16, 16, 1); g.art(0, 0, p, // the same card once it carries instructions: brass clip
+            "......0000......", "....SS4664SS....", "...SUU2442UPS...", "...SUPPPPPPPQS..", "...SPXXXXXPPQS..", "...SPPPPPPPPQS..", "...SPTPTTPTPQS..", "...SPPPPPPPPQS..", "...SPTTPTPPPQS..", "...SPPPPPPPPQS..", "...SPPTPTTTPQS..", "...SPPPPPPPPQS..", "...SPTPTPPTPQS..", "...SQQQQQQQQRS..", "....SSSSSSSSS...", "................"); g.save("item/punch_card_written");
+        g = new Img(16, 16, 1); g.art(0, 0, p, // precision mainspring: coiled brass ribbon with a tail
+            "................", ".....000000.....", "...0076666500...", "..076544445650..", "..0641111114650.", ".0651.0000.1450.", ".0641076650.150.", ".054105DE40.140.", ".054104DE30.140.", ".0541.03330.140.", ".04410.000.1430.", "..03410...01430.", "..0034411113300.", "....00333333000.", "......0000..0450", "..............00"); g.save("item/precision_mainspring");
+        g = new Img(16, 16, 1); g.art(0, 0, p, // cargo frame: slatted basket with shoulder straps
+            "................", "...tt......tt...", "..tyt......tyt..", "..txt......txt..", ".thhhhhhhhhhhht.", ".xaaaaaaaaaaaax.", ".xhgghgghgghggx.", ".wcccccccccccfw.", ".wgffgffgffgffw.", ".wcccccccccccfw.", ".vgffgffgffgffv.", ".vbbbbbbbbbbbbv.", "..tttttttttttt..", "...ss......ss...", "................", "................"); g.save("item/cargo_frame");
+    }
+
+    /** a disc from r0 to r1, lit from the top left */
+    static void disc(Img g, double cx, double cy, double r0, double r1, int[] m, int mid, int teeth) {
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double dx = x + .5 - cx, dy = y + .5 - cy, d = Math.hypot(dx, dy), out = teeth == 0 ? r1 : r1 - (Math.cos(teeth * Math.atan2(dy, dx)) > -.1 ? 0 : 1.5);
+            if (d < r0 || d >= out) continue; int t = mid - (int) Math.round((dx + dy) / r1 * 1.7); g.px(x, y, m[d > out - 1 || r0 > 0 && d < r0 + .6 ? Math.max(0, Math.min(2, t - mid + 1)) : Math.max(1, Math.min(7, t))]); } }
+
+    static final int[] LEATHER = {0x33190b, 0x55301a, 0x7a4a26, 0x99643a, 0xb8854f};
+
+    /** the two packs as items: a lying barrel with a window and a lying cell with lamps, both on a belt with a buckle */
+    static void packItems() throws IOException {
+        for (int k = 0; k < 2; k++) { Img g = new Img(16, 16, 47 + k); int[] m = k == 0 ? COPPER : BRASS, row = {0, 6, 7, 6, 5, 4, 4, 3, 2, 0};
+            for (int[] b : new int[][] {{5, 1}, {6, 0}, {9, 0}, {10, 1}, {4, 2}, {11, 2}, {3, 3}, {12, 3}, {4, 3}, {11, 3}, {5, 2}, {10, 2}}) g.px(b[0], b[1], LEATHER[b[0] < 8 ? 3 : 1]); g.rect(7, 0, 2, 2, BRASS[5]); g.px(7, 0, BRASS[7]); g.px(8, 1, BRASS[2]);
+            for (int y = 0; y < 10; y++) for (int x = 1; x < 15; x++) { boolean cap = x < 3 || x > 12, edge = y == 0 || y == 9, strap = x == 3 || x == 12; if (edge && (x == 1 || x == 14)) continue; if (!cap && !strap && (edge || y == 1 || y == 8)) { g.px(x, 4 + y, edge ? m[0] : m[y == 1 ? 6 : 2]); continue; }
+                if (cap) g.px(x, 4 + y, edge || x == 1 || x == 14 ? m[edge ? 0 : 1 + (x == 1 ? 1 : 0)] : m[row[y]]); else if (strap) g.px(x, 4 + y, edge ? LEATHER[0] : LEATHER[y < 4 ? 4 : y < 7 ? 3 : 2]);
+                else if (k == 0) g.px(x, 4 + y, y < 4 ? y + x == 9 || y + x == 10 ? 0xe4f6fa : 0x8fb7c4 : y == 4 ? 0x8fc0f8 : y == 7 ? 0x2f58b8 : 0x3f76e4);
+                else g.px(x, 4 + y, (x - 4) % 3 == 2 ? IRON[1] : new int[] {0, 0, 0xfff3b0, 0xfff3b0, 0xffe27a, 0xffd84a, 0xffc23a, 0xe8962a}[y]); }
+            if (k == 1) for (int y = 0; y < 3; y++) { g.px(0, 8 + y, IRON[6 - y]); g.px(15, 8 + y, COPPER[6 - y]); } else for (int y = 0; y < 2; y++) { g.px(1, 8 + y, 0x3f76e4); g.px(14, 8 + y, 0x2f58b8); }
+            g.save(k == 0 ? "item/tank_pack" : "item/battery_pack"); }
+    }
+
+    /** a second card's clipboard, the gramophone, records: one without a label, one with room for it, and the label alone, which is tinted in the game */
+    static void gadgets() throws IOException {
+        Map<Character, Integer> p = new HashMap<>(); for (int i = 0; i < 8; i++) { p.put((char) ('0' + i), BRASS[i]); p.put((char) ('a' + i), WOOD[i]); p.put((char) ('A' + i), IRON[i]); }
+        p.put('P', 0xf4e6c2); p.put('Q', 0xe3cf9f); p.put('R', 0xc9ae78); p.put('S', 0x8d6f45); p.put('T', 0x3b2c1c); p.put('U', 0xfff6dd); p.put('X', 0xc15a36); p.put('Y', 0x5f8f34); p.put('Z', 0x79b53f); p.put('r', COPPER[4]); p.put('s', COPPER[2]); p.put('t', COPPER[1]); p.put('u', 0x1a0d0a);
+        Img g = new Img(16, 16, 61); g.art(0, 0, p,
+            "......0000......", "..aaa076640aaa..", ".ahgg065540ggfa.", ".ahgggSSSSSSSfa.", ".ahSSSSSSSZZSfa.", ".agSUUUUUSZZSfa.", ".agSXXXXXSPPSfa.", ".agSXXXXXSTPSea.", ".agSPPPPPSPPSea.", ".afSPTTPTSTPSea.",
+            ".afSPPPPPSPPSea.", ".afSPTPTTSTPSea.", ".aeSPPPPPSSSSda.", ".aeSPTTPTSeeeda.", ".aeSSSSSSSdddda.", "..aaaaaaaaaaaa.."); g.save("item/duty_roster");
+        g = new Img(16, 16, 62); g.art(0, 0, p,
+            "...0000.........", "..077650........", ".07sst660000....", ".07tuus66554300.", "07stuus665543320", "06stuus55000.220", ".06tust5400..220", ".06ssss40..0220.", "..056650...0320.", "...0000...02430.",
+            "..aaaaaaaaaaaaaa", "..a766666555554a", "..aggBBBgggffeea", "..afBArABffeedda", "..aeBBBBBeeeddca", "..aaaaaaaaaaaaaa"); g.save("item/pocket_jukebox");
+        for (int k = 0; k < 2; k++) { g = new Img(16, 16, 63); // light runs across a record in two wedges
+            for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double dx = x + .5 - 8, dy = y + .5 - 8, d = Math.hypot(dx, dy); if (d >= 7.3) continue; double a = Math.abs(Math.sin(Math.atan2(dy, dx) - Math.PI / 4)); boolean wedge = Math.abs(dx - dy) < d * .55 && dx * dy > 0;
+                g.px(x, y, d > 6.4 ? dx + dy < 0 ? 0x3a3642 : 0x121015 : d < 1 ? 0x0a090b : d < 2.9 ? k == 0 ? (dx + dy < 0 ? 0x322e38 : 0x26232b) : 0x141217 : wedge ? d > 4.8 ? 0x55505f : 0x403c49 : d > 4 && d < 5.1 ? 0x1b181f : 0x28252e); }
+            g.save(k == 0 ? "item/blank_record" : "item/record"); }
+        g = new Img(16, 16, 64); for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double dx = x + .5 - 8, dy = y + .5 - 8, d = Math.hypot(dx, dy); if (d < 2.95 && d > 1) g.px(x, y, dx + dy < -2 ? 0xffffff : dx + dy > 2 ? 0xb4b4b4 : 0xdedede); } g.save("item/record_label");
+    }
+
+    static void packs(Img sheet) {
+        // the packs as they are worn: ends of copper and of brass, a strap, a lamp that is on and one that is off, the dark casing, glass, two poles
+        for (int k = 0; k < 2; k++) { int[] m = k == 0 ? COPPER : BRASS; box(sheet, 32 + 8 * k, 24, 1, 3, 3, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, m, s.equals("bottom") ? 2 : 4); if (w == 3 && h == 3 && y > 26) i.art(x, y, Map.of('6', m[6], '5', m[5], '4', m[4], '3', m[3], '2', m[2], 'o', IRON[1]), "654", "5o3", "432"); }); }
+        box(sheet, 48, 24, 1, 3, 3, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) i.px(x + k, y + j, LEATHER[s.equals("bottom") ? 1 : (j + k) % 2 == 0 ? 3 : 2]); });
+        for (int k = 0; k < 2; k++) { int[] m = k == 0 ? new int[] {0xe8962a, 0xffc23a, 0xffd84a, 0xfff3b0} : new int[] {0x2a1c10, 0x3a2714, 0x4a331a, 0x5c4222}; box(sheet, 56, 24 + 6 * k, 1, 3, 3, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) i.rect(x, y + j, w, 1, m[s.equals("top") ? 3 - j / 2 : s.equals("bottom") ? 0 : 3 - j]); }); sheet.rect(60, 36 + 2 * k, 4, 2, m[2]); sheet.px(61, 36 + 2 * k, m[3]); }
+        sheet.rect(32, 30, 24, 9, IRON[1]); for (int x = 32; x < 56; x += 3) sheet.rect(x, 30, 1, 9, IRON[2]); sheet.rect(0, 40, 4, 5, 0x1c2328); sheet.rect(20, 40, 4, 2, 0xd6f3fa);
+        for (int k = 0; k < 2; k++) { int[] m = k == 0 ? COPPER : IRON; box(sheet, 8 + 6 * k, 40, 1, 2, 2, (i, s, x, y, w, h) -> { i.rect(x, y, w, h, m[5]); i.px(x, y, m[7]); i.px(x + w - 1, y + h - 1, m[3]); }); }
+        // the belt that holds them
+        box(sheet, 0, 48, 8, 1, 6, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) i.px(x + k, y + j, LEATHER[h > 1 ? 1 : k % 2 == 0 ? 2 : 3]); });
+    }
+
+    /** what else it can wear: the pocket for a second card, a little gramophone, pins of three metals on a ribbon that is tinted for each job */
+    static void trinkets(Img g) {
+        box(g, 24, 40, 3, 3, 1, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) i.px(x + k, y + j, LEATHER[s.equals("front") ? j == 0 ? 4 : 3 - (k == 2 ? 1 : 0) : 2]); if (s.equals("front")) i.px(x + 1, y + 1, BRASS[6]); });
+        box(g, 32, 40, 4, 4, 1, (i, s, x, y, w, h) -> { i.rect(x, y, w, h, 0xf4e6c2); if (w == 4 && h == 4) { i.rect(x, y + 3, 4, 1, 0xe3cf9f); i.px(x + 1, y + 1, 0x3b2c1c); i.px(x + 2, y + 1, 0x3b2c1c); } });
+        int[] ice = {0x1f6f78, 0x2b8d96, 0x3aa9b0, 0x4cc4c8, 0x66dcdc, 0x8cf0ec, 0xb8fbf6, 0xf0ffff};
+        for (int k = 0; k < 3; k++) { int[] m = k == 0 ? COPPER : k == 1 ? BRASS : ice; box(g, k == 2 ? 42 : 42 + 10 * k, k == 2 ? 45 : 40, 4, 4, 1, (i, s, x, y, w, h) -> { i.rect(x, y, w, h, m[3]); if (w == 4 && h == 4) { i.art(x, y, Map.of('7', m[7], '6', m[6], '5', m[5], '4', m[4], '3', m[3], '2', m[2]), "4664", "6754", "5543", "3433"); for (int c = 0; c < 4; c++) i.clear(x + c % 2 * 3, y + c / 2 * 3); } }); }
+        box(g, 52, 45, 4, 2, 1, (i, s, x, y, w, h) -> { i.rect(x, y, w, h, 0xe8e8e8); if (w == 4 && h == 2) for (int j = 0; j < 2; j++) { i.px(x + 1, y + j, 0xffffff); i.px(x + 3, y + j, 0xb8b8b8); } });
+        // the box of the gramophone, a record without a label, a label to be tinted, and what one sees looking into the horn
+        box(g, 0, 55, 3, 4, 2, (i, s, x, y, w, h) -> { i.planks(x, y, w, h, 4); if (h == 4) { for (int k = 0; k < w; k++) { i.px(x + k, y, BRASS[5]); i.px(x + k, y + 3, BRASS[3]); } } });
+        box(g, 34, 50, 1, 5, 5, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) { boolean face = w == 5 && h == 5 && y > 54; if (face && (k % 4 == 0 && j % 4 == 0)) i.clear(x + k, y + j); else i.px(x + k, y + j, !face || k % 4 == 0 || j % 4 == 0 ? 0x1c1a20 : k + j == 3 ? 0x5a5666 : k + j == 5 ? 0x3a3642 : 0x2b2830); } });
+        box(g, 46, 50, 1, 2, 2, (i, s, x, y, w, h) -> { i.rect(x, y, w, h, 0xe6e6e6); i.px(x, y, 0xffffff); i.px(x + w - 1, y + h - 1, 0xb4b4b4); });
+        box(g, 46, 54, 5, 5, 1, (i, s, x, y, w, h) -> { i.rect(x, y, w, h, BRASS[4]); if (h == 5 && w == 5) i.art(x, y, Map.of('7', BRASS[7], '6', BRASS[6], '5', BRASS[5], '4', COPPER[4], '3', COPPER[3], '2', COPPER[1], '0', 0x1a0d0a), "77665", "74345", "63025", "64245", "55555"); });
+    }
+
+    /** the five upgrades that came later */
+    static void upgrades() throws IOException {
+        Img g = new Img(16, 16, 41); // crank speedometer: a dial on a leather strap
+        for (int y = 0; y < 16; y++) if (y < 2 || y > 13) for (int x = 4; x < 12; x++) g.px(x, y, x == 4 || x == 11 || y == 0 || y == 15 ? WOOD[0] : WOOD[y < 2 ? 6 : 4]);
+        disc(g, 8, 8, 0, 7.2, BRASS, 4, 0); for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double dx = x + .5 - 8, dy = y + .5 - 8, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx); if (d < 4.9) g.px(x, y, d > 3.9 && dy < 1.6 ? (a < -2.1 || a > 2 ? 0x7fae5a : a < -1 ? 0xe2b13c : 0xc9483a) : dy > 2.6 ? 0xd8c9a4 : 0xf6ead0); }
+        for (int i = 0; i < 4; i++) g.px(8 + i, 7 - i, 0xa02a20); g.rect(7, 7, 2, 2, IRON[2]); g.px(7, 7, IRON[6]); g.save("item/crank_speedometer");
+
+        g = new Img(16, 16, 42); // farsight lens: a big glass, a small one swung aside
+        disc(g, 12.3, 12.3, 1.6, 3.7, COPPER, 4, 0); g.rect(11, 11, 3, 3, 0x6fb6cf); g.px(11, 11, 0xd6f3fa); g.px(13, 13, 0x3f7f9c);
+        disc(g, 6.8, 6.8, 4.2, 6.8, BRASS, 4, 0); for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double dx = x + .5 - 6.8, dy = y + .5 - 6.8; if (Math.hypot(dx, dy) < 4.2) g.px(x, y, dx + dy < -3.6 ? 0xd6f3fa : dx + dy < -2.2 ? 0x8fcfe2 : dx + dy > 3 ? 0x3f7f9c : 0x6fb6cf); }
+        g.px(8, 4, 0xffffff); g.px(9, 5, 0xd6f3fa); g.px(5, 9, 0xb0e2ef); g.px(10, 10, BRASS[7]); g.px(11, 10, BRASS[1]); g.save("item/farsight_lens");
+
+        g = new Img(16, 16, 43); // quickstep gears: two that mesh
+        disc(g, 11.7, 4.4, 0, 4.3, BRASS, 4, 7); disc(g, 5.9, 9.9, 0, 6.1, COPPER, 4, 9); g.rect(11, 4, 2, 2, IRON[0]); g.px(11, 4, IRON[4]); disc(g, 5.9, 9.9, 0, 2.2, IRON, 4, 0); g.px(5, 9, IRON[7]); g.save("item/quickstep_gears");
+
+        Map<Character, Integer> p = new HashMap<>(); for (int i = 0; i < 8; i++) { p.put((char) ('0' + i), BRASS[i]); p.put((char) ('A' + i), IRON[i]); p.put((char) ('i' + i), COPPER[i]); p.put((char) ('a' + i), WOOD[i]); }
+        g = new Img(16, 16, 44); g.art(0, 0, p, // brass plating: a breastplate with shoulder pieces
+            "..000......000..", ".06650....05530.", "0665550..0554430", "0654554114443320", "0544445114433220", ".00655441443200.", "..065554144330..", "..065544144320..", "..055544144320..", "..055444144220..", "...0544414320...", "..001111111100..", "..065555443320..", "..054444433220..", "...0000000000...", "................"
+        ); g.save("item/brass_plating");
+        g = new Img(16, 16, 45); g.art(0, 0, p, // grip soles: a pair of studded soles
+            "...000....000...", "..0ggf0..0gfe0..", ".0gfoed00gfoed0.", ".0fommed0fomled0", ".0ffoeed0ffoeed0", ".0feeeed0feeeed0", ".0foeodd0foeodc0", ".0fnemcd0fnemcc0", "..0feedc0.0eedc0", "..0foed0..0fod0.", "..0omld0..0omd0.", "..0foed0..0fod0.", "..0feecd0.0feec0", "..0eedcc0.0eedc0", "...0ccb0...0cc0.", "....000.....00.."
+        ); g.save("item/grip_soles");
+
+        g = new Img(16, 16, 48); g.art(0, 0, p, // signal whistle: a steam whistle for the shoulder, on a chain
+            "......0000......", ".....077650.....", "....07665430.D..", "...0nnmmlkkj0.C.", "....07654320..D.", "....07654320..C.", "....0AAAAA20..D.", "....0AAAA320.C..", "....0A654320.D..", "....07654320C...", "....07654320D...", "...0nnmmlkkj0...", "....06544320....", ".....055430.....", "......0430......", ".......00......."
+        ); g.save("item/signal_whistle");
+        int[] sea = {0x173f3a, 0x235a52, 0x2f766b, 0x3c9183, 0x4fae9c, 0x6cc6b4, 0x93dccd, 0xc3f1e6}; g = new Img(16, 16, 49); // sealed joints: two rubber rings and the copper that holds them
+        disc(g, 10.4, 5.4, 2.4, 5.4, COPPER, 4, 0); disc(g, 10.4, 5.4, 2.4, 3.5, sea, 3, 0); disc(g, 5.6, 10.4, 2.3, 5.5, sea, 4, 0); disc(g, 5.6, 10.4, 2.3, 3.3, COPPER, 3, 0); g.save("item/sealed_joints");
+
+        // what of them shows on a Cogling: plain brass and copper in any size, a dial, a glass
+        g = new Img(64, 64, 46); for (int y = 0; y < 16; y++) for (int x = 0; x < 64; x++) { int[] m = x < 32 ? BRASS : COPPER; int t = 4 + (y % 5 == 0 ? 2 : y % 5 == 4 ? -1 : 0) + (g.r.nextInt(6) == 0 ? g.r.nextBoolean() ? 1 : -1 : 0) - (x % 6 == 5 ? 1 : 0); g.px(x, y, m[Math.max(1, Math.min(7, t))]); }
+        box(g, 0, 16, 1, 4, 4, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, BRASS, 4); if (w == 4 && h == 4) i.art(x, y, Map.of('o', BRASS[2], 'O', BRASS[6], 'w', 0xf3ead2, 'g', 0x7fae5a, 'r', 0xc9483a, 'y', 0xe2b13c), "Oyyo", "gwwr", "gwwr", "oooo"); });
+        g.rect(20, 16, 6, 4, 0x8c1f16); g.rect(20, 22, 8, 4, IRON[4]);
+        for (int k = 0; k < 2; k++) { int u = 16 * k, n = 4 - k; for (int y = 32; y < 40; y++) for (int x = u; x < u + 14; x++) g.px(x, y, BRASS[k == 0 ? 4 : 5]); // both have a depth of about 1: the front is at u+1, v+1
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { boolean edge = x == 0 || y == 0 || x == n - 1 || y == n - 1; g.px(u + 1 + x, 33 + y, edge ? BRASS[x + y < n ? 6 : 3] : x + y == 2 ? 0xd6f3fa : x + y == 4 ? 0x3f7f9c : 0x6fc4de); } }
+        packs(g); trinkets(g);
+        g.save("entity/cogling/upgrades");
+        gear();
+    }
+
+    /** the crate of the Cargo Frame, the glass of the lens, riveted plates, a sole. Each box as large as in client/CrateLayer.java and client/UpgradeLayer.java. */
+    static void gear() throws IOException {
+        Img g = new Img(64, 64, 47);
+        Painter slats = (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) i.px(x + k, y + j, WOOD[s.equals("top") ? 7 : s.equals("bottom") ? 2 : j % 3 == 2 ? 2 : (j % 3 == 0 ? 7 : 6) - ((k * 5 + j * 3) % 7 == 2 ? 1 : 0)]); };
+        box(g, 0, 0, 8, 6, 1, slats); box(g, 18, 0, 1, 6, 3, slats);
+        box(g, 26, 0, 8, 1, 3, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) i.px(x + k, y + j, WOOD[k % 3 == 2 ? 0 : 1]); });
+        box(g, 48, 0, 1, 6, 1, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) i.rect(x, y + j, w, 1, h == 1 ? BRASS[6] : BRASS[j == 0 ? 7 : j == 5 ? 3 : j == 1 || j == 4 ? 2 : 5]); });
+        box(g, 52, 0, 1, 6, 1, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) i.rect(x, y + j, w, 1, j == 2 ? BRASS[6] : j == 3 ? BRASS[4] : LEATHER[j == 0 ? 3 : 2]); });
+        int[] canvas = {0x8f8264, 0xb3a47f, 0xcdbf98, 0xdfd2ac, 0xeee3c2};
+        box(g, 0, 9, 8, 1, 3, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) i.px(x + k, y + j, canvas[h == 1 ? (k % 2 == 0 ? 1 : 2) : (k == 0 || k == w - 1) ? 2 : (k + 2 * j) % 5 == 0 ? 4 : 3]); });
+        g.art(44, 9, Map.of('7', BRASS[7], '6', BRASS[6], '4', BRASS[4], '3', BRASS[3], 'w', 0xf2fdff, 'l', 0xa5e2f2, 'b', 0x63bcd8, 'd', 0x3a86a8), ".7766.", "7wllb4", "7llbb4", "6lbbd3", "6bbdd3", ".4433.");
+        Painter rivets = (i, s, x, y, w, h) -> { i.plate(x, y, w, h, BRASS, s.equals("bottom") ? 2 : 4); if (w > 2 && h > 1) for (int k = 0; k < w; k++) { i.px(x + k, y, BRASS[k % 5 == 0 ? 7 : 5]); i.px(x + k, y + h - 1, BRASS[s.equals("top") ? 5 : 3]); } };
+        box(g, 0, 14, 4, 2, 4, rivets); box(g, 16, 14, 1, 3, 11, rivets);
+        int[] rubber = {0x1c1f1b, 0x282d26, 0x353b31, 0x434a3d};
+        box(g, 42, 16, 3, 1, 4, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) i.px(x + k, y + j, h == 1 ? (k % 2 == 0 ? 0x57b3a0 : 0x3b8a7e) : rubber[(j + k) % 2 + 1]); });
+        // the board of service pins for one to three, orders of iron, gold and diamond, gilt
+        for (int k = 0; k < 3; k++) box(g, 8 * k, 30, 3, 3 + 2 * k, 1, (i, s, x, y, w, h) -> { for (int b = 0; b < h; b++) for (int a = 0; a < w; a++) i.px(x + a, y + b, a == 0 ? 0x34476c : 0x263450); });
+        int[] ice = {0x1f6f78, 0x2b8d96, 0x3aa9b0, 0x4cc4c8, 0x66dcdc, 0x8cf0ec, 0xb8fbf6, 0xf0ffff}, iron = {0x4a4f58, 0x6b717b, 0x8d949e, 0xaab1ba, 0xc4cad1, 0xdde2e7, 0xf1f4f6, 0xffffff}, gold = {0x7a4a08, 0xa8690c, 0xd08c12, 0xeeb01c, 0xfccb30, 0xffe05a, 0xfff08c, 0xfffbd0};
+        for (int k = 0; k < 3; k++) { int[] m = k == 0 ? iron : k == 1 ? gold : ice; box(g, 24 + 8 * k, 30, 3, 3, 1, (i, s, x, y, w, h) -> { for (int b = 0; b < h; b++) for (int a = 0; a < w; a++) i.px(x + a, y + b, m[a + b == 0 ? 7 : a + b == 1 ? 6 : a + b == 4 ? 2 : a + b == 3 ? 3 : 4]); }); }
+        box(g, 56, 34, 1, 1, 1, (i, s, x, y, w, h) -> i.rect(x, y, w, h, BRASS[s.equals("bottom") ? 4 : s.equals("front") ? 6 : 5]));
+        // the bars of a belt
+        box(g, 26, 40, 4, 1, 2, (i, s, x, y, w, h) -> i.rect(x, y, w, h, h == 2 ? IRON[3] : IRON[4]));
+        // the tyre of a Unicog with Grip Soles
+        box(g, 0, 40, 4, 1, 2, (i, s, x, y, w, h) -> { for (int b = 0; b < h; b++) for (int a = 0; a < w; a++) i.px(x + a, y + b, h == 2 ? (b == 0 ? 0x6cc6b2 : 0x4aa391) : 0x3b8a7e); });
+        box(g, 12, 40, 4, 1, 3, (i, s, x, y, w, h) -> { for (int b = 0; b < h; b++) for (int a = 0; a < w; a++) i.px(x + a, y + b, rubber[h == 3 ? 1 + b % 2 : 2]); });
+        g.save("entity/cogling/gear");
+    }
+
+    /** Six hats on one sheet. Each box is as large as in client/HatLayer.java. */
+    static void hats() throws IOException {
+        Img g = new Img(128, 64, 51);
+        int[] straw = {0x5a431f, 0x7a5c2b, 0x9a7a3c, 0xb5934c, 0xcaa95e, 0xd9bc74, 0xe6cd8d, 0xf0dda6}, felt = {0x16141a, 0x1e1b22, 0x27242c, 0x312d37, 0x3b3642, 0x47414e, 0x544d5b, 0x655d6c},
+            shell = {0x6b4a12, 0x8a6119, 0xa87a22, 0xc2922d, 0xd6a63a, 0xe2b74c, 0xebc866, 0xf3d989}, cloth = {0x8d8a80, 0xa3a095, 0xb8b5a9, 0xcac7ba, 0xd8d5c9, 0xe4e1d6, 0xeeece3, 0xf7f6f0}, denim = {0x222c3c, 0x2b384b, 0x35455c, 0x40536e, 0x4c6280, 0x5a7190, 0x6b82a0, 0x7f95b1};
+        Painter weave = (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) { boolean flat = s.equals("top") || s.equals("bottom"); int ring = Math.min(Math.min(k, w - 1 - k), Math.min(j, h - 1 - j));
+            int t = flat ? (s.equals("bottom") ? 2 : 4) + (ring % 2 == 0 ? 1 : -1) + ((k + j) % 4 == 0 ? 1 : 0) : (h == 1 ? 3 + k % 2 : 4 + (k + j) % 2 - (j == h - 1 ? 1 : 0)); i.px(x + k, y + j, straw[Math.max(0, Math.min(7, t))]); } };
+        box(g, 0, 0, 11, 1, 11, weave);
+        box(g, 44, 0, 6, 3, 6, (i, s, x, y, w, h) -> { weave.face(i, s, x, y, w, h); if (h == 3) for (int k = 0; k < w; k++) { i.px(x + k, y + 1, 0x9a3b30); i.px(x + k, y + 2, 0x7a2c25); } });
+        box(g, 68, 0, 9, 1, 9, (i, s, x, y, w, h) -> i.plate(x, y, w, h, felt, s.equals("bottom") ? 1 : 4));
+        box(g, 104, 0, 6, 6, 6, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, felt, 4); if (s.equals("top")) i.frame(x, y, w, h, felt, 6, 2); else if (!s.equals("bottom")) { i.rect(x + 1, y + 1, 1, 3, felt[6]); for (int k = 0; k < w; k++) { i.px(x + k, y + 4, COPPER[5]); i.px(x + k, y + 5, COPPER[2]); } if (s.equals("left")) { i.rect(x + 2, y + 3, 2, 3, BRASS[5]); i.px(x + 2, y + 3, BRASS[7]); i.px(x + 3, y + 5, BRASS[2]); } } });
+        box(g, 0, 12, 8, 3, 8, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, shell, 4); if (s.equals("top")) i.frame(x, y, w, h, shell, 6, 2); if (s.equals("front")) { i.rect(x + 3, y + 1, 2, 2, BRASS[3]); i.px(x + 3, y + 1, 0xfff6d5); i.px(x + 4, y + 1, 0xffd27a); } });
+        box(g, 32, 12, 9, 1, 9, (i, s, x, y, w, h) -> i.plate(x, y, w, h, shell, s.equals("bottom") ? 1 : 3));
+        box(g, 96, 12, 2, 1, 8, (i, s, x, y, w, h) -> i.plate(x, y, w, h, shell, 5));
+        box(g, 98, 34, 7, 1, 2, (i, s, x, y, w, h) -> i.plate(x, y, w, h, shell, s.equals("bottom") ? 1 : 4));
+        box(g, 68, 12, 7, 3, 7, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, IRON, 4); if (s.equals("top")) i.frame(x, y, w, h, IRON, 6, 2); else if (h == 3) for (int k = 0; k < w; k += 3) i.px(x + k, y + 2, BRASS[6]); });
+        box(g, 64, 23, 10, 1, 10, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, IRON, s.equals("bottom") ? 1 : 3); if (s.equals("top")) i.frame(x, y, w, h, IRON, 6, 2); });
+        box(g, 104, 23, 1, 1, 6, (i, s, x, y, w, h) -> i.plate(x, y, w, h, BRASS, 5));
+        box(g, 0, 46, 8, 2, 8, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, denim, 1); if (h == 2) for (int k = 0; k < w; k++) i.px(x + k, y, BRASS[k % 2 == 0 ? 6 : 4]); });
+        box(g, 28, 23, 9, 2, 9, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, cloth, s.equals("bottom") ? 1 : 5); if (s.equals("top")) i.frame(x, y, w, h, cloth, 7, 3); if (s.equals("front")) { i.rect(x + 3, y, 3, 2, BRASS[5]); i.px(x + 4, y, BRASS[7]); i.px(x + 4, y + 1, COPPER[3]); i.px(x + 5, y + 1, BRASS[3]); } });
+        box(g, 32, 46, 7, 1, 2, (i, s, x, y, w, h) -> i.plate(x, y, w, h, felt, s.equals("top") ? 5 : 2));
+        Painter stripes = (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) i.px(x + k, y + j, k % 2 == 0 ? denim[s.equals("bottom") ? 1 : 4 - (j == h - 1 && h < 4 ? 1 : 0)] : cloth[s.equals("bottom") ? 0 : 3 - (j == h - 1 && h < 4 ? 1 : 0)]); };
+        box(g, 0, 34, 8, 2, 7, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, denim, 3); if (s.equals("front")) { i.px(x + 3, y, COPPER[6]); i.px(x + 4, y, COPPER[4]); } });
+        box(g, 30, 34, 9, 2, 8, (i, s, x, y, w, h) -> { stripes.face(i, s, x, y, w, h); if (s.equals("top")) { i.px(x + 4, y + 4, BRASS[6]); } });
+        box(g, 80, 34, 7, 1, 2, (i, s, x, y, w, h) -> i.plate(x, y, w, h, denim, s.equals("top") ? 4 : 2));
+        g.save("entity/cogling/hats");
+    }
+
+    static void gui() throws IOException {
+        Img g = new Img(256, 256, 31); int W = 194, H = 118;
+        g.rect(0, 0, W, H, BRASS[0]); g.rect(1, 1, W - 2, H - 2, BRASS[4]); g.frame(1, 1, W - 2, H - 2, BRASS, 6, 2); g.rect(3, 3, W - 6, H - 6, BRASS[1]);
+        g.rect(4, 4, W - 8, 13, 0x4a3426); for (int i = 0; i < W - 8; i++) { g.px(4 + i, 4, 0x5e4432); g.px(4 + i, 16, 0x2b1d14); }
+        for (int y = 17; y < H - 4; y++) for (int x = 4; x < W - 4; x++) g.px(x, y, (x * 7 + y * 13) % 23 == 0 ? 0xe9d8ae : 0xefe0ba); // card stock
+        for (int x = 4; x < W - 4; x++) { g.px(x, 17, 0xd2bd8b); g.px(x, H - 5, 0xd2bd8b); } for (int y = 17; y < H - 4; y++) { g.px(4, y, 0xd2bd8b); g.px(W - 5, y, 0xd2bd8b); }
+        for (int x = 10; x < W - 12; x += 9) for (int y = 0; y < 2; y++) g.rect(x, H - 11 + y * 3, 4, 2, (x * 31 + y * 17) % 5 < 2 ? 0xd9c595 : 0x5a4630); // punched rows along the bottom
+        for (int[] c : new int[][]{{2, 2}, {W - 3, 2}, {2, H - 3}, {W - 3, H - 3}}) g.px(c[0], c[1], BRASS[7]);
+        slot(g, 164, 43);
+        // buttons (18x18): normal, hovered, selected at y 120
+        for (int k = 0; k < 3; k++) { int x = k * 18, y = 120; int[] m = k == 2 ? BRASS : ANDESITE; g.rect(x, y, 18, 18, m[0]); g.plate(x + 1, y + 1, 16, 16, m, k == 1 ? 5 : 4); g.frame(x + 1, y + 1, 16, 16, m, k == 2 ? 3 : 7, k == 2 ? 6 : 2); }
+        // small buttons (10x10): minus, plus, cross, in order (off, on); normal then hovered
+        String[][] sm = {{"......", "......", ".####.", ".####.", "......", "......"}, {"..##..", "..##..", "######", "######", "..##..", "..##.."}, {"#....#", ".#..#.", "..##..", "..##..", ".#..#.", "#....#"},
+            {"#.....", "#.####", "......", "#.....", "#.####", "......"}, {"#.....", "#.####", "......", "#.....", "#.####", "......"}};
+        for (int k = 0; k < 5; k++) for (int hov = 0; hov < 2; hov++) { int x = 60 + k * 10, y = 120 + hov * 10; int[] m = k == 4 ? BRASS : ANDESITE; g.rect(x, y, 10, 10, m[0]); g.rect(x + 1, y + 1, 8, 8, m[hov == 1 ? 5 : 3]); g.frame(x + 1, y + 1, 8, 8, m, hov == 1 ? 7 : 6, 1); for (int j = 0; j < 6; j++) for (int i = 0; i < 6; i++) if (sm[k][j].charAt(i) == '#') g.px(x + 2 + i, y + 2 + j, 0xf7f0dc); }
+        // job icons 16x16 at y 142
+        Map<Character, Integer> p = new HashMap<>(); p.put('#', 0x2b1d14); p.put('o', 0xf4e6c2); p.put('b', BRASS[4]); p.put('B', BRASS[6]); p.put('d', BRASS[2]); p.put('g', 0x6f9f3d); p.put('G', 0x9ccb5a); p.put('w', 0xe2b13c); p.put('r', 0xc9483a); p.put('R', 0xe87a64); p.put('i', IRON[5]); p.put('I', IRON[7]); p.put('c', 0x5a93c9); p.put('n', WOOD[5]); p.put('N', WOOD[7]);
+        String[][] ic = {
+            {"................", "................", ".######.........", ".#NnNn#...##....", ".#nNnN#...#o#...", ".#NnNn#####oo#..", ".#nNnN#ooooooo#.", ".#NnNn#####oo#..", ".#nNnN#...#o#...", ".######...##....", "................", "...####...####..", "...#bb#...#bb#..", "...####...####..", "................", "................"},
+            {"................", "..........####..", ".........#BBB#..", ".........#bbb#..", ".........#bdb#..", "..........###...", "..........#i#...", "..........#i#...", "...########i#...", "..#IIIIIIIIi#...", "..#iiiiiiiii#...", "...#########....", "...#n#..........", "...#n#..........", "...###..........", "................"},
+            {"................", "......#...#.....", ".....#w#.#w#....", "....#wBw#wBw#...", "....#wBw#wBw#...", ".....#w#.#w#....", ".....#wG#w#.....", "...##.#G#G#.##..", "..#Gg##GgG##gG#.", "...#Gg#GgG#gG#..", "....#gggGggg#...", ".....##gGg##....", "...###########..", "...#nNnnNnnNn#..", "...###########..", "................"},
+            {"................", "....##....##....", "...#rr#..#rr#...", "...#rr#..#rr#...", "...#Rr#..#Rr#...", "...#Rr#..#Rr#...", "...#Rr####Rr#...", "...#RrrrrrRr#...", "....#RRRRRR#....", ".....######.....", "................", ".....#..#..#....", "....#B##B##B#...", ".....#..#..#....", "................", "................"},
+            {"................", "...........##...", "..........#RR#..", "..........#rr#..", ".........#i##...", "........#I#.....", ".......#I#......", "......#I#.......", ".....#I#........", "...###i####.....", "..#IIIIIIII#....", "..#iiiiiiii#....", "..#iiiiiiii#....", "..##########....", "................", "................"},
+            {"................", "..........##....", ".........#I#....", "........#Ii#..#.", "........#ii#.#I#", "........#iii#ii#", ".........#iiii#.", "........#iii##..", ".......#iii#....", "......#iii#.....", ".....#iii#......", "....#iii#.......", "...#Iii#........", "...#ii#.........", "....##..........", "................"}};
+        for (int k = 0; k < 6; k++) g.art(k * 16, 142, p, ic[k]);
+        // guard, herd, route, fish
+        p.put('x', 0xe8e2d2); p.put('X', 0xffffff); p.put('y', 0xbdb39c); p.put('f', 0x4a3426); p.put('F', 0x6b4c36); p.put('P', 0xe0a09a); p.put('s', 0x8d8879); p.put('S', 0x6b665a); p.put('u', 0x6fa8c8); p.put('U', 0xb5dcea); p.put('v', 0x3f7392); p.put('7', 0x8a5a32); p.put('8', 0xc08a55); p.put('L', 0xf4e6c2);
+        String[][] more = {
+            {"................", "..####....####..", "..#BB######BB#..", "..#BrrrRRiiib#..", "..#BrrRRRIiib#..", "..#BrrRRRIiib#..", "..#BrrrRRiiib#..", "..#bIIiibrrrd#..", "..#bIIIibrrRd#..", "...#bIiibrrd#...", "...#bIiibrrd#...", "....#bIibrd#....", ".....#bbbd#.....", "......#dd#......", ".......##.......", "................"},
+            {"................", ".....######.....", "...##XXXXXX##...", "..#XXXxXXxXXx#..", ".##xXxxxxxxXx##.", "#FF#x######x#FF#", "#fFF#FFFFFF#FFf#", ".#ff#FFFFFF#ff#.", "..##F#XFFX#F##..", "...#F##FF##F#...", "...#FFFFFFFF#...", "....#FFFFFF#....", "....#fPPPPf#....", ".....#PffP#.....", "......####......", "................"},
+            {"..........####..", ".........#RRrr#.", "........#RrXXrr#", "........#rrXXrr#", ".........#rrrr#.", "...#######rr##..", "..#oooooo##.#...", ".#oo######......", ".#oo#########...", "..#ooooooooo#...", "...#######ooo#..", ".........##oo#..", ".####.####ooo#..", "#wBB##ooooooo#..", "#BBb##oooooo#...", ".####.######...."},
+            {"...........###..", "..........#88#..", ".........#87#L..", "........#87#.L..", ".......#87#..L..", "......#87#..###.", ".....#87#..#UUu#", "....#87#...#U#U#", "...#87#....#Uuu#", "..#87#.....#Uuv#", ".#87#......#Uuv#", ".###.......#uuv#", "............#uv#", "...........#uuv#", "..........#u##v#", "...........#..#."}};
+        for (int k = 0; k < more.length; k++) g.art((6 + k) * 16, 142, p, more[k]);
+        // more small buttons: record, finish, add a stop, cull off and on, rebuild on and off
+        p.put('k', 0x2b1d14); p.put('m', 0x8c2c22); p.put('1', 0xb9b3a2); p.put('2', 0x4c4a43); p.put('5', 0x79d04a); p.put('6', 0x6fb8e6);
+        String[][] tools = {{"........", "..rrrr..", ".rRRrrr.", ".rRrrrr.", ".rrrrrr.", ".rrrrrm.", "..rrmm..", "........"}, {"........", "nXXkkXX.", "nXXkkXX.", "nkkXXkk.", "nkkXXkk.", "n.......", "n.......", "n......."}, {"..rrrr..", ".rrXXrr.", ".rXXXXr.", ".rrXXrr.", "..rrrr..", "...rm...", "...rm...", "........"},
+            {"2222222.", "2111212.", "2111112.", "2111112.", "22222212", "....2112", ".....212", "......22"}, {"kkkkkkk.", "kXXXkXk.", "kIIIIIk.", "kiiiiik.", "kkkkkkNk", "....kNnk", ".....knk", "......kk"},
+            {"RRRRoRRR", "rrrrorrr", "oooooooo", "RRoRRRRo", "rrorrrro", "oooooooo", "RRRRoRRR", "rrrrorrr"}, {"11......", "11......", "222.....", "11211...", "11211..1", "22222222", "11112111", "11112111"},
+            // waits for its owner / goes on without them, then first job / spare-time job
+            {"...22...", "..2112..", "..2112..", "...22...", "..2222..", ".211112.", ".211112.", ".222222."}, {".kk.k...", "kXXk5k..", "kXXk55k.", ".kkk555k", "kXXk55k.", "kXXk5k..", "kXXkk...", ".kk....."},
+            {".22222..", ".21112..", ".211122.", ".211112.", ".211112.", ".211112.", ".222222.", "........"}, {"kkkkk...", "kXXXk...", "kXXkkkkk", "kXXk666k", "kXXk6X6k", "kkkk666k", "...k6X6k", "...kkkkk"}};
+
+        for (int k = 0; k < tools.length; k++) for (int hov = 0; hov < 2; hov++) { int x = 110 + k * 10, y = 120 + hov * 10; int[] m = k == 4 || k == 5 || k == 8 || k == 10 ? BRASS : ANDESITE; g.rect(x, y, 10, 10, m[0]); g.rect(x + 1, y + 1, 8, 8, m[hov == 1 ? 5 : 3]); g.frame(x + 1, y + 1, 8, 8, m, hov == 1 ? 7 : 6, 1); if (k == 5) /* the wall hides its plate, so it lights up itself */ { p.put('R', hov == 1 ? 0xffab94 : 0xe87a64); p.put('r', hov == 1 ? 0xe5674f : 0xc9483a); } g.art(x + 1, y + 1, p, tools[k]); }
+        // point markers 8x8 at y 160: take, deposit, work, watch, seat
+        int[][] mk = {{0x4f8fd0, 0x8fc4f0}, {0xd88a2e, 0xf6c06a}, {0x6f9f3d, 0xa9d46a}, {0xc4583e, 0xf0a088}, {0x8a5fc4, 0xc4a4ec}}; for (int k = 0; k < mk.length; k++) { g.rect(k * 8, 160, 8, 8, 0x2b1d14); g.rect(k * 8 + 1, 161, 6, 6, mk[k][0]); g.rect(k * 8 + 1, 161, 6, 2, mk[k][1]); }
+        // speedometer 30x18 at y 176, centre 15 / 14.5: green, yellow, red round the edge
+        for (int y = 0; y < 18; y++) for (int x = 0; x < 30; x++) { double dx = x + .5 - 15, dy = y + .5 - 14.5, d = Math.hypot(dx, dy); if (d > 14.2 || dy > 3) continue;
+            double a = Math.atan2(-dy, -dx) / Math.PI; int c = d > 13.2 || dy > 2 ? BRASS[0] : d > 11.6 ? BRASS[dx + dy < -8 ? 7 : dx + dy < 2 ? 5 : 3] : dy > .6 ? BRASS[3] : d > 9.4 ? (a < .5 ? 0x7fae5a : a < .78 ? 0xe2b13c : 0xc9483a) : 0xf6ead0; g.px(x, 176 + y, c); }
+        for (int k = 0; k <= 8; k++) { double a = Math.PI * k / 8; g.px((int) Math.round(14.5 - 8.4 * Math.cos(a)), (int) Math.round(176 + 14 - 8.4 * Math.sin(a)), 0x5a4630); }
+        // the slider's knob 7x9, normal and pointed at, and its rail 148x9 at y 196
+        for (int k = 0; k < 2; k++) { int x = 32 + 8 * k; g.rect(x, 176, 7, 9, BRASS[0]); g.rect(x + 1, 177, 5, 7, BRASS[k == 0 ? 4 : 5]); g.frame(x + 1, 177, 5, 7, BRASS, k == 0 ? 6 : 7, 2); g.rect(x + 3, 178, 1, 5, BRASS[k == 0 ? 1 : 2]); }
+        g.rect(0, 199, 148, 4, IRON[0]); g.rect(1, 200, 146, 2, IRON[3]); for (int x = 1; x < 147; x++) { g.px(x, 200, IRON[2]); g.px(x, 202, 0xd2bd8b); } for (int x : new int[]{0, 147}) g.rect(x, 198, 1, 6, BRASS[3]);
+        g.save("gui/punch_card");
+        // player inventory panel
+        Img v = new Img(256, 256, 32); v.rect(0, 0, 176, 100, ANDESITE[0]); v.rect(1, 1, 174, 98, ANDESITE[5]); v.frame(1, 1, 174, 98, ANDESITE, 7, 2); v.rect(4, 4, 168, 92, ANDESITE[4]);
+        for (int r = 0; r < 4; r++) for (int c = 0; c < 9; c++) slot(v, 7 + c * 18, r == 3 ? 75 : 17 + r * 18); v.save("gui/player_inventory");
+    }
+    /** the panel behind the eight looks: 4 x 2 cells of 58 x 78 */
+    static void picker() throws IOException {
+        Img g = new Img(512, 256, 33); int W = 305, H = 207, B = 203; g.rect(0, 0, W, H, BRASS[0]); g.frame(1, 1, W - 2, H - 2, BRASS, 6, 2); g.rect(2, 2, W - 4, H - 4, BRASS[4]); g.rect(3, 3, W - 6, H - 6, BRASS[1]);
+        g.rect(4, 4, W - 8, 13, 0x4a3426); for (int i = 0; i < W - 8; i++) { g.px(4 + i, 4, 0x5e4432); g.px(4 + i, 16, 0x2b1d14); }
+        for (int y = 17; y < H - 4; y++) for (int x = 4; x < W - 4; x++) g.px(x, y, ANDESITE[x % 59 == 5 || y == H - 5 ? 2 : 3]);
+        for (int q = 0; q < 13; q++) { int x = 6 + q % 5 * 59 + (q > 9 ? 59 : 0), y = 20 + q / 5 * 61; g.rect(x, y, 57, 59, IRON[0]); g.rect(x + 1, y + 1, 56, 58, ANDESITE[6]); g.rect(x + 1, y + 1, 55, 57, IRON[2]); for (int j = 0; j < 45; j++) g.rect(x + 1, y + 1 + j, 55, 1, j < 13 ? 0x33363b : j < 28 ? 0x3c3f45 : 0x46494f); g.rect(x + 1, y + 46, 55, 12, 0x4a3426); g.rect(x + 1, y + 46, 55, 1, 0x2b1d14); }
+        for (int[] c : new int[][]{{2, 2}, {W - 3, 2}, {2, H - 3}, {W - 3, H - 3}}) g.px(c[0], c[1], BRASS[7]);
+        // the row of hats: eight buttons, and what is on them at y 238
+        g.rect(0, B, W, 34, 0); for (int y = B; y < B + 34; y++) for (int x = 0; x < W; x++) g.clear(x, y);
+        g.rect(0, B, W, 29, BRASS[0]); g.rect(1, B, 1, 28, BRASS[5]); g.rect(W - 2, B, 1, 28, BRASS[3]); g.rect(2, B, W - 4, 27, BRASS[4]); g.rect(1, B + 27, W - 2, 1, BRASS[2]); g.rect(3, B, W - 6, 26, BRASS[1]); g.rect(4, B, W - 8, 25, ANDESITE[3]); g.rect(4, B + 24, W - 8, 1, ANDESITE[2]);
+        for (int c = 0; c < 8; c++) { int x = 37 + c * 29; g.rect(x, B + 1, 28, 22, IRON[0]); g.rect(x + 1, B + 2, 26, 20, 0x3c3f45); g.rect(x + 1, B + 2, 26, 7, 0x33363b); }
+        for (int[] c : new int[][]{{2, B + 26}, {W - 3, B + 26}}) g.px(c[0], c[1], BRASS[7]);
+        Map<Character, Integer> p = new HashMap<>(); p.put('#', 0x1b1410); p.put('b', BRASS[4]); p.put('B', BRASS[6]); p.put('d', BRASS[2]); p.put('r', 0x9a3b30); p.put('s', 0xcaa95e); p.put('S', 0xe6cd8d); p.put('y', 0xd6a63a); p.put('Y', 0xebc866); p.put('w', 0xd8d5c9); p.put('W', 0xf7f6f0); p.put('n', 0x35455c); p.put('N', 0x5a7190); p.put('i', IRON[4]); p.put('I', IRON[6]); p.put('k', 0x312d37); p.put('K', 0x544d5b); p.put('c', COPPER[5]); p.put('x', 0xc9483a);
+        String[][] ic = {
+            {"................", "................", "................", "....xx....xx....", "....xxx..xxx....", ".....xxxxxx.....", "......xxxx......", "......xxxx......", ".....xxxxxx.....", "....xxx..xxx....", "....xx....xx....", "................", "................", "................"},
+            {"................", "......#BB#......", "...##.#Bb#.##...", "..#Bb##bb##bb#..", "..#bBBbbbbbbd#..", "...#Bb####bb#...", ".###b#....#b###.", ".#Bb#......#bd#.", ".###b#....#b###.", "...#bb####bd#...", "..#bbbbbbbbdd#..", "..#bd##bb##dd#..", "...##.#bd#.##...", "......####......"},
+            {"................", "................", "................", "................", ".....######.....", "....#SSSSss#....", "....#Sssssr#....", "....#rrrrrr#....", ".####rrrrrr####.", "#SSSSsssssssssd#", ".#ddssssssssdd#.", "..############..", "................", "................"},
+            {"................", "................", "................", "......####......", "....##YYYY##....", "...#YYyYYyyy#...", "..#YYyyYYyyyy#..", "..#YyyyWWyyyd#..", "..#YyyyWWyyyd#..", ".##############.", ".#YYYyyyyyyydd#.", "..############..", "................", "................"},
+            {"................", "................", "................", "..############..", ".#WWWWnBnWWWww#.", ".#WWWnBBBnwwww#.", "..#wwwwwwwwww#..", "...#BbBbBbBb#...", "...#nnnnnnnn#...", "..#KKKKkkkkkk#..", "...##########...", "................", "................", "................"},
+            {"................", "................", "......####......", "....##BBbb##....", "...#IIIIiiii#...", "...#IIiiiiii#...", "..#IIiiiiiiii#..", "..#BiiBiiBiib#..", ".##############.", "#IIIiiiiiiiiiii#", ".##############.", "................", "................", "................"},
+            {"................", "....########....", "....#KKKkkk#....", "....#Kkkkkk#....", "....#Kkkkkk#....", "....#Kkkkkk#....", "....#Kkkkkk#....", "....#ccccBB#....", "....#ccccBB#....", ".##############.", ".#KKKkkkkkkkkk#.", "..############..", "................", "................"},
+            {"................", "................", "................", "...##########...", "..#wNwNwNwNwN#..", ".#NwNwNwNwNwNw#.", ".#nwnwnwnwnwnw#.", "..#NNNNccnnnn#..", "..#nnnnnnnnnn#..", "...#######NNN##.", ".........#nnnnn#", "..........#####.", "................", "................"}};
+        for (int k = 0; k < 8; k++) g.art(k * 16, 238, p, ic[k]);
+        g.save("gui/looks");
+    }
+    static void slot(Img g, int x, int y) { g.rect(x, y, 18, 18, ANDESITE[7]); g.rect(x, y, 17, 17, IRON[0]); g.rect(x + 1, y + 1, 16, 16, 0x6b6f6c); }
+
+    // ---------------------------------------------------------------- generated files
+    static String RES, JAVA;
+    static String f(double v) { return v == Math.rint(v) ? Integer.toString((int) v) : String.format(Locale.ROOT, "%.3f", v).replaceAll("\\.?0+$", ""); }
+
+    /** block-model version of the standing pose, so the item shows the real figure without any custom item renderer */
+    private static double tall = 1;
+    static void itemModel(String file, String sheet, String overrides, int texH) throws IOException {
+        tall = texH / 64.0; StringBuilder e = new StringBuilder(); double k = 0.8;
+        for (Part p : PARTS.values()) { if (p.name.equals("fine_key") || p.name.equals("needle")) continue;
+            double ox = 0, oy = 0, oz = 0; for (Part q = p; q != null; q = q.parent == null ? null : PARTS.get(q.parent)) { ox += q.px; oy += q.py; oz += q.pz; }
+            for (Cube c : p.cubes) { if (p.ry > 90) { /* 135 degrees = a 90 degree bar turned by 45 */ }
+                double x0 = c.x - c.grow, x1 = c.x + c.w + c.grow, y0 = c.y - c.grow, y1 = c.y + c.h + c.grow, z0 = c.z - c.grow, z1 = c.z + c.d + c.grow; int w = c.w, d = c.d, h = c.h, u = c.u, v = c.v;
+                String rot = ""; boolean quarter = p.ry >= 90; if (quarter) { double a = x0; x0 = z0; z0 = -x1; double b = z1; x1 = b; z1 = -a; double t0 = Math.min(z0, z1), t1 = Math.max(z0, z1); z0 = t0; z1 = t1; }
+                // entity space is y down and x mirrored: flip into block space, front stays at -z
+                double X0 = 8 - k * (ox + x1), X1 = 8 - k * (ox + x0), Y0 = k * (24 - oy - y1), Y1 = k * (24 - oy - y0), Z0 = 8 + k * (oz + z0), Z1 = 8 + k * (oz + z1);
+                if (Math.abs(Math.abs(p.ry % 90) - 45) < 1) rot = String.format(Locale.ROOT, ",\"rotation\":{\"origin\":[%s,%s,%s],\"axis\":\"y\",\"angle\":45}", f(8 - k * ox), f(k * (24 - oy)), f(8 + k * oz));
+                if (p.rx != 0 || p.rz != 0) { boolean about = p.rx != 0; double q = Math.rint((about ? -p.rx : p.rz) / 22.5) * 22.5; if (q != 0) rot = String.format(Locale.ROOT, ",\"rotation\":{\"origin\":[%s,%s,%s],\"axis\":\"%s\",\"angle\":%s}", f(8 - k * ox), f(k * (24 - oy)), f(8 + k * oz), about ? "x" : "z", f(q)); }
+                if (e.length() > 0) e.append(",\n    ");
+                e.append(String.format(Locale.ROOT, "{\"from\":[%s,%s,%s],\"to\":[%s,%s,%s]%s,\"faces\":{", f(X0), f(Y0), f(Z0), f(X1), f(Y1), f(Z1), rot));
+                String[] n = quarter ? new String[]{"west", "east", "north", "south"} : new String[]{"north", "south", "west", "east"};
+                String fs = face("up", u + d + w, v + d, u + d, v, quarter) + "," + face("down", u + d + 2 * w, v, u + d + w, v + d, quarter);
+                if (h > 0) fs += "," + face(n[0], u + d + w, v + d, u + d, v + d + h, false, true) + "," + face(n[1], u + 2 * d + 2 * w, v + d, u + 2 * d + w, v + d + h, false, true) + "," + face(n[2], u + 2 * d + w, v + d, u + d + w, v + d + h, false, true) + "," + face(n[3], u + d, v + d, u, v + d + h, false, true);
+                e.append(fs).append("}}"); } }
+        write(RES + "models/item/" + file + ".json", "{\n  \"credit\": \"generated by tools/ArtGen.java\",\n  \"gui_light\": \"front\",\n  \"texture_size\": [64, " + texH + "],\n  \"textures\": {\"0\": \"create_coglings:item/" + sheet + "\", \"particle\": \"create_coglings:item/" + sheet + "\"},\n  \"elements\": [\n    " + e + "\n  ],\n  \"display\": {\n"
+            + "    \"gui\": {\"rotation\": [18, 205, 0], \"translation\": [0, -0.5, 0], \"scale\": [0.92, 0.92, 0.92]},\n    \"ground\": {\"translation\": [0, 2, 0], \"scale\": [0.5, 0.5, 0.5]},\n    \"fixed\": {\"rotation\": [0, 180, 0], \"scale\": [0.85, 0.85, 0.85]},\n    \"head\": {\"translation\": [0, 13, 0]},\n"
+            + "    \"thirdperson_righthand\": {\"rotation\": [60, 180, 0], \"translation\": [0, 2.5, 1], \"scale\": [0.45, 0.45, 0.45]},\n    \"firstperson_righthand\": {\"rotation\": [0, 200, 0], \"translation\": [0, 2, 0], \"scale\": [0.5, 0.5, 0.5]},\n    \"firstperson_lefthand\": {\"rotation\": [0, 160, 0], \"translation\": [0, 2, 0], \"scale\": [0.5, 0.5, 0.5]}\n  }" + overrides + "\n}\n");
+    }
+    static String face(String n, double u0, double v0, double u1, double v1, boolean turn) { return face(n, u0, v0, u1, v1, turn, false); }
+    static String face(String n, double u0, double v0, double u1, double v1, boolean turn, boolean mirror) {
+        if (mirror) { double t = u0; u0 = u1; u1 = t; } // seen from outside the picture reads left to right again
+        return String.format(Locale.ROOT, "\"%s\":{\"uv\":[%s,%s,%s,%s]%s,\"texture\":\"#0\"}", n, f(u0 / 4), f(v0 / 4 / tall), f(u1 / 4), f(v1 / 4 / tall), turn ? ",\"rotation\":90" : ""); }
+    /** the same shape as plain data, for the web preview */
+    static void json(String out) throws IOException { StringBuilder s = new StringBuilder("["); for (Part p : PARTS.values()) { if (s.length() > 1) s.append(","); s.append("{\"n\":\"").append(p.name).append("\",\"p\":").append(p.parent == null ? "null" : "\"" + p.parent + "\"").append(",\"o\":[").append(f(p.px)).append(",").append(f(p.py)).append(",").append(f(p.pz)).append("],\"ry\":").append(f(p.ry)).append(",\"c\":[");
+        for (int i = 0; i < p.cubes.size(); i++) { Cube c = p.cubes.get(i); if (i > 0) s.append(","); s.append("[").append(c.u).append(",").append(c.v).append(",").append(f(c.x)).append(",").append(f(c.y)).append(",").append(f(c.z)).append(",").append(c.w).append(",").append(c.h).append(",").append(c.d).append(",").append(f(c.grow)).append("]"); } s.append("]}"); } write(out, s.append("]").toString()); }
+    static void write(String f, String s) throws IOException { Path p = Paths.get(f); Files.createDirectories(p.getParent()); Files.writeString(p, s); }
+
+    public static void main(String[] a) throws Exception {
+        String root = a.length > 0 ? a[0] : "."; RES = root + "/src/main/resources/assets/create_coglings/"; JAVA = root + "/src/main/java/net/coglings/";
+        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); gui(); picker(); json(root + "/build/cogling-shape.json");
+        System.out.println("art written to " + RES);
+    }
+}

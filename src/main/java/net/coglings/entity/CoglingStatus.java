@@ -1,0 +1,76 @@
+package net.coglings.entity;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+
+public enum CoglingStatus {
+    IDLE("idle", ChatFormatting.GRAY),
+    PAUSED("paused", ChatFormatting.GRAY),
+    WALKING("walking", ChatFormatting.GREEN),
+    WORKING("working", ChatFormatting.GREEN),
+    CRANKING("cranking", ChatFormatting.GREEN),
+    DOCKED("docked", ChatFormatting.AQUA),
+    RESTING("resting", ChatFormatting.GRAY),
+    NOTHING("nothing", ChatFormatting.GRAY),
+    BLOCKED("blocked", ChatFormatting.GOLD),
+    UNREACHABLE("unreachable", ChatFormatting.RED),
+    UNWOUND("unwound", ChatFormatting.RED),
+    ADRIFT("adrift", ChatFormatting.GOLD),
+    WATCHING("watching", ChatFormatting.GREEN),
+    STEERING("steering", ChatFormatting.GREEN),
+    STANDBY("standby", ChatFormatting.GRAY),
+    YIELDING("yielding", ChatFormatting.GOLD),
+    BRACED("braced", ChatFormatting.GOLD),
+    AT_EASE("at_ease", ChatFormatting.GRAY),
+    FIGHTING("fighting", ChatFormatting.RED),
+    /** Its job needs an upgrade that it doesn't have. */
+    UNFIT("unfit", ChatFormatting.GOLD),
+    /** Something in its work doesn't move, or there is nothing to do it with. */
+    STUCK("stuck", ChatFormatting.GOLD),
+    /** The config doesn't allow its job. */
+    FORBIDDEN("forbidden", ChatFormatting.RED),
+    /** A marked block isn't there any more. */
+    GONE("gone", ChatFormatting.RED),
+    RIDING("riding", ChatFormatting.GRAY),
+    CONDUCTING("conducting", ChatFormatting.GREEN),
+    DRIVING("driving", ChatFormatting.GREEN),
+    /** For a free dock, with the last of its spring. */
+    WAITING("waiting", ChatFormatting.GOLD),
+    ROLL_CALL("roll_call", ChatFormatting.AQUA),
+    /** The ship it tosses things to is too far off, or it sits on that ship and the shore is. */
+    AWAY("away", ChatFormatting.GOLD),
+    FISHING("fishing", ChatFormatting.GREEN),
+    /** No open water in sight. */
+    DRY("dry", ChatFormatting.GOLD),
+    NO_ROD("no_rod", ChatFormatting.GOLD);
+
+    private static final CoglingStatus[] VALUES = values();
+    private final String name;
+    private final ChatFormatting color;
+
+    CoglingStatus(String name, ChatFormatting color) {
+        this.name = name;
+        this.color = color;
+    }
+
+    public static CoglingStatus byId(int id) {
+        return id >= 0 && id < VALUES.length ? VALUES[id] : IDLE;
+    }
+
+    /** Standing at a fixed spot and facing its work, so the body should turn with the head at once. */
+    public boolean isStationed() {
+        return this == CRANKING || this == DOCKED || this == WORKING || this == STEERING || this == BRACED || this == ROLL_CALL;
+    }
+
+    /** A spring drawn as twenty strokes and a percentage. */
+    public static MutableComponent bar(float share) {
+        int full = Math.max(0, Math.min(20, Math.round(share * 20)));
+        ChatFormatting color = share > 0.5F ? ChatFormatting.GREEN : share > 0.2F ? ChatFormatting.GOLD : ChatFormatting.RED;
+        return Component.empty().append(Component.literal("|".repeat(full)).withStyle(color)).append(Component.literal("|".repeat(20 - full)).withStyle(ChatFormatting.DARK_GRAY)).append(Component.literal(" " + Math.round(share * 100) + "%").withStyle(color));
+    }
+
+    public MutableComponent text() {
+        return Component.translatable("create_coglings.status." + name).withStyle(color);
+    }
+}

@@ -1,0 +1,1 @@
+{"parent": "create_coglings:mainspring", "display": {"icon": {"id": "create_coglings:sealed_joints"}, "title": {"translate": "advancement.create_coglings.swim"}, "description": {"translate": "advancement.create_coglings.swim.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

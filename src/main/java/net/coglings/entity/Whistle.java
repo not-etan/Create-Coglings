@@ -1,0 +1,94 @@
+package net.coglings.entity;
+
+import com.simibubi.create.AllSoundEvents;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import javax.annotation.Nullable;
+import net.coglings.CoglingsConfig;
+import net.coglings.ModRegistry;
+import net.coglings.Upgrade;
+import net.coglings.entity.job.GuardJob;
+import net.coglings.entity.job.MaintainJob;
+import net.coglings.ships.Ships;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.entity.EntityTypeTest;
+
+/**
+ * The Signal Whistle on a Cogling's shoulder. It calls guards when monsters are about, and a mechanic when it has run down or is badly dented.
+ * Those who come are its owner's, and on the same ship or the same ground. A guard only calls when it can't manage alone.
+ */
+final class Whistle {
+    private static final int LOOK = 20, ALARM_AGAIN = 200, CALL_AGAIN = 600, SEES = 10, MOST_GUARDS = 3, CROWD = 3;
+    private final Cogling c;
+    private long nextAlarm, nextCall;
+
+    Whistle(Cogling c) { this.c = c; }
+
+    /** Every tick, also when it has run down: there is always some steam left for this. */
+    void tick() {
+        if (!c.has(Upgrade.WHISTLE) || (c.tickCount + c.getId()) % LOOK != 0 || c.isPaused() || !c.hasJob() || CoglingsConfig.WHISTLE_RANGE.get() == 0) return;
+        long now = c.level().getGameTime();
+        if (now >= nextAlarm) {
+            LivingEntity foe = foe();
+            if (foe != null) {
+                nextAlarm = now + ALARM_AGAIN;
+                alarm(foe);
+                return;
+            }
+        }
+        if (now >= nextCall && (c.needsKey() || c.getHealth() < 0.5F * c.getMaxHealth())) {
+            nextCall = now + CALL_AGAIN;
+            call();
+        }
+    }
+
+    /** What there is to be afraid of. */
+    @Nullable
+    private LivingEntity foe() {
+        List<Mob> l = c.level().getEntities(EntityTypeTest.forClass(Mob.class), c.getBoundingBox().inflate(SEES, 4, SEES), m -> m != c && GuardJob.isFoe(c, m) && c.hasLineOfSight(m));
+        if (l.isEmpty()) return null;
+        if (c.fights() && l.size() < CROWD && c.getHealth() > 0.6F * c.getMaxHealth()) return null;
+        return l.stream().min(Comparator.comparingDouble(c::distanceToSqr)).get();
+    }
+
+    private void alarm(LivingEntity foe) {
+        blow(true);
+        crew(o -> o.fights() && !o.isPassenger()).stream().limit(MOST_GUARDS).forEach(o -> o.help(foe));
+        tell("alarm", foe.getDisplayName());
+    }
+
+    private void call() {
+        blow(false);
+        for (Cogling o : crew(o -> o.isBusyMending() != null)) {
+            o.isBusyMending().call(c);
+            return; // one is enough
+        }
+        tell(c.needsKey() ? "no_winding" : "dented", null);
+    }
+
+    /** Its owner's other Coglings in earshot that can come, the nearest first. */
+    private List<? extends Cogling> crew(java.util.function.Predicate<Cogling> who) {
+        int r = CoglingsConfig.WHISTLE_RANGE.get();
+        var ship = Ships.under(c);
+        return c.level().getEntities(ModRegistry.COGLING.get(), c.getBoundingBox().inflate(r), o -> o != c && o.isAlive() && o.tension() > 0 && !o.isPaused() && !o.isCalledOff() && Objects.equals(o.getOwnerUUID(), c.getOwnerUUID())
+            && o.distanceToSqr(c) <= r * r && Objects.equals(Ships.under(o), ship) && who.test(o)).stream().sorted(Comparator.comparingDouble(o -> o.distanceToSqr(c))).toList();
+    }
+
+    private void tell(String what, @Nullable Component arg) {
+        if (c.level() instanceof ServerLevel s && c.getOwner() instanceof ServerPlayer p && p.level() == s && p.distanceToSqr(c) < 128 * 128)
+            p.displayClientMessage(Component.translatable("create_coglings.whistle." + what, c.getDisplayName(), c.getBlockX(), c.getBlockY(), c.getBlockZ(), arg == null ? Component.empty() : arg).withStyle(ChatFormatting.GOLD), true);
+    }
+
+    private void blow(boolean alarm) {
+        AllSoundEvents.WHISTLE_HIGH.playFrom(c, 0.7F, alarm ? 1.5F : 1.1F);
+        if (c.level() instanceof ServerLevel s) s.sendParticles(ParticleTypes.CLOUD, c.getX(), c.getY() + 0.95, c.getZ(), 4, 0.06, 0.1, 0.06, 0.02);
+        c.award("whistle");
+    }
+}

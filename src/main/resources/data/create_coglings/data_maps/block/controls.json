@@ -1,0 +1,112 @@
+{
+  "values" : {
+    "#createdeco:cage_lamps" : {
+      "neoforge:conditions" : [
+        {
+          "modid" : "createdeco",
+          "type" : "neoforge:mod_loaded"
+        }
+      ],
+      "value" : {
+        "property" : "lit"
+      }
+    },
+    "create:desk_bell" : {
+      "control" : false
+    },
+    "create:pulse_extender" : {
+      "property" : "inverted"
+    },
+    "create:pulse_repeater" : {
+      "property" : "inverted"
+    },
+    "create:pulse_timer" : {
+      "property" : "inverted"
+    },
+    "create:redstone_link" : {
+      "property" : "receiver",
+      "sneak" : true
+    },
+    "minecraft:comparator" : {
+      "property" : "mode"
+    },
+    "minecraft:daylight_detector" : {
+      "property" : "inverted"
+    },
+    "minecraft:deepslate_redstone_ore" : {
+      "control" : false
+    },
+    "minecraft:redstone_ore" : {
+      "control" : false
+    },
+    "minecraft:repeater" : {
+      "property" : "delay"
+    },
+    "simulated:redstone_inductor" : {
+      "neoforge:conditions" : [
+        {
+          "modid" : "simulated",
+          "type" : "neoforge:mod_loaded"
+        }
+      ],
+      "value" : {
+        "property" : "inverted"
+      }
+    },
+    "supplementaries:crank" : {
+      "neoforge:conditions" : [
+        {
+          "modid" : "supplementaries",
+          "type" : "neoforge:mod_loaded"
+        }
+      ],
+      "value" : {
+        "property" : "power"
+      }
+    },
+    "supplementaries:faucet" : {
+      "neoforge:conditions" : [
+        {
+          "modid" : "supplementaries",
+          "type" : "neoforge:mod_loaded"
+        }
+      ],
+      "value" : {
+        "property" : "enabled"
+      }
+    },
+    "supplementaries:lock_block" : {
+      "neoforge:conditions" : [
+        {
+          "modid" : "supplementaries",
+          "type" : "neoforge:mod_loaded"
+        }
+      ],
+      "value" : {
+        "control" : false
+      }
+    },
+    "supplementaries:sconce_lever" : {
+      "neoforge:conditions" : [
+        {
+          "modid" : "supplementaries",
+          "type" : "neoforge:mod_loaded"
+        }
+      ],
+      "value" : {
+        "property" : "powered"
+      }
+    },
+    "supplementaries:turn_table" : {
+      "neoforge:conditions" : [
+        {
+          "modid" : "supplementaries",
+          "type" : "neoforge:mod_loaded"
+        }
+      ],
+      "value" : {
+        "property" : "inverted"
+      }
+    }
+  }
+}

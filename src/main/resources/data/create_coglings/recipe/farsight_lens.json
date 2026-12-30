@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["QB", "BS"], "key": {"B": {"tag": "c:plates/brass"}, "Q": {"item": "create:polished_rose_quartz"}, "S": {"item": "minecraft:spyglass"}}, "result": {"id": "create_coglings:farsight_lens", "count": 1}}

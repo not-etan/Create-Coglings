@@ -1,0 +1,1 @@
+{"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "ribbits"}], "sound_event": "create_coglings:music.ribbits", "description": {"translate": "jukebox_song.create_coglings.ribbits"}, "length_in_seconds": 134, "comparator_output": 13}

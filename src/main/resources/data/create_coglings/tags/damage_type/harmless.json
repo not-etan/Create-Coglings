@@ -1,0 +1,11 @@
+{"values": [
+  "minecraft:cactus",
+  "minecraft:sweet_berry_bush",
+  "minecraft:starve",
+  "#minecraft:is_drowning",
+  "#minecraft:is_freezing",
+  "#minecraft:is_fall",
+  {"id":"ars_nouveau:sourceberry_bush","required":false},
+  {"id":"biomesoplenty:bramble","required":false},
+  {"id":"biomesoplenty:fumarole","required":false}
+]}

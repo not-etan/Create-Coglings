@@ -1,0 +1,2 @@
+{"parent": "create_coglings:root", "display": {"icon": {"id": "minecraft:bell"}, "title": {"translate": "advancement.create_coglings.roll_call"}, "description": {"translate": "advancement.create_coglings.roll_call.desc"}},
+ "criteria": {"done": {"trigger": "minecraft:impossible"}}}

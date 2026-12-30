@@ -1,0 +1,9 @@
+{
+  "required": false,
+  "minVersion": "0.8.5",
+  "package": "net.coglings.mixin.optional",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["SeatBlockMixin", "FireBlockMixin", "CropBlockMixin", "RavagerMixin", "EndermanTakeBlockGoalMixin", "CarriageAccess", "CarriageBogeyAccess", "BoatEngineBlockEntityMixin"],
+  "client": ["SteeringWheelBlockMixin", "EngineThrottleHandlerMixin", "SoundEngineMixin"],
+  "injectors": {"defaultRequire": 0}
+}

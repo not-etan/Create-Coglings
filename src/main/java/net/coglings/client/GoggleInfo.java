@@ -1,0 +1,76 @@
+package net.coglings.client;
+
+import com.simibubi.create.AllItems;
+import com.simibubi.create.content.equipment.goggles.GogglesItem;
+import com.simibubi.create.foundation.gui.RemovedGuiUtils;
+import com.simibubi.create.infrastructure.config.AllConfigs;
+import com.simibubi.create.infrastructure.config.CClient;
+import java.util.ArrayList;
+import java.util.List;
+import net.coglings.entity.Cogling;
+import net.createmod.catnip.gui.element.BoxElement;
+import net.createmod.catnip.gui.element.GuiGameElement;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.EntityHitResult;
+
+/** What Engineer's Goggles show when looking at a Cogling. Create only offers this for blocks, so this draws the same box itself. */
+public final class GoggleInfo {
+    private GoggleInfo() {}
+
+    static void render(GuiGraphics g, DeltaTracker dt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!net.coglings.CoglingsConfig.GOGGLE_INFO.get() || mc.options.hideGui || mc.player == null || mc.screen != null || mc.gameMode == null || mc.gameMode.getPlayerMode() == GameType.SPECTATOR) return;
+        if (!(mc.hitResult instanceof EntityHitResult hit) || !(hit.getEntity() instanceof Cogling c) || !GogglesItem.isWearingGoggles(mc.player)) return;
+        List<Component> tip = lines(c);
+        CClient cfg = AllConfigs.client();
+        int w = g.guiWidth(), h = g.guiHeight(), tw = tip.stream().mapToInt(mc.font::width).max().orElse(0), th = 10 + (tip.size() - 1) * 10;
+        int x = Math.min(w / 2 + cfg.overlayOffsetX.get(), w - tw - 20), y = Math.min(h / 2 + cfg.overlayOffsetY.get(), h - th - 20);
+        GuiGameElement.of(AllItems.GOGGLES.asStack()).at(x + 10, y - 16, 450).render(g);
+        RemovedGuiUtils.drawHoveringText(g, tip, x, y, w, h, -1, BoxElement.COLOR_VANILLA_BACKGROUND.scaleAlpha(.75F).getRGB(),
+            BoxElement.COLOR_VANILLA_BORDER.getFirst().getRGB(), BoxElement.COLOR_VANILLA_BORDER.getSecond().getRGB(), mc.font);
+    }
+
+    public static List<Component> lines(Cogling c) {
+        List<Component> tip = new ArrayList<>();
+        tip.add(Component.literal("    ").append(c.getDisplayName()));
+        if (c.duty() != null) tip.add(row("create_coglings.goggles.duty").append(c.duty().text().withStyle(ChatFormatting.GOLD)));
+        else tip.add(row("create_coglings.goggles.job").append(c.shownJob() == null ? Component.translatable("create_coglings.goggles.no_job").withStyle(ChatFormatting.DARK_GRAY) : c.shownJob().title().withStyle(ChatFormatting.GOLD)));
+        if (c.otherJob() != null) tip.add(row("create_coglings.goggles.other_job").append(c.otherJob().title().withStyle(ChatFormatting.GRAY)));
+        tip.add(row("create_coglings.goggles.status").append(c.status().text()));
+        if (!c.at().getString().isEmpty()) tip.add(row("create_coglings.goggles.at").append(c.at().copy().withStyle(ChatFormatting.WHITE)));
+        if (!c.seen().getString().isEmpty()) tip.add(row("create_coglings.goggles.watching").append(c.seen().copy().withStyle(ChatFormatting.WHITE)));
+        if (!c.shipName().getString().isEmpty()) tip.add(row("create_coglings.goggles.ship").append(c.shipName().copy().withStyle(ChatFormatting.WHITE)));
+        tip.add(row("create_coglings.goggles.spring").append(net.coglings.entity.CoglingStatus.bar(c.wound())));
+        if (c.upgrades() != 0) {
+            net.minecraft.network.chat.MutableComponent parts = Component.empty();
+            for (net.coglings.Upgrade u : net.coglings.Upgrade.list(c.upgrades())) parts.append(parts.getSiblings().isEmpty() ? "" : ", ").append(u.item().getDescription());
+            tip.add(row("create_coglings.goggles.upgrades").append(parts.withStyle(ChatFormatting.DARK_AQUA)));
+        }
+        if (c.has(net.coglings.Upgrade.TANK)) tip.add(row("create_coglings.goggles.tank").append(c.shownFluid().isEmpty() ? Component.translatable("create_coglings.goggles.empty").withStyle(ChatFormatting.DARK_GRAY)
+            : Component.translatable("create_coglings.goggles.share", c.shownFluid().getHoverName(), Math.round(100 * c.tankShare())).withStyle(ChatFormatting.WHITE)));
+        if (c.has(net.coglings.Upgrade.BATTERY)) tip.add(row("create_coglings.goggles.battery").append(Component.literal(Math.round(100 * c.batteryShare()) + "%").withStyle(ChatFormatting.WHITE)));
+        if (!c.record().isEmpty()) tip.add(row(c.isPlaying() ? "create_coglings.goggles.playing" : "create_coglings.goggles.record").append(net.coglings.record.Records.title(c.registryAccess(), c.record()).copy().withStyle(c.isPlaying() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY)));
+        if (c.isInTime()) tip.add(Component.literal("    ").append(Component.translatable("create_coglings.goggles.in_time", Math.round(100 * net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.MUSIC_SPEED) - 100), Math.round(100 * net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.MUSIC_SAVING))).withStyle(ChatFormatting.GREEN)));
+        if (!c.shownItem().isEmpty()) tip.add(row("create_coglings.goggles.carrying").append(c.shownItem().getHoverName().copy().withStyle(ChatFormatting.WHITE)));
+        boolean any = false;
+        for (net.coglings.card.Job j : net.coglings.card.Job.values()) any |= c.deeds(j) > 0;
+        if (any) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null && mc.player.isShiftKeyDown()) {
+                tip.add(row("create_coglings.goggles.service"));
+                for (net.coglings.card.Job j : net.coglings.card.Job.values()) if (c.deeds(j) > 0) tip.add(Component.literal("      ").append(net.coglings.entity.Service.line(j, c.deeds(j))));
+            } else tip.add(Component.literal("    ").append(Component.translatable("create_coglings.goggles.service_hint").withStyle(ChatFormatting.DARK_GRAY)));
+        }
+        return tip;
+    }
+
+    private static MutableComponent row(String key) {
+        return Component.literal("    ").append(Component.translatable(key).withStyle(ChatFormatting.GRAY)).append(" ");
+    }
+}

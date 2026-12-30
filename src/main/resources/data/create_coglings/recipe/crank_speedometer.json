@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" B ", "BSB", " T "], "key": {"B": {"tag": "c:plates/brass"}, "S": {"item": "create:speedometer"}, "T": {"item": "create:electron_tube"}}, "result": {"id": "create_coglings:crank_speedometer", "count": 1}}

@@ -1,0 +1,1 @@
+{"parent": "create_coglings:root", "display": {"icon": {"id": "create_coglings:cogling"}, "title": {"translate": "advancement.create_coglings.pin"}, "description": {"translate": "advancement.create_coglings.pin.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

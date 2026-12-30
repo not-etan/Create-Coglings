@@ -1,0 +1,612 @@
+package net.coglings.client.ponder;
+
+import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
+import net.coglings.Upgrade;
+import net.coglings.ModRegistry;
+import net.coglings.dock.WindingDockBlock;
+import net.coglings.dock.WindingDockBlockEntity;
+import net.coglings.entity.Cogling;
+import net.coglings.entity.CoglingStatus;
+import com.simibubi.create.content.redstone.analogLever.AnalogLeverBlockEntity;
+import net.coglings.Look;
+import net.coglings.card.Job;
+import net.minecraft.world.level.block.entity.BellBlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.createmod.catnip.math.Pointing;
+import net.createmod.ponder.api.PonderPalette;
+import net.createmod.ponder.api.element.ElementLink;
+import net.createmod.ponder.api.element.EntityElement;
+import net.createmod.ponder.api.scene.SceneBuilder;
+import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import com.simibubi.create.content.fluids.spout.SpoutBlockEntity;
+import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+
+final class CoglingScenes {
+    private CoglingScenes() {}
+
+    static void winding(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("winding", "Winding up Coglings");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(15);
+        ElementLink<EntityElement> bot = spawn(scene, 1.5, 2.5, 180, CoglingStatus.UNWOUND, 0);
+        scene.idle(20);
+        scene.overlay().showText(70).attachKeyFrame().text("Coglings run on a mainspring. A new one has to be wound up first").pointAt(new Vec3(1.5, 2, 2.5)).placeNearTarget();
+        scene.idle(80);
+        scene.overlay().showControls(new Vec3(1.5, 2.1, 2.5), Pointing.DOWN, 50).rightClick();
+        for (int i = 1; i <= 10; i++) {
+            float share = i / 10F;
+            change(scene, bot, c -> { c.showWound(share); c.handleEntityEvent((byte) 70); });
+            scene.idle(5);
+        }
+        change(scene, bot, c -> c.setStatus(CoglingStatus.IDLE));
+        scene.overlay().showText(60).text("Turning its key by hand works, but makes you hungry").pointAt(new Vec3(1.5, 1.6, 2.5)).placeNearTarget();
+        scene.idle(70);
+
+        BlockPos dock = util.grid().at(3, 1, 2);
+        scene.world().showSection(util.select().fromTo(3, 1, 2, 4, 1, 2), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(70).attachKeyFrame().text("A Winding Dock does it for them. When their spring runs low, Coglings walk to the nearest free dock").pointAt(util.vector().topOf(dock)).placeNearTarget();
+        scene.idle(80);
+        scene.world().setKineticSpeed(util.select().fromTo(3, 1, 2, 4, 1, 2), 64);
+        walk(scene, bot, 1.5, 2.5, 2.58, 2.5);
+        change(scene, bot, c -> { c.faceYaw(90); c.setStatus(CoglingStatus.DOCKED); c.showWound(.2F); });
+        scene.world().modifyBlockEntity(dock, WindingDockBlockEntity.class, be -> be.showWinding(true));
+        fill(scene, bot, .2F, 12);
+        scene.overlay().showText(70).text("Rotation from behind fills the dock's own spring, which then rewinds a Cogling").colored(PonderPalette.GREEN).pointAt(util.vector().blockSurface(dock, Direction.UP)).placeNearTarget();
+        scene.idle(80);
+
+        scene.world().setKineticSpeed(util.select().fromTo(3, 1, 2, 4, 1, 2), 0);
+        scene.world().hideSection(util.select().position(4, 1, 2), Direction.EAST);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().topOf(dock), Pointing.DOWN, 40).rightClick().withItem(new ItemStack(Items.COAL));
+        scene.idle(10);
+        scene.world().modifyBlock(dock, s -> s.setValue(WindingDockBlock.LIT, true), false);
+        scene.overlay().showText(80).attachKeyFrame().text("Without rotation it burns furnace fuel instead, which hoppers, funnels and other Coglings can deliver").pointAt(util.vector().blockSurface(dock, Direction.UP)).placeNearTarget();
+        fill(scene, bot, .3F, 16);
+        scene.idle(20);
+        scene.markAsFinished();
+    }
+
+    static void upgrading(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("upgrading", "Upgrading Coglings");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(15);
+        ElementLink<EntityElement> cranker = spawn(scene, 1.5, 2.5, 200, CoglingStatus.IDLE, 1), carrier = spawn(scene, 3.5, 2.5, 160, CoglingStatus.IDLE, 1);
+        change(scene, carrier, c -> { c.setLook(net.coglings.Look.FOREMAN); c.setPaint(0x4C7F99); });
+        scene.idle(20);
+        Vec3 left = new Vec3(1.5, 2, 2.5), right = new Vec3(3.5, 2, 2.5);
+        scene.overlay().showText(70).attachKeyFrame().text("Right-click a Cogling with an upgrade to build it in").pointAt(left).placeNearTarget();
+        scene.idle(20);
+        build(scene, cranker, left, Upgrade.SPEEDOMETER);
+        scene.idle(30);
+        scene.overlay().showText(70).attachKeyFrame().text("It has only a few upgrade slots, so choose what suits its job").colored(PonderPalette.RED).pointAt(left).placeNearTarget();
+        scene.idle(20);
+        build(scene, cranker, left, Upgrade.MAINSPRING);
+        scene.idle(30);
+        scene.overlay().showText(70).text("A Crank Speedometer and a Precision Mainspring make a good cranker...").colored(PonderPalette.GREEN).pointAt(left).placeNearTarget();
+        scene.idle(80);
+        build(scene, carrier, right, Upgrade.FRAME);
+        build(scene, carrier, right, Upgrade.GEARS);
+        scene.overlay().showText(70).text("...a Cargo Frame and Quickstep Gears a good carrier").colored(PonderPalette.GREEN).pointAt(right).placeNearTarget();
+        scene.idle(80);
+        scene.overlay().showControls(right, Pointing.DOWN, 40).rightClick().withItem(new ItemStack(Items.SHEARS));
+        scene.idle(10);
+        change(scene, carrier, c -> c.setUpgrade(Upgrade.GEARS, false));
+        scene.overlay().showText(70).attachKeyFrame().text("Shears take off the upgrade that was built in last. You get it back").pointAt(right).placeNearTarget();
+        scene.idle(80);
+        scene.markAsFinished();
+    }
+
+    private static void build(CreateSceneBuilder scene, ElementLink<EntityElement> bot, Vec3 at, Upgrade what) {
+        scene.overlay().showControls(at, Pointing.DOWN, 25).rightClick().withItem(new ItemStack(what.item()));
+        scene.idle(10);
+        change(scene, bot, c -> c.setUpgrade(what, true));
+        scene.idle(20);
+    }
+
+    static void hauling(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("hauling", "Giving Coglings a job");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        BlockPos from = util.grid().at(0, 1, 2), to = util.grid().at(4, 1, 2);
+        scene.world().showSection(util.select().layer(1), Direction.DOWN);
+        scene.idle(15);
+        ItemStack card = new ItemStack(ModRegistry.PUNCH_CARD.get());
+        scene.overlay().showText(60).attachKeyFrame().text("A Punch Card tells a Cogling what to do").pointAt(new Vec3(2.5, 1.5, 2.5)).placeNearTarget();
+        scene.idle(70);
+        scene.overlay().showControls(util.vector().topOf(from), Pointing.DOWN, 40).rightClick().withItem(card);
+        scene.idle(5);
+        scene.overlay().showOutline(PonderPalette.INPUT, "from", util.select().position(from), 160);
+        scene.overlay().showText(60).text("Right-click a block to mark it. Items will be taken from here...").colored(PonderPalette.INPUT).pointAt(util.vector().centerOf(from)).placeNearTarget();
+        scene.idle(70);
+        scene.overlay().showControls(util.vector().topOf(to), Pointing.DOWN, 40).rightClick().withItem(card);
+        scene.idle(5);
+        scene.overlay().showOutline(PonderPalette.OUTPUT, "to", util.select().position(to), 90);
+        scene.overlay().showText(60).text("...and click a second time to deliver there. Anything a Mechanical Arm can use will work too").colored(PonderPalette.OUTPUT).pointAt(util.vector().centerOf(to)).placeNearTarget();
+        scene.idle(75);
+        ElementLink<EntityElement> bot = spawn(scene, 2.5, 3.5, 180, CoglingStatus.IDLE, 1);
+        scene.idle(10);
+        scene.overlay().showControls(new Vec3(2.5, 2.1, 3.5), Pointing.DOWN, 40).rightClick().withItem(card);
+        scene.overlay().showText(60).attachKeyFrame().text("Right-click a Cogling with the card to put it to work").pointAt(new Vec3(2.5, 1.6, 3.5)).placeNearTarget();
+        scene.idle(70);
+        walk(scene, bot, 2.5, 3.5, 1.5, 2.5);
+        change(scene, bot, c -> { c.faceYaw(90); c.handleEntityEvent((byte) 71); c.showItem(new ItemStack(Items.COPPER_INGOT)); });
+        scene.idle(12);
+        walk(scene, bot, 1.5, 2.5, 3.4, 2.5);
+        change(scene, bot, c -> { c.handleEntityEvent((byte) 71); c.showItem(ItemStack.EMPTY); });
+        scene.idle(12);
+        scene.overlay().showText(80).attachKeyFrame().text("Right-click the air with the card to choose other jobs: cranking, harvesting, gathering and running machines").pointAt(new Vec3(3.4, 1.6, 2.5)).placeNearTarget();
+        scene.idle(90);
+        scene.markAsFinished();
+    }
+
+    static void cranking(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("cranking", "Generating power with Coglings");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().layer(1), Direction.DOWN);
+        scene.idle(15);
+        BlockPos crank = util.grid().at(2, 1, 2);
+        scene.overlay().showOutline(PonderPalette.GREEN, "crank", util.select().position(crank), 60);
+        scene.overlay().showText(60).attachKeyFrame().text("With the Crank job, a Cogling turns any Hand Crank marked on its card").pointAt(util.vector().centerOf(crank)).placeNearTarget();
+        scene.idle(70);
+        ElementLink<EntityElement> bot = spawn(scene, 0.5, 3.5, 270, CoglingStatus.IDLE, .9F);
+        scene.idle(10);
+        walk(scene, bot, 0.5, 3.5, 1.84, 2.5);
+        change(scene, bot, c -> { c.faceYaw(270); c.setCrank(crank); c.setStatus(CoglingStatus.CRANKING); });
+        scene.world().setKineticSpeed(util.select().layer(1), 32);
+        scene.effects().rotationDirectionIndicator(crank);
+        scene.idle(10);
+        scene.overlay().showText(70).text("It is stronger at that than you are. The slider on the card sets the speed: faster gives more SU, but empties the spring much sooner").colored(PonderPalette.GREEN).pointAt(util.vector().centerOf(crank)).placeNearTarget();
+        scene.idle(80);
+        scene.overlay().showText(80).attachKeyFrame().text("Cranking drains the spring quickly, so keep a Winding Dock nearby. It takes only a small part of the power").colored(PonderPalette.RED).pointAt(new Vec3(1.84, 1.7, 2.5)).placeNearTarget();
+        for (int i = 0; i < 16; i++) {
+            float share = .9F - i * .05F;
+            change(scene, bot, c -> c.showWound(share));
+            scene.idle(5);
+        }
+        scene.idle(10);
+        scene.overlay().showText(70).text("A redstone signal next to the crank tells the Cogling to rest").pointAt(util.vector().centerOf(crank)).placeNearTarget();
+        scene.idle(80);
+        scene.markAsFinished();
+    }
+
+    static void operating(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("operating", "Teaching Coglings to run machines");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        BlockPos lever = util.grid().at(3, 1, 3), lamp = util.grid().at(3, 1, 4), button = util.grid().at(1, 1, 3);
+        scene.world().showSection(util.select().fromTo(3, 1, 3, 3, 1, 4), Direction.DOWN);
+        scene.idle(15);
+        Vec3 at = util.vector().of(3.5, 1.5, 3.5);
+        ItemStack card = new ItemStack(ModRegistry.PUNCH_CARD.get());
+        scene.overlay().showText(70).attachKeyFrame().text("With the Operate job, a Cogling sets machines the way you show it").pointAt(at).placeNearTarget();
+        scene.idle(80);
+        scene.overlay().showControls(at, Pointing.DOWN, 30).rightClick();
+        slide(scene, util, lever, lamp, 0, 12);
+        scene.idle(15);
+        scene.overlay().showControls(at, Pointing.DOWN, 40).rightClick().withItem(card);
+        scene.overlay().showOutline(PonderPalette.GREEN, "lever", util.select().position(lever), 200);
+        scene.overlay().showText(80).attachKeyFrame().text("Set the machine by hand, then right-click it with the Punch Card. The card remembers the setting").colored(PonderPalette.GREEN).pointAt(at).placeNearTarget();
+        scene.idle(90);
+        scene.overlay().showControls(at, Pointing.DOWN, 20).rightClick().whileSneaking();
+        slide(scene, util, lever, lamp, 12, 0);
+        scene.idle(10);
+        scene.overlay().showControls(at, Pointing.DOWN, 40).rightClick().withItem(card);
+        scene.overlay().showText(70).text("Change the machine and click again to add a second setting").colored(PonderPalette.GREEN).pointAt(at).placeNearTarget();
+        scene.idle(80);
+        ElementLink<EntityElement> bot = spawn(scene, 1.5, 1.5, 180, CoglingStatus.IDLE, 1);
+        scene.idle(10);
+        scene.overlay().showControls(new Vec3(1.5, 2.1, 1.5), Pointing.DOWN, 30).rightClick().withItem(card);
+        scene.idle(35);
+        walk(scene, bot, 1.5, 1.5, 3.5, 2.5);
+        scene.overlay().showText(100).attachKeyFrame().text("The Cogling now goes back and forth between the two").pointAt(new Vec3(3.5, 1.7, 2.5)).placeNearTarget();
+        for (int i = 0; i < 2; i++) {
+            work(scene, bot, lever, true);
+            slide(scene, util, lever, lamp, i == 0 ? 0 : 12, i == 0 ? 12 : 0);
+            work(scene, bot, lever, false);
+            scene.idle(25);
+        }
+        scene.idle(10);
+        scene.world().showSection(util.select().position(button), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).attachKeyFrame().text("Buttons, bells and other blocks without a setting are simply pressed").pointAt(util.vector().of(1.5, 1.1, 3.5)).placeNearTarget();
+        scene.idle(20);
+        walk(scene, bot, 3.5, 2.5, 1.5, 2.5);
+        change(scene, bot, c -> { c.faceYaw(0); c.handleEntityEvent((byte) 71); });
+        scene.world().modifyBlock(button, s -> s.setValue(BlockStateProperties.POWERED, true), false);
+        scene.idle(20);
+        scene.world().modifyBlock(button, s -> s.setValue(BlockStateProperties.POWERED, false), false);
+        scene.idle(40);
+        scene.markAsFinished();
+    }
+
+    static void lookout(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("lookout", "Coglings that keep watch");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        BlockPos signal = util.grid().at(4, 1, 1), lever = util.grid().at(2, 1, 3), lamp = util.grid().at(2, 1, 4), link = util.grid().at(4, 1, 3);
+        scene.world().showSection(util.select().position(signal).add(util.select().fromTo(2, 1, 3, 2, 1, 4)), Direction.DOWN);
+        ElementLink<EntityElement> bot = spawn(scene, 2.5, 2.5, 0, CoglingStatus.IDLE, 1);
+        scene.idle(20);
+        ItemStack card = new ItemStack(ModRegistry.PUNCH_CARD.get());
+        Vec3 at = util.vector().of(4.5, 1.4, 1.5), machine = util.vector().of(2.5, 1.5, 3.5);
+        scene.overlay().showControls(at, Pointing.DOWN, 50).rightClick().withItem(card).whileSneaking();
+        scene.overlay().showOutline(PonderPalette.RED, "signal", util.select().position(signal), 90);
+        scene.overlay().showText(80).attachKeyFrame().text("Sneak and right-click anything that gives a redstone signal to make it the card's lookout").colored(PonderPalette.RED).pointAt(at).placeNearTarget();
+        scene.idle(90);
+        change(scene, bot, c -> { c.setStatus(CoglingStatus.WATCHING); c.faceYaw(-117); });
+        scene.idle(30);
+        for (int i = 0; i < 2; i++) {
+            boolean on = i == 0;
+            scene.world().modifyBlock(signal, s -> s.setValue(BlockStateProperties.POWERED, on), false);
+            scene.effects().indicateRedstone(signal);
+            scene.idle(12);
+            work(scene, bot, lever, true);
+            slide(scene, util, lever, lamp, on ? 0 : 15, on ? 15 : 0);
+            work(scene, bot, lever, false);
+            if (on) scene.overlay().showText(50).attachKeyFrame().text("Signal on: the first setting...").colored(PonderPalette.GREEN).pointAt(machine).placeNearTarget();
+            else scene.overlay().showText(50).text("...signal off: the second one").colored(PonderPalette.BLUE).pointAt(machine).placeNearTarget();
+            change(scene, bot, c -> { c.setStatus(CoglingStatus.WATCHING); c.faceYaw(-117); });
+            scene.idle(60);
+        }
+        scene.overlay().showControls(new Vec3(2.5, 2.2, 2.5), Pointing.DOWN, 50).rightClick().withItem(card);
+        scene.overlay().showText(80).attachKeyFrame().text("On the card, choose how strong the signal must be, or let the Cogling follow its strength").pointAt(new Vec3(2.5, 1.8, 2.5)).placeNearTarget();
+        scene.idle(90);
+        scene.world().showSection(util.select().position(link), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("A Redstone Link works too, so you can give orders from afar").pointAt(util.vector().of(4.5, 1.3, 3.5)).placeNearTarget();
+        scene.idle(90);
+        scene.markAsFinished();
+    }
+
+    static void crew(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("crew", "Working as a crew");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(0, 1, 3, 4, 1, 4), Direction.DOWN);
+        scene.idle(15);
+        ElementLink<EntityElement> a = spawn(scene, 1.5, 1.5, 180, CoglingStatus.IDLE, 1), b = spawn(scene, 3.5, 1.5, 180, CoglingStatus.IDLE, 1);
+        change(scene, b, c -> c.setLook(Look.FOREMAN));
+        scene.idle(20);
+        scene.overlay().showText(80).attachKeyFrame().text("Coglings with copies of the same card share its machines between them").pointAt(new Vec3(2.5, 1.8, 1.5)).placeNearTarget();
+        scene.idle(30);
+        walk(scene, a, 1.5, 1.5, 0.5, 2.5);
+        flip(scene, util, a, 0, true);
+        walk(scene, b, 3.5, 1.5, 4.5, 2.5);
+        flip(scene, util, b, 4, true);
+        walk(scene, a, 0.5, 2.5, 2.5, 2.5);
+        flip(scene, util, a, 2, true);
+        scene.idle(30);
+        scene.overlay().showText(70).attachKeyFrame().text("While one is being wound, another takes over").pointAt(new Vec3(4.5, 1.8, 2.5)).placeNearTarget();
+        change(scene, a, c -> { c.showWound(.05F); c.setStatus(CoglingStatus.STANDBY); });
+        scene.idle(20);
+        change(scene, b, c -> { c.faceYaw(90); c.handleEntityEvent((byte) 72); });
+        scene.idle(25);
+        walk(scene, b, 4.5, 2.5, 3.5, 2.5);
+        walk(scene, a, 2.5, 2.5, 2.5, 1.5);
+        walk(scene, b, 3.5, 2.5, 2.5, 2.5);
+        flip(scene, util, b, 2, false);
+        walk(scene, b, 2.5, 2.5, 0.5, 2.5);
+        change(scene, b, c -> c.faceYaw(180));
+        scene.idle(10);
+        BlockPos seat = util.grid().at(1, 1, 1);
+        scene.world().showSection(util.select().position(seat), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().of(1.5, 1.6, 1.5), Pointing.DOWN, 40).rightClick().withItem(new ItemStack(ModRegistry.PUNCH_CARD.get()));
+        scene.overlay().showText(80).attachKeyFrame().text("A marked Seat gives a Cogling a fixed post. It works whatever it can reach from there").pointAt(util.vector().of(1.5, 1.5, 1.5)).placeNearTarget();
+        scene.idle(20);
+        change(scene, a, c -> { c.showWound(1); c.setStatus(CoglingStatus.IDLE); });
+        change(scene, a, c -> { c.setPos(1.5, 1.41, 1.5); c.setOldPosAndRot(); c.showSeated(true); c.faceYaw(0); });
+        scene.idle(80);
+        scene.overlay().showText(80).text("On ships and other moving builds, a Seat also keeps it from sliding off").colored(PonderPalette.BLUE).pointAt(util.vector().of(1.5, 1.8, 1.5)).placeNearTarget();
+        scene.idle(90);
+        BlockPos bell = util.grid().at(4, 1, 0);
+        scene.world().showSection(util.select().position(bell), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().of(4.5, 1.9, .5), Pointing.DOWN, 40).rightClick();
+        scene.world().modifyBlockEntity(bell, BellBlockEntity.class, be -> be.onHit(Direction.NORTH));
+        scene.overlay().showText(90).attachKeyFrame().text("Ring a Bell and your Coglings nearby drop their work. On a ship the whole crew does, and holds on tight. Ring it again to send them back").pointAt(util.vector().of(4.5, 1.6, .5)).placeNearTarget();
+        scene.idle(10);
+        change(scene, b, c -> { c.setCrank(null); c.setStatus(CoglingStatus.BRACED); });
+        scene.idle(100);
+        change(scene, b, c -> c.setStatus(CoglingStatus.IDLE));
+        scene.markAsFinished();
+    }
+
+    static void steps(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("steps", "One machine after another");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(0, 1, 3, 4, 1, 4), Direction.DOWN);
+        scene.idle(15);
+        ElementLink<EntityElement> bot = spawn(scene, 2.5, 1.5, 180, CoglingStatus.IDLE, 1);
+        scene.idle(20);
+        scene.overlay().showText(80).attachKeyFrame().text("Some machines have to be started in the right order. \"One machine at a time\" on the card does that").pointAt(new Vec3(2.5, 1.8, 1.5)).placeNearTarget();
+        scene.idle(90);
+        scene.overlay().showText(60).text("The Cogling sets the machines in the order they were marked...").pointAt(util.vector().of(.5, 1.5, 3.5)).placeNearTarget();
+        walk(scene, bot, 2.5, 1.5, .5, 2.5);
+        flip(scene, util, bot, 0, true);
+        walk(scene, bot, .5, 2.5, 2.5, 2.5);
+        flip(scene, util, bot, 2, true);
+        scene.idle(20);
+        BlockPos gauge = util.grid().at(4, 1, 1);
+        scene.world().showSection(util.select().position(gauge), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().of(4.5, 1.6, 1.5), Pointing.DOWN, 40).rightClick().whileSneaking().withItem(new ItemStack(ModRegistry.PUNCH_CARD.get()));
+        scene.overlay().showText(80).attachKeyFrame().text("A signal marked between two machines is a step too: the Cogling waits for it before it goes on").pointAt(util.vector().of(4.5, 1.4, 1.5)).placeNearTarget();
+        change(scene, bot, c -> c.setStatus(CoglingStatus.WATCHING));
+        scene.idle(90);
+        scene.world().modifyBlock(gauge, s -> s.setValue(BlockStateProperties.POWERED, true), false);
+        scene.effects().indicateRedstone(gauge);
+        scene.idle(10);
+        walk(scene, bot, 2.5, 2.5, 4.5, 2.5);
+        flip(scene, util, bot, 4, true);
+        scene.idle(20);
+        scene.overlay().showText(80).attachKeyFrame().text("When the orders end, it shuts everything down again, last machine first").pointAt(util.vector().of(4.5, 1.5, 3.5)).placeNearTarget();
+        scene.idle(20);
+        flip(scene, util, bot, 4, false);
+        walk(scene, bot, 4.5, 2.5, 2.5, 2.5);
+        flip(scene, util, bot, 2, false);
+        walk(scene, bot, 2.5, 2.5, .5, 2.5);
+        flip(scene, util, bot, 0, false);
+        scene.idle(30);
+        scene.markAsFinished();
+    }
+
+    static void maintain(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("maintain", "Coglings that look after others");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        ElementLink<EntityElement> tired = spawn(scene, 1.5, 3.5, 180, CoglingStatus.UNWOUND, 0), bot = spawn(scene, 3.5, 1.5, 180, CoglingStatus.IDLE, 1);
+        change(scene, bot, c -> c.setLook(Look.FOREMAN));
+        scene.idle(20);
+        scene.overlay().showText(80).attachKeyFrame().text("With the Maintenance job, a Cogling looks after all others around the marked block").pointAt(new Vec3(3.5, 1.8, 1.5)).placeNearTarget();
+        scene.idle(90);
+        walk(scene, bot, 3.5, 1.5, 1.5, 2.6);
+        change(scene, bot, c -> c.faceYaw(0));
+        scene.overlay().showText(80).text("It winds up those that ran down, enough for the walk to a dock. That comes out of its own spring").pointAt(new Vec3(1.5, 1.8, 3.5)).placeNearTarget();
+        for (int i = 0; i < 10; i++) {
+            if (i % 2 == 0) change(scene, bot, c -> c.handleEntityEvent((byte) 71));
+            change(scene, tired, c -> c.handleEntityEvent((byte) 70));
+            scene.idle(5);
+        }
+        change(scene, tired, c -> { c.showWound(.12F); c.setStatus(CoglingStatus.IDLE); });
+        scene.idle(40);
+        BlockPos barrel = util.grid().at(4, 1, 2);
+        scene.world().showSection(util.select().position(barrel), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().topOf(barrel), Pointing.DOWN, 40).rightClick().withItem(new ItemStack(ModRegistry.PUNCH_CARD.get()));
+        scene.overlay().showText(80).attachKeyFrame().text("Damaged ones are repaired with andesite alloy from a marked container").pointAt(util.vector().blockSurface(barrel, Direction.UP)).placeNearTarget();
+        scene.idle(90);
+        scene.overlay().showText(90).attachKeyFrame().text("It also rebuilds what explosions, monsters and fire destroy around it, block by block, with material from that container").pointAt(new Vec3(1.5, 1.8, 2.6)).placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showText(80).text("On a submarine it also mends the hull").colored(PonderPalette.BLUE).pointAt(new Vec3(1.5, 1.8, 2.6)).placeNearTarget();
+        scene.idle(90);
+        scene.markAsFinished();
+    }
+
+    static void trades(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("trades", "Guards and herders");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        Vec3 guard = new Vec3(1.5, 1.9, 2.5);
+        ElementLink<EntityElement> bot = spawn(scene, 1.5, 2.5, 180, CoglingStatus.IDLE, 1);
+        scene.idle(15);
+        scene.overlay().showText(70).attachKeyFrame().text("A Cogling with Brass Plating can do the Guard job").pointAt(guard).placeNearTarget();
+        scene.idle(20);
+        build(scene, bot, guard, Upgrade.PLATING);
+        scene.idle(35);
+        scene.overlay().showControls(guard.add(0, .2, 0), Pointing.DOWN, 40).rightClick().withItem(new ItemStack(Items.IRON_SWORD));
+        scene.idle(10);
+        change(scene, bot, c -> c.setTool(new ItemStack(Items.IRON_SWORD)));
+        scene.overlay().showText(70).text("Right-click it with a sword or an axe to arm it. Without one it uses its fists").pointAt(guard).placeNearTarget();
+        scene.idle(80);
+        ElementLink<EntityElement> foe = animal(scene, EntityType.ZOMBIE, 3.3, .8, 45, false); // side by side, as seen from the front corner
+        scene.overlay().showText(80).text("It fights monsters around the marked block, and leaves everyone else alone").colored(PonderPalette.RED).pointAt(new Vec3(2.1, 1.7, 2)).placeNearTarget();
+        scene.idle(15);
+        walk(scene, bot, 1.5, 2.5, 2.5, 1.6);
+        for (int i = 0; i < 3; i++) {
+            change(scene, bot, c -> { c.faceYaw(-135); c.handleEntityEvent((byte) 71); });
+            scene.idle(6);
+            int blow = i;
+            scene.world().modifyEntity(foe, e -> { if (e instanceof LivingEntity l) { l.hurtTime = l.hurtDuration = 10; l.setPos(3.4 + .1 * blow, l.getY(), .7 - .1 * blow); } });
+            scene.idle(9);
+        }
+        scene.world().modifyEntity(foe, Entity::discard);
+        scene.effects().emitParticles(new Vec3(3.6, 1.8, .5), scene.effects().simpleParticleEmitter(ParticleTypes.POOF, Vec3.ZERO), 8, 2);
+        scene.idle(30);
+        scene.world().modifyEntity(bot, Entity::discard);
+        scene.idle(10);
+
+        scene.world().showSection(util.select().layer(1), Direction.DOWN);
+        ElementLink<EntityElement> hand = spawn(scene, .7, 1.9, -90, CoglingStatus.IDLE, 1);
+        ElementLink<EntityElement> one = animal(scene, EntityType.COW, 3.6, 1.2, 38, false), two = animal(scene, EntityType.COW, 1.8, 3.5, -142, false);
+        scene.idle(15);
+        BlockPos food = util.grid().at(0, 1, 3), goods = util.grid().at(4, 1, 3);
+        scene.overlay().showOutline(PonderPalette.INPUT, "food", util.select().position(food), 90);
+        scene.overlay().showText(90).attachKeyFrame().text("With the Herd job it takes food from a marked container and breeds animals, until there are as many as the card says").pointAt(util.vector().topOf(food)).placeNearTarget();
+        scene.idle(20);
+        walk(scene, hand, .7, 1.9, 1.7, 1.6);
+        change(scene, hand, c -> { c.faceYaw(-60); c.handleEntityEvent((byte) 71); });
+        for (ElementLink<EntityElement> cow : java.util.List.of(one, two)) scene.world().modifyEntity(cow, e -> e.handleEntityEvent((byte) 18));
+        scene.idle(35);
+        animal(scene, EntityType.COW, 3, 2.8, 120, true);
+        scene.idle(45);
+        scene.overlay().showOutline(PonderPalette.OUTPUT, "goods", util.select().position(goods), 90);
+        scene.overlay().showText(90).attachKeyFrame().text("With shears it shears, with a Tank Pack it milks. What it collects goes into the second container").pointAt(util.vector().topOf(goods)).placeNearTarget();
+        scene.idle(100);
+        scene.markAsFinished();
+    }
+
+    private static ElementLink<EntityElement> animal(CreateSceneBuilder scene, EntityType<? extends LivingEntity> type, double x, double z, float yaw, boolean baby) {
+        return scene.world().createEntity(level -> {
+            LivingEntity e = type.create(level);
+            if (baby && e instanceof net.minecraft.world.entity.AgeableMob a) a.setBaby(true);
+            e.setPos(x, 1, z);
+            e.setYRot(yaw);
+            e.yBodyRot = e.yBodyRotO = e.yHeadRot = e.yHeadRotO = e.yRotO = yaw;
+            e.setOldPosAndRot();
+            return e;
+        });
+    }
+
+    static void fluids(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("fluids", "Carrying fluids and energy");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        BlockPos spout = util.grid().at(1, 3, 2), tank = util.grid().at(4, 1, 2);
+        scene.world().showSection(util.select().layersFrom(1), Direction.DOWN);
+        FluidStack lava = new FluidStack(Fluids.LAVA, 1000);
+        scene.world().modifyBlockEntity(spout, SpoutBlockEntity.class, be -> be.getBehaviour(SmartFluidTankBehaviour.TYPE).getPrimaryHandler().setFluid(lava.copy()));
+        ElementLink<EntityElement> bot = spawn(scene, 2.5, 1.5, 180, CoglingStatus.IDLE, 1);
+        Vec3 head = new Vec3(2.5, 1.9, 1.5);
+        scene.idle(20);
+        scene.overlay().showText(70).attachKeyFrame().text("With a Tank Pack, a Cogling can haul fluids. Any fluid will do").pointAt(head).placeNearTarget();
+        scene.idle(20);
+        build(scene, bot, head, Upgrade.TANK);
+        scene.idle(40);
+        ItemStack card = new ItemStack(ModRegistry.PUNCH_CARD.get());
+        scene.overlay().showControls(util.vector().topOf(spout), Pointing.DOWN, 40).rightClick().withItem(card);
+        scene.overlay().showOutline(PonderPalette.INPUT, "from", util.select().position(spout), 90);
+        scene.overlay().showText(80).attachKeyFrame().text("Mark a Spout to have it filled there. Tanks, basins and cauldrons work without one").colored(PonderPalette.INPUT).pointAt(util.vector().centerOf(spout)).placeNearTarget();
+        scene.idle(90);
+        walk(scene, bot, 2.5, 1.5, 1.5, 2.5);
+        change(scene, bot, c -> c.faceYaw(180));
+        for (int i = 1; i <= 4; i++) {
+            float share = i / 4F;
+            scene.world().modifyBlockEntity(spout, SpoutBlockEntity.class, be -> be.processingTicks = SpoutBlockEntity.FILLING_TIME);
+            scene.idle(16);
+            change(scene, bot, c -> c.showPacks(lava, share, 0));
+            scene.idle(4);
+        }
+        scene.world().modifyBlockEntity(spout, SpoutBlockEntity.class, be -> be.getBehaviour(SmartFluidTankBehaviour.TYPE).getPrimaryHandler().setFluid(FluidStack.EMPTY));
+        scene.overlay().showOutline(PonderPalette.OUTPUT, "to", util.select().position(tank), 80);
+        walk(scene, bot, 1.5, 2.5, 3.35, 2.5);
+        change(scene, bot, c -> c.faceYaw(-90));
+        scene.overlay().showText(70).text("Then it pours everything out at the second mark").colored(PonderPalette.OUTPUT).pointAt(util.vector().centerOf(tank)).placeNearTarget();
+        for (int i = 1; i <= 8; i++) {
+            float share = 1 - i / 8F;
+            int part = i * 1000;
+            change(scene, bot, c -> c.showPacks(lava, share, 0));
+            scene.world().modifyBlockEntity(tank, FluidTankBlockEntity.class, be -> be.getTankInventory().setFluid(lava.copyWithAmount(part)));
+            scene.idle(5);
+        }
+        change(scene, bot, c -> c.showPacks(FluidStack.EMPTY, 0, 0));
+        scene.idle(50);
+        change(scene, bot, c -> c.setUpgrade(Upgrade.TANK, false));
+        walk(scene, bot, 3.35, 2.5, 2.5, 1.5);
+        build(scene, bot, head, Upgrade.BATTERY);
+        change(scene, bot, c -> { c.faceYaw(180); c.showPacks(FluidStack.EMPTY, 0, .8F); });
+        scene.overlay().showText(80).attachKeyFrame().text("A Battery Pack does the same for energy. Far from a dock, the Cogling also winds itself with it").colored(PonderPalette.GREEN).pointAt(head).placeNearTarget();
+        scene.idle(90);
+        scene.markAsFinished();
+    }
+
+    /** Arms on the machine, or off it. */
+    private static void work(CreateSceneBuilder scene, ElementLink<EntityElement> bot, BlockPos machine, boolean on) {
+        change(scene, bot, c -> {
+            c.faceYaw((float) Math.toDegrees(Math.atan2(machine.getZ() + .5 - c.getZ(), machine.getX() + .5 - c.getX())) - 90);
+            c.setCrank(on ? machine : null);
+            c.showJob(Job.OPERATE);
+            c.setStatus(on ? CoglingStatus.WORKING : CoglingStatus.RESTING);
+        });
+        scene.idle(on ? 8 : 5);
+    }
+
+    /** Moves an Analog Lever notch by notch; the lamp behind it follows. */
+    private static void slide(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos lever, BlockPos lamp, int from, int to) {
+        for (int n = from; n != to; ) {
+            n += Integer.signum(to - from);
+            int state = n;
+            scene.world().modifyBlockEntityNBT(util.select().position(lever), AnalogLeverBlockEntity.class, t -> t.putInt("State", state));
+            if (n == 0 || from == 0 && n == 1) scene.world().modifyBlock(lamp, s -> s.setValue(BlockStateProperties.LIT, state > 0), false);
+            scene.idle(2);
+        }
+        scene.effects().indicateRedstone(lever);
+    }
+
+    private static void flip(CreateSceneBuilder scene, SceneBuildingUtil util, ElementLink<EntityElement> bot, int x, boolean on) {
+        BlockPos lever = util.grid().at(x, 1, 3);
+        work(scene, bot, lever, true);
+        scene.world().modifyBlock(lever, s -> s.setValue(BlockStateProperties.POWERED, on), false);
+        scene.world().modifyBlock(util.grid().at(x, 1, 4), s -> s.setValue(BlockStateProperties.LIT, on), false);
+        scene.effects().indicateRedstone(lever);
+        work(scene, bot, lever, false);
+    }
+
+    private static ElementLink<EntityElement> spawn(CreateSceneBuilder scene, double x, double z, float yaw, CoglingStatus status, float wound) {
+        return scene.world().createEntity(level -> {
+            Cogling c = new Cogling(ModRegistry.COGLING.get(), level);
+            c.setPos(x, 1, z);
+            c.faceYaw(yaw);
+            c.yBodyRotO = c.yHeadRotO = yaw;
+            c.setOldPosAndRot();
+            c.setStatus(status);
+            c.showWound(wound);
+            if (status == CoglingStatus.UNWOUND) c.slump = c.slumpO = 1;
+            return c;
+        });
+    }
+
+    private static void change(CreateSceneBuilder scene, ElementLink<EntityElement> bot, java.util.function.Consumer<Cogling> what) {
+        scene.world().modifyEntity(bot, e -> { if (e instanceof Cogling c) what.accept(c); });
+    }
+
+    private static void fill(CreateSceneBuilder scene, ElementLink<EntityElement> bot, float from, int steps) {
+        for (int i = 1; i <= steps; i++) {
+            float share = from + (1 - from) * i / steps;
+            change(scene, bot, c -> c.showWound(share));
+            scene.idle(5);
+        }
+    }
+
+    /** Mobs don't think inside a scene, so every step is made here. */
+    private static void walk(CreateSceneBuilder scene, ElementLink<EntityElement> bot, double x0, double z0, double x1, double z1) {
+        double dx = x1 - x0, dz = z1 - z0;
+        int steps = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dz * dz) / 0.07));
+        float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
+        change(scene, bot, c -> { c.faceYaw(yaw); c.setStatus(CoglingStatus.WALKING); });
+        for (int i = 1; i <= steps; i++) {
+            double x = x0 + dx * i / steps, z = z0 + dz * i / steps;
+            change(scene, bot, c -> { c.setOldPosAndRot(); c.setPos(x, 1, z); });
+            scene.idle(1);
+        }
+        scene.world().modifyEntity(bot, Entity::setOldPosAndRot);
+        change(scene, bot, c -> c.setStatus(CoglingStatus.IDLE));
+    }
+}

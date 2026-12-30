@@ -1,0 +1,1710 @@
+package net.coglings.entity;
+
+import com.mojang.authlib.GameProfile;
+import com.simibubi.create.AllBlockEntityTypes;
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.AllItems;
+import com.simibubi.create.AllSoundEvents;
+import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import com.simibubi.create.content.kinetics.crank.HandCrankBlockEntity;
+import com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity;
+import com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint;
+import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import net.coglings.Coglings;
+import net.coglings.CoglingsConfig;
+import net.coglings.Hat;
+import net.coglings.Look;
+import net.coglings.ModRegistry;
+import net.coglings.Upgrade;
+import net.coglings.card.HandFed;
+import net.coglings.card.Job;
+import net.coglings.card.PointMode;
+import net.coglings.card.PunchCardItem;
+import net.coglings.card.WorkCard;
+import net.coglings.card.WorkPoint;
+import net.coglings.entity.job.WorkJob;
+import net.coglings.machine.HighSeas;
+import net.coglings.ships.Ships;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.Vec3;
+
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.items.IItemHandler;
+import javax.annotation.Nullable;
+
+/** A wind-up worker. It does what its punch card says until its spring runs down, and looks for a Winding Dock before that happens. */
+public class Cogling extends PathfinderMob implements OwnableEntity {
+    private static final EntityDataAccessor<Integer> STATUS = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> JOB = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    /** Per mille, so that a slowly unwinding spring is not a packet every tick. */
+    private static final EntityDataAccessor<Integer> WOUND = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> PAINT = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> HAT = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> UPGRADES = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<ItemStack> SHOWN = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Optional<BlockPos>> CRANK = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    /** For goggles: what it works on and what it watches, in words, and the name of its ship. */
+    private static final EntityDataAccessor<Component> AT = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.COMPONENT);
+    private static final EntityDataAccessor<Component> SEES = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.COMPONENT);
+    private static final EntityDataAccessor<Component> SHIP = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.COMPONENT);
+    private static final EntityDataAccessor<Integer> DUTY = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    /** What is in its Tank Pack (one drop of it, as saved), and how full tank and battery are, both per mille in one number. */
+    private static final EntityDataAccessor<CompoundTag> FLUID = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<Integer> FILL = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    /** The job on its other card, for the moment without a turn; -1 for none. */
+    private static final EntityDataAccessor<Integer> OTHER_JOB = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    /** Its service record: what it has done, for each job. */
+    private static final EntityDataAccessor<CompoundTag> DEEDS = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.COMPOUND_TAG);
+    /** What is in its Pocket Jukebox, and whether that plays and it works in time with some music. */
+    private static final EntityDataAccessor<ItemStack> RECORD = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Integer> MUSIC = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+
+    public static final int COPPER = 0xD9724C;
+    private static final EntityDataAccessor<Optional<BlockPos>> BOBBER = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    private static final byte EVENT_KEY = 70, EVENT_ACT = 71, EVENT_SALUTE = 72, EVENT_FLING = 73, EVENT_BITE = 74;
+    private static final int GREET_AGAIN = 2400;
+    private static final int LOAD_SLOTS = 4;
+
+    private final Travel travel = new Travel(this);
+    private final DockVisit dockVisit = new DockVisit(this);
+    private final Aboard aboard = new Aboard(this);
+    private final Post post = new Post(this);
+    private final Ride ride = new Ride(this);
+    private final Handcar handcar = new Handcar(this);
+    private final Packs packs = new Packs(this);
+    private final Service service = new Service(this);
+    private final PocketJukebox jukebox = new PocketJukebox(this);
+    private final Whistle whistle = new Whistle(this);
+    private final Swim swim = new Swim(this);
+    private final SimpleContainer load = new SimpleContainer(LOAD_SLOTS);
+    private final Map<BlockPos, ArmInteractionPoint> armPoints = new HashMap<>();
+    private final Map<BlockPos, Long> refusals = new HashMap<>();
+    private ArmBlockEntity armProxy;
+    private ItemStack card = ItemStack.EMPTY;
+    private WorkJob job;
+    private int tension;
+    private boolean paused, packed, calledOff;
+    private int greeted;
+    /** The player who placed it. Clients know too, for mods that spare what belongs to someone. */
+    private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.OPTIONAL_UUID);
+
+    // client-side animation state
+    /** Client only: where the hands hold on, kept while they let go. */
+    @Nullable public Vec3 grip;
+    /** The crank it belongs to: on a ship, that tells where the grip really is. */
+    @Nullable public BlockPos gripIn;
+    public final Idle idle = new Idle();
+    public final Headroom headroom = new Headroom();
+    public final Siding siding = new Siding();
+    public float key, keyO, slump, slumpO, crankPose, crankPoseO, carryPose, carryPoseO, act, actO, salute, saluteO;
+    /** How far it is into each pose of a crew member, 0 to 1. */
+    public static final int SIT = 0, STEER = 1, PULL = 2, WATCH = 3, BRACE = 4, READY = 5, PUMP = 6, SWIM = 7, FISH = 8;
+    public final float[] pose = new float[9], poseO = new float[9];
+    private float keySpeed;
+
+    public Cogling(EntityType<? extends Cogling> type, Level level) {
+        super(type, level);
+        moveControl = new Swim.Control(this);
+        setPersistenceRequired();
+        setPathfindingMalus(PathType.UNPASSABLE_RAIL, 0); // belts, seats and train tracks all count as rails
+        setPathfindingMalus(PathType.WATER, 16);
+        setPathfindingMalus(PathType.DAMAGE_OTHER, 0);    // berry bushes don't hurt metal
+        setPathfindingMalus(PathType.DANGER_OTHER, 0);
+    }
+
+    public static AttributeSupplier.Builder attributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.ARMOR, 8)
+            .add(Attributes.FOLLOW_RANGE, 64).add(Attributes.STEP_HEIGHT, 1.0).add(Attributes.WATER_MOVEMENT_EFFICIENCY, 0.6).add(Attributes.KNOCKBACK_RESISTANCE, 0.5).add(Attributes.ATTACK_DAMAGE, 6);
+    }
+
+    /** What the config says about its body, also for those that were there before it changed. */
+    private void fitBody() {
+        float lost = getMaxHealth() - getHealth(), before = getMaxHealth();
+        boolean plated = has(Upgrade.PLATING);
+        fit(Attributes.MAX_HEALTH, Math.min(1024, CoglingsConfig.HEALTH.get() + (plated ? CoglingsConfig.PLATING_HEALTH.get() : 0)));
+        fit(Attributes.ARMOR, Math.min(30, CoglingsConfig.ARMOR.get() + (plated ? CoglingsConfig.PLATING_ARMOR.get() : 0)));
+        fit(Attributes.MOVEMENT_SPEED, CoglingsConfig.SPEED.get() * (has(Upgrade.GEARS) ? Math.sqrt(CoglingsConfig.GEARS_SPEED.get()) : 1)); // a mob's real speed goes with the square of this
+        fit(Attributes.FOLLOW_RANGE, Math.max(64, workRange() * 4 / 3)); // how far it looks for a way
+        fit(Attributes.KNOCKBACK_RESISTANCE, has(Upgrade.SOLES) ? 1 : 0.5);
+        fit(Attributes.ATTACK_DAMAGE, CoglingsConfig.BLOW.get());
+        packs.fit();
+        boolean swims = has(Upgrade.SEALS);
+        setPathfindingMalus(PathType.WATER, swims ? 0 : 16);
+        setPathfindingMalus(PathType.WATER_BORDER, swims ? 0 : PathType.WATER_BORDER.getMalus());
+        if (getMaxHealth() != before && getHealth() > 0) setHealth(Math.max(1, getMaxHealth() - lost)); // a dent stays a dent
+    }
+
+    private void fit(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> what, double value) {
+        var a = getAttribute(what);
+        if (a != null && a.getBaseValue() != value) a.setBaseValue(value);
+    }
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (!level().isClientSide) fitBody();
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(HAT, Hat.USUAL.ordinal()).define(UPGRADES, 0)
+            .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(DUTY, -1).define(OWNER, Optional.empty())
+            .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0);
+    }
+
+    private GateGoal gates;
+
+    /** Whoever picks it up in a gateway shouldn't let the animals out. */
+    @Override
+    public void remove(RemovalReason why) {
+        if (why.shouldDestroy() && !level().isClientSide && gates != null) gates.stop();
+        if (!level().isClientSide) net.coglings.route.Cars.letGo(this);
+        join(null);
+        super.remove(why);
+    }
+
+    /** Whoever gets off lets go of the pedals first, or a car with someone else in it drives on by itself. */
+    @Override
+    public void removeVehicle() {
+        if (!level().isClientSide && getVehicle() != null) {
+            net.coglings.route.Cars.letGo(this);
+            if (getRemovalReason() == null || getRemovalReason() == RemovalReason.KILLED) handcar.leave(getVehicle()); // not when it is only put away with the train
+        }
+        super.removeVehicle();
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(1, new OpenDoorGoal(this, true) { @Override public boolean canUse() { return CoglingsConfig.OPEN_GATES.get() && super.canUse(); } });
+        goalSelector.addGoal(1, gates = new GateGoal(this));
+        goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6F) {
+            @Override public boolean canUse() { return isLoitering() && super.canUse(); }
+            @Override public boolean canContinueToUse() { return isLoitering() && super.canContinueToUse(); }
+        });
+    }
+
+    private boolean isLoitering() {
+        return switch (status()) { case IDLE, PAUSED, NOTHING, RESTING, STANDBY, AT_EASE, FORBIDDEN, AWAY -> true; default -> false; };
+    }
+
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        GroundPathNavigation n = new GroundPathNavigation(this, level) {
+            @Override protected PathFinder createPathFinder(int nodes) {
+                nodeEvaluator = new Paths();
+                nodeEvaluator.setCanPassDoors(true);
+                return new PathFinder(nodeEvaluator, nodes);
+            }
+            /** Down on the floor, unless it swims there. */
+            @Override protected double getGroundY(Vec3 at) { return has(Upgrade.SEALS) && level.getFluidState(BlockPos.containing(at)).is(net.minecraft.tags.FluidTags.WATER) ? at.y : super.getGroundY(at); }
+        };
+        n.setCanOpenDoors(true);
+        n.setCanPassDoors(true);
+        n.setMaxVisitedNodesMultiplier(2F);
+        return n;
+    }
+
+    // ------------------------------------------------------------------------------------------------ thinking
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        think();
+        jukebox.tick();
+        whistle.tick();
+        if (isPassenger() && net.coglings.route.Cars.isCar(getVehicle()) && getVehicle().getFirstPassenger() == this && (job == null || !job.steers()) && getNavigation().isDone()) net.coglings.route.Cars.park(getVehicle()); // or it would go on with what was pressed last. With a Mob Controller the car follows the way of its driver by itself
+    }
+
+    /** In the middle of something that has to be brought to an end first, such as a ship under way. */
+    public boolean isAtHelm() { return job != null && !job.isAtRest(); }
+
+    public boolean isPaused() { return paused; }
+
+    private void think() {
+        if (tickCount % 100 == 0) {
+            fitBody();
+            service.tick();
+        }
+        if (!paused) packs.windItself();
+        handcar.tick();
+        if (tension <= 0) {
+            halt();
+            setStatus(CoglingStatus.UNWOUND);
+            return;
+        }
+        if (paused && !isAtHelm()) {
+            halt();
+            setStatus(CoglingStatus.PAUSED);
+            return;
+        }
+        if (aboard.isWaiting()) {
+            halt();
+            setStatus(CoglingStatus.ADRIFT);
+            return;
+        }
+        if (song == null) WorkSong.maybe(this);
+        else if (!song.tick(this)) song = null;
+        if (tickCount % 20 == 0) {
+            followMarks();
+            lookAround();
+            greet();
+        }
+        if (job != null && inJobDimension()) try {
+            job.observe();
+        } catch (RuntimeException | LinkageError e) {
+            fumble(e);
+        }
+        CoglingStatus riding = ride.tick();
+        if (riding != null) {
+            if (job != null && status() != riding) job.interrupt();
+            join(null);
+            setStatus(riding);
+            return;
+        }
+        boolean free = job == null || job.isAtRest();
+        CoglingStatus docking = free ? dockVisit.tick() : null, inLine = docking != null || member == null || !free ? null : member.tick();
+        if (docking != null) {
+            if (job != null) job.interrupt();
+            join(null);
+            setStatus(docking);
+        } else if (inLine != null) {
+            if (job != null) job.interrupt();
+            setStatus(inLine);
+        } else if (calledOff && free) {
+            if (job != null) job.interrupt();
+            setStatus(post.rest());
+        } else if (job == null) setStatus(CoglingStatus.IDLE);
+        else {
+            if (!CoglingsConfig.allows(workCard().job()) && free) {
+                job.interrupt();
+                setStatus(CoglingStatus.FORBIDDEN);
+            } else if (!inJobDimension()) setStatus(CoglingStatus.UNREACHABLE);
+            else {
+                CoglingStatus s = work();
+                if (s == CoglingStatus.WALKING && ride.isDriver()) s = CoglingStatus.DRIVING;
+                setStatus(s == CoglingStatus.UNWOUND || s == CoglingStatus.PAUSED ? CoglingStatus.NOTHING : s); // awake again, even if still looking for work
+            }
+            if (otherJob != null) roster();
+        }
+        if ((status() == CoglingStatus.WALKING || status() == CoglingStatus.FIGHTING) && !getNavigation().isDone()) spend(CoglingsConfig.WALK_COST.get() * (has(Upgrade.GEARS) ? CoglingsConfig.GEARS_COST.get() : 1));
+        if (tension <= 0) AllSoundEvents.STEAM.playFrom(this, 0.4F, 0.8F);
+    }
+
+    // ------------------------------------------------------------------------------------------------ two cards
+
+    /** With a Duty Roster: the card that is not being worked on, its job, and what the arms held when it was put away. */
+    private ItemStack other = ItemStack.EMPTY;
+    @Nullable private WorkJob otherJob;
+    private final SimpleContainer otherLoad = new SimpleContainer(load.getContainerSize());
+    /** It is at its spare-time job, and the other card is its first one. */
+    private boolean spareTime;
+    /** For how long there has been nothing to do on the first card, or how long it has been at the second. */
+    private int shift;
+    private static final int BORED = 100, SHIFT = 600, FINISH = 200;
+
+    public boolean isInSpareTime() { return spareTime; }
+
+    /** The first job always comes first: the second one gets its turn when there has been nothing to do for a while, and only until there is something again, or until it is time to have a look. */
+    private void roster() {
+        CoglingStatus s = status();
+        shift++;
+        if (!spareTime) {
+            if (otherJob instanceof net.coglings.entity.job.MaintainJob && tickCount % 5 == 0) try {
+                otherJob.observe(); // what breaks now is mended in its spare time
+            } catch (RuntimeException | LinkageError e) {
+                fumble(e);
+            }
+            if (!hasNothing(s) || !has(Upgrade.ROSTER)) shift = 0;
+            else if (shift >= BORED && job.mayLeave() && job.isAtRest() && !ride.isPut() && CoglingsConfig.allows(PunchCardItem.read(other).job()) && !sharesTank()) changeShift();
+            return;
+        }
+        boolean calls = false;
+        if (tickCount % 5 == 0) try {
+            otherJob.observe();
+            calls = otherJob.calls();
+        } catch (RuntimeException | LinkageError e) {
+            fumble(e);
+        }
+        if (calls && shift < SHIFT) shift = SHIFT;
+        if (shift < SHIFT && has(Upgrade.ROSTER) || !job.isAtRest() || sharesTank()) return;
+        if (!isCarrying() || hasNothing(s) || shift >= SHIFT + FINISH) changeShift(); // what it has in its arms is brought away first, if that is possible
+    }
+
+    private static boolean hasNothing(CoglingStatus s) {
+        return switch (s) { case NOTHING, RESTING, BLOCKED, UNREACHABLE, WATCHING, STANDBY, STUCK, GONE, UNFIT, AWAY, ADRIFT, FORBIDDEN, DRY, NO_ROD -> true; default -> false; };
+    }
+
+    /** There is only one tank, and what is in it belongs to the job that filled it, as long as the other one has to do with fluids, too. */
+    private boolean sharesTank() { return !packs.tank().isEmpty() && pours(workCard()) && pours(PunchCardItem.read(other)); }
+
+    private boolean pours(WorkCard w) {
+        if (w.job() != Job.HAUL && w.job() != Job.HERD) return false;
+        for (WorkPoint p : w.points()) if (p.mode() == PointMode.TAKE || p.mode() == PointMode.DEPOSIT) {
+            if (!level().isLoaded(p.pos())) return true;
+            IFluidHandler tank = Flow.fluids(level(), p.pos(), p.side());
+            if (w.job() == Job.HAUL && p.mode() == PointMode.DEPOSIT ? tank != null && tank.fill(packs.tank().getFluid().copy(), IFluidHandler.FluidAction.SIMULATE) > 0 : tank != null || Flow.source(level(), p.pos(), p.side()) != null) return true;
+        }
+        return false;
+    }
+
+    /** With two cards for jobs with tools of their own, it has a tool for each: this is the one that is put away. */
+    private ItemStack otherTool = ItemStack.EMPTY;
+    private boolean hasTwoTools() { return !other.isEmpty() && kind(workCard().job()) != kind(PunchCardItem.read(other).job()); }
+
+    /** Shears for the herder, a rod for the angler, and all the rest are weapons. */
+    private static int kind(Job j) { return j == Job.HERD ? 1 : j == Job.FISH ? 2 : 0; }
+    private static int kind(ItemStack s) { return isShears(s) ? 1 : net.coglings.entity.job.FishJob.isRod(s) ? 2 : 0; }
+    private static boolean suits(ItemStack s, Job j) { return !s.isEmpty() && kind(s) == kind(j) && (kind(j) > 0 || j == Job.GUARD); }
+
+    private void swapTools() {
+        ItemStack t = tool();
+        setTool(otherTool);
+        otherTool = t;
+    }
+
+    private static boolean isShears(ItemStack s) { return s.is(Tags.Items.TOOLS_SHEAR); }
+
+    /** After a change of cards: shears for the herder, a weapon for the guard, a rod for the angler, and what there is no more use for goes on the ground. */
+    private void sortTools() {
+        ItemStack mine = tool(), away = otherTool;
+        Job now = workCard().job(), later = other.isEmpty() ? null : PunchCardItem.read(other).job();
+        if (hasTwoTools()) {
+            int as = (suits(mine, now) ? 1 : 0) + (suits(away, later) ? 1 : 0), swapped = (suits(away, now) ? 1 : 0) + (suits(mine, later) ? 1 : 0);
+            if (swapped > as) swapTools();
+            return;
+        }
+        if (away.isEmpty()) return;
+        if (mine.isEmpty() || kind(mine) != kind(now) && kind(away) == kind(now)) swapTools();
+        if (!otherTool.isEmpty() && !level().isClientSide) spawnAtLocation(otherTool);
+        otherTool = ItemStack.EMPTY;
+    }
+
+    private void changeShift() {
+        halt();
+        trade();
+        tellCard(false); // where there was no way a moment ago there is none now
+        AllSoundEvents.CLIPBOARD_CHECKMARK.playFrom(this, 0.4F, spareTime ? 0.9F : 1.2F);
+    }
+
+    /** The two cards change places, with all that belongs to them. */
+    private void trade() {
+        ItemStack c = card;
+        card = other;
+        other = c;
+        WorkJob j = job;
+        job = otherJob;
+        otherJob = j;
+        for (int i = 0; i < load.getContainerSize(); i++) {
+            ItemStack s = load.getItem(i);
+            load.setItem(i, otherLoad.getItem(i));
+            otherLoad.setItem(i, s);
+        }
+        loadChanged();
+        if (hasTwoTools()) swapTools();
+        spareTime = !spareTime;
+        shift = 0;
+    }
+
+    /** What others can see of its cards. */
+    private void tellCard() { tellCard(true); }
+
+    private void tellCard(boolean fresh) {
+        armPoints.clear();
+        setAt(Component.empty());
+        if (fresh) travel.forget();
+        entityData.set(JOB, card.isEmpty() ? -1 : workCard().job().ordinal());
+        entityData.set(OTHER_JOB, other.isEmpty() ? -1 : PunchCardItem.read(other).job().ordinal());
+        entityData.set(DUTY, -1);
+        entityData.set(SEES, Component.empty());
+    }
+
+    /** Its spare-time card, or nothing at all for none. */
+    private void setSpare(ItemStack stack) {
+        if (spareTime) {
+            halt();
+            trade();
+        }
+        other = stack;
+        otherJob = stack.isEmpty() ? null : WorkJob.create(this, PunchCardItem.read(stack));
+        shift = 0;
+        tellCard();
+        sortTools();
+    }
+
+    /** The card it was given first, whatever it is doing right now. */
+    public WorkCard firstCard() { return spareTime ? PunchCardItem.read(other) : workCard(); }
+    @Nullable public WorkCard spareCard() { return other.isEmpty() ? null : spareTime ? workCard() : PunchCardItem.read(other); }
+
+    /** The job on the card that has no turn right now; available on both sides. */
+    @Nullable
+    public Job otherJob() {
+        int i = entityData.get(OTHER_JOB);
+        return i < 0 ? null : Job.BY_ID.apply(i);
+    }
+
+    /** On top of the cushion: Create's seat holds everyone a little lower than its own moving contraptions do. */
+    @Override public net.minecraft.world.phys.Vec3 getVehicleAttachmentPoint(net.minecraft.world.entity.Entity seat) { return seat instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity ? new net.minecraft.world.phys.Vec3(0, -0.0875, 0) : super.getVehicleAttachmentPoint(seat); }
+
+    /** Client only: for screens and Ponder scenes. */
+    public void showOtherJob(@Nullable Job j) { entityData.set(OTHER_JOB, j == null ? -1 : j.ordinal()); }
+
+    /** A card for its spare time. Returns the reason when it can't take it. */
+    @Nullable
+    private String takeSpare(ItemStack held) {
+        if (!has(Upgrade.ROSTER)) return "needs_roster";
+        if (card.isEmpty()) return "first_card";
+        if (firstCard().job() == Job.ROUTE || PunchCardItem.read(held).job() == Job.ROUTE) return "route_alone";
+        if (areFarApart(firstCard(), PunchCardItem.read(held))) return "too_far";
+        List<ItemStack> kept = (spareTime ? load : otherLoad).removeAllItems(); // fetched for the old one
+        setSpare(held.copyWithCount(1));
+        for (ItemStack s : kept) if (!s.isEmpty()) spawnAtLocation(s);
+        return null;
+    }
+
+    /** From one job it has to see the other, or it would never find back. */
+    private boolean areFarApart(WorkCard a, WorkCard b) {
+        double r = Math.max(1, workRange() - 2);
+        for (WorkPoint p : a.points()) for (WorkPoint q : b.points()) if (p.ship().equals(q.ship()) && p.pos().distSqr(q.pos()) > r * r) return true;
+        return false;
+    }
+
+    private static final java.util.Set<String> FUMBLES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private int dazed;
+
+    private CoglingStatus work() {
+        if (dazed > 0) {
+            dazed--;
+            return CoglingStatus.STUCK;
+        }
+        try {
+            CoglingStatus s = post.tick();
+            return s != null ? s : job.tick();
+        } catch (RuntimeException | LinkageError e) {
+            fumble(e);
+            return CoglingStatus.STUCK;
+        }
+    }
+
+    /** It works with blocks of any mod, and some of them fail in ways nobody can foresee. That must not end the world, and again each time it is loaded. */
+    private void fumble(Throwable e) {
+        StackTraceElement[] at = e.getStackTrace();
+        if (FUMBLES.add(e.getClass() + (at.length > 0 ? at[0].toString() : ""))) Coglings.LOG.error("{} failed at its work ({}) and takes a break", this, workCard().job(), e);
+        dazed = 200;
+        try {
+            halt();
+        } catch (RuntimeException | LinkageError again) {
+            travel.stop();
+        }
+    }
+
+    /** Keeps the card up to date when its marks have moved with a ship. */
+    private void followMarks() {
+        if (follow(card) instanceof ItemStack next) {
+            CompoundTag progress = progress(job);
+            putCard(next);
+            if (job != null) job.load(progress);
+        }
+        if (follow(other) instanceof ItemStack next) {
+            CompoundTag progress = progress(otherJob);
+            other = next;
+            otherJob = WorkJob.create(this, PunchCardItem.read(next));
+            otherJob.load(progress);
+        }
+    }
+
+    /** A new card when marks on this one have moved, otherwise null. */
+    @Nullable
+    private ItemStack follow(ItemStack card) {
+        if (card.isEmpty()) return null;
+        WorkCard old = PunchCardItem.read(card), now = old.follow(level());
+        if (now == old) return null;
+        if (now.points().equals(old.points())) {
+            PunchCardItem.write(card, now);
+            return null;
+        }
+        ItemStack next = card.copy();
+        PunchCardItem.write(next, now);
+        Logbook.move((ServerLevel) level(), old, now);
+        return next;
+    }
+
+    private static CompoundTag progress(@Nullable WorkJob job) {
+        CompoundTag t = new CompoundTag();
+        if (job != null) job.save(t);
+        return t;
+    }
+
+    /** Whether there is a dock at hand that it could go to now. Not a question for every tick. */
+    public boolean knowsDock() { return dockVisit.isNear(); }
+    boolean wantsFull() { return job != null && job.wantsFull(); }
+
+    /** Boats, carts and some chairs take in everyone who touches them. Someone at work walks on, unless a player leads them there. */
+    @Override
+    protected boolean canRide(Entity vehicle) { return super.canRide(vehicle) && (!isWorking() || Ride.isSeat(vehicle) || getLeashHolder() instanceof Player); }
+
+    /** Pushed into a portal at work, it stays. One that has nothing to do can be led through. */
+    @Override public boolean canUsePortal(boolean passenger) { return (passenger || isPassenger() || !isWorking()) && super.canUsePortal(passenger); }
+
+    private boolean isWorking() { return job != null && !paused && !calledOff && tension > 0; }
+
+    @Override
+    public boolean startRiding(Entity vehicle, boolean force) {
+        boolean led = !level().isClientSide && getLeashHolder() instanceof Player, wasAboard = getVehicle() instanceof AbstractContraptionEntity;
+        if (!super.startRiding(vehicle, force)) return false;
+        if (led || wasAboard) ride.put();
+        return true;
+    }
+
+    public Ride ride() { return ride; }
+    Handcar handcar() { return handcar; }
+
+    // ------------------------------------------------------------------------------------------------ being part of a crew
+
+    public boolean isCalledOff() { return calledOff; }
+
+    /** Its part in a roll call that is going on. */
+    @Nullable private RollCall.Member member;
+    @Nullable RollCall.Member member() { return member; }
+    void join(@Nullable RollCall.Member m) {
+        RollCall.Member was = member;
+        member = m;
+        if (was != null && m == null) was.left(); // nobody has to wait for it any more
+    }
+    /** Set on the one who leads the others in a tune. */
+    @Nullable private WorkSong song;
+    int quietUntil;
+    boolean isSinging() { return song != null; }
+    void sing(@Nullable WorkSong s) { song = s; }
+    /** The mark that keeps it from its work, if one does. */
+    @Nullable WorkPoint trouble() { return job == null || !inJobDimension() ? null : job.trouble(); }
+
+    /** The bell: drop everything and hold on, or back to work. */
+    public void callOff(boolean off) {
+        join(null);
+        if (off == calledOff) return;
+        calledOff = off;
+        if (off) {
+            if (isAtHelm()) return; // the ship has to come to a halt first; it lets go by itself after that
+            if (job != null) job.interrupt();
+            travel.stop();
+        }
+        travel.forget();
+    }
+
+    /** What goggles show about a crew member. Only changes are sent. */
+    private void lookAround() {
+        UUID ship = Ships.under(this);
+        String name = ship == null ? null : Ships.name(level(), ship);
+        entityData.set(SHIP, name == null || name.isBlank() ? Component.empty() : Component.literal(name));
+        entityData.set(DUTY, ship == null || job == null ? -1 : Duty.of(workCard()).ordinal());
+        entityData.set(SEES, job == null || !inJobDimension() ? Component.empty() : job.sees());
+        if (ship != null && tickCount % 100 == 0 && isBusy()
+            && level().getEntities(ModRegistry.COGLING.get(), getBoundingBox().inflate(64), c -> c.isBusy() && Objects.equals(c.getOwnerUUID(), getOwnerUUID()) && ship.equals(Ships.under(c))).size() >= 3) award("crew");
+    }
+
+    boolean isBusy() {
+        return switch (status()) { case WALKING, DRIVING, WORKING, CRANKING, STEERING, WATCHING -> true; default -> false; };
+    }
+
+    /** Whoever comes aboard is greeted; on the ground only the owner is. */
+    private void greet() {
+        if (!isLoitering() || paused || greeted > tickCount) return;
+        boolean aboard = Ships.under(this) != null;
+        for (Player p : level().players()) if (!p.isSpectator() && p.distanceToSqr(this) < 36 && (aboard ? Objects.equals(Ships.under(p), Ships.under(this)) : p.getUUID().equals(getOwnerUUID())) && hasLineOfSight(p)) {
+            greeted = tickCount + GREET_AGAIN;
+            if (!isPassenger()) lookAt(p, 90, 30);
+            salute();
+            return;
+        }
+    }
+
+    public void salute() {
+        level().broadcastEntityEvent(this, EVENT_SALUTE);
+        AllSoundEvents.CRAFTER_CLICK.playFrom(this, 0.2F, 1.9F);
+    }
+
+    /** Sits where its card told it to, and nothing keeps it there. */
+    public boolean mayStandUp() { return getVehicle() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity && !ride.isPut() && !aboard.isHeld(); }
+    boolean isUp() { return job != null && job.isUp(); }
+    public void award(String name) { if (level() instanceof ServerLevel s) Awards.give(s, getOwnerUUID(), name); }
+    public void taught() { award("taught"); }
+
+    public Component at() { return entityData.get(AT); }
+    public void setAt(Component c) { entityData.set(AT, c); }
+    public Component seen() { return entityData.get(SEES); }
+    public Component shipName() { return entityData.get(SHIP); }
+    @Nullable public Duty duty() { return Duty.byId(entityData.get(DUTY)); }
+
+    // ------------------------------------------------------------------------------------------------ helpers for its work
+
+    private boolean inJobDimension() {
+        return workCard().dimension().map(d -> d == level().dimension()).orElse(true);
+    }
+
+    private void halt() {
+        join(null);
+        if (job != null) job.interrupt();
+        dockVisit.leave();
+        post.leave();
+        travel.stop();
+        getNavigation().stop();
+    }
+
+    boolean hasJob() { return job != null; }
+    @Nullable Swim swim() { return swim; }
+    public boolean swims() { return has(Upgrade.SEALS); }
+    public boolean isAfloat() { return swim.isAfloat(); }
+    public float swimWay(float pt) { return swim.way(pt); }
+    public float swimRise(float pt) { return swim.rise(pt); }
+    /** Standing or swimming: it can work from here, or set out from here. */
+    public boolean isSteady() { return onGround() || isAfloat(); }
+    /** Whether it could be in this block, on a floor or afloat. */
+    public boolean canBeIn(BlockPos p) { return Travel.canStand(level(), p) || swims() && level().isLoaded(p) && level().getFluidState(p).is(net.minecraft.tags.FluidTags.WATER) && level().getBlockState(p).getCollisionShape(level(), p).isEmpty(); }
+
+    /** A guard fit for a fight, by the card it works on. */
+    boolean fights() { return job instanceof net.coglings.entity.job.GuardJob && has(Upgrade.PLATING) && isWorking(); }
+    /** Another one's whistle: this is the foe. */
+    void help(LivingEntity foe) { if (job instanceof net.coglings.entity.job.GuardJob g) g.help(foe); }
+    /** Its work, if that is looking after the others. */
+    @Nullable net.coglings.entity.job.MaintainJob isBusyMending() { return job instanceof net.coglings.entity.job.MaintainJob m && isWorking() ? m : null; }
+    public Travel travel() { return travel; }
+    public Aboard aboard() { return aboard; }
+    public Post post() { return post; }
+    public CoglingStatus status() { return CoglingStatus.byId(entityData.get(STATUS)); }
+    public void setStatus(CoglingStatus s) { entityData.set(STATUS, s.ordinal()); }
+
+    public boolean inWorkRange(BlockPos pos) {
+        double r = workRange();
+        return pos.distToCenterSqr(travel.seenFrom(pos)) <= r * r;
+    }
+
+    /** False for a mark on a ship that is not here, or that has made room for another one. */
+    public boolean isWhereMarked(BlockPos pos) {
+        WorkPoint p = workCard().pointAt(pos);
+        return p == null || p.isHere(level());
+    }
+
+    /** False for a place so far off that a marked block now in range would be out of range from there. */
+    boolean keepsWorkInRange(BlockPos place, boolean ofBothCards) {
+        double r = Math.max(1, workRange() - 2);
+        return keepsInRange(workCard(), place, r) && (!ofBothCards || other.isEmpty() || keepsInRange(PunchCardItem.read(other), place, r));
+    }
+
+    private boolean keepsInRange(WorkCard card, BlockPos place, double r) {
+        for (WorkPoint p : card.points()) if (inWorkRange(p.pos()) && Ships.centre(level(), p.pos()).distanceToSqr(Ships.centre(level(), place)) > r * r) return false;
+        return true;
+    }
+
+    /** Turns towards a block at once. */
+    public void face(BlockPos pos) {
+        Vec3 there = Ships.centre(level(), pos);
+        double dx = there.x - getX(), dz = there.z - getZ();
+        if (dx * dx + dz * dz > 1e-4) faceYaw((float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90F);
+    }
+
+    public void faceTo(Vec3 there) {
+        double dx = there.x - getX(), dz = there.z - getZ();
+        if (dx * dx + dz * dz > 1e-4) faceYaw((float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90F);
+    }
+
+    private boolean shuffling;
+
+    /** A small sideways step on the same floor, never up onto a block. False when something is in the way. */
+    public boolean shuffle(Vec3 step) {
+        double x = getX(), z = getZ();
+        shuffling = true;
+        move(MoverType.SELF, step.add(0, -0.04, 0));
+        shuffling = false;
+        return Math.abs(getX() - x) + Math.abs(getZ() - z) > 0.005;
+    }
+
+    /** On a ship the deck is never exactly level, and a step of one block would fail by a hair. */
+    @Override public float maxUpStep() { return shuffling ? 0 : Ships.under(this) != null ? super.maxUpStep() + 0.1F : super.maxUpStep(); }
+
+    public void faceYaw(float yaw) {
+        setYRot(yaw);
+        setYHeadRot(yaw);
+        yBodyRot = yaw;
+    }
+
+    /** One small piece of work: turns to it, plays the arm movement and uses a little tension. */
+    public void act(BlockPos pos) {
+        face(pos);
+        net.coglings.machine.Hatch.swing(level(), pos);
+        spend(CoglingsConfig.ACTION_COST.get());
+        level().broadcastEntityEvent(this, EVENT_ACT);
+        AllSoundEvents.CRAFTER_CLICK.playFrom(this, 0.3F, 1.5F);
+    }
+
+    // ------------------------------------------------------------------------------------------------ the tool in its hand
+
+    /** What it was given to work with: a guard's weapon, a herder's shears. Everything a weapon does by itself, it does here too. */
+    public ItemStack tool() { return getMainHandItem(); }
+
+    public void setTool(ItemStack s) {
+        setItemSlot(EquipmentSlot.MAINHAND, s);
+        setDropChance(EquipmentSlot.MAINHAND, 0F); // it falls back into the item together with the Cogling
+    }
+
+    /** The rod goes back over its shoulder and forward again. */
+    public void fling() { level().broadcastEntityEvent(this, EVENT_FLING); }
+    public void bite() { level().broadcastEntityEvent(this, EVENT_BITE); }
+    /** The block of water with its float in it. Available on both sides. */
+    @Nullable public BlockPos bobber() { return entityData.get(BOBBER).orElse(null); }
+    public void showBobber(@Nullable BlockPos p) { entityData.set(BOBBER, Optional.ofNullable(p)); }
+    /** Client only. */
+    public final FishingLine line = new FishingLine(this);
+
+    public boolean isFishing(float pt) { return Mth.lerp(pt, poseO[FISH], pose[FISH]) > 0.4F; }
+
+    /** The float is part of the picture. */
+    @Override public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        net.minecraft.world.phys.AABB b = super.getBoundingBoxForCulling();
+        return line.end() == null ? b : b.minmax(new net.minecraft.world.phys.AABB(line.end(), line.end()).inflate(0.5));
+    }
+
+    /** One blow, with whatever it holds. */
+    public void strike(Entity e) {
+        level().broadcastEntityEvent(this, EVENT_ACT);
+        ItemStack t = tool();
+        if (doHurtTarget(e) && !t.isEmpty()) t.hurtAndBreak(1, this, EquipmentSlot.MAINHAND);
+        playSound(t.isEmpty() ? SoundEvents.ANVIL_LAND : SoundEvents.PLAYER_ATTACK_STRONG, t.isEmpty() ? 0.15F : 0.5F, 1.5F);
+    }
+
+    /** Something flies out of its hands to a block, or from there into them. It pays for the throw. */
+    public void toss(BlockPos to, ItemStack item, boolean back) {
+        act(to);
+        Toss.show(this, to, item, back);
+    }
+
+    public void rebuilt() {
+        award("builder");
+        service.add(Job.MAINTAIN, 1);
+    }
+    public void fought() {
+        award("guard");
+        service.add(Job.GUARD, 1);
+    }
+    public void herded() { award("herder"); }
+
+    /** With a Pocket Jukebox: it is playing at the moment. Available on both sides. */
+    public boolean isPlaying() { return (entityData.get(MUSIC) & PocketJukebox.PLAYING) != 0; }
+    /** Music of its owner's crew is near: it walks a little faster and saves a little winding. Available on both sides. */
+    public boolean isInTime() { return (entityData.get(MUSIC) & PocketJukebox.IN_TIME) != 0; }
+    /** The record in its Pocket Jukebox. Available on both sides. */
+    public ItemStack record() { return entityData.get(RECORD); }
+    void showRecord(ItemStack s) { entityData.set(RECORD, s); }
+    void showMusic(int bits) { entityData.set(MUSIC, bits); }
+    PocketJukebox jukebox() { return jukebox; }
+    /** Set by the client: called every tick for each one that plays. */
+    public static java.util.function.Consumer<Cogling> heard = c -> {};
+
+    public Service service() { return service; }
+
+    private CompoundTag deedsTag;
+    private long[] deeds = {};
+
+    /** How much it has done in this job; available on both sides, on clients a few seconds late. */
+    public long deeds(Job j) {
+        CompoundTag t = entityData.get(DEEDS);
+        if (t != deedsTag) {
+            deedsTag = t;
+            deeds = t.getLongArray("N");
+        }
+        return j.ordinal() < deeds.length ? deeds[j.ordinal()] : 0;
+    }
+
+    /** The pin it wears for this job: 0 none, 1 copper, 2 brass, 3 diamond. */
+    public int pin(Job j) { return Service.grade(j, deeds(j)); }
+
+    void showDeeds(long[] n) {
+        CompoundTag t = new CompoundTag();
+        t.putLongArray("N", n);
+        entityData.set(DEEDS, t);
+    }
+
+    /** A new pin: a small salute for whoever is near, and a word to its owner. */
+    void earned(Job j, int grade) {
+        if (!(level() instanceof ServerLevel s) || !isAddedToLevel()) return;
+        level().broadcastEntityEvent(this, EVENT_SALUTE);
+        AllSoundEvents.CONFIRM.playOnServer(s, blockPosition(), 0.5F, 1F);
+        s.sendParticles(ParticleTypes.WAX_ON, getX(), getY() + 0.7, getZ(), 8, 0.3, 0.3, 0.3, 0.5);
+        if (getOwnerUUID() != null && s.getServer().getPlayerList().getPlayer(getOwnerUUID()) instanceof Player p)
+            p.sendSystemMessage(Component.translatable("create_coglings.service.earned", getDisplayName(), Service.pin(j, grade)));
+        award("pin");
+    }
+
+    /** A herder makes its way through a crowded pen, or a few cows could keep it in a corner for good. */
+    @Override public void push(double x, double y, double z) { if (shownJob() != Job.HERD || status() != CoglingStatus.WALKING) super.push(x, y, z); }
+
+    /** On its owner's side in everything, like a tame wolf. */
+    @Override @Nullable public net.minecraft.world.scores.PlayerTeam getTeam() { return getOwner() instanceof LivingEntity o ? o.getTeam() : super.getTeam(); }
+
+    @Override
+    public boolean isAlliedTo(Entity e) {
+        if (e == this || getOwnerUUID() != null && (getOwnerUUID().equals(e.getUUID()) || e instanceof OwnableEntity o && getOwnerUUID().equals(o.getOwnerUUID()))) return true;
+        return getOwner() instanceof LivingEntity o ? o.isAlliedTo(e) : super.isAlliedTo(e);
+    }
+
+    /** Only the arm movement, for work that takes several blows. */
+    public void swing(BlockPos pos) {
+        level().broadcastEntityEvent(this, EVENT_ACT);
+        AllSoundEvents.CRAFTER_CLICK.playFrom(this, 0.25F, 1.2F);
+    }
+
+    /** Stands in for the player who placed the Cogling, so land claims and similar mods apply their usual rules. */
+    public FakePlayer hands() {
+        UUID owner = getOwnerUUID();
+        FakePlayer p = FakePlayerFactory.get((ServerLevel) level(), new GameProfile(owner != null ? owner : FALLBACK_OWNER, "[Cogling]"));
+        p.setPos(getX(), getY(), getZ());
+        p.setYRot(getYRot());
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        return p;
+    }
+
+    private static final UUID FALLBACK_OWNER = UUID.fromString("6d0c9d5e-3b1f-4c8e-9a62-0c0911463b57");
+
+    /** Those in loaded places. */
+    static int countOf(net.minecraft.server.MinecraftServer server, UUID owner) {
+        int n = 0;
+        for (ServerLevel l : server.getAllLevels()) n += l.getEntities(ModRegistry.COGLING.get(), c -> c.isAlive() && owner.equals(c.getOwnerUUID())).size();
+        return n;
+    }
+
+    public void setOwner(@Nullable UUID id) { entityData.set(OWNER, Optional.ofNullable(id)); }
+    @Override @Nullable public UUID getOwnerUUID() { return entityData.get(OWNER).orElse(null); }
+
+    /** A dog doesn't know the difference between a slip of its owner's hand and an order. */
+    public static void spareOwn(LivingChangeTargetEvent e) {
+        if (e.getNewAboutToBeSetTarget() instanceof Cogling c && c.getOwnerUUID() != null && e.getEntity() instanceof OwnableEntity pet && c.getOwnerUUID().equals(pet.getOwnerUUID())) e.setCanceled(true);
+    }
+
+    /** A Cogling in the seat beside a Stock Ticker keeps the shop, and Create opens the shop at any click on it. Its own tools come first. */
+    public static void beforeShop(PlayerInteractEvent.EntityInteractSpecific e) {
+        Player p = e.getEntity();
+        ItemStack held = e.getItemStack();
+        if (p.isSpectator() || !(e.getTarget() instanceof Cogling c) || !c.isPassenger() || !(held.getItem() instanceof PunchCardItem || held.is(Tags.Items.TOOLS_WRENCH) || held.is(Tags.Items.TOOLS_BRUSH))) return;
+        InteractionResult said = net.neoforged.neoforge.common.CommonHooks.onInteractEntity(p, c, e.getHand()); // claims have their say, as with any other click
+        e.setCancellationResult(said != null ? said : c.interact(p, e.getHand()));
+        e.setCanceled(true);
+    }
+
+    // ------------------------------------------------------------------------------------------------ spring
+
+    public int maxTension() { return CoglingsConfig.spring(hasMainspring()); }
+    public int tension() { return tension; }
+
+    public void setTension(int t) {
+        tension = Mth.clamp(t, 0, maxTension());
+        entityData.set(WOUND, tension == 0 ? 0 : Math.max(1, (int) (1000L * tension / maxTension())));
+    }
+
+    /** Tension that goes to somebody else, all of it. */
+    public void pass(int amount) { setTension(tension - amount); }
+
+    private double owed;
+
+    /** Pays for its work. Tension comes in whole numbers, some costs don't: the rest is owed until it adds up. */
+    public void spend(double amount) {
+        owed += jukebox.save(amount);
+        setTension(tension - (int) owed);
+        owed -= (int) owed;
+    }
+
+    /** Stands still with a job to do. Someone who was paused stands still on purpose. */
+    public boolean hasRunDown() { return tension <= 0 && !paused && hasJob(); }
+
+    /** Run down, or keeping its last bit of spring for a dock it can't get to. */
+    public boolean needsKey() { return hasRunDown() || status() == CoglingStatus.WAITING; }
+    /** A crewmate winds it: the turning key, and what comes of it. */
+    public void turnKey() {
+        if (tickCount % 10 != 0) return;
+        level().broadcastEntityEvent(this, EVENT_KEY);
+        AllSoundEvents.CRANKING.playFrom(this, 0.4F, 1.1F);
+    }
+    public void rewind(int amount) { setTension(tension + amount); }
+    public void patch(float amount) {
+        heal(amount);
+        playSound(SoundEvents.IRON_GOLEM_REPAIR, 0.6F, 1.5F);
+    }
+    /** 0 to 1; available on both sides. */
+    public float wound() { return entityData.get(WOUND) / 1000F; }
+    /** Client-side only: for Ponder scenes. */
+    public void showWound(float share) { entityData.set(WOUND, (int) (share * 1000)); }
+
+    public void showJob(Job j) { entityData.set(JOB, j.ordinal()); }
+    private boolean shownSeated;
+    public void showSeated(boolean b) { shownSeated = b; }
+
+    // ------------------------------------------------------------------------------------------------ load
+
+    public SimpleContainer load() { return load; }
+    public boolean isCarrying() { return !load.isEmpty(); }
+    public int loadLimit() { return hasFrame() ? CoglingsConfig.LOAD_FRAME.get() : CoglingsConfig.LOAD.get(); }
+
+    public int carried() {
+        int n = 0;
+        for (ItemStack s : load.getItems()) n += s.getCount();
+        return n;
+    }
+
+    public boolean isFull() {
+        if (carried() >= loadLimit()) return true;
+        for (ItemStack s : load.getItems()) if (s.isEmpty()) return false;
+        return true;
+    }
+
+    public int roomFor(ItemStack stack) {
+        int space = 0;
+        for (ItemStack s : load.getItems())
+            space += s.isEmpty() ? stack.getMaxStackSize() : ItemStack.isSameItemSameComponents(s, stack) ? s.getMaxStackSize() - s.getCount() : 0;
+        return Math.max(0, Math.min(space, loadLimit() - carried()));
+    }
+
+    /** Returns what did not fit. */
+    public ItemStack pickUp(ItemStack stack) {
+        int n = Math.min(stack.getCount(), roomFor(stack));
+        ItemStack rest = stack.copyWithCount(stack.getCount() - n);
+        for (int left = n; left > 0; ) { // bulk storages may hand over more than one stack at once, and the container would cut that down
+            int k = Math.min(left, stack.getMaxStackSize());
+            ItemStack over = load.addItem(stack.copyWithCount(k));
+            if (!over.isEmpty()) { if (rest.isEmpty()) rest = over; else rest.grow(over.getCount()); }
+            left -= k;
+        }
+        loadChanged();
+        return rest;
+    }
+
+    public void loadChanged() {
+        ItemStack first = ItemStack.EMPTY;
+        for (ItemStack s : load.getItems()) if (!s.isEmpty()) { first = s.copyWithCount(1); break; }
+        if (!ItemStack.matches(first, shownItem())) entityData.set(SHOWN, first);
+    }
+
+    public Packs packs() { return packs; }
+
+    private FluidStack told = FluidStack.EMPTY;
+
+    void packsChanged() {
+        if (level() == null || level().isClientSide) return;
+        FluidStack f = packs.tank().getFluid();
+        if (f.isEmpty() ? !told.isEmpty() : !FluidStack.isSameFluidSameComponents(f, told)) {
+            told = f.isEmpty() ? FluidStack.EMPTY : f.copyWithAmount(1);
+            entityData.set(FLUID, told.isEmpty() ? new CompoundTag() : (CompoundTag) told.save(registryAccess()));
+        }
+        entityData.set(FILL, step(packs.fill()) | step(packs.charged()) << 10);
+    }
+
+    /** In 25 steps, so that pouring is not a packet every tick. */
+    private static int step(float share) { return share <= 0 ? 0 : Math.clamp(Math.round(share * 25) * 40, 20, 1000); }
+
+    private FluidStack shownFluid;
+    private CompoundTag shownFluidTag;
+
+    /** One drop of what is in the tank; available on both sides, like the two shares below. */
+    public FluidStack shownFluid() {
+        CompoundTag t = entityData.get(FLUID);
+        if (t != shownFluidTag) {
+            shownFluidTag = t;
+            shownFluid = t.isEmpty() ? FluidStack.EMPTY : FluidStack.parseOptional(registryAccess(), t);
+        }
+        return shownFluid;
+    }
+
+    public float tankShare() { return (entityData.get(FILL) & 1023) / 1000F; }
+    public float batteryShare() { return (entityData.get(FILL) >> 10 & 1023) / 1000F; }
+    /** Client only: for screens and Ponder scenes. */
+    public void showPacks(FluidStack fluid, float tank, float battery) {
+        entityData.set(FLUID, fluid.isEmpty() ? new CompoundTag() : (CompoundTag) fluid.copyWithAmount(1).save(registryAccess()));
+        entityData.set(FILL, Math.round(1000 * tank) | Math.round(1000 * battery) << 10);
+    }
+
+    public ItemStack shownItem() { return entityData.get(SHOWN); }
+    public void showItem(ItemStack s) { entityData.set(SHOWN, s); }
+
+    /** The way into a marked block, or null if it has no room for items any more. Server side only. */
+    @Nullable
+    public ItemPort port(WorkPoint p) {
+        BlockPos pos = p.pos();
+        BlockState state = level().getBlockState(pos);
+        if (state.is(ItemPort.NOT_STORAGE)) return null;
+        ArmInteractionPoint arm = armPoints.get(pos);
+        if (arm != null && !arm.isValid()) {
+            armPoints.remove(pos);
+            arm = null;
+        }
+        if (arm == null) {
+            arm = ArmInteractionPoint.create(level(), pos, state);
+            if (arm != null) {
+                arm.updateCachedState();
+                armPoints.put(pos.immutable(), arm);
+            }
+        }
+        if (arm != null) return new ItemPort.Arm(arm, armProxy());
+        IItemHandler h = ItemPort.handler(level(), pos, p.side());
+        if (h != null) return new ItemPort.Storage(h);
+        if (HighSeas.fuelSlot(level(), pos) instanceof Container slot) return new ItemPort.Fuel(slot);
+        HandFed fed = HandFed.of(state);
+        return fed == null ? null : new ItemPort.Hand(this, p, fed, refusals);
+    }
+
+    /** Create's interaction points ask the arm using them whether it still exists. This one only answers that question and is never placed. */
+    private ArmBlockEntity armProxy() {
+        if (armProxy == null || armProxy.getLevel() != level()) {
+            armProxy = new ArmBlockEntity(AllBlockEntityTypes.MECHANICAL_ARM.get(), blockPosition(), AllBlocks.MECHANICAL_ARM.getDefaultState());
+            armProxy.setLevel(level());
+        }
+        return armProxy;
+    }
+
+    // ------------------------------------------------------------------------------------------------ card and parts
+
+    public WorkCard workCard() { return card.isEmpty() ? WorkCard.BLANK : PunchCardItem.read(card); }
+
+    /** Its first card, whichever it is working on. */
+    private void setCard(ItemStack stack) {
+        if (spareTime) {
+            halt();
+            trade();
+        }
+        shift = 0;
+        putCard(stack);
+        sortTools();
+    }
+
+    private void putCard(ItemStack stack) {
+        halt();
+        card = stack;
+        job = card.isEmpty() ? null : WorkJob.create(this, workCard());
+        tellCard();
+        if (tickCount > 0 && job != null && !workCard().points(PointMode.WATCH).isEmpty()) award("lookout");
+    }
+
+    @Nullable
+    public Job shownJob() {
+        int i = entityData.get(JOB);
+        return i < 0 ? null : Job.BY_ID.apply(i);
+    }
+
+    /** All of them in one number, see {@link Upgrade}. */
+    public int upgrades() { return entityData.get(UPGRADES); }
+    public boolean has(Upgrade u) { return u.isIn(upgrades()); }
+    public boolean wearsPack() { return has(Upgrade.TANK) || has(Upgrade.BATTERY); }
+
+    public void setUpgrades(int packed) {
+        entityData.set(UPGRADES, packed);
+        if (level().isClientSide) return;
+        fitBody();
+        setTension(tension); // a smaller spring holds less
+    }
+
+    public void setUpgrade(Upgrade u, boolean on) { setUpgrades(on ? u.addTo(upgrades()) : u.removeFrom(upgrades())); }
+    public boolean hasMainspring() { return has(Upgrade.MAINSPRING); }
+    /** The crate of the Cargo Frame is on its back, unless a tank or battery is there already. */
+    public boolean wearsCrate() { return hasFrame() && !wearsPack(); }
+    /** With a tank or battery on its back it carries the crate in front of it: while something is in it, and on the way when hauling is its job. */
+    public boolean holdsCrate() {
+        if (!hasFrame() || !wearsPack() || isPassenger()) return false;
+        CoglingStatus s = status();
+        return !shownItem().isEmpty() || shownJob() == Job.HAUL && (s == CoglingStatus.WALKING || s == CoglingStatus.WORKING || s == CoglingStatus.BLOCKED);
+    }
+    public boolean hasFrame() { return has(Upgrade.FRAME); }
+    public void setMainspring(boolean b) { setUpgrade(Upgrade.MAINSPRING, b); }
+    public void setFrame(boolean b) { setUpgrade(Upgrade.FRAME, b); }
+
+    public int workRange() { return CoglingsConfig.workRange(has(Upgrade.LENS)); }
+    public int dockRange() { return CoglingsConfig.dockRange(has(Upgrade.LENS)); }
+    /** RPM at a Hand Crank: what the card says, as far as it can. */
+    public int crankSpeed(WorkCard card) { return Math.min(card.speed(), CoglingsConfig.fastestCrank(has(Upgrade.SPEEDOMETER))); }
+
+    /** Returns false when it doesn't fit, after telling the player why. */
+    private boolean build(Player player, ItemStack held, Upgrade u) {
+        int used = Upgrade.list(upgrades()).size(), slots = Upgrade.slots();
+        Upgrade rival = u.rival();
+        if (rival != null && has(rival)) {
+            AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
+            player.displayClientMessage(Component.translatable("create_coglings.cogling.one_pack", getDisplayName(), rival.item().getDescription()), true);
+            return false;
+        }
+        if (has(u) || used >= slots) {
+            AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
+            player.displayClientMessage(has(u) ? Component.translatable("create_coglings.cogling.has_upgrade", getDisplayName(), u.item().getDescription())
+                : Component.translatable(slots == 0 ? "create_coglings.cogling.no_upgrades" : "create_coglings.cogling.slots_full", used, slots), true);
+            return false;
+        }
+        held.consume(1, player);
+        setUpgrade(u, true);
+        AllSoundEvents.WRENCH_ROTATE.playOnServer(level(), blockPosition(), 0.8F, 1.3F);
+        player.displayClientMessage(Component.translatable("create_coglings.cogling.upgraded", u.item().getDescription(), used + 1, slots).withStyle(ChatFormatting.GREEN), true);
+        if (used + 1 >= slots && slots > 0) award("specialist");
+        return true;
+    }
+
+    /** Shears take off what was built in last. */
+    private void strip(Player player, ItemStack shears) {
+        List<Upgrade> l = Upgrade.list(upgrades());
+        Upgrade last = l.get(l.size() - 1);
+        boolean tank = last == Upgrade.TANK && !packs.tank().isEmpty();
+        if ((tank || last == Upgrade.BATTERY && packs.charge() > 0) && !player.isShiftKeyDown()) { // sneaking means: away with it, such as a rest too small for any bucket
+            AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
+            tell(player, tank ? "tank_full" : "battery_charged");
+            return;
+        }
+        if (last == Upgrade.PLATING && getHealth() <= CoglingsConfig.PLATING_HEALTH.get() && getHealth() < getMaxHealth()) { // off and on again would mend it
+            AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
+            tell(player, "plating_holds");
+            return;
+        }
+        if (last == Upgrade.ROSTER) dropSpare(player);
+        if (last == Upgrade.JUKEBOX) jukebox.take(player);
+        setUpgrade(last, false);
+        ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(last.item()));
+        shears.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        level().playSound(null, blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 0.8F, 1.1F);
+        player.displayClientMessage(Component.translatable("create_coglings.cogling.stripped", last.item().getDescription(), l.size() - 1, Upgrade.slots()), true);
+    }
+    public int paint() { return entityData.get(PAINT); }
+    public void setPaint(int rgb) { entityData.set(PAINT, rgb); }
+    public Look look() { return Look.byId(entityData.get(LOOK)); }
+    public void setLook(Look l) { entityData.set(LOOK, l.ordinal()); }
+    public Hat hat() { return Hat.byId(entityData.get(HAT)); }
+    public void setHat(Hat h) { entityData.set(HAT, h.ordinal()); }
+    /** The one that is on its head, also when it chooses by itself. */
+    public Hat shownHat() { return hat().worn(shownJob(), duty()); }
+    /** The first look is stored as nothing at all, so that a Cogling fresh from the crafting table is the same item. */
+    public static void setLook(ItemStack stack, Look l) {
+        if (l == Look.ORIGINAL) stack.remove(ModRegistry.LOOK.get());
+        else stack.set(ModRegistry.LOOK.get(), l);
+    }
+    @Nullable public BlockPos crank() { return entityData.get(CRANK).orElse(null); }
+    public void setCrank(@Nullable BlockPos pos) { entityData.set(CRANK, Optional.ofNullable(pos)); }
+
+    // ------------------------------------------------------------------------------------------------ players
+
+    /** What the new job has no use for would keep its arms full for good. */
+    private void handOver(Player player) {
+        for (ItemStack s : load.removeAllItems()) player.getInventory().placeItemBackInInventory(s);
+        loadChanged();
+    }
+
+    /** Away with the spare-time card; what was fetched for it goes to the player. */
+    private void dropSpare(Player player) {
+        setSpare(ItemStack.EMPTY);
+        for (ItemStack s : otherLoad.removeAllItems()) player.getInventory().placeItemBackInInventory(s);
+    }
+
+    /** Whether this player may use it. Everyone may, unless the config keeps Coglings for their owners. */
+    public boolean obeys(Player p) { return !CoglingsConfig.get(CoglingsConfig.OWNER_ONLY) || getOwnerUUID() == null || getOwnerUUID().equals(p.getUUID()) || p.hasPermissions(2); }
+
+    /** Before anything else, also before leads and name tags. */
+    public static void askOwner(PlayerInteractEvent.EntityInteract e) {
+        if (!(e.getTarget() instanceof Cogling c) || c.obeys(e.getEntity()) || e.getEntity().isSpectator()) return;
+        if (!e.getLevel().isClientSide && e.getHand() == InteractionHand.MAIN_HAND) c.tell(e.getEntity(), "not_yours");
+        e.setCancellationResult(InteractionResult.FAIL);
+        e.setCanceled(true);
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || player.isSpectator()) return InteractionResult.PASS;
+        ItemStack held = player.getItemInHand(hand);
+        boolean client = level().isClientSide;
+        if (held.is(Tags.Items.TOOLS_WRENCH)) {
+            if (!client) {
+                if (player.isShiftKeyDown()) packUp(player);
+                else {
+                    paused = !paused;
+                    ride.free();
+                    if (!paused) calledOff = false; // the player's word counts more than a bell that may be out of reach by now
+                    travel.forget();
+                    IWrenchable.playRotateSound(level(), blockPosition());
+                    tell(player, !paused ? "resumed" : isAtHelm() ? "halting" : "paused");
+                }
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (held.getItem() instanceof PunchCardItem) {
+            if (!client) {
+                if (player.isShiftKeyDown() && !card.isEmpty()) { // copy its job onto the card
+                    WorkCard spare = spareCard();
+                    boolean second = spare != null && PunchCardItem.read(held).equals(firstCard()); // once more for the other one
+                    PunchCardItem.writeOne(player, hand, held, second ? spare : firstCard());
+                    AllSoundEvents.CLIPBOARD_CHECKMARK.playOnServer(level(), blockPosition());
+                    tell(player, second ? "copied_spare" : "copied");
+                } else if (!PunchCardItem.read(held).hasWork()) {
+                    AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
+                    tell(player, PunchCardItem.read(held).job() == Job.ROUTE ? "no_route" : "blank_card");
+                } else if (PunchCardItem.read(held).job() == Job.ROUTE && !PunchCardItem.read(held).points(PointMode.WORK).isEmpty() && !net.coglings.route.Order.isEnough(PunchCardItem.read(held))) {
+                    AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
+                    player.displayClientMessage(net.coglings.route.Order.next(PunchCardItem.read(held)).ask().withStyle(ChatFormatting.RED), true);
+                } else if (PunchCardItem.read(held).job() == Job.ROUTE && PunchCardItem.read(held).points(PointMode.WORK).isEmpty() && Ships.under(this) != null && !isNearCar()) { // it doesn't know yet how to sail
+                    AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
+                    player.displayClientMessage(net.coglings.route.Order.AHEAD.ask().withStyle(ChatFormatting.RED), true);
+                } else if (isAtHelm()) {
+                    AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
+                    tell(player, "under_way");
+                } else if (!CoglingsConfig.allows(PunchCardItem.read(held).job())) {
+                    AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
+                    player.displayClientMessage(CoglingStatus.FORBIDDEN.text(), true);
+                } else if (PunchCardItem.read(held).lacks() != null) {
+                    AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
+                    tell(player, "lacks_" + PunchCardItem.read(held).lacks().getSerializedName());
+                } else if (PunchCardItem.read(held).isSpare()) {
+                    String no = takeSpare(held);
+                    (no == null ? AllSoundEvents.CLIPBOARD_CHECKMARK : AllSoundEvents.DENY).playOnServer(level(), blockPosition());
+                    if (no != null) player.displayClientMessage(Component.translatable("create_coglings.cogling." + no, getDisplayName(), Upgrade.ROSTER.item().getDescription()).withStyle(ChatFormatting.RED), true);
+                    else player.displayClientMessage(Component.translatable("create_coglings.cogling.new_spare_job", getDisplayName(), PunchCardItem.read(held).job().title()).withStyle(ChatFormatting.GREEN), true);
+                } else if (!other.isEmpty() && PunchCardItem.read(held).job() == Job.ROUTE) {
+                    AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
+                    tell(player, "route_alone");
+                } else if (spareCard() != null && areFarApart(PunchCardItem.read(held), spareCard())) {
+                    AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
+                    tell(player, "too_far");
+                } else {
+                    calledOff = false;
+                    ride.free();
+                    setCard(held.copyWithCount(1)); // the card itself stays with the player
+                    if (isCarrying() && !job.canDeliver()) handOver(player);
+                    AllSoundEvents.CLIPBOARD_CHECKMARK.playOnServer(level(), blockPosition());
+                    if (workCard().job() == Job.CRANK && workCard().speed() > crankSpeed(workCard())) player.displayClientMessage(Component.translatable("create_coglings.cogling.needs_speedometer", getDisplayName(), crankSpeed(workCard()), Upgrade.SPEEDOMETER.item().getDescription()).withStyle(ChatFormatting.GOLD), true);
+                    else player.displayClientMessage(Component.translatable("create_coglings.cogling.new_job", getDisplayName(), workCard().job().title()).withStyle(ChatFormatting.GREEN), true);
+                }
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (held.is(Tags.Items.TOOLS_BRUSH)) {
+            if (!client) LookMenu.open(player, this);
+            return InteractionResult.sidedSuccess(client);
+        }
+        Upgrade part = Upgrade.of(held);
+        if (part != null) {
+            if (!client) build(player, held, part);
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (net.coglings.record.Records.isRecord(held)) {
+            if (!client) jukebox.put(player, held);
+            return InteractionResult.sidedSuccess(client);
+        }
+        boolean herdsNow = shownJob() == Job.HERD, herds = herdsNow || otherJob() == Job.HERD; // the first ones are for the sheep
+        boolean wantsShears = herds && !player.isShiftKeyDown() && (herdsNow ? !tool().is(Tags.Items.TOOLS_SHEAR) : client || !otherTool.is(Tags.Items.TOOLS_SHEAR));
+        if (held.is(Tags.Items.TOOLS_SHEAR) && upgrades() != 0 && !wantsShears) {
+            if (!client) strip(player, held);
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (has(Upgrade.TANK) && Packs.holdsFluid(level(), held)) return client || packs.byHand(player, hand) ? InteractionResult.sidedSuccess(client) : InteractionResult.PASS;
+        boolean fishes = shownJob() == Job.FISH || otherJob() == Job.FISH;
+        if (held.is(WEAPONS) && has(Upgrade.PLATING) || held.is(Tags.Items.TOOLS_SHEAR) && herds || net.coglings.entity.job.FishJob.isRod(held) && fishes) {
+            if (!client) {
+                boolean later = hasTwoTools() && !suits(held, workCard().job()) && suits(held, PunchCardItem.read(other).job()); // for the job that has no turn right now
+                ItemStack old = later ? otherTool : tool(), given = held.split(1);
+                if (later) otherTool = given;
+                else setTool(given);
+                if (!old.isEmpty()) player.getInventory().placeItemBackInInventory(old);
+                playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8F, 1.2F);
+                player.displayClientMessage(Component.translatable("create_coglings.cogling.armed", getDisplayName(), given.getHoverName()).withStyle(ChatFormatting.GREEN), true);
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (held.getItem() instanceof DyeItem dye) {
+            int rgb = dyeColor(dye.getDyeColor());
+            if (rgb == paint()) return InteractionResult.PASS;
+            if (!client) {
+                setPaint(rgb);
+                held.consume(1, player);
+                playSound(SoundEvents.DYE_USE, 1F, 1F);
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (held.is(AllItems.ANDESITE_ALLOY.get()) && getHealth() < getMaxHealth()) {
+            if (!client) {
+                heal(CoglingsConfig.REPAIR.get().floatValue());
+                held.consume(1, player);
+                playSound(SoundEvents.IRON_GOLEM_REPAIR, 0.6F, 1.5F);
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (!held.isEmpty()) return InteractionResult.PASS;
+        if (player.isShiftKeyDown()) {
+            if (!client) {
+                if (jukebox.take(player)) tell(player, "record_taken");
+                else if (!tool().isEmpty()) {
+                    player.getInventory().placeItemBackInInventory(tool());
+                    setTool(ItemStack.EMPTY);
+                } else if (card.isEmpty()) tellStatus(player);
+                else if (isAtHelm()) tell(player, "under_way");
+                else if (!other.isEmpty()) {
+                    dropSpare(player);
+                    tell(player, "spare_cleared");
+                } else {
+                    setCard(ItemStack.EMPTY);
+                    tell(player, "job_cleared");
+                }
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+        // Deployers would be a way around paying for a dock's stress, so the key only turns for real hands
+        if (player instanceof FakePlayer || player.isFakePlayer()) return InteractionResult.PASS;
+        if (!client) {
+            if (tension >= maxTension() || CoglingsConfig.HAND_WIND.get() == 0) tellStatus(player);
+            else {
+                setTension(tension + CoglingsConfig.HAND_WIND.get());
+                player.causeFoodExhaustion(CoglingsConfig.HAND_EXHAUSTION.get().floatValue());
+                level().broadcastEntityEvent(this, EVENT_KEY);
+                AllSoundEvents.CRANKING.playFrom(this, 0.5F, 0.9F + 0.6F * wound());
+                player.displayClientMessage(Component.translatable("create_coglings.cogling.wound", Math.round(wound() * 100)), true);
+            }
+        }
+        return InteractionResult.sidedSuccess(client);
+    }
+
+    private boolean isNearCar() { return isPassenger() && net.coglings.route.Cars.isCar(getVehicle()) || !level().getEntities(this, getBoundingBox().inflate(24, 8, 24), net.coglings.route.Cars::isCar).isEmpty(); }
+
+    public static int dyeColor(DyeColor c) { return c.getTextureDiffuseColor() & 0xFFFFFF; }
+
+    private void tell(Player p, String key) {
+        p.displayClientMessage(Component.translatable("create_coglings.cogling." + key, getDisplayName()), true);
+    }
+
+    private void tellStatus(Player p) {
+        p.displayClientMessage(Component.empty().append(status().text()).append(Component.translatable("create_coglings.cogling.status_wound", Math.round(wound() * 100)).withStyle(ChatFormatting.GRAY)), true);
+    }
+
+    // ------------------------------------------------------------------------------------------------ as an item
+
+    private void packUp(Player player) {
+        if (packed) return;
+        packed = true;
+        halt();
+        IWrenchable.playRemoveSound(level(), blockPosition());
+        player.getInventory().placeItemBackInInventory(toItem());
+        for (ItemStack s : load.removeAllItems()) player.getInventory().placeItemBackInInventory(s);
+        for (ItemStack s : otherLoad.removeAllItems()) player.getInventory().placeItemBackInInventory(s);
+        dropLeash(true, true);
+        stopRiding();
+        discard();
+    }
+
+    public ItemStack toItem() {
+        ItemStack stack = new ItemStack(ModRegistry.COGLING_ITEM.get());
+        CompoundTag t = new CompoundTag();
+        writeSelf(t);
+        boolean swapped = spareTime && hasTwoTools(); // the item starts with its first job again
+        ItemStack first = swapped ? otherTool : tool(), second = swapped ? tool() : otherTool;
+        if (!first.isEmpty()) t.put("Tool", first.save(registryAccess()));
+        if (!second.isEmpty()) t.put("OtherTool", second.save(registryAccess()));
+        if (isAlive() && getHealth() < getMaxHealth()) t.putFloat("Health", getHealth()); // picking it up doesn't mend it
+        stack.set(ModRegistry.COGLING_DATA.get(), CustomData.of(t));
+        setLook(stack, look());
+        if (hasCustomName()) stack.set(DataComponents.CUSTOM_NAME, getCustomName());
+        return stack;
+    }
+
+    public void fromItem(ItemStack stack) {
+        CustomData d = stack.get(ModRegistry.COGLING_DATA.get());
+        if (d != null) {
+            CompoundTag t = d.copyTag();
+            readSelf(t);
+            setTool(ItemStack.parseOptional(registryAccess(), t.getCompound("Tool")));
+            otherTool = ItemStack.parseOptional(registryAccess(), t.getCompound("OtherTool"));
+            if (t.contains("Health")) setHealth(Math.clamp(t.getFloat("Health"), 1, getMaxHealth()));
+        }
+        setLook(stack.getOrDefault(ModRegistry.LOOK.get(), Look.ORIGINAL));
+        if (stack.has(DataComponents.CUSTOM_NAME)) setCustomName(stack.get(DataComponents.CUSTOM_NAME));
+    }
+
+    private void writeSelf(CompoundTag t) {
+        t.putInt("Tension", tension);
+        t.putInt("Paint", paint());
+        if (hat() != Hat.USUAL) t.putString("Hat", hat().id);
+        if (upgrades() != 0) t.put("Upgrades", Upgrade.save(upgrades()));
+        packs.save(t);
+        service.save(t);
+        if (!record().isEmpty()) t.put("Record", record().save(registryAccess()));
+        ItemStack first = spareTime ? other : card, second = spareTime ? card : other;
+        if (!first.isEmpty()) t.put("Card", first.save(registryAccess()));
+        if (!second.isEmpty()) t.put("Spare", second.save(registryAccess()));
+    }
+
+    private void readSelf(CompoundTag t) {
+        setUpgrades(Upgrade.load(t));
+        setHat(Hat.byName(t.getString("Hat")));
+        setPaint(t.contains("Paint") ? t.getInt("Paint") : COPPER);
+        setTension(t.getInt("Tension"));
+        packs.load(t);
+        service.load(t);
+        jukebox.set(ItemStack.parseOptional(registryAccess(), t.getCompound("Record")));
+        setCard(ItemStack.parseOptional(registryAccess(), t.getCompound("Card")));
+        setSpare(card.isEmpty() ? ItemStack.EMPTY : ItemStack.parseOptional(registryAccess(), t.getCompound("Spare")));
+    }
+
+    /** For a tick after loading, someone in a ship's seat can be anywhere. */
+    @Override
+    protected void onBelowWorld() {
+        if (getVehicle() == null || getVehicle().getY() < level().getMinBuildHeight() - 64) super.onBelowWorld();
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag t) {
+        super.addAdditionalSaveData(t);
+        // the game saves a passenger at its vehicle's x and z but its own height; a seat on a ship is somewhere else entirely, and the mix ended up below the world
+        if (getVehicle() != null && getVehicle().distanceToSqr(this) > 64 * 64) t.put("Pos", newDoubleList(getVehicle().getX(), getVehicle().getY(), getVehicle().getZ()));
+        writeSelf(t);
+        t.putBoolean("Paused", paused);
+        if (ride.isPut()) t.putBoolean("Placed", true);
+        if (calledOff) t.putBoolean("CalledOff", true);
+        t.putString("Look", look().getSerializedName());
+        aboard.save(t);
+        if (getOwnerUUID() != null) t.putUUID("Owner", getOwnerUUID());
+        t.put("Load", load.createTag(registryAccess()));
+        CompoundTag progress = progress(job), rest = progress(otherJob);
+        if (!progress.isEmpty()) t.put("Progress", progress);
+        if (!rest.isEmpty()) t.put("OtherProgress", rest);
+        if (!otherLoad.isEmpty()) t.put("OtherLoad", otherLoad.createTag(registryAccess()));
+        if (!otherTool.isEmpty()) t.put("OtherTool", otherTool.save(registryAccess()));
+        if (spareTime) t.putBoolean("SpareTime", true);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag t) {
+        super.readAdditionalSaveData(t);
+        ItemStack hand = tool(); // saved as it was held, whichever card had its turn
+        readSelf(t);
+        aboard.load(t);
+        paused = t.getBoolean("Paused");
+        if (t.getBoolean("Placed")) ride.put();
+        calledOff = t.getBoolean("CalledOff");
+        setLook(Look.byName(t.getString("Look")));
+        setOwner(t.hasUUID("Owner") ? t.getUUID("Owner") : null);
+        if (t.getBoolean("SpareTime") && otherJob != null) {
+            trade();
+            tellCard();
+        }
+        setTool(hand);
+        otherTool = ItemStack.parseOptional(registryAccess(), t.getCompound("OtherTool"));
+        if (hasTwoTools()) sortTools();
+        load.fromTag(t.getList("Load", 10), registryAccess());
+        otherLoad.fromTag(t.getList("OtherLoad", 10), registryAccess());
+        loadChanged();
+        if (otherJob != null && t.contains("OtherProgress")) otherJob.load(t.getCompound("OtherProgress"));
+        if (job != null && t.contains("Progress")) job.load(t.getCompound("Progress"));
+    }
+
+    @Override
+    public ItemStack getPickResult() {
+        ItemStack stack = new ItemStack(ModRegistry.COGLING_ITEM.get());
+        setLook(stack, look());
+        return stack;
+    }
+
+    /** A broken Cogling falls back into its item, with everything it knew. */
+    @Override
+    protected void dropAllDeathLoot(ServerLevel level, DamageSource source) {
+        super.dropAllDeathLoot(level, source);
+        if (packed) return;
+        packed = true;
+        var fallen = spawnAtLocation(toItem());
+        if (fallen != null) fallen.setUnlimitedLifetime(); // too much is in it to be lost while its owner is on the way
+        for (ItemStack s : load.removeAllItems()) spawnAtLocation(s);
+        for (ItemStack s : otherLoad.removeAllItems()) spawnAtLocation(s);
+    }
+
+    @Override
+    protected void tickDeath() {
+        if (level() instanceof ServerLevel s) {
+            s.sendParticles(ParticleTypes.POOF, getX(), getY(0.5), getZ(), 12, 0.2, 0.3, 0.2, 0.02);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ being made of metal
+
+    private static final TagKey<net.minecraft.world.item.Item> WEAPONS = TagKey.create(Registries.ITEM, Coglings.id("guard_weapons"));
+    private static final TagKey<DamageType> HARMLESS = TagKey.create(Registries.DAMAGE_TYPE, Coglings.id("harmless"));
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource s) {
+        return super.isInvulnerableTo(s) || s.is(HARMLESS) || s.getEntity() instanceof Player p && !obeys(p);
+    }
+
+    @Override public boolean removeWhenFarAway(double d) { return false; }
+    @Override public boolean requiresCustomPersistence() { return true; }
+    @Override protected boolean shouldDespawnInPeaceful() { return false; }
+    @Override public boolean isPushable() { return !status().isStationed() && super.isPushable(); }
+    /** A crew that hurries past shouldn't shove the player along. Players move themselves, so this is up to the client. */
+    @Override protected void doPush(Entity e) { if (!level().isClientSide || !(e instanceof Player)) super.doPush(e); }
+    @Override public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance e) { return false; }
+    @Override public boolean shouldDropExperience() { return false; }
+    @Override public void makeStuckInBlock(BlockState s, Vec3 v) {} // berry bushes and webs don't hold a clockwork
+    @Override protected SoundEvent getHurtSound(DamageSource s) { return SoundEvents.NETHERITE_BLOCK_HIT; }
+    @Override protected SoundEvent getDeathSound() { return SoundEvents.ITEM_BREAK; }
+    @Override protected void playStepSound(BlockPos pos, BlockState s) { playSound(SoundEvents.COPPER_STEP, 0.12F, 1.7F); }
+
+    // ------------------------------------------------------------------------------------------------ animation
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new BodyRotationControl(this) {
+            @Override public void clientTick() {
+                if (status().isStationed()) yBodyRot = Mth.approachDegrees(yBodyRot, getYRot(), 25F);
+                else super.clientTick();
+            }
+        };
+    }
+
+    @Override
+    public void tick() {
+        if (!level().isClientSide) aboard.tick();
+        super.tick();
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        swim.look();
+        if (!swim.isAfloat()) {
+            super.travel(input);
+            return;
+        }
+        if (isControlledByLocalInstance()) swim.move();
+        calculateEntityAnimation(true);
+    }
+
+    @Override public boolean isPushedByFluid() { return !(has(Upgrade.SEALS) && tension > 0) && super.isPushedByFluid(); }
+
+    /** Mods that skip the drawing of what is out of sight skip tick() along with it, but not this. */
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (level().isClientSide) animate();
+    }
+
+    @Override public boolean isNoGravity() { return aboard != null && aboard.isWaiting() || super.isNoGravity(); }
+
+    /** Client-side only: moves on a copy that is drawn in a screen and never joins the world. */
+    public void tickInScreen(boolean walking) {
+        tickCount++;
+        setStatus(walking ? CoglingStatus.WALKING : CoglingStatus.IDLE);
+        walkAnimation.update(walking ? 0.6F : 0F, 0.4F);
+        animate();
+    }
+
+    @Override public void setRecordPlayingNearby(BlockPos jukebox, boolean on) { idle.hear(jukebox, on); }
+
+    private void animate() {
+        CoglingStatus s = status();
+        if (isPlaying() && isAddedToLevel()) heard.accept(this);
+        if (isAddedToLevel()) idle.tick(this, isLoitering() && s != CoglingStatus.PAUSED && !isPassenger() && onGround() && salute == 0 && crank() == null && walkAnimation.speed() < 0.05F && (shownItem().isEmpty() || wearsCrate())); // not in screens and Ponder scenes
+        if (isAddedToLevel()) {
+            headroom.tick(this);
+            siding.tick(this);
+            swim.animate();
+        }
+        keyO = key;
+        slumpO = slump;
+        crankPoseO = crankPose;
+        carryPoseO = carryPose;
+        actO = act;
+        saluteO = salute;
+        salute = Math.max(0, salute - 0.04F);
+        boolean station = crank() != null;
+        pose(SIT, isPassenger() || shownSeated);
+        pose(STEER, s == CoglingStatus.STEERING && station);
+        pose(PULL, s == CoglingStatus.WORKING && station && shownJob() == Job.OPERATE);
+        boolean armed = shownJob() == Job.GUARD && !tool().isEmpty(); // no hand left for a spyglass
+        pose(WATCH, s == CoglingStatus.WATCHING && !armed);
+        pose(READY, armed && (s == CoglingStatus.WATCHING || s == CoglingStatus.FIGHTING || s == CoglingStatus.WALKING));
+        pose(BRACE, s == CoglingStatus.BRACED && !isPassenger());
+        pose(PUMP, Handcar.isPumping(this));
+        pose(SWIM, isAfloat());
+        pose(FISH, s == CoglingStatus.FISHING);
+        line.tick();
+        float want = switch (s) { case UNWOUND, PAUSED -> 0F; case DOCKED -> 0.35F; case WALKING, WORKING -> -0.12F; case CRANKING -> -0.25F; default -> -0.03F; };
+        if (isAfloat() && s != CoglingStatus.UNWOUND && s != CoglingStatus.PAUSED) want -= 0.9F * swim.way(1); // its propeller
+        keySpeed += (want - keySpeed) * 0.15F;
+        key += keySpeed;
+        slump += ((s == CoglingStatus.UNWOUND ? 1F : 0F) - slump) * 0.12F;
+        crankPose += ((s == CoglingStatus.CRANKING ? 1F : 0F) - crankPose) * 0.25F;
+        carryPose += (((!shownItem().isEmpty() && !wearsCrate() || holdsCrate()) && s != CoglingStatus.FISHING ? 1F : 0F) - carryPose) * 0.3F;
+        act = Math.max(0, act - 0.12F);
+        // Create plays the cranking sound from the client's copy of this counter
+        if (s == CoglingStatus.CRANKING && tickCount % 4 == 0)
+            entityData.get(CRANK).ifPresent(p -> { if (level().getBlockEntity(p) instanceof HandCrankBlockEntity be && !be.isVirtual()) { // not in Ponder scenes
+                be.inUse = 10;
+            } });
+    }
+
+    private void pose(int which, boolean on) {
+        poseO[which] = pose[which];
+        pose[which] += ((on ? 1F : 0F) - pose[which]) * 0.25F;
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == EVENT_KEY) keySpeed = 0.9F;
+        else if (id == EVENT_ACT) act = 1F;
+        else if (id == EVENT_SALUTE) salute = 1F;
+        else if (id == EVENT_FLING) line.flung();
+        else if (id == EVENT_BITE) line.bit();
+        else super.handleEntityEvent(id);
+    }
+}

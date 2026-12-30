@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" H ", "BJB", " G "], "key": {"H": {"tag": "c:plates/copper"}, "B": {"tag": "c:plates/brass"}, "J": {"item": "minecraft:jukebox"}, "G": {"item": "create:cogwheel"}}, "result": {"id": "create_coglings:pocket_jukebox", "count": 1}}

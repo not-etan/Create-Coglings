@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["BCB", " B ", " S "], "key": {"B": {"tag": "c:plates/brass"}, "C": {"tag": "c:plates/copper"}, "S": {"tag": "c:strings"}}, "result": {"id": "create_coglings:signal_whistle", "count": 1}}

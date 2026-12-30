@@ -1,0 +1,1 @@
+{"values": ["create:redstone_link", {"id": "simulated:modulating_linked_receiver", "required": false}, {"id": "simulated:directional_linked_receiver", "required": false}, {"id": "simulated:optical_sensor", "required": false}]}

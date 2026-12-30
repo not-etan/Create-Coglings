@@ -1,0 +1,931 @@
+{
+  "values" : [
+    "#create_coglings:item_hatches",
+    "#create_coglings:fluid_hatches",
+    {
+      "id" : "create:copper_valve_handle",
+      "required" : false
+    },
+    {
+      "id" : "#create:valve_handles",
+      "required" : false
+    },
+    "create_coglings:winding_dock",
+    {
+      "id" : "dashpanels:control_panel",
+      "required" : false
+    },
+    {
+      "id" : "dashpanels:wall_control_panel",
+      "required" : false
+    },
+    {
+      "id" : "dashpanels:ceiling_control_panel",
+      "required" : false
+    },
+    "#minecraft:beds",
+    "minecraft:respawn_anchor",
+    {
+      "id" : "simulated:white_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:orange_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:magenta_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:light_blue_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:yellow_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:lime_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:pink_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:gray_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:light_gray_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:cyan_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:purple_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:blue_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:brown_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:green_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:red_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:black_portable_engine",
+      "required" : false
+    },
+    {
+      "id" : "simulated:navigation_table",
+      "required" : false
+    },
+    {
+      "id" : "simulated:linked_typewriter",
+      "required" : false
+    },
+    {
+      "id" : "create:lectern_controller",
+      "required" : false
+    },
+    {
+      "id" : "createpropulsion:solid_burner",
+      "required" : false
+    },
+    {
+      "id" : "createpropulsion:solid_fuel_thruster",
+      "required" : false
+    },
+    {
+      "id" : "simulated:physics_assembler",
+      "required" : false
+    },
+    {
+      "id" : "let_it_walk:allay_vessel",
+      "required" : false
+    },
+    {
+      "id" : "let_it_walk:connector_block",
+      "required" : false
+    },
+    {
+      "id" : "let_it_walk:walker_core",
+      "required" : false
+    },
+    {
+      "id" : "offroad:wheel_mount",
+      "required" : false
+    },
+    {
+      "id" : "createpropulsion:creative_thruster",
+      "required" : false
+    },
+    {
+      "id" : "createpropulsion:creative_vector_thruster",
+      "required" : false
+    },
+    {
+      "id" : "createpropulsion:ion_thruster",
+      "required" : false
+    },
+    {
+      "id" : "createpropulsion:liquid_vector_thruster",
+      "required" : false
+    },
+    {
+      "id" : "createpropulsion:rcs_thruster",
+      "required" : false
+    },
+    {
+      "id" : "createpropulsion:single_rcs_thruster",
+      "required" : false
+    },
+    {
+      "id" : "createpropulsion:thruster",
+      "required" : false
+    },
+    {
+      "id" : "createpropulsion:vector_thruster",
+      "required" : false
+    },
+    {
+      "id" : "tfmg:electrode_holder",
+      "required" : false
+    },
+    {
+      "id" : "tfmg:industrial_mixer",
+      "required" : false
+    },
+    {
+      "id" : "tfmg:polarizer",
+      "required" : false
+    },
+    {
+      "id" : "tfmg:transformer",
+      "required" : false
+    },
+    {
+      "id" : "tfmg:winding_machine",
+      "required" : false
+    },
+    {
+      "id" : "create_flight_control:navigation_profile_builder",
+      "required" : false
+    },
+    {
+      "id" : "create_flight_control:navigation_terminal",
+      "required" : false
+    },
+    {
+      "id" : "create_connected:dashboard",
+      "required" : false
+    },
+    {
+      "id" : "sophisticatedbackpacks:backpack",
+      "required" : false
+    },
+    {
+      "id" : "sophisticatedbackpacks:copper_backpack",
+      "required" : false
+    },
+    {
+      "id" : "sophisticatedbackpacks:diamond_backpack",
+      "required" : false
+    },
+    {
+      "id" : "sophisticatedbackpacks:gold_backpack",
+      "required" : false
+    },
+    {
+      "id" : "sophisticatedbackpacks:iron_backpack",
+      "required" : false
+    },
+    {
+      "id" : "sophisticatedbackpacks:netherite_backpack",
+      "required" : false
+    },
+    {
+      "id" : "create:basin",
+      "required" : false
+    },
+    {
+      "id" : "create:belt",
+      "required" : false
+    },
+    {
+      "id" : "create:blaze_burner",
+      "required" : false
+    },
+    {
+      "id" : "create:chute",
+      "required" : false
+    },
+    {
+      "id" : "create:deployer",
+      "required" : false
+    },
+    {
+      "id" : "create:depot",
+      "required" : false
+    },
+    {
+      "id" : "create:item_drain",
+      "required" : false
+    },
+    {
+      "id" : "create:lit_blaze_burner",
+      "required" : false
+    },
+    {
+      "id" : "create:mechanical_arm",
+      "required" : false
+    },
+    {
+      "id" : "create:mechanical_crafter",
+      "required" : false
+    },
+    {
+      "id" : "create:mechanical_saw",
+      "required" : false
+    },
+    {
+      "id" : "create:millstone",
+      "required" : false
+    },
+    {
+      "id" : "create:packager",
+      "required" : false
+    },
+    {
+      "id" : "create:repackager",
+      "required" : false
+    },
+    {
+      "id" : "create:smart_chute",
+      "required" : false
+    },
+    {
+      "id" : "create:stock_ticker",
+      "required" : false
+    },
+    {
+      "id" : "create:track_station",
+      "required" : false
+    },
+    {
+      "id" : "create:weighted_ejector",
+      "required" : false
+    },
+    {
+      "id" : "create:andesite_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:black_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:blue_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:brass_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:brown_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:copper_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:cyan_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:gray_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:green_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:light_blue_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:light_gray_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:lime_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:magenta_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:orange_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:pink_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:purple_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:red_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:white_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create:yellow_table_cloth",
+      "required" : false
+    },
+    {
+      "id" : "create_connected:brass_chute",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:black_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:blue_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:brown_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:cyan_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:gray_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:green_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:light_blue_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:light_gray_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:lime_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:magenta_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:orange_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:pink_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:purple_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:red_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:white_packager",
+      "required" : false
+    },
+    {
+      "id" : "create_vibrant_vaults:yellow_packager",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:andesite_item_drain",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:brass_deployer",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:brass_depot",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:brass_item_drain",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:brass_mechanical_saw",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:copper_deployer",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:copper_depot",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:copper_mechanical_saw",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:creative_deployer",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:creative_depot",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:creative_mechanical_saw",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:industrial_iron_deployer",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:industrial_iron_depot",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:industrial_iron_mechanical_saw",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:railway_deployer",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:railway_depot",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:railway_mechanical_saw",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:refined_radiance_deployer",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:refined_radiance_depot",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:refined_radiance_mechanical_saw",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:shadow_steel_deployer",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:shadow_steel_depot",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:shadow_steel_mechanical_saw",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:weathered_iron_deployer",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:weathered_iron_depot",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:weathered_iron_mechanical_saw",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:zinc_deployer",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:zinc_depot",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:zinc_item_drain",
+      "required" : false
+    },
+    {
+      "id" : "createcasing:zinc_mechanical_saw",
+      "required" : false
+    },
+    {
+      "id" : "createenchantablemachinery:enchantable_mechanical_saw",
+      "required" : false
+    },
+    {
+      "id" : "createenchantablemachinery:enchantable_millstone",
+      "required" : false
+    },
+    {
+      "id" : "supplementaries:book_pile",
+      "required" : false
+    },
+    {
+      "id" : "supplementaries:book_pile_horizontal",
+      "required" : false
+    },
+    {
+      "id" : "supplementaries:flower_box",
+      "required" : false
+    },
+    {
+      "id" : "supplementaries:hourglass",
+      "required" : false
+    },
+    {
+      "id" : "supplementaries:item_shelf",
+      "required" : false
+    },
+    {
+      "id" : "supplementaries:jar",
+      "required" : false
+    },
+    {
+      "id" : "supplementaries:pedestal",
+      "required" : false
+    },
+    {
+      "id" : "supplementaries:statue",
+      "required" : false
+    },
+    {
+      "id" : "supplementaries:urn",
+      "required" : false
+    },
+    {
+      "id" : "amendments:hanging_flower_pot",
+      "required" : false
+    },
+    {
+      "id" : "amendments:tool_hook",
+      "required" : false
+    },
+    {
+      "id" : "ars_nouveau:arcane_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "ars_nouveau:arcane_platform",
+      "required" : false
+    },
+    {
+      "id" : "betterend:andesite_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betterend:azure_jadestone_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betterend:diorite_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betterend:eternal_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betterend:flavolite_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betterend:granite_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betterend:infusion_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betterend:purpur_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betterend:quartz_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betterend:sandy_jadestone_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betterend:smaragdant_crystal_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betterend:sulphuric_rock_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betterend:umbralith_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betterend:violecite_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betterend:virid_jadestone_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "betternether:cincinnasite_pedestal",
+      "required" : false
+    },
+    {
+      "id" : "tfmg:engine_controller",
+      "required" : false
+    },
+    {
+      "id" : "supplementaries:cannon",
+      "required" : false
+    },
+    {
+      "id" : "create_high_seas:boat_engine",
+      "required" : false
+    },
+    {
+      "id" : "create_high_seas:buoy",
+      "required" : false
+    },
+    {
+      "id" : "let_it_walk:pilot_controls",
+      "required" : false
+    },
+    "minecraft:jukebox",
+    "minecraft:chiseled_bookshelf",
+    "minecraft:dragon_egg",
+    "minecraft:note_block",
+    "minecraft:redstone_wire",
+    {
+      "id" : "let_it_walk:leg_joint",
+      "required" : false
+    },
+    {
+      "id" : "let_it_walk:leg_hinge",
+      "required" : false
+    },
+    {
+      "id" : "let_it_walk:leg_swivel",
+      "required" : false
+    },
+    {
+      "id" : "let_it_walk:control_board",
+      "required" : false
+    },
+    {
+      "id" : "let_it_walk:control_desk",
+      "required" : false
+    },
+    {
+      "id" : "let_it_walk:redstone_plunger",
+      "required" : false
+    },
+    {
+      "id" : "walkerpistons:modular_piston",
+      "required" : false
+    },
+    {
+      "id" : "walkerpistons:telescoping_piston",
+      "required" : false
+    },
+    {
+      "id" : "walkerpistons:copycat_modular_piston",
+      "required" : false
+    },
+    {
+      "id" : "walkerpistons:copycat_telescoping_piston",
+      "required" : false
+    },
+    {
+      "id" : "walkerpistons:piston_control_extension",
+      "required" : false
+    },
+    {
+      "id" : "walkerconvoys:chain_winch",
+      "required" : false
+    },
+    {
+      "id" : "walkerconvoys:chain_connector",
+      "required" : false
+    },
+    {
+      "id" : "walkerconvoys:wireless_coupler",
+      "required" : false
+    },
+    {
+      "id" : "walkerconvoys:pivot_controller",
+      "required" : false
+    },
+    "#minecraft:flower_pots",
+    {
+      "id" : "ars_nouveau:scryers_crystal",
+      "required" : false
+    },
+    {
+      "id" : "#handcrafted:chairs",
+      "required" : false
+    },
+    {
+      "id" : "#handcrafted:benches",
+      "required" : false
+    },
+    {
+      "id" : "#handcrafted:couches",
+      "required" : false
+    },
+    {
+      "id" : "#handcrafted:cushions",
+      "required" : false
+    },
+    {
+      "id" : "#handcrafted:dining_benches",
+      "required" : false
+    },
+    {
+      "id" : "#handcrafted:metal_benches",
+      "required" : false
+    },
+    {
+      "id" : "dustydecorations:sailor_pennon",
+      "required" : false
+    },
+    {
+      "id" : "dustydecorations:holiday_ornaments",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:blockstates",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:canvas_wall_block",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:canvas_wall_dummy_block",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:duo_roof_tent",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:duo_tent",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:duo_wall_tent",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:duo_zip_tent",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:large_roof_tent",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:large_tent",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:large_wall_tent",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:large_zip_tent",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:my_geo_block",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:roof_tent",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:small_tipi_tent",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:tent",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:tent_roof_block",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:tipi_tent",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:wall_tent",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:yurt_tent",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:zip_canvas_wall_block",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:zip_canvas_wall_dummy_block",
+      "required" : false
+    },
+    {
+      "id" : "simplytents:zip_tent",
+      "required" : false
+    },
+    {
+      "id" : "#comforts:sleeping_bags",
+      "required" : false
+    },
+    {
+      "id" : "#comforts:hammocks",
+      "required" : false
+    },
+    {
+      "id" : "minecraft:straw_bed",
+      "required" : false
+    },
+    {
+      "id" : "tide:fish_display",
+      "required" : false
+    },
+    {
+      "id" : "#handcrafted:crockery_combos",
+      "required" : false
+    },
+    {
+      "id" : "farmersdelight:skillet",
+      "required" : false
+    },
+    {
+      "id" : "create_enchantment_industry:blaze_enchanter",
+      "required" : false
+    },
+    {
+      "id" : "create_enchantment_industry:classic_blaze_enchanter",
+      "required" : false
+    },
+    {
+      "id" : "create_enchantment_industry:blaze_forger",
+      "required" : false
+    },
+    {
+      "id" : "aeronautics:mounted_potato_cannon",
+      "required" : false
+    }
+  ]
+}

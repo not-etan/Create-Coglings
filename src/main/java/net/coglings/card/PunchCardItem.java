@@ -1,0 +1,348 @@
+package net.coglings.card;
+
+import com.simibubi.create.AllSoundEvents;
+import com.simibubi.create.content.kinetics.crank.HandCrankBlock;
+import com.simibubi.create.content.kinetics.crank.ValveHandleBlock;
+import com.simibubi.create.content.kinetics.mechanicalArm.ArmInteractionPoint;
+import com.simibubi.create.content.contraptions.actors.seat.SeatBlock;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.coglings.Coglings;
+import net.coglings.entity.job.OperateJob;
+import net.coglings.machine.Dial;
+import net.coglings.machine.Dials;
+import net.coglings.machine.Hatch;
+import net.coglings.machine.HighSeas;
+import net.coglings.machine.Setting;
+import net.coglings.machine.Signals;
+import net.coglings.route.Order;
+import net.coglings.ships.Ships;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.BaseRailBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.Vec3;
+import net.coglings.ModRegistry;
+import net.coglings.entity.Flow;
+import net.coglings.entity.ItemPort;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Right-click blocks to mark them, right-click the air to choose the job, then hand the card to a Cogling. */
+public class PunchCardItem extends Item {
+    public PunchCardItem(Properties p) {
+        super(p);
+    }
+
+    /** Machines with a number of their own that should be clicked all the same, such as bearings. */
+    public static final TagKey<Block> PRESS_ONLY = TagKey.create(Registries.BLOCK, Coglings.id("press_only"));
+    private static final int TOLD = 6;
+
+    /** A card in the hand notices when its marks have moved with a ship. */
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
+        if (level.isClientSide || (holder.tickCount + slot) % 20 != 0) return;
+        WorkCard old = read(stack), now = old.follow(level);
+        if (now == old) return;
+        write(stack, now);
+        if (!now.points().equals(old.points()) && selected && holder instanceof Player p) p.displayClientMessage(Component.translatable("create_coglings.card.moved").withStyle(ChatFormatting.GRAY), true);
+    }
+
+    public static WorkCard read(ItemStack stack) {
+        return stack.getOrDefault(ModRegistry.WORK_CARD.get(), WorkCard.BLANK);
+    }
+
+    public static void write(ItemStack stack, WorkCard card) {
+        if (card.equals(WorkCard.BLANK)) stack.remove(ModRegistry.WORK_CARD.get());
+        else stack.set(ModRegistry.WORK_CARD.get(), card);
+    }
+
+    /** Writes on one card of a pile and puts the others away. */
+    public static void writeOne(Player player, InteractionHand hand, ItemStack pile, WorkCard card) {
+        if (pile.getCount() > 1) {
+            ItemStack rest = pile.copyWithCount(pile.getCount() - 1);
+            player.setItemInHand(hand, pile.copyWithCount(1)); // a new stack: creative mode would fill the old one up again
+            int free = player.getInventory().getFreeSlot(); // the usual way of giving back would merge them into the hand again
+            if (free >= 0) player.getInventory().setItem(free, rest);
+            else player.drop(rest, false);
+        }
+        write(player.getItemInHand(hand), card);
+    }
+
+    /** Runs before the block's own right-click, so chests don't open while they are being marked. */
+    @Override
+    public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext ctx) {
+        Player player = ctx.getPlayer();
+        Level level = ctx.getLevel();
+        if (player == null || !player.mayBuild()) return InteractionResult.PASS;
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (HighSeas.tillerOf(player) instanceof BlockPos tiller) mark(stack, level, tiller, Direction.UP, null, player, ctx.getHand()); // whatever they are looking at
+        else mark(stack, level, ctx.getClickedPos(), ctx.getClickedFace(), ctx.getClickLocation(), player, ctx.getHand());
+        return InteractionResult.CONSUME;
+    }
+
+    private static void mark(ItemStack stack, Level level, BlockPos pos, Direction side, @Nullable Vec3 click, Player player, InteractionHand hand) {
+        if (!level.mayInteract(player, pos)) return;
+        ItemStack target = stack;
+        if (stack.getCount() > 1) target = stack.copyWithCount(1); // write on one card of the pile
+        Component message = mark(target, level, pos, side, click, player);
+        boolean done = target != stack || !message.getString().isEmpty();
+        if (target != stack && !read(target).equals(read(stack))) {
+            stack.shrink(1);
+            ItemStack rest = stack.copy();
+            player.setItemInHand(hand, target);
+            if (!rest.isEmpty()) player.getInventory().placeItemBackInInventory(rest);
+        }
+        if (done) player.displayClientMessage(message, true);
+    }
+
+    private static Component mark(ItemStack stack, Level level, BlockPos pos, Direction side, @Nullable Vec3 click, Player player) {
+        boolean sneaking = player.isShiftKeyDown();
+        WorkCard card = read(stack).follow(level);
+        BlockState state = level.getBlockState(pos);
+        if (card.dimension().isPresent() && card.dimension().get() != level.dimension()) return deny(level, pos, "create_coglings.card.other_dimension");
+        UUID ship = Ships.of(level, pos); // haulers toss things from one ship to another, everyone else stays on one
+        if (card.job() != Job.HAUL) for (WorkPoint p : card.points()) if (!Objects.equals(p.ship().orElse(null), ship) && !(p.ship().isEmpty() && p.isHere(level) && p.pos().equals(pos)))
+            return deny(level, pos, ship == null ? "create_coglings.card.aboard" : p.ship().isEmpty() ? "create_coglings.card.ashore" : "create_coglings.card.other_ship");
+        WorkPoint old = card.pointAt(pos);
+        if (card.job() == Job.OPERATE) return teach(stack, card, level, pos, state, side, click, player);
+        if (old == null && card.job().usesSeat() && state.getBlock() instanceof SeatBlock) return seat(stack, card, level, pos, side);
+        if (card.job() == Job.ROUTE && (old == null ? !sneaking || !Signals.gives(level, pos, state) : old.mode() == PointMode.WORK) && !(card.points(PointMode.WORK).isEmpty() && ship == null && holdsItems(level, pos, state, side)))
+            return order(stack, card, level, pos, state, side, click, player);
+        if (old != null && old.mode() == PointMode.WATCH) return watchAgain(stack, card, level, pos, state, old, sneaking);
+        // on the other jobs, too, a signal says when; but in an area the same click picks an inventory as the middle
+        if (old == null && sneaking && card.job() != Job.MAINTAIN && Signals.gives(level, pos, state) && !(card.job().hasArea() && holdsItems(level, pos, state, side)) && !(card.job() == Job.CRANK && isCrank(state)))
+            return watch(stack, card, level, pos, side, state);
+        PointMode next;
+        switch (card.job()) {
+            case ROUTE -> next = old == null ? PointMode.TAKE : old.mode() == PointMode.TAKE ? PointMode.DEPOSIT : null;
+            // food and tools come from the first kind of inventory, wool and milk go to the second
+            case HERD -> next = old == null ? !sneaking && holdsItems(level, pos, state, side) ? PointMode.TAKE : PointMode.WORK : old.mode() == PointMode.TAKE ? PointMode.DEPOSIT : null;
+            case HAUL -> {
+                boolean goods = old != null || holdsItems(level, pos, state, side) || Flow.isAt(level, pos, side), fed = !goods && (HandFed.of(state) != null || HighSeas.fuelSlot(level, pos) != null); // there is nothing to take out of those
+                if (!goods && !fed) return deny(level, pos, Hatch.at(level, pos, state) != null ? "create_coglings.card.hatch_bare" : "create_coglings.card.needs_inventory");
+                next = fed ? PointMode.DEPOSIT : old == null ? PointMode.TAKE : old.mode() == PointMode.TAKE ? PointMode.DEPOSIT : null;
+            }
+            case CRANK -> {
+                if (old == null && !isCrank(state)) return deny(level, pos, "create_coglings.card.needs_crank");
+                next = old == null ? PointMode.WORK : null;
+            }
+            // with an area job, inventories are where the goods go; sneak to use one as the centre of the area instead
+            case HARVEST, GATHER, FISH -> next = old != null ? null : !sneaking && holdsItems(level, pos, state, side) ? PointMode.DEPOSIT : PointMode.WORK;
+            // what it needs for repairs comes from the marked inventories
+            case MAINTAIN, GUARD -> next = old != null ? null : !sneaking && holdsItems(level, pos, state, side) ? PointMode.TAKE : PointMode.WORK;
+            default -> next = old == null ? PointMode.WORK : null;
+        }
+        if (old != null && sneaking) next = null;
+        if (next == null) return remove(stack, card, level, pos, state);
+        if (old == null && card.isFull()) return deny(level, pos, "create_coglings.card.full");
+        return put(stack, card, level, WorkPoint.at(level, pos, side, next), next != PointMode.DEPOSIT);
+    }
+
+    /** Route cards for ships: each click shows how the next order is carried out. What goes without saying, such as keys let go, is filled in. */
+    private static Component order(ItemStack stack, WorkCard card, Level level, BlockPos pos, BlockState state, Direction side, @Nullable Vec3 click, Player player) {
+        WorkPoint old = card.pointAt(pos);
+        if (old != null && (player.isShiftKeyDown() || old.block().isPresent() && old.block().get() != state.getBlock())) return remove(stack, card, level, pos, state);
+        if (!card.points(PointMode.TAKE).isEmpty() || !card.points(PointMode.DEPOSIT).isEmpty()) return deny(level, pos, "create_coglings.card.route_is_for_car");
+        if (holdsItems(level, pos, state, side)) return deny(level, pos, "create_coglings.card.route_no_cargo");
+        Order order = Order.next(card);
+        Dials.Found found = Dials.at(level, pos, old == null ? side : old.side(), click, player);
+        List<Setting> all = found == null ? null : found.dial().helm(level, pos);
+        if (order == null && all == null) return deny(level, pos, "create_coglings.card.route_knows_all");
+        if (old == null && card.isFull()) return deny(level, pos, "create_coglings.card.full");
+        if (all != null) return helm(stack, card, level, pos, old == null ? side : old.side(), found.dial(), all);
+        if (found == null || found.dial().isTurn()) return deny(level, pos, "create_coglings.card.route_no_control");
+        Setting now = found.setting();
+        // it can hold down the keys of one keyboard at a time, and those are held for as long as the ship is to go ahead
+        if (found.dial().released(now) != null && holdsKeysElsewhere(card, level, pos)) return deny(level, pos, "create_coglings.card.route_one_keyboard");
+        for (Order o : Order.values()) if (o.axis == order.axis && o.on(card) instanceof Order.Way w && w.at().pos().equals(pos) && w.to().equals(now)) return deny(level, pos, "create_coglings.card.route_same");
+        WorkPoint p = (old == null ? WorkPoint.at(level, pos, side, PointMode.WORK) : old).withOrder(order.ordinal(), now);
+        MutableComponent said = Component.empty().append(order.title()).append(": ").append(found.dial().describe(level, pos, side, now));
+        Order rest = order.rest();
+        Setting back = rest == order || rest.on(card) != null ? null : found.dial().opposite(now);
+        if (back != null && !back.equals(now)) {
+            p = p.withOrder(rest.ordinal(), back);
+            said.append(", ").append(rest.title()).append(": ").append(found.dial().describe(level, pos, side, back));
+        }
+        put(stack, card, level, p, true);
+        Order next = Order.next(read(stack));
+        said.withColor(PointMode.WORK.color).append(". ");
+        return next == null ? said.append(Component.translatable("create_coglings.card.route_done")) : next == Order.UP ? said.append(Component.translatable("create_coglings.card.route_enough")) : said.append(next.ask());
+    }
+
+    private static boolean holdsKeysElsewhere(WorkCard card, Level level, BlockPos pos) {
+        for (Order.Way w : Order.all(card)) if (!w.at().pos().equals(pos) && Dials.of(level, w.at().pos(), w.to()) instanceof Dial d && d.released(w.to()) != null) return true;
+        return false;
+    }
+
+    /** A helm that does it all: one click shows every order that the card doesn't know from another control. One more click takes over what has changed, such as the speed. */
+    private static Component helm(ItemStack stack, WorkCard card, Level level, BlockPos pos, Direction side, Dial dial, List<Setting> all) {
+        if (holdsKeysElsewhere(card, level, pos)) return deny(level, pos, "create_coglings.card.route_one_keyboard");
+        WorkPoint p = WorkPoint.at(level, pos, side, PointMode.WORK);
+        MutableComponent said = Component.empty();
+        for (int i = 0; i < all.size(); i++) {
+            Order o = Order.values()[i];
+            if (o.on(card) instanceof Order.Way w && !w.at().pos().equals(pos)) continue;
+            p = p.withOrder(i, all.get(i));
+            if (!o.isRest()) said.append(said.getSiblings().isEmpty() ? "" : "; ").append(dial.describe(level, pos, side, all.get(i)));
+        }
+        if (p.settings().isEmpty()) return deny(level, pos, "create_coglings.card.route_knows_all");
+        if (p.equals(card.pointAt(pos))) return deny(level, pos, "create_coglings.card.route_same");
+        put(stack, card, level, p, true);
+        Order next = Order.next(read(stack));
+        said.withColor(PointMode.WORK.color).append(". ");
+        return said.append(next == null ? Component.translatable("create_coglings.card.route_done") : next.ordinal() >= Order.NEEDED ? Component.translatable("create_coglings.card.route_enough") : next.ask());
+    }
+
+    /** Operate cards: the machine shows what it should be set to. */
+    private static Component teach(ItemStack stack, WorkCard card, Level level, BlockPos pos, BlockState state, Direction side, @Nullable Vec3 click, Player player) {
+        boolean sneaking = player.isShiftKeyDown();
+        WorkPoint old = card.pointAt(pos);
+        if (old != null && old.block().isPresent() && old.block().get() != state.getBlock()) { // something else stands there now
+            card = card.withoutPoint(pos);
+            old = null;
+        }
+        if (old != null && old.mode() == PointMode.WATCH) return watchAgain(stack, card, level, pos, state, old, sneaking);
+        if (old != null && (sneaking || old.mode() != PointMode.WORK || old.settings().isEmpty())) return remove(stack, card, level, pos, state);
+        if (sneaking) return Signals.gives(level, pos, state) ? watch(stack, card, level, pos, side, state) : deny(level, pos, "create_coglings.card.no_signal");
+        if (state.getBlock() instanceof SeatBlock) return seat(stack, card, level, pos, side);
+        if (isCrank(state)) return deny(level, pos, "create_coglings.card.use_crank_job");
+        Dials.Found found = state.is(PRESS_ONLY) ? null : Dials.at(level, pos, old == null ? side : old.side(), click, player);
+        if (found == null && !OperateJob.canPress(level, pos, state, side)) return deny(level, pos, "create_coglings.card.not_operable");
+        if (old == null) {
+            if (card.isFull()) return deny(level, pos, "create_coglings.card.full");
+            WorkPoint p = WorkPoint.at(level, pos, side, PointMode.WORK);
+            return put(stack, card, level, found == null ? p.withSpot(click) : p.with(List.of(found.setting())), true);
+        }
+        List<Setting> known = old.settings();
+        if (found == null) return remove(stack, card, level, pos, state);
+        Setting now = found.setting(), last = known.get(known.size() - 1);
+        if (found.dial().isTurn()) {
+            if (known.size() > 1) return remove(stack, card, level, pos, state);
+            return put(stack, card, level, old.with(List.of(last, new Setting(1 - last.row(), last.value()))), false); // and back
+        }
+        if (now.box() != last.box() || found.dial().read(level, pos, old.side(), last) instanceof Setting same && !same.equals(now)) return put(stack, card, level, old.with(List.of(now)), true); // another number on the same machine
+        if (now.equals(last)) return remove(stack, card, level, pos, state);
+        return known.size() == 1 ? put(stack, card, level, old.with(List.of(last, now)), false) : put(stack, card, level, old.with(List.of(now)), true);
+    }
+
+    private static Component watch(ItemStack stack, WorkCard card, Level level, BlockPos pos, Direction side, BlockState state) {
+        boolean instead = card.lookout() != null && !(card.ordered() && card.job() == Job.OPERATE);
+        if (instead) for (WorkPoint p : card.points(PointMode.WATCH)) card = card.withoutPoint(p.pos());
+        if (card.isFull()) return deny(level, pos, "create_coglings.card.full");
+        Component message = put(stack, card, level, WorkPoint.at(level, pos, side, PointMode.WATCH), true);
+        return instead ? Component.translatable("create_coglings.card.watch_instead", state.getBlock().getName()).withColor(PointMode.WATCH.color) : message;
+    }
+
+    /** While it is on, while it is off, not at all. */
+    private static Component watchAgain(ItemStack stack, WorkCard card, Level level, BlockPos pos, BlockState state, WorkPoint old, boolean sneaking) {
+        return old.isInverted() || !sneaking ? remove(stack, card, level, pos, state) : put(stack, card, level, old.inverted(), false);
+    }
+
+    private static Component seat(ItemStack stack, WorkCard card, Level level, BlockPos pos, Direction side) {
+        if (!card.points(PointMode.POST).isEmpty()) return deny(level, pos, "create_coglings.card.one_seat");
+        if (card.isFull()) return deny(level, pos, "create_coglings.card.full");
+        return put(stack, card, level, WorkPoint.at(level, pos, side, PointMode.POST), true);
+    }
+
+    private static Component put(ItemStack stack, WorkCard card, Level level, WorkPoint p, boolean high) {
+        WorkCard next = card.withPoint(level.dimension(), p).follow(level);
+        write(stack, next);
+        AllSoundEvents.CONTROLLER_CLICK.playOnServer(level, p.pos(), 0.8F, high ? 1.2F : 0.9F);
+        MutableComponent said = Words.about(level, next, p).withColor(p.mode().color);
+        if (p.ship().isPresent() && next.anchors().isEmpty()) said.append(Component.translatable("create_coglings.card.no_dock").withStyle(ChatFormatting.RED)); // landing would leave the marks behind
+        return said;
+    }
+
+    private static Component remove(ItemStack stack, WorkCard card, Level level, BlockPos pos, BlockState state) {
+        write(stack, card.withoutPoint(pos));
+        AllSoundEvents.SCROLL_VALUE.playOnServer(level, pos, 0.6F, 0.7F);
+        return Component.translatable("create_coglings.card.removed", state.getBlock().getName()).withStyle(ChatFormatting.GRAY);
+    }
+
+    private static Component deny(Level level, BlockPos pos, String key) {
+        AllSoundEvents.DENY.playOnServer(level, pos, 0.6F, 1F);
+        return Component.translatable(key).withStyle(ChatFormatting.RED);
+    }
+
+    public static boolean isCrank(BlockState state) {
+        return state.getBlock() instanceof HandCrankBlock && !(state.getBlock() instanceof ValveHandleBlock);
+    }
+
+    public static boolean holdsItems(Level level, BlockPos pos, BlockState state, Direction side) { return holdsItems(level, pos, state, side, true); }
+
+    public static boolean holdsItems(Level level, BlockPos pos, BlockState state, Direction side, boolean anySide) {
+        return !state.is(ItemPort.NOT_STORAGE) && (ArmInteractionPoint.isInteractable(level, pos, state) || ItemPort.handler(level, pos, side, anySide) != null) || state.getBlock() instanceof BaseRailBlock; // carts come and go
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResultHolder.pass(stack);
+        if (player instanceof ServerPlayer sp && player.mayBuild() && HighSeas.tillerOf(player) instanceof BlockPos tiller) {
+            mark(stack, level, tiller, Direction.UP, null, player, hand);
+            return InteractionResultHolder.consume(player.getItemInHand(hand));
+        }
+        if (player instanceof ServerPlayer sp) {
+            if (stack.getCount() > 1) { // the menu writes on a single card
+                ItemStack rest = stack.split(stack.getCount() - 1);
+                int free = player.getInventory().getFreeSlot(); // the usual way of giving back would merge them into the hand again
+                if (free >= 0) player.getInventory().setItem(free, rest);
+                else player.drop(rest, false);
+            }
+            int slot = player.getInventory().selected;
+            sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new PunchCardMenu(id, inv, slot), getDescription()), b -> b.writeVarInt(slot));
+        }
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tip, TooltipFlag flag) {
+        WorkCard card = stack.get(ModRegistry.WORK_CARD.get());
+        if (card == null) {
+            tip.add(Component.translatable("create_coglings.card.blank").withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
+        tip.add(card.job().title().withStyle(ChatFormatting.GOLD));
+        if (card.isSpare()) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.spare")).withStyle(ChatFormatting.AQUA));
+        if (card.runsAway()) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.runs_away")).withStyle(ChatFormatting.AQUA));
+        if (card.job() == Job.OPERATE) {
+            WorkPoint lookout = card.lookout();
+            if (lookout != null) tip.add(Component.literal(" ").append(Words.about(ctx.level(), card, lookout)).withColor(lookout.mode().color));
+            int shown = 0, others = card.points().size() - (lookout == null ? 0 : 1);
+            for (WorkPoint p : card.points()) if (p != lookout && shown < TOLD) {
+                int step = card.inOrder() ? card.steps().indexOf(p) + 1 : 0;
+                tip.add(Component.literal(step > 0 ? " " + step + ". " : " ").append(Words.about(ctx.level(), card, p)).withColor(p.mode().color));
+                shown++;
+            }
+            if (others > shown) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.more", others - shown)).withStyle(ChatFormatting.GRAY));
+        } else for (PointMode m : PointMode.values()) {
+            int n = card.points(m).size();
+            if (n > 0) tip.add(Component.literal(" ").append(m.title()).append(": " + n).withColor(m.color));
+        }
+        if (card.job() == Job.ROUTE && !card.points(PointMode.WORK).isEmpty() && !Order.isEnough(card)) tip.add(Component.literal(" ").append(Order.next(card).ask()).withStyle(ChatFormatting.YELLOW));
+        if (card.job() == Job.ROUTE) tip.add(Component.literal(" ").append(card.route().isEmpty() ? Component.translatable("create_coglings.route.none") : card.route().summary()).withStyle(ChatFormatting.GRAY));
+        if (card.job() == Job.HERD) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.screen.herd", card.herd())).withStyle(ChatFormatting.GRAY));
+        if (card.job() == Job.CRANK) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.speed", card.speed())).withStyle(ChatFormatting.GRAY));
+        if (card.job().usesFilter && !card.filter().isEmpty())
+            tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.filter", card.filter().getHoverName())).withStyle(ChatFormatting.GRAY));
+    }
+}

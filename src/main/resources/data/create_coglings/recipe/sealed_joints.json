@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["KPK", " S ", "KPK"], "key": {"K": {"item": "minecraft:dried_kelp"}, "P": {"tag": "c:plates/copper"}, "S": {"tag": "c:slime_balls"}}, "result": {"id": "create_coglings:sealed_joints", "count": 1}}

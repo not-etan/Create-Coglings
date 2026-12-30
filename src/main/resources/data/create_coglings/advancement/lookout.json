@@ -1,0 +1,2 @@
+{"parent": "create_coglings:taught", "display": {"icon": {"id": "minecraft:spyglass"}, "title": {"translate": "advancement.create_coglings.lookout"}, "description": {"translate": "advancement.create_coglings.lookout.desc"}},
+ "criteria": {"done": {"trigger": "minecraft:impossible"}}}

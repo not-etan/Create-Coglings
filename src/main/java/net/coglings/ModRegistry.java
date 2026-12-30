@@ -1,0 +1,109 @@
+package net.coglings;
+
+import com.simibubi.create.AllCreativeModeTabs;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.Supplier;
+import net.coglings.card.PunchCardItem;
+import net.coglings.card.PunchCardMenu;
+import net.coglings.card.WorkCard;
+import com.simibubi.create.api.behaviour.display.DisplaySource;
+import com.simibubi.create.api.registry.CreateRegistries;
+import net.coglings.dock.DockDisplay;
+import net.coglings.dock.WindingDockBlock;
+import net.coglings.dock.WindingDockBlockEntity;
+import net.coglings.entity.Cogling;
+import net.coglings.entity.CoglingItem;
+import net.coglings.entity.LookMenu;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModRegistry {
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Coglings.ID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Coglings.ID);
+    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, Coglings.ID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Coglings.ID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, Coglings.ID);
+    private static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, Coglings.ID);
+    private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Coglings.ID);
+
+    public static final Supplier<DataComponentType<WorkCard>> WORK_CARD = COMPONENTS.register("work_card", () ->
+        DataComponentType.<WorkCard>builder().persistent(WorkCard.CODEC).networkSynchronized(WorkCard.STREAM_CODEC).cacheEncoding().build());
+    /** Everything a picked-up Cogling remembers: tension, upgrades, paint and its card. */
+    public static final Supplier<DataComponentType<CustomData>> COGLING_DATA = COMPONENTS.register("cogling", () ->
+        DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
+
+    public static final Supplier<DataComponentType<Look>> LOOK = COMPONENTS.register("look", () ->
+        DataComponentType.<Look>builder().persistent(Look.CODEC).networkSynchronized(ByteBufCodecs.VAR_INT.map(Look::byId, Look::ordinal)).build());
+
+    public static final Supplier<EntityType<Cogling>> COGLING = ENTITIES.register("cogling", () ->
+        EntityType.Builder.<Cogling>of(Cogling::new, MobCategory.MISC).sized(0.6F, 0.95F).eyeHeight(0.72F).fireImmune().clientTrackingRange(8).build("create_coglings:cogling"));
+
+    public static final DeferredBlock<WindingDockBlock> WINDING_DOCK = BLOCKS.registerBlock("winding_dock", WindingDockBlock::new,
+        BlockBehaviour.Properties.of().mapColor(MapColor.PODZOL).strength(2.5F, 6F).sound(SoundType.WOOD).noOcclusion()
+            .lightLevel(s -> s.getValue(WindingDockBlock.LIT) ? 9 : 0));
+    public static final Supplier<BlockEntityType<WindingDockBlockEntity>> WINDING_DOCK_BE = BLOCK_ENTITIES.register("winding_dock", () ->
+        BlockEntityType.Builder.of(WindingDockBlockEntity::new, WINDING_DOCK.get()).build(null));
+
+    public static final DeferredItem<CoglingItem> COGLING_ITEM = ITEMS.registerItem("cogling", CoglingItem::new, new Item.Properties().stacksTo(1).fireResistant());
+    public static final DeferredItem<BlockItem> WINDING_DOCK_ITEM = ITEMS.registerSimpleBlockItem(WINDING_DOCK);
+    public static final DeferredItem<PunchCardItem> PUNCH_CARD = ITEMS.registerItem("punch_card", PunchCardItem::new, new Item.Properties().stacksTo(16));
+    public static final Map<Upgrade, DeferredItem<PartItem>> UPGRADES = new EnumMap<>(Upgrade.class);
+    static { for (Upgrade u : Upgrade.values()) UPGRADES.put(u, ITEMS.register(u.id, () -> new PartItem(u))); }
+
+    public static final Supplier<MenuType<PunchCardMenu>> PUNCH_CARD_MENU = MENUS.register("punch_card", () -> IMenuTypeExtension.create(PunchCardMenu::new));
+
+    public static final Supplier<MenuType<LookMenu>> LOOK_MENU = MENUS.register("looks", () -> IMenuTypeExtension.create(LookMenu::new));
+
+    public static final Supplier<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
+        .title(Component.translatable("itemGroup.create_coglings"))
+        .withTabsBefore(AllCreativeModeTabs.PALETTES_CREATIVE_TAB.getKey())
+        .icon(() -> new ItemStack(COGLING_ITEM.get()))
+        .displayItems((p, out) -> {
+            for (Look l : Look.values()) {
+                ItemStack s = new ItemStack(COGLING_ITEM.get());
+                Cogling.setLook(s, l);
+                out.accept(s);
+            }
+            out.accept(WINDING_DOCK_ITEM.get());
+            out.accept(PUNCH_CARD.get());
+            for (Upgrade u : Upgrade.values()) out.accept(u.item());
+            net.coglings.record.Records.show(out::accept);
+        }).build());
+
+    private static final DeferredRegister<DisplaySource> DISPLAYS = DeferredRegister.create(CreateRegistries.DISPLAY_SOURCE, Coglings.ID);
+    public static final Supplier<DisplaySource> DOCK_DISPLAY = DISPLAYS.register("dock", DockDisplay::new);
+
+    private ModRegistry() {}
+
+    static void register(IEventBus bus) {
+        BLOCKS.register(bus);
+        ITEMS.register(bus);
+        ENTITIES.register(bus);
+        BLOCK_ENTITIES.register(bus);
+        MENUS.register(bus);
+        COMPONENTS.register(bus);
+        TABS.register(bus);
+        DISPLAYS.register(bus);
+        net.coglings.record.Records.register(bus);
+    }
+}

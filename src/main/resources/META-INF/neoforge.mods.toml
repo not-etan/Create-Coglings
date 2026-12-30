@@ -1,0 +1,50 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/not-etan/Create-Coglings/issues"
+
+[[mods]]
+modId = "create_coglings"
+version = "1.0.0"
+displayName = "Create: Coglings"
+logoFile = "create_coglings.png"
+logoBlur = false
+displayURL = "https://github.com/not-etan/Create-Coglings"
+authors = "not-etan"
+description = '''
+Wind-up brass workers for Create. Coglings carry items, turn hand cranks, tend crops, tidy up and run machines, on the ground and aboard moving ships, following the punch card you give them.
+'''
+
+[[mixins]]
+config = "create_coglings.mixins.json"
+
+[[mixins]]
+config = "create_coglings.optional.mixins.json"
+
+[[dependencies.create_coglings]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.219,21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.create_coglings]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.create_coglings]]
+modId = "create"
+type = "required"
+versionRange = "[6.0.10,6.1.0)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.create_coglings]]
+modId = "jade"
+type = "optional"
+versionRange = "[15,)"
+ordering = "NONE"
+side = "CLIENT"

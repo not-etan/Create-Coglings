@@ -1,0 +1,1 @@
+{"parent": "create_coglings:taught", "display": {"icon": {"id": "create_coglings:signal_whistle"}, "title": {"translate": "advancement.create_coglings.whistle"}, "description": {"translate": "advancement.create_coglings.whistle.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

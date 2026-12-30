@@ -1,0 +1,9 @@
+{
+  "music.keep_in_step": {"sounds": [{"name": "minecraft:note/bell", "stream": true}]},
+  "music.heave_brass_heave": {"sounds": [{"name": "minecraft:note/bell", "stream": true}]},
+  "music.waterwheel_waltz": {"sounds": [{"name": "minecraft:note/bell", "stream": true}]},
+  "music.the_loose_screw": {"sounds": [{"name": "minecraft:note/bell", "stream": true}]},
+  "music.last_lamp_lit": {"sounds": [{"name": "minecraft:note/bell", "stream": true}]},
+  "music.ribbits": {"sounds": [{"name": "minecraft:note/bell", "stream": true}]},
+  "music.melody": {"sounds": [{"name": "minecraft:note/bell", "stream": true}]}
+}

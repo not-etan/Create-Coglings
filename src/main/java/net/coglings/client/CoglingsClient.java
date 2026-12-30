@@ -1,0 +1,69 @@
+package net.coglings.client;
+
+import com.simibubi.create.foundation.item.ItemDescription;
+import com.simibubi.create.foundation.item.KineticStats;
+import com.simibubi.create.foundation.item.TooltipModifier;
+import dev.engine_room.flywheel.lib.model.baked.PartialModel;
+import net.coglings.Coglings;
+import net.coglings.Look;
+import net.coglings.ModRegistry;
+import net.coglings.client.model.CoglingGeometry;
+import net.coglings.client.model.CoglingModel;
+import net.coglings.client.ponder.CoglingsPonder;
+import net.createmod.catnip.lang.FontHelper;
+import net.createmod.ponder.foundation.PonderIndex;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.world.item.Item;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.common.NeoForge;
+
+@Mod(value = Coglings.ID, dist = Dist.CLIENT)
+public class CoglingsClient {
+    /** Has to exist before models are baked, so it is created with the mod. */
+    static final PartialModel CHUCK = PartialModel.of(Coglings.id("block/winding_dock_chuck"));
+
+    public CoglingsClient(IEventBus bus, ModContainer container) {
+        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        bus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> { for (Look l : Look.values()) e.registerLayerDefinition(CoglingModel.layer(l), () -> CoglingGeometry.create(l)); });
+        bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
+            e.registerEntityRenderer(ModRegistry.COGLING.get(), CoglingRenderer::new);
+            e.registerBlockEntityRenderer(ModRegistry.WINDING_DOCK_BE.get(), WindingDockRenderer::new);
+        });
+        bus.addListener((RegisterMenuScreensEvent e) -> {
+            e.register(ModRegistry.PUNCH_CARD_MENU.get(), PunchCardScreen::new);
+            e.register(ModRegistry.LOOK_MENU.get(), LookScreen::new);
+            e.register(net.coglings.record.Records.MENU.get(), net.coglings.client.music.RecordScreen::new);
+        });
+        bus.addListener((RegisterGuiLayersEvent e) -> e.registerAbove(VanillaGuiLayers.HOTBAR, Coglings.id("goggles"), GoggleInfo::render));
+        bus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item e) -> e.register((s, layer) -> layer == 1 ? 0xFF000000 | net.coglings.record.Records.colour(s) : -1, net.coglings.record.Records.RECORD.get()));
+        net.coglings.client.music.TuneSounds.init();
+        bus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(CoglingsClient::setup));
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> { CardOutlines.tick(); TossView.tick(); });
+        NeoForge.EVENT_BUS.addListener(TossView::render);
+    }
+
+    public static net.minecraft.world.entity.player.Player player() { return net.minecraft.client.Minecraft.getInstance().player; }
+
+    private static void setup() {
+        java.util.List<Item> items = new java.util.ArrayList<>(java.util.List.of(ModRegistry.COGLING_ITEM.get(), ModRegistry.WINDING_DOCK_ITEM.get(), ModRegistry.PUNCH_CARD.get()));
+        for (net.coglings.Upgrade u : net.coglings.Upgrade.values()) items.add(u.item());
+        items.addAll(java.util.List.of(net.coglings.record.Records.BLANK.get(), net.coglings.record.Records.RECORD.get()));
+        for (Item i : items)
+            TooltipModifier.REGISTRY.register(i, new ItemDescription.Modifier(i, FontHelper.Palette.STANDARD_CREATE).andThen(TooltipModifier.mapNull(KineticStats.create(i))));
+        ItemProperties.register(ModRegistry.PUNCH_CARD.get(), Coglings.id("written"), (s, l, e, n) -> s.has(ModRegistry.WORK_CARD.get()) ? 1F : 0F);
+        ItemProperties.register(ModRegistry.COGLING_ITEM.get(), Coglings.id("look"), (s, l, e, n) -> s.getOrDefault(ModRegistry.LOOK.get(), Look.ORIGINAL).ordinal());
+        PonderIndex.addPlugin(new CoglingsPonder());
+        net.coglings.entity.Toss.shown = TossView::add;
+    }
+}

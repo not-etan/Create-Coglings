@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["B B", "BIB", "BBB"], "key": {"B": {"tag": "c:plates/brass"}, "I": {"tag": "c:plates/iron"}}, "result": {"id": "create_coglings:brass_plating", "count": 1}}

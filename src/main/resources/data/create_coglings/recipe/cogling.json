@@ -1,0 +1,3 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["BTB", "CPC", "A A"],
+ "key": {"B": {"tag": "c:plates/brass"}, "T": {"item": "create:electron_tube"}, "C": {"item": "create:cogwheel"}, "P": {"item": "minecraft:clock"}, "A": {"item": "create:andesite_alloy"}},
+ "result": {"id": "create_coglings:cogling", "count": 1}}

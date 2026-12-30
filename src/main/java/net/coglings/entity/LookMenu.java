@@ -1,0 +1,126 @@
+package net.coglings.entity;
+
+import net.coglings.Hat;
+import net.coglings.Look;
+import net.coglings.ModRegistry;
+import net.coglings.card.PunchCardItem;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import javax.annotation.Nullable;
+
+/** Picks the look of a Cogling standing nearby, or of the one in the player's hand. Holds no items; the button number is the look, or from HATS on the hat. */
+public class LookMenu extends AbstractContainerMenu {
+    private static final double REACH = 32; // it may walk on while the player is choosing
+    public static final int HATS = 50;
+    private final Player player;
+    @Nullable private final Cogling cogling;
+    private final int slot;
+
+    /** A target of 0 or more is an entity, a negative one is hotbar slot -1 - target. */
+    private LookMenu(int id, Inventory inv, int target, @Nullable Cogling cogling) {
+        super(ModRegistry.LOOK_MENU.get(), id);
+        player = inv.player;
+        this.cogling = cogling;
+        slot = target < 0 ? -1 - target : -1;
+    }
+
+    public LookMenu(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
+        this(id, inv, buf.readVarInt());
+    }
+
+    private LookMenu(int id, Inventory inv, int target) {
+        this(id, inv, target, target >= 0 && inv.player.level().getEntity(target) instanceof Cogling c ? c : null);
+    }
+
+    static void open(Player p, Cogling c) { open(p, c.getId(), c); }
+    static void openHeld(Player p) { open(p, -1 - p.getInventory().selected, null); }
+
+    private static void open(Player p, int target, @Nullable Cogling c) {
+        if (p instanceof ServerPlayer sp && !(p instanceof FakePlayer))
+            sp.openMenu(new SimpleMenuProvider((id, inv, q) -> new LookMenu(id, inv, target, c), Component.translatable("create_coglings.screen.looks")), b -> b.writeVarInt(target));
+    }
+
+    private ItemStack held() { return slot < 0 ? ItemStack.EMPTY : player.getInventory().getItem(slot); }
+
+    public Look look() {
+        return cogling != null ? cogling.look() : held().getOrDefault(ModRegistry.LOOK.get(), Look.ORIGINAL);
+    }
+
+    /** Makes a copy for the screen wear the same paint and parts. */
+    public void dress(Cogling copy) {
+        if (cogling != null) {
+            copy.setPaint(cogling.paint());
+            copy.setUpgrades(cogling.upgrades());
+            copy.showPacks(cogling.shownFluid(), cogling.tankShare(), cogling.batteryShare());
+            copy.setTool(cogling.tool());
+            copy.setHat(cogling.shownHat());
+        } else {
+            CustomData d = held().get(ModRegistry.COGLING_DATA.get());
+            if (d == null) return;
+            var t = d.copyTag();
+            copy.setPaint(t.contains("Paint") ? t.getInt("Paint") : Cogling.COPPER);
+            copy.setUpgrades(net.coglings.Upgrade.load(t));
+            Packs.show(copy, t);
+            copy.setTool(ItemStack.parseOptional(player.registryAccess(), t.getCompound("Tool")));
+            ItemStack card = hat() == Hat.AUTO ? ItemStack.parseOptional(player.registryAccess(), t.getCompound("Card")) : ItemStack.EMPTY;
+            copy.setHat(hat().worn(card.isEmpty() ? null : PunchCardItem.read(card).job(), null));
+        }
+    }
+
+    public Hat hat() {
+        if (cogling != null) return cogling.hat();
+        CustomData d = held().get(ModRegistry.COGLING_DATA.get());
+        return d == null ? Hat.USUAL : Hat.byName(d.copyTag().getString("Hat"));
+    }
+
+    private void wear(Hat h) {
+        if (cogling != null) {
+            cogling.setHat(h);
+            return;
+        }
+        ItemStack s = held();
+        var t = s.getOrDefault(ModRegistry.COGLING_DATA.get(), CustomData.EMPTY).copyTag();
+        if (h == Hat.USUAL) t.remove("Hat");
+        else t.putString("Hat", h.id);
+        if (t.isEmpty()) s.remove(ModRegistry.COGLING_DATA.get());
+        else s.set(ModRegistry.COGLING_DATA.get(), CustomData.of(t));
+    }
+
+    @Override
+    public boolean clickMenuButton(Player p, int id) {
+        if (id < 0 || id >= HATS + Hat.values().length || id >= Look.values().length && id < HATS || !stillValid(p)) return false;
+        if (id >= HATS) {
+            Hat next = Hat.byId(id - HATS);
+            if (next == hat()) return true;
+            wear(next);
+        } else {
+            Look next = Look.byId(id);
+            if (next == look()) return true;
+            if (cogling != null) cogling.setLook(next);
+            else Cogling.setLook(held(), next);
+        }
+        if (!p.level().isClientSide) p.level().playSound(null, p.blockPosition(), SoundEvents.BRUSH_GENERIC, SoundSource.PLAYERS, 0.8F, 1.2F);
+        return true;
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player p, int slot) {
+        return ItemStack.EMPTY;
+    }
+
+    @Override
+    public boolean stillValid(Player p) {
+        return cogling != null ? !cogling.isRemoved() && p.level() == cogling.level() && p.distanceToSqr(cogling) < REACH * REACH
+            : slot >= 0 && p.getInventory().selected == slot && held().getItem() instanceof CoglingItem;
+    }
+}

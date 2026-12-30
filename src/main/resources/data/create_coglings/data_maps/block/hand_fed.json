@@ -1,0 +1,5 @@
+{"values": {
+  "tfmg:regular_engine": {"value": {"items": ["tfmg:lubrication_oil_bucket", "tfmg:cooling_fluid_bucket", "tfmg:oil_can", "tfmg:cooling_fluid_bottle"]}, "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tfmg"}]},
+  "tfmg:radial_engine": {"value": {"items": ["tfmg:lubrication_oil_bucket", "tfmg:cooling_fluid_bucket", "tfmg:oil_can", "tfmg:cooling_fluid_bottle"]}, "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tfmg"}]},
+  "tfmg:turbine_engine": {"value": {"items": ["tfmg:lubrication_oil_bucket", "tfmg:cooling_fluid_bucket", "tfmg:oil_can", "tfmg:cooling_fluid_bottle"]}, "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tfmg"}]}
+}}

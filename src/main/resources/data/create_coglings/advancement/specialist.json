@@ -1,0 +1,1 @@
+{"parent": "create_coglings:mainspring", "display": {"icon": {"id": "create_coglings:crank_speedometer"}, "title": {"translate": "advancement.create_coglings.specialist"}, "description": {"translate": "advancement.create_coglings.specialist.desc"}, "frame": "goal"}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

@@ -1,0 +1,35 @@
+import java.io.*;
+import java.util.*;
+import java.util.zip.GZIPOutputStream;
+
+/** Writes the small structure files used by the Ponder scenes. Run: java tools/SceneGen.java <project> */
+public class SceneGen {
+    static List<String> palette = new ArrayList<>(); static List<Object[]> blocks = new ArrayList<>();
+    static void plate() { palette.clear(); blocks.clear(); for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) put(x, 0, z, (x + z) % 2 == 0 ? "minecraft:snow_block" : "minecraft:white_concrete", null); }
+    /** state: name[key=value,...]; be: block entity id or null */
+    static void put(int x, int y, int z, String state, String be) { if (!palette.contains(state)) palette.add(state); blocks.add(new Object[]{x, y, z, palette.indexOf(state), be}); }
+    static void tag(DataOutputStream o, int type, String name) throws IOException { o.writeByte(type); o.writeUTF(name); }
+    static void ints(DataOutputStream o, String name, int... v) throws IOException { tag(o, 9, name); o.writeByte(3); o.writeInt(v.length); for (int i : v) o.writeInt(i); }
+    static void save(String f, int height) throws IOException {
+        File out = new File(f); out.getParentFile().mkdirs();
+        try (DataOutputStream o = new DataOutputStream(new GZIPOutputStream(new FileOutputStream(out)))) {
+            tag(o, 10, ""); ints(o, "size", 5, height, 5); tag(o, 9, "entities"); o.writeByte(0); o.writeInt(0); tag(o, 3, "DataVersion"); o.writeInt(3955);
+            tag(o, 9, "palette"); o.writeByte(10); o.writeInt(palette.size());
+            for (String s : palette) { int b = s.indexOf('['); tag(o, 8, "Name"); o.writeUTF(b < 0 ? s : s.substring(0, b)); if (b > 0) { tag(o, 10, "Properties"); for (String kv : s.substring(b + 1, s.length() - 1).split(",")) { String[] p = kv.split("="); tag(o, 8, p[0]); o.writeUTF(p[1]); } o.writeByte(0); } o.writeByte(0); }
+            tag(o, 9, "blocks"); o.writeByte(10); o.writeInt(blocks.size());
+            for (Object[] b : blocks) { ints(o, "pos", (int) b[0], (int) b[1], (int) b[2]); tag(o, 3, "state"); o.writeInt((int) b[3]); if (b[4] != null) { tag(o, 10, "nbt"); tag(o, 8, "id"); o.writeUTF((String) b[4]); if (!((String) b[4]).startsWith("minecraft:")) { tag(o, 5, "Speed"); o.writeFloat(0); } o.writeByte(0); } o.writeByte(0); }
+            o.writeByte(0); } }
+    public static void main(String[] a) throws IOException {
+        String dir = a[0] + "/src/main/resources/assets/create_coglings/ponder/";
+        plate(); put(3, 1, 2, "create_coglings:winding_dock[facing=west,lit=false]", "create_coglings:winding_dock"); put(4, 1, 2, "create:shaft[axis=x,waterlogged=false]", "create:simple_kinetic"); save(dir + "winding.nbt", 3);
+        plate(); put(0, 1, 2, "minecraft:barrel[facing=up,open=false]", "minecraft:barrel"); put(4, 1, 2, "create:depot[waterlogged=false]", "create:depot"); save(dir + "hauling.nbt", 3);
+        plate(); put(2, 1, 2, "create:hand_crank[facing=west]", "create:hand_crank"); put(3, 1, 2, "create:shaft[axis=x,waterlogged=false]", "create:simple_kinetic"); put(4, 1, 2, "create:encased_fan[facing=east]", "create:encased_fan"); save(dir + "cranking.nbt", 3);
+        plate(); put(3, 1, 3, "create:analog_lever[face=floor,facing=north]", "create:analog_lever"); put(1, 1, 3, "minecraft:stone_button[face=floor,facing=north,powered=false]", null); put(3, 1, 4, "minecraft:redstone_lamp[lit=false]", null); save(dir + "operating.nbt", 3);
+        plate(); put(4, 1, 1, "minecraft:lever[face=floor,facing=north,powered=false]", null); put(2, 1, 3, "create:analog_lever[face=floor,facing=north]", "create:analog_lever"); put(2, 1, 4, "minecraft:redstone_lamp[lit=false]", null); put(4, 1, 3, "create:redstone_link[facing=up,powered=false,receiver=true]", "create:redstone_link"); save(dir + "lookout.nbt", 3);
+        plate(); for (int x = 0; x < 5; x += 2) { put(x, 1, 3, "minecraft:lever[face=floor,facing=north,powered=false]", null); put(x, 1, 4, "minecraft:redstone_lamp[lit=false]", null); } put(1, 1, 1, "create:red_seat[waterlogged=false]", null); put(4, 1, 0, "minecraft:bell[attachment=floor,facing=north,powered=false]", "minecraft:bell"); save(dir + "crew.nbt", 3);
+        plate(); for (int x = 0; x < 5; x += 2) { put(x, 1, 3, "minecraft:lever[face=floor,facing=north,powered=false]", null); put(x, 1, 4, "minecraft:redstone_lamp[lit=false]", null); } put(4, 1, 1, "minecraft:lever[face=floor,facing=north,powered=false]", null); save(dir + "steps.nbt", 3);
+        plate(); put(4, 1, 2, "minecraft:barrel[facing=up,open=false]", "minecraft:barrel"); save(dir + "maintain.nbt", 3);
+        plate(); put(1, 3, 2, "create:spout", "create:spout"); put(4, 1, 2, "create:fluid_tank[bottom=true,light_level=0,shape=window,top=true]", "create:fluid_tank"); save(dir + "fluids.nbt", 4);
+        plate(); put(0, 1, 3, "minecraft:barrel[facing=up,open=false]", "minecraft:barrel"); put(4, 1, 3, "minecraft:chest[facing=north,type=single,waterlogged=false]", "minecraft:chest"); save(dir + "trades.nbt", 3);
+        System.out.println("scenes written"); }
+}

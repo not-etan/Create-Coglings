@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["CP", "BL"], "key": {"B": {"tag": "c:plates/brass"}, "P": {"tag": "c:plates/copper"}, "C": {"item": "create:cogwheel"}, "L": {"item": "create:large_cogwheel"}}, "result": {"id": "create_coglings:quickstep_gears", "count": 1}}

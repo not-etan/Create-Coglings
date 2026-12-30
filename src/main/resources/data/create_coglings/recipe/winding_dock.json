@@ -1,0 +1,3 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PPP", "SCB", "AFA"],
+ "key": {"P": {"tag": "c:plates/copper"}, "S": {"item": "create:shaft"}, "C": {"item": "create:andesite_casing"}, "B": {"tag": "c:plates/brass"}, "F": {"item": "minecraft:furnace"}, "A": {"item": "create:andesite_alloy"}},
+ "result": {"id": "create_coglings:winding_dock", "count": 1}}

@@ -1,0 +1,2 @@
+{"parent": "create_coglings:winding_dock", "display": {"icon": {"id": "create_coglings:precision_mainspring"}, "title": {"translate": "advancement.create_coglings.mainspring"}, "description": {"translate": "advancement.create_coglings.mainspring.desc"}},
+ "criteria": {"has": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": "create_coglings:precision_mainspring"}]}}}}

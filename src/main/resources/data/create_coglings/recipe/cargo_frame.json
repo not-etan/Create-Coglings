@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["A A", "BWB", "AAA"], "key": {"A": {"item": "create:andesite_alloy"}, "B": {"tag": "c:plates/brass"}, "W": {"tag": "c:barrels/wooden"}}, "result": {"id": "create_coglings:cargo_frame", "count": 1}}

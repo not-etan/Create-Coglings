@@ -1,0 +1,9 @@
+{"values": [
+  {"id": "ars_nouveau:starbuncle", "required": false},
+  {"id": "ars_nouveau:gift_starby", "required": false},
+  {"id": "ars_nouveau:drygmy", "required": false},
+  {"id": "ars_nouveau:whirlisprig", "required": false},
+  {"id": "ars_nouveau:alakarkinos", "required": false},
+  {"id": "ars_nouveau:summon_horse", "required": false},
+  {"id": "ars_nouveau:summon_wolf", "required": false}
+]}

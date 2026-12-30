@@ -1,0 +1,19 @@
+{"values": [
+  {"id":"create:clockwork_bearing","required":false},
+  {"id":"create:elevator_pulley","required":false},
+  {"id":"create:gantry_carriage","required":false},
+  {"id":"create:mechanical_bearing","required":false},
+  {"id":"create:mechanical_piston","required":false},
+  {"id":"create:rope_pulley","required":false},
+  {"id":"create:sticky_mechanical_piston","required":false},
+  {"id":"create:windmill_bearing","required":false},
+  {"id":"simulated:swivel_bearing","required":false},
+  {"id":"simulated:swivel_bearing_link_block","required":false},
+  {"id":"aeronautics:gyroscopic_propeller_bearing","required":false},
+  {"id":"aeronautics:propeller_bearing","required":false},
+  {"id":"offroad:borehead_bearing","required":false},
+  {"id":"walkerpistons:copycat_modular_piston","required":false},
+  {"id":"walkerpistons:copycat_telescoping_piston","required":false},
+  {"id":"walkerpistons:modular_piston","required":false},
+  {"id":"walkerpistons:telescoping_piston","required":false}
+]}

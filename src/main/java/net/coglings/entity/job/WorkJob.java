@@ -1,0 +1,237 @@
+package net.coglings.entity.job;
+
+import java.util.List;
+import java.util.Objects;
+import javax.annotation.Nullable;
+import net.coglings.card.PointMode;
+import net.coglings.card.WorkCard;
+import net.coglings.card.WorkPoint;
+import net.coglings.card.Words;
+import net.coglings.machine.Hatch;
+import net.coglings.machine.Signals;
+import net.coglings.entity.Cogling;
+import net.coglings.entity.CoglingStatus;
+import net.coglings.entity.ItemPort;
+import net.coglings.entity.Travel;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+
+/** What a Cogling does with its card. tick() runs on the server while it is wound, unpaused and not on its way to a dock. */
+public abstract class WorkJob {
+    protected final Cogling c;
+    protected final WorkCard card;
+    protected final List<WorkPoint> work, deposits;
+    /** What it waits for; null means it just works. */
+    @Nullable protected final WorkPoint lookout;
+    private int seen = -1;
+    private WorkPoint dropOff;
+    private int nextDeposit, retryIn;
+
+    protected WorkJob(Cogling c, WorkCard card) {
+        this.c = c;
+        this.card = card;
+        this.work = card.points(PointMode.WORK);
+        this.deposits = card.points(PointMode.DEPOSIT);
+        this.lookout = card.lookout();
+    }
+
+    public static WorkJob create(Cogling c, WorkCard card) {
+        return switch (card.job()) {
+            case HAUL -> new HaulJob(c, card);
+            case CRANK -> new CrankJob(c, card);
+            case HARVEST -> new HarvestJob(c, card);
+            case GATHER -> new GatherJob(c, card);
+            case OPERATE -> new OperateJob(c, card);
+            case MAINTAIN -> new MaintainJob(c, card);
+            case GUARD -> new GuardJob(c, card);
+            case HERD -> new HerdJob(c, card);
+            case FISH -> new FishJob(c, card);
+            case ROUTE -> card.points(PointMode.WORK).isEmpty() ? new DriveJob(c, card) : new PilotJob(c, card);
+        };
+    }
+
+    public abstract CoglingStatus tick();
+
+    /** Every tick while the Cogling is awake, also when something else keeps it from working. */
+    public void observe() {
+        if (lookout != null && c.tickCount % 5 == 0) seen = sight(lookout);
+    }
+
+    /** The signal there, or -1 if it can't be seen from here. */
+    protected int sight(WorkPoint p) {
+        return ticking(p.pos()) && c.inWorkRange(p.pos()) && p.isHere(c.level()) ? Signals.read(c.level(), p.pos(), p.side()) : -1;
+    }
+
+    protected boolean says(WorkPoint p, int signal) { return signal >= 0 && signal >= card.threshold() != p.isInverted(); }
+
+    /** Whether the lookout lets it begin something new. What it has begun is finished either way. */
+    protected boolean allowed() { return lookout == null || says(lookout, seen); }
+
+    /** False while it can't let go of its work, not even for a dock or the bell: a ship under way has to be stopped first. */
+    public boolean isAtRest() { return true; }
+
+    /** There is something to do on this card, as far as that can be told without working on it: someone at a spare-time job drops it at once. */
+    public boolean calls() {
+        boolean now = lookout != null && allowed(), news = now && !wasAllowed;
+        wasAllowed &= now;
+        return news;
+    }
+
+    /** The signal was already there when it last let go of its work. */
+    private boolean wasAllowed;
+
+    /** Whether someone with nothing to do may see to a spare-time job. */
+    public boolean mayLeave() { return true; }
+
+    /** True in a tick in which it drives. */
+    public boolean steers() { return false; }
+
+    /** Whether it should have all the winding it can get before it goes on. */
+    public boolean wantsFull() { return false; }
+
+    /** What it has to know after a restart, or after its card was only brought up to date. */
+    public void save(CompoundTag t) {}
+    public void load(CompoundTag t) {}
+
+    /** Called when the job is interrupted (dock trip, pause, pickup) or replaced. */
+    public void interrupt() {
+        dropOff = null;
+        wasAllowed = lookout != null && allowed();
+    }
+
+    protected boolean usable(BlockPos pos) {
+        return !c.travel().isAvoided(pos) && ticking(pos) && c.inWorkRange(pos) && c.isWhereMarked(pos);
+    }
+
+    /** Loaded is not enough: at the edge of the loaded area a Cogling would freeze, and asking about neighbours would load more chunks. */
+    protected boolean ticking(BlockPos pos) {
+        return c.level() instanceof ServerLevel s && s.isPositionEntityTicking(pos);
+    }
+
+    /** An item and its components, whatever the count. */
+    protected record ItemKey(ItemStack stack) {
+        @Override public boolean equals(Object o) { return o instanceof ItemKey k && ItemStack.isSameItemSameComponents(stack, k.stack); }
+        @Override public int hashCode() { return ItemStack.hashItemAndComponents(stack); }
+    }
+
+    /** For goggles: what it keeps an eye on, in words. */
+    public Component sees() {
+        return lookout == null || seen < 0 ? Component.empty() : Component.translatable("create_coglings.goggles.signal", Words.name(c.level(), lookout), seen);
+    }
+
+    /** In a field or a wood the marked block itself comes and goes. */
+    private boolean isGone(WorkPoint p) {
+        return !(p.mode() == PointMode.WORK && card.job().hasArea()) && p.block().isPresent() && ticking(p.pos()) && (c.level().getBlockState(p.pos()).isAir() || Hatch.isBare(c.level(), p.pos()));
+    }
+
+    /** The first mark that is away, gone or out of reach, in the order of unreachableOr. */
+    @Nullable
+    public WorkPoint trouble() {
+        for (WorkPoint p : card.points()) if (!p.isHere(c.level())) return p;
+        for (WorkPoint p : card.points()) if (isGone(p)) return p;
+        for (WorkPoint p : card.points()) if (c.travel().isAvoided(p.pos()) || !c.inWorkRange(p.pos())) return p;
+        return null;
+    }
+
+    /** On its way to a mark, near enough to put something in or take something out. */
+    /** Has left its seat to bring or get something, and doesn't want to be sat down again yet. */
+    public boolean isUp() { return false; }
+
+    protected Travel.Result reach(WorkPoint p) { return c.travel().to(p.pos()); }
+
+    /** The movement that goes with it. */
+    protected void handle(WorkPoint p, ItemStack what, boolean taken) { c.act(p.pos()); }
+
+    /** On another ship than the Cogling, or it is aboard and the mark ashore. */
+    protected boolean isAcross(WorkPoint p) { return !Objects.equals(p.ship().orElse(null), c.travel().side()); }
+
+    protected CoglingStatus unreachableOr(CoglingStatus other) {
+        boolean gone = false;
+        for (WorkPoint p : card.points()) gone |= !p.isHere(c.level());
+        if (gone) return CoglingStatus.ADRIFT;
+        for (WorkPoint p : card.points()) if (isGone(p)) return CoglingStatus.GONE;
+        for (WorkPoint p : card.points()) if (c.travel().isAvoided(p.pos()) || !c.inWorkRange(p.pos())) return CoglingStatus.UNREACHABLE;
+        return other;
+    }
+
+    /** A deposit that would accept at least part of the stack right now, starting after the one used last. */
+    protected WorkPoint findDeposit(ItemStack stack, BlockPos except) {
+        BlockPos place = except == null ? null : Hatch.place(c.level(), except);
+        ItemPort from = except != null && card.pointAt(except) instanceof WorkPoint s ? c.port(s) : null; // two marks on one storage, say a hatch and the chest behind it, are one place
+        for (int i = 0; i < deposits.size(); i++) {
+            WorkPoint p = deposits.get((nextDeposit + i) % deposits.size());
+            if (p.pos().equals(except) || !usable(p.pos()) || Hatch.place(c.level(), p.pos()).equals(place)) continue;
+            ItemPort port = c.port(p);
+            if (port != null && (from == null || !port.store().equals(from.store())) && accepts(port, stack)) return p;
+        }
+        return null;
+    }
+
+    private static boolean accepts(ItemPort port, ItemStack stack) {
+        ItemStack rest = port.insert(stack, true);
+        return rest.getCount() < stack.getCount() || !ItemStack.isSameItemSameComponents(rest, stack);
+    }
+
+    /** Whether what it carries can go anywhere. A deposit that is out of sight gets the benefit of the doubt. */
+    public boolean canDeliver() {
+        for (WorkPoint p : deposits) if (!usable(p.pos())) return true;
+        for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && findDeposit(s, null) == null && !filled(s)) return false;
+        return true;
+    }
+
+    /** Some deposit holds this kind already: it is only full at the moment. */
+    private boolean filled(ItemStack stack) {
+        for (WorkPoint p : deposits) {
+            ItemPort port = c.port(p);
+            if (port != null) for (int i = 0; i < port.slots(); i++) if (ItemStack.isSameItemSameComponents(port.peek(i, 1), stack)) return true;
+        }
+        return false;
+    }
+
+    /** Carries everything in the Cogling's arms to the deposits. */
+    protected CoglingStatus deliver() {
+        if (dropOff == null || !usable(dropOff.pos())) {
+            if (retryIn-- > 0) return unreachableOr(CoglingStatus.BLOCKED);
+            dropOff = null;
+            for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && dropOff == null) dropOff = findDeposit(s, null);
+            if (dropOff == null) {
+                retryIn = 20;
+                return unreachableOr(CoglingStatus.BLOCKED);
+            }
+        }
+        switch (reach(dropOff)) {
+            case MOVING -> { return CoglingStatus.WALKING; }
+            case FAILED -> { dropOff = null; return unreachableOr(CoglingStatus.UNREACHABLE); }
+            case ARRIVED -> { }
+        }
+        ItemPort port = c.port(dropOff);
+        boolean moved = false;
+        ItemStack gave = ItemStack.EMPTY;
+        int before = c.carried();
+        if (port != null) for (int i = 0; i < c.load().getContainerSize(); i++) {
+            ItemStack s = c.load().getItem(i);
+            if (s.isEmpty() || !accepts(port, s)) continue;
+            if (gave.isEmpty()) gave = s.copy();
+            ItemStack rest = port.insert(s, back -> { // something that can be put away is, the rest is litter anyway
+                ItemStack over = findDeposit(back, null) != null ? c.pickUp(back) : back;
+                if (!over.isEmpty()) c.spawnAtLocation(over);
+            });
+            moved |= !ItemStack.matches(rest, s);
+            // an empty bucket from a Blaze Burner, say: with nowhere to put it, it would block the job for good
+            if (!rest.isEmpty() && !ItemStack.isSameItem(rest, s) && findDeposit(rest, null) == null) {
+                c.spawnAtLocation(rest);
+                rest = ItemStack.EMPTY;
+            }
+            c.load().setItem(i, rest);
+        }
+        c.loadChanged();
+        if (moved) handle(dropOff, gave, false);
+        if (card.job() == net.coglings.card.Job.HAUL) c.service().add(card.job(), before - c.carried());
+        nextDeposit = (deposits.indexOf(dropOff) + 1) % deposits.size();
+        dropOff = null;
+        return CoglingStatus.WORKING;
+    }
+}

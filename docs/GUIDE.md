@@ -1,0 +1,204 @@
+# Create: Coglings, the full guide
+
+Small wind-up brass workers for Create (Minecraft 1.21.1, NeoForge, Create 6.0.10 or a newer 6.0.x).
+Works on its own with Create. Needed on the server and by every player.
+Extra support when present: Jade, JEI, Sable with Create: Aeronautics/Simulated (moving ships), Deep Seas (submarines), High Seas (boat engines), Let It Walk (walkers), Dash Panels, Automobility, TFMG, Create: New Age, Steam 'n' Rails. Other mods' machines work through their levers, buttons, number boxes and block states without special support.
+
+## How it works
+1. Craft a **Cogling** and place it. It starts wound down.
+2. Wind it: hold right-click with an empty hand, or let it use a **Winding Dock** (shaft from behind, or furnace fuel).
+3. Right-click the air with a **Punch Card** to choose the job, right-click blocks to mark them, then right-click the Cogling with the card.
+
+| Job | What it does |
+| --- | --- |
+| Haul | Moves items from "take" marks to "deposit" marks. 16 per trip, 64 with a Cargo Frame |
+| Crank | Turns a Hand Crank at the speed set on the card: 512 SU at 32 RPM |
+| Harvest | Cuts and replants ripe crops around a mark, picks berries and leaves the plant, cuts kelp and sea pickles |
+| Gather | Collects dropped items and packages around a mark |
+| Operate | Puts machines at the settings you showed it, or presses them, on a timer, on a signal, or step by step |
+| Maintenance | Winds Coglings that ran down, repairs damaged ones with andesite alloy, mends a submarine's hull, rebuilds what explosions, monsters and fire destroyed, puts out fires |
+| Guard | Fights monsters around a mark with the weapon you hand it (right-click) or its fists, patches itself up with andesite alloy from a marked chest. Needs Brass Plating |
+| Herd | Feeds, breeds, shears and milks animals around a mark, keeps as many of each kind as you set |
+| Fish | Fishes with a rod you hand it, from a bank, a dock or a seat. About one bite in three is landed |
+| Route | Takes a car or a ship from stop to stop along a way you recorded once |
+
+The card stays with you: it copies its job into the Cogling, so one card can brief any number of them. Sneak + card copies a Cogling's job onto the card.
+
+Controls: sneak + empty hand clears the job, wrench pauses, sneak + wrench picks the Cogling up, dye repaints, andesite alloy repairs.
+
+## Cranking speed
+A slider on the card goes from 8 to 64 RPM in steps of 8 (drag, click, mouse wheel or arrow keys). Up to 32 any Cogling can do it, above that it needs a **Crank Speedometer**; without one it turns at 32.
+
+| RPM | SU while cranking | Tension per tick | Cranks per winding | Average of one Cogling after its own dock | Two on one crank |
+| --- | --- | --- | --- | --- | --- |
+| 8 | 128 | 1 | 16:00 | 108 | |
+| 16 | 256 | 2 | 8:00 | 207 | |
+| 24 | 384 | 3 | 5:20 | 298 | |
+| 32 | 512 | 4 | 4:00 | 380 | 444 |
+| 40 | 640 | 5 | 3:12 | 455 | |
+| 48 | 768 | 6 | 2:40 | 521 | 653 |
+| 56 | 896 | 7 | 2:17 | 616 | |
+| 64 | 1024 | 8 | 2:00 | 685 | 867 |
+
+The averages were measured in the game over 21,000 ticks each. None of them ran down.
+- **SU grows with the speed, but so does what machines take.** In Create both are "per RPM", so a faster crank drives about the same number of machines, only faster. To drive more machines, gear the shaft down (small cogwheel on the crank, large one on the machines): half the speed, and each machine takes half the SU.
+- **Twice the RPM costs twice the winding** (`costOfSpeed` 1): every winding gives the same power at any speed, a fast Cogling only gives it sooner. Set it higher to make speed less worthwhile.
+- **A lone fast Cogling is away at the dock more often,** which is why 64 RPM averages 80% more than 32 and not twice as much. Let two share one crank if the shaft should keep turning.
+- **On a shaft that already turns,** the fastest source sets the speed and every crank adds its own SU. A crank slower than the shaft still helps with its own share.
+- 64 RPM is still a medium speed for Create: machines that need a fast shaft (100 RPM) need gearing up, as before.
+- A player who takes over the crank gets the player's 32 RPM and 256 SU.
+
+## Upgrades
+Right-click a Cogling with an upgrade to build it in. It has three slots (`slots`). Shears take the last one off again and give it back. A pack that isn't empty only comes off while you sneak, and what is in it is lost. A herder without Shears keeps the first pair for the sheep, also when herding is its spare-time job. They show on the body, in goggles, Jade and the item's tooltip.
+
+| Upgrade | Effect | Made of |
+| --- | --- | --- |
+| Precision Mainspring | twice the winding | Precision Mechanism, 4 brass sheets |
+| Cargo Frame | 64 items per trip instead of 16 | wooden barrel, 2 brass sheets, 5 andesite alloy |
+| Crank Speedometer | cranks at up to 64 RPM instead of 32 | Speedometer, 3 brass sheets, electron tube |
+| Farsight Lens | works up to 96 blocks away instead of 48, looks 64 blocks far for a dock instead of 32 | spyglass, polished rose quartz, 2 brass sheets |
+| Quickstep Gears | walks 50% faster, for 25% more winding per second, so 17% less per block | cogwheel, large cogwheel, copper sheet, brass sheet |
+| Brass Plating | +6 hearts, +5 armor; needed for guards | 7 brass sheets, iron sheet |
+| Tank Pack | carries fluids on Haul jobs: 12 buckets of one kind | Fluid Tank, 2 copper sheets, 2 leather |
+| Battery Pack | carries energy on Haul jobs: 40,000 FE; far from a dock it winds itself with it, enough for about 3 minutes of walking | copper ingot, zinc ingot, 4 brass sheets, block of redstone, electron tube |
+| Grip Soles | holds on to a deck tilted up to 70 degrees and works what it reaches from there; no knockback | 2 leather, 2 slimeballs, copper sheet |
+| Sealed Joints | swims, up and down as well, as fast as it walks; works at marks in open water; no current moves it | 4 dried kelp, 2 copper sheets, slimeball |
+| Signal Whistle | calls guards and mechanics from up to 32 blocks away; in your hand it works like a bell | 3 brass sheets, copper sheet, string |
+| Duty Roster | holds a second card, for when there is nothing to do on the first | 2 Punch Cards, Clipboard, brass sheet |
+
+There is only room for one pack: Tank or Battery.
+
+Good pairs: Speedometer + Mainspring for a cranker (fewer trips, same average power), Frame + Gears for a carrier, Lens + Gears for a big farm, Soles + Plating for a deckhand.
+
+**How much is 40,000 FE?** A full winding (24,000) costs 240,000 FE, so a full Battery Pack is a sixth of one. It is about what 2.5 basic motors of Create: New Age hold (16,000 each).
+
+**Sealed Joints.** Four good uses: a kelp farm (a Harvest job cuts kelp from three blocks up and leaves the root; dried, it is fuel for your docks), a Gather job over a pond or a drop farm with water, chests and machines under water, and haulers whose way would lead round a lake. Without them a Cogling sinks and walks along the bottom, and that stays so. With them it takes the straight way through the water, also where there is no floor, picks up things that float, and climbs out by itself at a bank up to one block high. Its winding key is the propeller. Swimming costs as much winding as walking, and one that runs down in the water floats up to where you can reach it. A Cogling that belongs to a ship still climbs back aboard. Setting: `swimSpeed`.
+
+**Signal Whistle.** A Cogling with one blows it when a monster is within 10 blocks. Up to three of your guards within 32 blocks come, also from outside their own area, for at most 30 seconds, and then go back to their posts. A guard with a whistle only calls for help against three or more, or when it is badly hurt. It also whistles when it has run down or is below half its health: one of your Maintenance Coglings comes, and if there is none you get a short message with its position. All of them have to be on the same ship, or on the ground. In your own hand the whistle works like a bell on the wall: right-click for a break or back to work, sneak and right-click for roll call. Setting: `whistleRange`.
+
+**What you can see.** Upgrades show on the body. The tank or battery is a pair of cylinders on its back, with the winding key between them (on top of the shell of a Scuttler): the tank shows its fluid and how full it is, the battery lights up one lamp after another. The Cargo Frame is an open crate on its back with the load looking out, covered with a cloth while it is empty. The Speedometer is worn on the right wrist, the Lens over the right eye. Under a low ceiling a Cogling ducks, so its hat fits through where it does. With a Duty Roster, the card that waits for its turn sticks out of a belt pocket, with a stripe in the colour of its job. A Pocket Jukebox is a little box with a brass horn, and its record turns while it plays.
+
+## Two jobs and service pins
+**Spare-time job.** Press the small card button at the bottom right of a Punch Card to make it a spare-time card, and give it to a Cogling with a Duty Roster that already has a first card. When there has been nothing to do on the first for 5 seconds, it turns to the second. It comes back when the first card's signal comes on, when a guard sees a monster, when a machine is due, and otherwise every 30 seconds to have a look. What it has in its arms is put away and taken out again with the card it belongs to, and a guard who also herds has a tool for each job. The two jobs must lie within its range of each other (48 blocks). If both cards carry fluids, it stays at one until its tank is empty, because it has only one tank. A sneaking, empty hand clears the spare-time card first. A Route can't be combined with another job.
+
+**Service record.** Each Cogling counts what it has done in each job, also when you carry it around as an item. Pins on an enamel plate show it, on its chest or on the sides of a shell, in iron, gold or diamond (say 1,000, 10,000 and 100,000 items hauled); it wears its best three. Sneak while you look at it with goggles to read the record. Pins change nothing about its work.
+
+## Music
+
+**Pocket Jukebox.** Build it into a Cogling, then right-click the Cogling with any music disc, also one from another mod. It plays the disc while it works, over and over, and goes on through short breaks. The music follows it and can be heard about 24 blocks away. Another disc swaps the old one out. Sneak and right-click with an empty hand to take it out. If two of your jukeboxes are within 16 blocks of each other, only one plays.
+
+**Work goes better with music.** While one of your Coglings plays, or while your crew sings a work song, all your Coglings within 12 blocks walk 10% faster and use 10% less winding. Two songs at once don't add up. Settings: `musicRange`, `musicSpeed`, `musicSaving`.
+
+**Blank Records.** Four from 3 dried kelp, a sheet of paper and a copper sheet. Right-click with one to see everything that can be pressed onto it: search, listen, press. Records play in the Pocket Jukebox and in a normal Jukebox. A record in the crafting grid becomes blank again.
+
+- **Our own five:** Keep in Step; Heave, Brass, Heave; Waterwheel Waltz; The Loose Screw; Last Lamp Lit. There are no sound files for them: a small street organ in the mod plays them from their notes.
+- **Ribbits:** with that mod installed, its whole band. The five players come in one after the other, for a little over two minutes.
+- **Immersive Melodies:** with that mod installed, all melodies on the server, also those that players uploaded, played by the street organ.
+
+Music of other mods is only read from those mods while it plays; none of it is part of this mod. If a melody is deleted there, its record stays silent. Records of melodies don't work in portable jukeboxes of other mods, such as those in backpacks.
+
+Data packs can add songs to the list with the `jukebox_song` tag `create_coglings:recordable`. Vanilla discs are not in it on purpose, so that they stay worth finding.
+
+Balance: the saving also counts for cranking. One Cogling with its own dock then averages about 386 SU instead of 380 (calculated). Winding that a Maintenance Cogling gives away is not made cheaper by music.
+
+## Routes
+A Route card holds a way through the world and its stops. Choose the Route job on the card, press record on its screen, go along the way once (by car, by ship, on foot), add stops with the small button where you like, and press again to finish. If you end near the start it is a round trip, otherwise the way is taken there and back. Both ends are stops anyway. Your walk to the vehicle isn't recorded, nor is what you do after getting out. Another job for the card deletes the route, so that takes a second click. The wait at each stop is set on the card; a signal marked with a sneaking click must also be on before it leaves.
+
+**Cars (Automobility).** Mark chests within reach of the stops (once = load here, twice = unload here). Put a car on the route, give the card to a Cogling beside it. It gets in, drives, tosses the cargo between the chests and the car's own chest (or carries it in its arms), sounds the horn at whoever is in the way, passes other cars on the right, and backs out when it gets stuck. A Winding Dock near a stop is used by itself.
+
+**Ships (Sable: Create: Aeronautics, submarines, walkers).** Teach it the controls instead: set a control, click it with the card, in the order the card asks for: ahead, stop, left, straight, right, and if you like up, level, down. Keys and levers need only the first click, "let go" is filled in. It steers with exactly those controls, learns how quickly your ship turns and how far it glides, and stops within about a ship's length of each stop. Crewmates with Haul cards load and unload: they toss cargo between ship and shore. Where the way leads up, the ship first climbs and then goes on, so a start between tall buildings is fine if you rose straight up there while recording. Keep a Winding Dock aboard. With two pilots on copies of one card, one relieves the other. Pause the pilot with a wrench, or ring the bell, and it brings the ship to a halt before it lets go of the controls.
+
+**Far from players** a car is only a note that is moved along once a second, like Create's trains, so no chunks are loaded for it. It turns up again wherever someone can see it and at its stops, where the chunks around it are loaded for as long as it has something to do. A ship is made of real blocks and really flies, so it is kept loaded while it is under way (about as much as a player with a view distance of 3). At a stop where it only waits, it is let go too. While you are not on the server, a vehicle waits at its next stop, unless you press the small button on its Route card: then it goes on without you, also with nobody on the server at all. The server can rule that out or turn it on for all (`whileOwnerIsAway`). A vehicle leaves only with enough winding for the next leg. Limits: 8 cars and 2 ships per player under way (`carsPerPlayer`, `shipsPerPlayer`). `/coglings routes` lists where your cars are that nobody can see. If one runs down on the road, or something has been built over its place, you are told, also the next time you log in.
+
+## Guards, herds, fishing and repairs
+**Guard.** Mark the place to watch, build in Brass Plating and hand it a sword or an axe. It goes for monsters up to twice as far as the area on the card, comes back to its post, and mends itself with andesite alloy from a marked chest. It leaves players, villagers, pets, golems, bosses, named mobs and other Coglings alone, and fights neutral mobs only when they go for one of its own. In tests, one guard with a sword beat 4 zombies at once every time, 7 almost every time, 10 more often than not and 13 almost never. With bare fists, 4 are a gamble. More than that needs a second guard. Tags for pack makers: `guard_always`, `guard_never` (entity types), `guard_weapons` (items).
+
+**Herd.** Mark the pen, a container with feed (once) and one for what it collects (twice). It feeds pairs until there are as many of each kind as the card says. Animals that have walked out of the area lately still count, and so do frogspawn, tadpoles and turtle eggs. With Shears it shears, with a Tank Pack it milks. The small button lets it slaughter grown animals beyond that number; such a herd may hold half as many again while the extra ones are young. Pets, saddled, leashed and named animals are safe. Any mod's animals that breed like vanilla ones will do. Tags: `herd_never`, `herd_not_shorn`, `herd_milked`, `herd_untamed`.
+
+**Fish.** Mark a block by open water (or on a ship's deck) and a container for the catch, and hand it a fishing rod, from any mod. With a seat marked as well it fishes sitting down, and gets up only to bring the catch away. It also casts over the railing of a ship. It casts within the area on the card, waits about 20 seconds for a bite (`fishSeconds`; Lure and rain help) and lands about one in three (`fishChance`): roughly one catch a minute, a quarter of what a player gets, so nets, contraptions and farms are still worth building. It catches what a player would catch there, treasure only in open water. With Tide installed, it catches Tide's fish for that place, depth and time, but no crates. Each catch wears the rod; when it breaks, it takes another from the container.
+
+**Sea pickles.** A harvester takes all but one of each cluster. With bone meal in the container for its harvest, it also feeds single pickles that stand on living coral, and they spread. Under water it needs Sealed Joints.
+
+**Rebuilding.** A Maintenance Cogling remembers what explosions, fire, the Wither, zombies at doors, Ravagers and Endermen destroy within twice the area on its card, for `rebuildDays` (7), and puts it back block by block from marked chests: doors, beds, stairs, signs with their text, Create machines with their settings. Every block has to be paid for. Containers come back empty, because what was in them lies on the ground. Grass comes back as dirt and rock as rubble when there is nothing better; wild plants and trees are left to grow back. Belts and the curves of train tracks have to be laid again by hand. What your own TNT breaks stays broken. It only knows of damage done while it was there.
+
+All of them ask land claims in their owner's name, as harvesting does.
+
+## Lookouts
+Sneak-click a redstone source or gauge with the card. Haul, Crank, Harvest, Gather, Guard, Herd, Fish: they only work while it is on. Sneak-click it again for "while it is off", a third time removes it. Operate: on is the first setting, off the second. The card's -/+ sets how strong the signal must be (a Herd card takes any signal), or "follow" slides between both settings. A short signal still gives one full round on and one off (not on a card that works one machine at a time: there the pauses stop with the signal).
+
+## Operate
+- **Teach:** set the machine by hand, click it with an Operate card, and the card holds that setting. Change it and click again for a second one. The same click again removes the mark.
+- **Known controls:** levers, Analog Levers and lookalikes, doors, valve handles, clutches, every Create number box, Simulated's Throttle Lever and Steering Wheel, Dash Panels, Deep Seas' Command Sub, High Seas' Boat Engine (keys held at the tiller, speed limit, on and off), walkers' Pilot Controls, engine controllers, train switches, Linked Typewriters and Linked Controllers on a lectern (which keys are held).
+- **Any other block:** if your own click just changed its state (a repeater's delay, a comparator's mode), the card remembers that state. Blocks that only react to a click are pressed, at the spot where you clicked; plain blocks are refused.
+- **One machine at a time:** the small button on the card. Machines are set in the order you marked them, with a pause between. A signal marked among them is a step that waits. When the orders end, everything is set back in reverse.
+- **Crew:** Coglings with copies of one card share its machines and orders. One that only waits at a machine gives way to a Cogling with another card.
+- **Seat:** mark a Create seat (one per card) for a fixed post; it works what it reaches from there. Or lead a Cogling to a seat with a Lead: there it stays until it gets a card or a tap with a wrench.
+- **Roll call:** sneak while ringing (with empty hands) and they line up in front of you, salute and report in the chat what is wrong, who stayed behind and who is low on winding. After `rollCallSeconds` (15), or at the next ring, they go back to what they did. Whoever is seated, driving, holding on in a storm, paused, run down or on a Lead stays put.
+- **Bell:** ringing calls everyone on that ship (on the ground: your own within `bellRange`, 32) off duty, again sends them back. On a ship they take a free seat within 8 blocks or crouch. Redstone rings a bell on the ground in the name of whoever last rang it by hand.
+- A player holding the wheel, throttle or keys comes first.
+- Cost: 10 tension per action, 4 per tick while a wheel or valve turns, 1 per tick for a held key. Waiting and watching are free.
+
+## Crews
+All jobs work on moving Sable craft: airships, submarines, walkers, cars. Marks are tied to the nearest Winding Dock (within 64 blocks; a Bell does not do) and follow it when the craft is assembled, taken apart or lands. Coglings slide from about 37 degrees of tilt unless seated. They don't step between ship and shore, but Haul tosses items across: its marks may be ashore and on a ship, or on two ships. The Cogling stays on its own side and throws, or catches, up to `tossRange` (9) blocks far; while the ship is away it waits. The same goes for a ditch it can't cross. Only items fly: fluids and energy have to be carried.
+How to crew each kind of craft, what to watch and what to avoid: [CREWS.md](CREWS.md).
+
+## What works with other mods, and what doesn't
+Coglings use the interfaces that mods share: item storage, block states, Create's value boxes, redstone, vanilla crops and interaction. A mod that uses these needs no special support.
+- Fluids need a Tank Pack, energy a Battery Pack. Both use the interfaces every NeoForge mod shares, so any mod's fluid and any FE will do. Chemicals and gases that aren't fluids, and rotation, are not carried.
+- A setting that exists only inside a block's data or its screen can't be read or set. The block can still be pressed, or its mod can offer a `CoglingControl`.
+- A few blocks ask for a real player and refuse the hands of a machine. In Create: seats, taking off a backtank or a toolbox, and the screens of Frogports, Postboxes and Redstone Requesters. In addons: the seat of a buoy, handles that have to be held. Anything that is only set in its own screen, or needs a held mouse button or an exact look direction, doesn't work either, unless it is on the list under Operate.
+- **Hatches:** mark an Item Hatch, or the Fluid Hatch (Create: Dragons Plus) or Experience Hatch (Create: Enchantment Industry), and the card means the chest, vault or tank it hangs on, both for taking and for delivering. Handy when the container itself is walled in. A filter on the hatch counts for Coglings, too. Fluids need a Tank Pack; an Experience Hatch only passes liquid experience.
+- **Handcars (Steam 'n' Rails):** lead a Cogling onto the seat of a handcar with a Lead and click it with a Create Schedule. It pumps from station to station for the price of driving (2 tension per tick, about 8,000 blocks on a full spring), also far from players. Run down it stands still until it is wound; close to a station it still rolls in. A Winding Dock within 4 blocks of a stop winds it while it stands there, and with less than a fifth left it waits for that.
+- A plant that isn't a normal crop needs a line in the `harvest` data map. Plants that would give nothing are left alone. So are pitcher plants and torchflowers (cutting them gives nothing to replant with) and bamboo.
+- If another mod's block fails while a Cogling works it, the failure goes to the log, the Cogling takes a short break and the game goes on.
+- Only Sable craft count as ships. Other moving contraptions are served through a Portable Storage Interface.
+- They walk around portals.
+
+## Good to know
+- The filter of Haul and Gather takes an item or a Create filter, also dragged over from JEI.
+- They open wooden doors and fence gates and close them again. Doors that need redstone or a key stay shut for them (netherite, gold and iron gates of Supplementaries too). They can't climb ladders: build stairs.
+- Haul works with chest minecarts and carts on a marked rail, and feeds machines that only take items by hand (`hand_fed` data map).
+- A Winding Dock gives a comparator signal and can be read by a Display Link.
+- Ponder a Cogling for eleven scenes, a Punch Card for nine of them. With JEI both have an information page.
+- Coglings far from players only work in loaded chunks. ServerCore: leave `create_coglings:cogling` out of its activation range.
+- Pack makers: Mindful Darkness needs `!create_coglings:textures/gui/punch_card.png`, `!create_coglings:textures/gui/player_inventory.png` and font blacklist `item.create_coglings.punch_card` and `create_coglings.screen.records`. Mob Plaques: `create_coglings:cogling` in `no_plaque_mobs`. Better Combat: `"create_coglings:cogling": "NEUTRAL"` in `player_relations`.
+
+## For other mods and data packs
+- Block capabilities `create_coglings:control` (`CoglingControl`) and `create_coglings:gauge` (`CoglingGauge`) in `net.coglings.api`: a machine offers its own settings or a value to watch.
+- Data maps for blocks: `create_coglings:controls` (which state properties a click changes, and whether it takes a sneaking click), `create_coglings:hand_fed`, `create_coglings:harvest` (which property shows that a plant is ripe, from which value, what it goes back to, and whether it is picked with a click).
+- Block tags: `not_operable`, `press_only`, `locked_gates`, `click_harvest`, `not_harvestable`, `not_storage`, `remote_receivers`, `item_hatches`, `fluid_hatches` (blocks that face the container they fill) in `data/create_coglings/tags/block`.
+
+## Hats and spare time
+- **Hats:** a Brush opens the looks, with a row of hats below: none (the default), one that fits the job, straw hat, hard hat, captain's cap, watchman's helmet, top hat or engineer's cap.
+- **At ease** for a while, they look round, polish their key, stretch, sit down and nod off, and they dance when a jukebox starts nearby.
+- **Work songs:** three or more of one owner's Coglings working within 10 blocks hum a short tune every few minutes. The volume of Jukebox/Note Blocks turns it down.
+
+## Settings
+In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings-server.toml` (rules, the same for everyone; also per world in `serverconfig`) and `create_coglings-client.toml` (what you see). Changes work right away, also for Coglings that are already there. Only the stress of a dock or crank on a shaft that is already turning changes when that shaft starts again.
+
+| Group | What can be set (default) |
+| --- | --- |
+| `power` | Strength at a crank `crankOutput` (2 = 512 SU at 32 RPM, a player makes 256), cost of cranking (4), fastest speed without a Speedometer (32), how quickly the cost grows with speed `costOfSpeed` (1) |
+| `upgrades` | Slots (3), and what each upgrade does: winding (x2), items per trip (64), fastest cranking (64), range (x2), walking speed (x1.5) and its cost (x1.25), tank (12,000 mB), battery (40,000 FE) and how much of it a winding takes, extra health (12) and armor (5), steepest deck (70) |
+| `windingDock` | Winding time `windingTime` (45 seconds), stress `stressImpact` (2 SU per RPM), what rotation (0.25) and fuel (12, 0 = no fuel) store, the dock's own spring (48,000) |
+| `spring` | Full spring (24,000), when they look for a dock (20%), winding by hand (120 per turn, 0 = docks only) and its hunger, cost of walking (1), driving (2), steering (1) and each action (10), what Maintenance gives (3,000) |
+| `body` | Items per trip (16), walking speed (0.25), health (20), armor (8), repair per alloy (5) |
+| `range` | Work (48), dock search (32), bell (32), roll call (15 s), marks per card (16), largest area (8), longest pause (60 s) |
+| `jobs` | Each of the ten jobs on or off |
+| `trades` | Guards' damage (4) and its cost, how often an animal is milked (300 s), rebuilding (on) and how long damage is remembered (7 days), putting out fires (on), how far they toss (9) |
+| `routes` | Longest route (20,000 blocks), cars (8) and ships (2) per player under way, cars travel unseen (on), going on while the owner is away (as the card says) |
+| `behavior` | Open doors and gates (on), drive vehicles (on), climb back aboard (on), owners only (off), Coglings per player (0 = no limit), work songs (on) |
+| Display (client) | Goggle information, outlines and hints of the card, idle poses, service pins on the chest (on) |
+
+All costs at 0 means they never need winding again.
+
+## Balance of the defaults
+- Full spring: 24,000 tension (48,000 with a Precision Mainspring). Walking costs 1 per tick, cranking 4 per tick.
+- Dock on rotation: 64 SU at 32 RPM, always drawn, puts 1/4 tension per RPM per tick into the dock's own spring. It hands over 27 per tick, so a full wind takes 45 seconds.
+- Every speed on the slider keeps one Cogling and its own dock going for good.
+- If the only dock is taken, or someone stands in front of it, a Cogling stops working at 5% and waits with its last bit of spring. A Cogling with a Maintenance card winds it meanwhile.
+- Dock on fuel: 12 tension per burn tick. One coal gives 16 minutes of walking or 4 minutes of cranking.
+- Cranking at 32 RPM makes 512 SU, twice what a player makes (`crankOutput`). Measured in the game after paying for the dock: one Cogling averages 380 SU (a Starbuncle Wheel with gold makes 384), but its power pauses for about 37 seconds every 4 minutes. Two sharing one crank give 444 SU with the shaft turning 96% of the time. Two with a crank each and one dock give 822 SU.
+- This is net free power, like Create's water wheels. The price is the build cost: brass, an electron tube and a clock per Cogling, plus the dock.
+- Maintenance is not free winding: a gift of 3,000 tension comes out of the mechanic's own spring.
+

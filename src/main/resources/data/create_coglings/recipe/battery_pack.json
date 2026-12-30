@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["C Z", "BRB", "BEB"], "key": {"C": {"tag": "c:ingots/copper"}, "Z": {"tag": "c:ingots/zinc"}, "B": {"tag": "c:plates/brass"}, "R": {"tag": "c:storage_blocks/redstone"}, "E": {"item": "create:electron_tube"}}, "result": {"id": "create_coglings:battery_pack", "count": 1}}

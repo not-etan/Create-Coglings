@@ -1,0 +1,369 @@
+package net.coglings.entity.job;
+
+import com.simibubi.create.content.schematics.SchematicPrinter;
+import com.simibubi.create.foundation.utility.BlockHelper;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
+import javax.annotation.Nullable;
+import net.coglings.CoglingsConfig;
+import net.coglings.card.PointMode;
+import net.coglings.card.WorkCard;
+import net.coglings.card.WorkPoint;
+import net.coglings.entity.Claims;
+import net.coglings.entity.Cogling;
+import net.coglings.entity.CoglingStatus;
+import net.coglings.entity.Travel;
+import net.coglings.entity.Wreckage;
+import net.coglings.entity.Wreckage.Lost;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.LiquidBlockContainer;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
+
+/** The part of maintaining that has to do with buildings: puts out fires, and puts back what was destroyed, block by block from the bottom up, with material from the marked inventories. */
+final class Rebuild {
+    private static final int LOOK_EVERY = 40, UP = 10, FLIGHT = 10, PAUSE = 4, WITHOUT = 200;
+    private final Cogling c;
+    private final WorkJob job;
+    private final List<WorkPoint> work;
+    private final WorkCard card;
+    private final Supply supply;
+    /** What none of the inventories had, and until when it doesn't ask again. */
+    private final Map<Item, Long> missing = new HashMap<>();
+    @Nullable private Lost next;
+    @Nullable private BlockPos fire, aside;
+    private int look, flight, pause, left;
+    /** What is left to do is in the hands of others. */
+    private boolean shared;
+    private boolean leftovers;
+
+    Rebuild(Cogling c, WorkJob job, WorkCard card) {
+        this.c = c;
+        this.job = job;
+        this.card = card;
+        work = card.points(PointMode.WORK);
+        supply = new Supply(c, job, card.points(PointMode.TAKE));
+        look = c.getId() % LOOK_EVERY;
+    }
+
+    void interrupt() {
+        if (next != null) Claims.release(c.level(), next.pos(), c.getUUID());
+        next = null;
+        fire = aside = null;
+        flight = pause = 0;
+        leftovers = false;
+        supply.forget();
+    }
+
+    private boolean isOn() { return card.rebuilds() && CoglingsConfig.REBUILD.get(); }
+
+    /** Twice as far as the area on the card, and high enough for a house. */
+    private List<AABB> places() {
+        List<AABB> l = new ArrayList<>();
+        int r = 2 * card.radius();
+        for (WorkPoint p : work) if (job.ticking(p.pos()) && p.isHere(c.level())) l.add(new AABB(p.pos()).inflate(r, UP, r));
+        return l;
+    }
+
+    /** Every tick, whatever else it does: somebody is there who will see to it later. */
+    void observe() {
+        if (c.tickCount % 60 == c.getId() % 12 * 5 && isOn()) // a multiple of five: with another job in hand it is only asked that often
+            Wreckage.watch((ServerLevel) c.level(), c.getUUID(), c.getOwnerUUID(), places());
+    }
+
+    /** Null when nothing is to be done. */
+    @Nullable
+    CoglingStatus tick() {
+        ServerLevel level = (ServerLevel) c.level();
+        if (fire == null && next == null) {
+            if (look-- <= 0) {
+                look = LOOK_EVERY;
+                choose(level);
+                leftovers = fire == null && next == null && c.isCarrying();
+            }
+            if (fire == null && next == null) {
+                if (leftovers) {
+                    CoglingStatus s = supply.giveBack(i -> true);
+                    if (s != null) return s;
+                    leftovers = false;
+                }
+                return left > 0 && !shared ? CoglingStatus.STUCK : null;
+            }
+        }
+        return fire != null ? douse(level) : build(level);
+    }
+
+    // ------------------------------------------------------------------------------------------------ what to do
+
+    private void choose(ServerLevel level) {
+        List<AABB> places = places();
+        fire = CoglingsConfig.DOUSE.get() ? fire(level, places) : null;
+        if (fire != null) return;
+        List<Lost> all = card.rebuilds() ? Wreckage.in(level, places) : List.of();
+        if (left > 0 && all.isEmpty()) c.setAt(Component.empty());
+        left = all.size();
+        if (left == 0) return;
+        long now = level.getGameTime();
+        missing.values().removeIf(t -> t < now);
+        Map<Item, Boolean> there = new HashMap<>();
+        Item lacks = null;
+        double least = Double.MAX_VALUE;
+        shared = false;
+        for (Lost l : all) {
+            BlockPos p = l.pos();
+            if (!Claims.isFree(level, p, c.getUUID())) {
+                shared = true;
+                continue;
+            }
+            double cost = 100 * p.getY() + Math.sqrt(p.distToCenterSqr(c.travel().seenFrom(p))) + (SchematicPrinter.shouldDeferBlock(l.state()) ? 100_000 : 0);
+            if (cost >= least || !job.usable(p) || !fits(level, l, false)) continue;
+            Item no = lacking(l, there);
+            Lost simple = no == null ? null : l.simpler();
+            if (simple != null) {
+                l = simple;
+                no = lacking(l, there);
+            }
+            if (no != null) {
+                lacks = no;
+                missing.putIfAbsent(no, now + WITHOUT); // large storages take a while to look through
+                continue;
+            }
+            least = cost;
+            next = l;
+        }
+        if (next != null && !Claims.claim(level, next.pos(), c.getUUID())) next = null;
+        c.setAt(next != null ? Component.translatable("create_coglings.goggles.rebuild", next.state().getBlock().getName(), left)
+            : lacks != null ? Component.translatable("create_coglings.goggles.rebuild_needs", new ItemStack(lacks).getHoverName(), left)
+            : shared ? Component.empty() : Component.translatable("create_coglings.goggles.rebuild_waits", left));
+    }
+
+    /** The first thing on the list that is neither in its arms nor in one of the inventories. */
+    @Nullable
+    private Item lacking(Lost l, Map<Item, Boolean> there) {
+        for (ItemStack need : l.cost()) if (supply.held(is(need)) < need.getCount() && !there.computeIfAbsent(need.getItem(), i -> !missing.containsKey(i) && supply.with(is(need)) != null)) return need.getItem();
+        return null;
+    }
+
+    /** Things that have to hang on something wait for it, both halves need room, and nobody gets walled in. The builder itself can step aside. */
+    private boolean fits(ServerLevel level, Lost l, boolean now) {
+        BlockState s = l.state();
+        BlockPos p = l.pos(), other = Wreckage.otherHalf(p, s);
+        if (other != null && !level.getBlockState(other).canBeReplaced()) return false;
+        if (!s.canSurvive(level, p) || s.getBlock() instanceof FallingBlock && FallingBlock.isFree(level.getBlockState(p.below()))) return false;
+        FluidState wet = level.getFluidState(p);
+        if (!wet.isEmpty() && s.canBeReplaced(wet.getType()) && !(s.getBlock() instanceof LiquidBlockContainer)) return false; // it would be washed away at once
+        VoxelShape shape = s.getCollisionShape(level, p);
+        return shape.isEmpty() || level.isUnobstructed(now ? null : c, shape.move(p.getX(), p.getY(), p.getZ()));
+    }
+
+    private boolean isInTheWay(ServerLevel level, Lost l) {
+        VoxelShape shape = l.state().getCollisionShape(level, l.pos());
+        return !shape.isEmpty() && Shapes.joinIsNotEmpty(shape.move(l.pos().getX(), l.pos().getY(), l.pos().getZ()), Shapes.create(c.getBoundingBox()), BooleanOp.AND);
+    }
+
+    /** The nearest floor beside the spot. */
+    @Nullable
+    private BlockPos beside(ServerLevel level, BlockPos p) {
+        BlockPos best = null;
+        for (BlockPos q : BlockPos.betweenClosed(p.offset(-2, -2, -2), p.offset(2, 1, 2))) {
+            if (q.getX() == p.getX() && q.getZ() == p.getZ() || !c.canBeIn(q) || c.travel().isAvoided(q)) continue;
+            if (best == null || q.distSqr(c.blockPosition()) < best.distSqr(c.blockPosition())) best = q.immutable();
+        }
+        return best;
+    }
+
+    /** A full shulker box is not the same as an empty one. */
+    private static Predicate<ItemStack> is(ItemStack need) {
+        return need.getComponentsPatch().isEmpty() ? s -> s.is(need.getItem()) && s.getComponentsPatch().isEmpty() : s -> ItemStack.isSameItemSameComponents(s, need);
+    }
+
+    // ------------------------------------------------------------------------------------------------ building
+
+    private CoglingStatus build(ServerLevel level) {
+        Lost l = next;
+        BlockPos p = l.pos();
+        if (!Claims.claim(level, p, c.getUUID()) || !level.getBlockState(p).canBeReplaced()) return again();
+        if (flight > 0) {
+            if (--flight == 0) {
+                if (fits(level, l, true)) put(level, l); else again();
+            }
+            return CoglingStatus.WORKING;
+        }
+        if (aside != null) {
+            if (c.travel().onto(aside) == Travel.Result.MOVING) return CoglingStatus.WALKING;
+            aside = null;
+        }
+        if (pause > 0) {
+            pause--;
+            return CoglingStatus.WORKING;
+        }
+        Predicate<ItemStack> any = s -> l.cost().stream().anyMatch(n -> is(n).test(s));
+        for (ItemStack need : l.cost()) {
+            // for a whole wall it brings an armful at once
+            int batch = l.cost().size() > 1 ? need.getCount() : Math.max(need.getCount(), Math.min(c.loadLimit(), Math.min(need.getMaxStackSize(), need.getCount() * left)));
+            CoglingStatus s = supply.fetch(is(need), any, need.getCount(), batch);
+            if (s == null) continue;
+            if (s == CoglingStatus.STUCK || s == CoglingStatus.UNREACHABLE) {
+                missing.put(need.getItem(), level.getGameTime() + WITHOUT);
+                again();
+            }
+            return s;
+        }
+        switch (c.travel().near(p, CoglingsConfig.TOSS.get())) {
+            case MOVING -> { return CoglingStatus.WALKING; }
+            case FAILED -> { again(); return CoglingStatus.UNREACHABLE; }
+            case ARRIVED -> { }
+        }
+        if (isInTheWay(level, l) && !c.isPassenger()) {
+            aside = beside(level, p);
+            if (aside != null) return CoglingStatus.WALKING;
+        }
+        if (!level.mayInteract(c.hands(), p) || !fits(level, l, true)) {
+            c.travel().avoid(p);
+            return again();
+        }
+        c.toss(p, l.cost().get(0), false);
+        flight = FLIGHT;
+        return CoglingStatus.WORKING;
+    }
+
+    private CoglingStatus again() {
+        if (next != null) Claims.release(c.level(), next.pos(), c.getUUID());
+        next = null;
+        fire = aside = null;
+        flight = 0;
+        look = 0;
+        return CoglingStatus.WORKING;
+    }
+
+    /** As if a player had placed it, so land claims have their say. */
+    private void put(ServerLevel level, Lost l) {
+        BlockPos p = l.pos();
+        for (ItemStack need : l.cost()) if (supply.held(is(need)) < need.getCount()) { again(); return; }
+        BlockPos other = Wreckage.otherHalf(p, l.state());
+        List<BlockSnapshot> before = new ArrayList<>();
+        before.add(BlockSnapshot.create(level.dimension(), level, p));
+        if (other != null) before.add(BlockSnapshot.create(level.dimension(), level, other));
+        BlockHelper.placeSchematicBlock(level, l.state(), p, l.cost().get(0).copy(), l.data() == null ? null : l.data().copy());
+        BlockState now = level.getBlockState(p);
+        if (!now.is(l.state().getBlock())) {
+            c.travel().avoid(p);
+            again();
+            return;
+        }
+        if (other == null ? EventHooks.onBlockPlace(c.hands(), before.get(0), Direction.UP) : EventHooks.onMultiBlockPlace(c.hands(), before, Direction.UP)) {
+            level.restoringBlockSnapshots = true;
+            for (BlockSnapshot b : before.reversed()) b.restore(Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS); // or half a bed would fall out
+            level.restoringBlockSnapshots = false;
+            Wreckage.done(level, p);
+            again();
+            return;
+        }
+        for (ItemStack need : l.cost()) supply.use(is(need), need.getCount());
+        Wreckage.done(level, p);
+        // Create lays everything dry. What stood in water does so again, unless this is a place where water boils away
+        if (now.hasProperty(BlockStateProperties.WATERLOGGED) && (before.get(0).getState().getFluidState().isSourceOfType(Fluids.WATER) || l.state().getValue(BlockStateProperties.WATERLOGGED) && !level.dimensionType().ultraWarm())) {
+            level.setBlock(p, now.setValue(BlockStateProperties.WATERLOGGED, true), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            level.scheduleTick(p, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        }
+        pairUp(level, p, l.state());
+        join(level, p);
+        c.rebuilt();
+        SoundType sound = now.getSoundType(level, p, c);
+        level.playSound(null, p, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1F) / 2F, sound.getPitch() * 0.8F);
+        level.sendParticles(ParticleTypes.CLOUD, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0.01);
+        again();
+        pause = PAUSE;
+    }
+
+    /** The first half of a double chest stands alone at first. The second one makes them whole again. */
+    private static void pairUp(ServerLevel level, BlockPos p, BlockState s) {
+        if (!(s.getBlock() instanceof ChestBlock) || s.getValue(ChestBlock.TYPE) == ChestType.SINGLE || !level.getBlockState(p).is(s.getBlock())) return;
+        BlockPos other = p.relative(ChestBlock.getConnectedDirection(s));
+        BlockState half = level.getBlockState(other);
+        if (half.is(s.getBlock()) && half.getValue(ChestBlock.TYPE) == ChestType.SINGLE && half.getValue(ChestBlock.FACING) == s.getValue(ChestBlock.FACING))
+            level.setBlock(other, half.setValue(ChestBlock.TYPE, s.getValue(ChestBlock.TYPE).getOpposite()), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+    }
+
+    /** Create places blocks without telling those around them. Fences, panes, walls and the two halves of a chest have to find each other again. */
+    private static void join(ServerLevel level, BlockPos p) {
+        BlockState s = level.getBlockState(p), joined = Block.updateFromNeighbourShapes(s, level, p);
+        if (joined != s && joined.is(s.getBlock())) level.setBlock(p, joined, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        level.getBlockState(p).updateNeighbourShapes(level, p, Block.UPDATE_ALL);
+        level.updateNeighborsAt(p, s.getBlock());
+        if (s.hasAnalogOutputSignal()) level.updateNeighbourForOutputSignal(p, s.getBlock());
+    }
+
+    // ------------------------------------------------------------------------------------------------ fire
+
+    /** Asks each section of the world for its kinds of blocks first, which takes no time at all; only one that burns is looked through. */
+    @Nullable
+    private BlockPos fire(ServerLevel level, List<AABB> places) {
+        BlockPos best = null;
+        double least = Double.MAX_VALUE;
+        for (AABB a : places) {
+            int x0 = (int) a.minX, x1 = (int) a.maxX - 1, y0 = Math.max(level.getMinBuildHeight(), (int) a.minY), y1 = Math.min(level.getMaxBuildHeight() - 1, (int) a.maxY - 1), z0 = (int) a.minZ, z1 = (int) a.maxZ - 1;
+            for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                for (int cy = y0 >> 4; cy <= y1 >> 4; cy++) {
+                    LevelChunkSection s = chunk.getSection(level.getSectionIndexFromSectionY(cy));
+                    if (s.hasOnlyAir() || !s.maybeHas(b -> b.is(BlockTags.FIRE))) continue;
+                    BlockPos from = SectionPos.of(cx, cy, cz).origin();
+                    for (BlockPos p : BlockPos.betweenClosed(Math.max(x0, from.getX()), Math.max(y0, from.getY()), Math.max(z0, from.getZ()), Math.min(x1, from.getX() + 15), Math.min(y1, from.getY() + 15), Math.min(z1, from.getZ() + 15))) {
+                        if (!level.getBlockState(p).is(BlockTags.FIRE) || isHearth(level.getBlockState(p.below())) || !job.usable(p) || !Claims.isFree(level, p, c.getUUID())) continue;
+                        double d = p.distToCenterSqr(c.travel().seenFrom(p));
+                        if (d < least) { best = p.immutable(); least = d; }
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Somebody wants that fire to burn. */
+    private static boolean isHearth(BlockState below) { return below.is(BlockTags.INFINIBURN_OVERWORLD) || below.is(BlockTags.SOUL_FIRE_BASE_BLOCKS) || below.is(net.neoforged.neoforge.common.Tags.Blocks.NETHERRACKS); }
+
+    private CoglingStatus douse(ServerLevel level) {
+        BlockPos p = fire;
+        if (!level.getBlockState(p).is(BlockTags.FIRE) || !Claims.claim(level, p, c.getUUID())) return again();
+        switch (c.travel().near(p, 4)) {
+            case MOVING -> { return CoglingStatus.WALKING; }
+            case FAILED -> { again(); return CoglingStatus.UNREACHABLE; }
+            case ARRIVED -> { }
+        }
+        c.act(p);
+        level.removeBlock(p, false);
+        level.playSound(null, p, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.4F, 1.6F);
+        level.sendParticles(ParticleTypes.SMOKE, p.getX() + 0.5, p.getY() + 0.4, p.getZ() + 0.5, 6, 0.2, 0.2, 0.2, 0.01);
+        return again();
+    }
+}

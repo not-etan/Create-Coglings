@@ -1,0 +1,67 @@
+package net.coglings;
+
+import com.mojang.logging.LogUtils;
+import com.simibubi.create.api.behaviour.display.DisplaySource;
+import com.simibubi.create.api.stress.BlockStressValues;
+import net.coglings.dock.WindingDockBlockEntity;
+import net.coglings.entity.Cogling;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import org.slf4j.Logger;
+
+@Mod(Coglings.ID)
+public class Coglings {
+    public static final String ID = "create_coglings";
+    public static final Logger LOG = LogUtils.getLogger();
+
+    public Coglings(IEventBus modBus, ModContainer container) {
+        ModRegistry.register(modBus);
+        container.registerConfig(ModConfig.Type.SERVER, CoglingsConfig.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, CoglingsConfig.CLIENT);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.CrewBell::heard);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Cogling::spareOwn);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, Cogling::beforeShop);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, Cogling::askOwner);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.job.GuardJob::shun);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.coglings.entity.Wreckage::exploded);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.coglings.entity.Wreckage::broken);
+        net.coglings.ships.Ships.init();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Fleet::tick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.Handcar::away);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Fleet::joins);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Fleet::closes);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Fleet::greets);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Fleet::commands);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Cars::mounts);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Recorder::tick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Recorder::left);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Recorder::ended);
+        modBus.addListener(net.coglings.card.FilterPacket::register);
+        modBus.addListener(net.coglings.entity.Toss::register);
+        modBus.addListener(net.coglings.machine.Offers::register);
+        modBus.addListener(net.coglings.machine.StateControl::register);
+        modBus.addListener((net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent e) -> {
+            e.register(net.coglings.card.HandFed.TYPE);
+            e.register(net.coglings.entity.job.HarvestRule.TYPE);
+        });
+        net.coglings.machine.Lessons.listen(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
+        modBus.addListener((EntityAttributeCreationEvent e) -> e.put(ModRegistry.COGLING.get(), Cogling.attributes().build()));
+        modBus.addListener((RegisterCapabilitiesEvent e) ->
+            e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModRegistry.WINDING_DOCK_BE.get(), WindingDockBlockEntity::fuelAccess));
+        modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
+            BlockStressValues.IMPACTS.register(ModRegistry.WINDING_DOCK.get(), () -> CoglingsConfig.get(CoglingsConfig.DOCK_IMPACT));
+            DisplaySource.BY_BLOCK.add(ModRegistry.WINDING_DOCK.get(), ModRegistry.DOCK_DISPLAY.get());
+        }));
+    }
+
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(ID, path);
+    }
+}

@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" P ", "LTL", " P "], "key": {"P": {"tag": "c:plates/copper"}, "L": {"item": "minecraft:leather"}, "T": {"item": "create:fluid_tank"}}, "result": {"id": "create_coglings:tank_pack", "count": 1}}

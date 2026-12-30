@@ -1,6 +1,7 @@
 package net.coglings.card;
 
 import net.coglings.ModRegistry;
+import net.coglings.entity.NamePacket;
 import net.coglings.route.Recorder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -101,6 +102,16 @@ public class PunchCardMenu extends AbstractContainerMenu {
 
     public WorkCard card() {
         return PunchCardItem.read(stack());
+    }
+
+    /** What the next Cogling that gets this card will be called. */
+    public String name() { return stack().getOrDefault(ModRegistry.NEW_NAME.get(), ""); }
+
+    public void rename(String typed) {
+        if (!stillValid(player)) return;
+        String n = NamePacket.clean(typed);
+        if (n.isEmpty()) stack().remove(ModRegistry.NEW_NAME.get());
+        else stack().set(ModRegistry.NEW_NAME.get(), n);
     }
 
     private void save(WorkCard card) {

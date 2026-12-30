@@ -44,6 +44,7 @@ public class Coglings {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Recorder::left);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Recorder::ended);
         modBus.addListener(net.coglings.card.FilterPacket::register);
+        modBus.addListener(net.coglings.entity.NamePacket::register);
         modBus.addListener(net.coglings.entity.Toss::register);
         modBus.addListener(net.coglings.machine.Offers::register);
         modBus.addListener(net.coglings.machine.StateControl::register);

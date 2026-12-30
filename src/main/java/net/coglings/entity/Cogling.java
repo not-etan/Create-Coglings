@@ -509,6 +509,12 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** Client only: for screens and Ponder scenes. */
     public void showOtherJob(@Nullable Job j) { entityData.set(OTHER_JOB, j == null ? -1 : j.ordinal()); }
 
+    /** The name on a card is for one Cogling: the next one keeps its own. */
+    private void takeName(ItemStack card) {
+        String name = card.remove(ModRegistry.NEW_NAME.get());
+        if (name != null) setCustomName(Component.literal(name));
+    }
+
     /** A card for its spare time. Returns the reason when it can't take it. */
     @Nullable
     private String takeSpare(ItemStack held) {
@@ -517,6 +523,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (firstCard().job() == Job.ROUTE || PunchCardItem.read(held).job() == Job.ROUTE) return "route_alone";
         if (areFarApart(firstCard(), PunchCardItem.read(held))) return "too_far";
         List<ItemStack> kept = (spareTime ? load : otherLoad).removeAllItems(); // fetched for the old one
+        takeName(held);
         setSpare(held.copyWithCount(1));
         for (ItemStack s : kept) if (!s.isEmpty()) spawnAtLocation(s);
         return null;
@@ -1324,6 +1331,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 } else {
                     calledOff = false;
                     ride.free();
+                    takeName(held);
                     setCard(held.copyWithCount(1)); // the card itself stays with the player
                     if (isCarrying() && !job.canDeliver()) handOver(player);
                     AllSoundEvents.CLIPBOARD_CHECKMARK.playOnServer(level(), blockPosition());

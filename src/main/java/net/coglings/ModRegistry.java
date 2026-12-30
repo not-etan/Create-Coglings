@@ -1,6 +1,7 @@
 package net.coglings;
 
 import com.simibubi.create.AllCreativeModeTabs;
+import com.mojang.serialization.Codec;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -15,6 +16,7 @@ import net.coglings.dock.WindingDockBlockEntity;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingItem;
 import net.coglings.entity.LookMenu;
+import net.coglings.entity.NamePacket;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -48,6 +50,9 @@ public final class ModRegistry {
 
     public static final Supplier<DataComponentType<WorkCard>> WORK_CARD = COMPONENTS.register("work_card", () ->
         DataComponentType.<WorkCard>builder().persistent(WorkCard.CODEC).networkSynchronized(WorkCard.STREAM_CODEC).cacheEncoding().build());
+    /** On a Punch Card: the name for the next Cogling that gets it. Not a part of the job, which any number of them can have. */
+    public static final Supplier<DataComponentType<String>> NEW_NAME = COMPONENTS.register("new_name", () ->
+        DataComponentType.<String>builder().persistent(Codec.string(1, NamePacket.LONGEST)).networkSynchronized(ByteBufCodecs.stringUtf8(NamePacket.LONGEST)).build());
     /** Everything a picked-up Cogling remembers: tension, upgrades, paint and its card. */
     public static final Supplier<DataComponentType<CustomData>> COGLING_DATA = COMPONENTS.register("cogling", () ->
         DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());

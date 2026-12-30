@@ -4,6 +4,7 @@ import net.coglings.Hat;
 import net.coglings.Look;
 import net.coglings.ModRegistry;
 import net.coglings.card.PunchCardItem;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -81,6 +82,21 @@ public class LookMenu extends AbstractContainerMenu {
         if (cogling != null) return cogling.hat();
         CustomData d = held().get(ModRegistry.COGLING_DATA.get());
         return d == null ? Hat.USUAL : Hat.byName(d.copyTag().getString("Hat"));
+    }
+
+    /** The name it has, not that of its kind. */
+    public String name() {
+        Component n = cogling != null ? cogling.getCustomName() : held().get(DataComponents.CUSTOM_NAME);
+        return n == null ? "" : n.getString();
+    }
+
+    public void rename(String typed) {
+        if (!stillValid(player)) return;
+        String n = NamePacket.clean(typed);
+        if (n.equals(name())) return;
+        if (cogling != null) cogling.setCustomName(n.isEmpty() ? null : Component.literal(n));
+        else if (n.isEmpty()) held().remove(DataComponents.CUSTOM_NAME);
+        else held().set(DataComponents.CUSTOM_NAME, Component.literal(n));
     }
 
     private void wear(Hat h) {

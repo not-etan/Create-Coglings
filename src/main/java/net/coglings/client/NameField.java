@@ -8,10 +8,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** A dark slot in the title bar of a screen, for a Cogling's name. Every change goes to the server at once, as on an anvil. */
+/** A dark slot in a title bar, for a Cogling's name. Every change goes to the server at once, as on an anvil. */
 class NameField extends EditBox {
     static final int HEIGHT = 11;
     private static final int SLOT = 0xFF2B1D14, EDGE = 0xFF7A5C40, ACTIVE = 0xFFFBCC68, CREAM = 0xF4E6C2, FAINT = 0xA58F72;
@@ -27,9 +26,9 @@ class NameField extends EditBox {
     }
 
     /** From now on, so that a name that is only shown isn't sent back. */
-    void listen(AbstractContainerMenu menu) {
+    void listen(LookMenu menu) {
         setResponder(s -> {
-            if (menu instanceof LookMenu m) m.rename(s); // the item in the hand isn't sent back while this screen is open
+            menu.rename(s); // the item in the hand isn't sent back while this screen is open
             PacketDistributor.sendToServer(new NamePacket(menu.containerId, s));
         });
     }

@@ -169,7 +169,7 @@ Coglings use the interfaces that mods share: item storage, block states, Create'
 - Block tags: `not_operable`, `press_only`, `locked_gates`, `click_harvest`, `not_harvestable`, `not_storage`, `remote_receivers`, `item_hatches`, `fluid_hatches` (blocks that face the container they fill) in `data/create_coglings/tags/block`.
 
 ## Hats and spare time
-- **Names:** type one at the top of the screen where you choose a look, or at the top of a Punch Card. A name on a card goes to the next Cogling you give the card to, and then comes off the card. No name tag needed. To take a name away, empty the field on the screen with the looks.
+- **Names:** type one at the top of the screen where you choose a look. No name tag needed. Empty the field to take the name away.
 - **Hats:** a Brush opens the looks, with a row of hats below: none (the default), one that fits the job, straw hat, hard hat, captain's cap, watchman's helmet, top hat or engineer's cap.
 - **At ease** for a while, they look round, polish their key, stretch, sit down and nod off, and they dance when a jukebox starts nearby.
 - **Work songs:** three or more of one owner's Coglings working within 10 blocks hum a short tune every few minutes. The volume of Jukebox/Note Blocks turns it down.

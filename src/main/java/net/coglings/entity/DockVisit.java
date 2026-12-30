@@ -2,7 +2,6 @@ package net.coglings.entity;
 
 import java.util.Objects;
 import java.util.UUID;
-import com.simibubi.create.AllSoundEvents;
 import net.coglings.CoglingsConfig;
 import net.coglings.dock.Docks;
 import net.coglings.ships.Ships;
@@ -70,7 +69,7 @@ final class DockVisit {
                 case FAILED -> { leave(); return null; }
                 case ARRIVED -> docked = true;
             }
-            AllSoundEvents.CONTRAPTION_ASSEMBLE.playFrom(c, 0.3F, 1.6F);
+            c.say(Noise.DOCK);
         }
         Direction out = be.getBlockState().getValue(WindingDockBlock.HORIZONTAL_FACING);
         Vec3 here = c.travel().seenFrom(dock); // on a ship, everything from here on happens in the ship's own coordinates
@@ -85,7 +84,7 @@ final class DockVisit {
         int given = be.wind(c.maxTension() - c.tension());
         c.setTension(c.tension() + given);
         if (c.tension() >= c.maxTension()) {
-            AllSoundEvents.CONFIRM.playFrom(c, 0.3F, 1.4F);
+            c.say(Noise.WOUND);
             leave();
             wait = 40;
         } else if (given < CoglingsConfig.windingRate() && (c.hasJob() && share() >= 0.7 || be.isAsked() && share() >= 0.4)) {

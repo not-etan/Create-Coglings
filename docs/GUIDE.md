@@ -173,6 +173,11 @@ Coglings use the interfaces that mods share: item storage, block states, Create'
 - **Hats:** a Brush opens the looks, with a row of hats below: none (the default), one that fits the job, straw hat, hard hat, captain's cap, watchman's helmet, top hat or engineer's cap.
 - **At ease** for a while, they look round, polish their key, stretch, sit down and nod off, and they dance when a jukebox starts nearby.
 - **Work songs:** three or more of one owner's Coglings working within 10 blocks hum a short tune every few minutes. The volume of Jukebox/Note Blocks turns it down.
+- **Noises:** each Cogling has a voice of its own, a little higher or lower than the others.
+  - "Brrp?" means that something keeps it from its job: a full chest, a mark that is gone or out of reach, a missing tool or upgrade. It asks after a few seconds (10 for a full chest) and then ever more rarely, at most every 5 minutes. Goggles show what is wrong.
+  - A happy "brrrp-pa-dee!" means that there is nothing left to do after at least half a minute of work, and at most every 2 minutes. One that always has something to carry never cheers.
+  - It ticks in the last fifth of its spring, slower and slower. Only the nearest three can be heard, from 6 blocks. One that stands around doesn't use its spring and is quiet.
+  - Each player sets how loud they are with `noiseVolume` (0 = silent), and `ticking` turns only the ticking off.
 
 ## Settings
 In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings-server.toml` (rules, the same for everyone; also per world in `serverconfig`) and `create_coglings-client.toml` (what you see). Changes work right away, also for Coglings that are already there. Only the stress of a dock or crank on a shaft that is already turning changes when that shaft starts again.
@@ -189,7 +194,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | `trades` | Guards' damage (4) and its cost, how often an animal is milked (300 s), rebuilding (on) and how long damage is remembered (7 days), putting out fires (on), how far they toss (9) |
 | `routes` | Longest route (20,000 blocks), cars (8) and ships (2) per player under way, cars travel unseen (on), going on while the owner is away (as the card says) |
 | `behavior` | Open doors and gates (on), drive vehicles (on), climb back aboard (on), owners only (off), Coglings per player (0 = no limit), work songs (on) |
-| Display (client) | Goggle information, outlines and hints of the card, idle poses, service pins on the chest (on) |
+| Display (client) | Goggle information, outlines and hints of the card, idle poses, service pins on the chest (on), how loud Coglings are `noiseVolume` (100%), ticking of low springs `ticking` (on) |
 
 All costs at 0 means they never need winding again.
 

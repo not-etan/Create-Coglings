@@ -51,6 +51,8 @@ public class LookMenu extends AbstractContainerMenu {
             sp.openMenu(new SimpleMenuProvider((id, inv, q) -> new LookMenu(id, inv, target, c), Component.translatable("create_coglings.screen.looks")), b -> b.writeVarInt(target));
     }
 
+    boolean isFor(Cogling c) { return cogling == c; }
+
     private ItemStack held() { return slot < 0 ? ItemStack.EMPTY : player.getInventory().getItem(slot); }
 
     public Look look() {

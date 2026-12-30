@@ -183,13 +183,29 @@ public abstract class WorkJob {
     }
 
     /** Some deposit holds this kind already: it is only full at the moment. */
-    private boolean filled(ItemStack stack) {
+    protected boolean filled(ItemStack stack) {
         for (WorkPoint p : deposits) {
             ItemPort port = c.port(p);
             if (port != null) for (int i = 0; i < port.slots(); i++) if (ItemStack.isSameItemSameComponents(port.peek(i, 1), stack)) return true;
         }
         return false;
     }
+
+    /** Not one free slot in any deposit. */
+    protected boolean isAllFull() {
+        for (WorkPoint p : deposits) {
+            ItemPort port = usable(p.pos()) ? c.port(p) : null;
+            if (port == null || port.slots() == 0) return false;
+            for (int i = 0; i < port.slots(); i++) {
+                ItemStack s = port.peek(i, 64);
+                if (s.isEmpty() || port.slots() < 5 && s.getCount() < s.getMaxStackSize()) return false; // what a machine has in its one slot may just be the wrong thing
+            }
+        }
+        return true;
+    }
+
+    /** It looks as if there were nothing to do, but there is only no room for what there is. */
+    public boolean lacksRoom() { return false; }
 
     /** Carries everything in the Cogling's arms to the deposits. */
     protected CoglingStatus deliver() {

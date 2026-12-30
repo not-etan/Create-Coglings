@@ -48,8 +48,9 @@ public class CoglingsClient {
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAbove(VanillaGuiLayers.HOTBAR, Coglings.id("goggles"), GoggleInfo::render));
         bus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item e) -> e.register((s, layer) -> layer == 1 ? 0xFF000000 | net.coglings.record.Records.colour(s) : -1, net.coglings.record.Records.RECORD.get()));
         net.coglings.client.music.TuneSounds.init();
+        Noises noises = Noises.init();
         bus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(CoglingsClient::setup));
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> { CardOutlines.tick(); TossView.tick(); });
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> { CardOutlines.tick(); TossView.tick(); noises.tick(); });
         NeoForge.EVENT_BUS.addListener(TossView::render);
     }
 

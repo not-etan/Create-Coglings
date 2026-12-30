@@ -1,11 +1,18 @@
-# Create: Coglings
+<h1 align="center">Create: Coglings</h1>
 
-Small wind-up brass workers for [Create](https://modrinth.com/mod/create). Show a Cogling its job with a Punch Card and it hauls, cranks, farms, fishes, guards and even flies your airship, until its spring runs down.
+<p align="center"><img src="docs/images/banner.png" alt="Thirteen brass and copper Coglings lined up under the title: Coglings, little wind-up workers for your Create builds"></p>
 
-**Minecraft 1.21.1 · NeoForge 21.1.219 or newer · Create 6.0.10 or a newer 6.0.x**
-Needed on the server and by every player. Create is the only mod it requires.
+<p align="center">
+<b>Minecraft 1.21.1 · NeoForge 21.1.219 or newer · Create 6.0.10 or a newer 6.0.x</b><br>
+<a href="docs/GUIDE.md">Full guide</a> · <a href="docs/CREWS.md">Crewing ships and machines</a> · <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+Show a Cogling its job with a Punch Card and it hauls, cranks, farms, fishes, guards and even flies your airship, until its spring runs down. [Create](https://modrinth.com/mod/create) is the only mod it requires. It is needed on the server and by every player.
 
 ## Getting started
+
+<img src="docs/images/start.png" alt="Four steps with the recipes: craft a Cogling, wind it up, punch a card, hand it over">
+
 1. Craft a **Cogling** and place it. It starts wound down.
 2. Wind it: hold right-click with an empty hand, or build a **Winding Dock**. The dock runs on rotation or furnace fuel, and Coglings walk to it on their own.
 3. Right-click the air with a **Punch Card** to choose the job, then right-click blocks to mark them.
@@ -13,20 +20,35 @@ Needed on the server and by every player. Create is the only mod it requires.
 
 Ponder scenes in the game show how everything works, and Engineer's Goggles show what each Cogling is doing.
 
-## What they can do
-- **Ten jobs:** haul, crank, harvest, gather, operate machines, maintenance, guard, herd, fish, and drive or sail a route.
-- **Thirteen upgrades, three slots:** more winding, bigger loads, faster cranking, a tank or battery pack, swimming, a second job and more. Three slots don't fit everything, so you build specialists.
-- **Fair power:** one Cogling at a Hand Crank makes 512 SU at 32 RPM, twice what a player does, and has to be wound in return.
-- **Thirteen looks, six hats, any dye:** right-click the air with a Cogling in your hand, or a placed one with a Brush.
-- **Music:** a Pocket Jukebox, records you press yourself, and five tunes of their own.
-- **Settings for nearly everything:** Mods, Create: Coglings, Config.
+## Ten jobs
 
-Recipes, numbers, every job and every setting are in the [full guide](docs/GUIDE.md).
+<img src="docs/images/jobs.jpg" alt="A picture of each job: haul, crank, harvest, gather, maintenance, guard, herd, fish, operate and route">
+
+**Fair power:** one Cogling at a Hand Crank makes 512 SU at 32 RPM, twice what a player does, and has to be wound in return. What each job can do and what it needs is [in the guide](docs/GUIDE.md#how-it-works).
+
+## Thirteen upgrades, three slots
+
+<img src="docs/images/upgrades.png" alt="The thirteen upgrades and what each does, shown on a Cogling: Precision Mainspring, Cargo Frame, Crank Speedometer, Farsight Lens, Quickstep Gears, Brass Plating, Grip Soles, Sealed Joints, Tank Pack, Battery Pack, Signal Whistle, Duty Roster and Pocket Jukebox">
+
+Recipes and exact numbers: [upgrades in the guide](docs/GUIDE.md#upgrades). The Pocket Jukebox also plays records you press yourself, with [five tunes of the Coglings' own](docs/GUIDE.md#music).
+
+## Thirteen looks
+
+<img src="docs/images/looks.png" alt="The thirteen looks, each plain and dyed: Original, Foreman, Apprentice, Old-timer, Kettle, Mantel, Unicog, Scuttler, Trundler, Diver, Paddler, Coiler and Crawler. Below them all sixteen dyes and six hats">
+
+Right-click the air with a Cogling in your hand, or a placed one with a Brush, to change its look or hat. Dye repaints it. They all work the same.
+
+## Crews and vehicles
+
+<img src="docs/images/crews.jpg" alt="Coglings crewing an airship, driving a car, steering a boat and pumping a handcar">
+
+Vehicles come from other mods, listed under [Works well with](#works-well-with). Coglings also crew submarines and walkers. How to crew each kind of craft: [docs/CREWS.md](docs/CREWS.md).
+
+## Settings
+Nearly everything can be changed in the game: Mods, Create: Coglings, Config. All of it is listed [in the guide](docs/GUIDE.md#settings).
 
 ## Works well with
 None of these are needed. JEI and Jade; Sable with Create: Aeronautics and Simulated (moving ships); Deep Seas; High Seas; Let It Walk; Dash Panels; Automobility; TFMG; Create: New Age; Steam 'n' Rails; Create: Enchantment Industry; Immersive Melodies; Ribbits; Tide. Machines of other mods mostly work without special support, through their levers, buttons, number boxes and block states.
-
-How they crew airships, submarines, boats and walkers: [docs/CREWS.md](docs/CREWS.md).
 
 ## For other mods and data packs
 Machines can offer their own settings to Coglings through the capabilities in `net.coglings.api`. Data maps and block tags cover the rest, see the [guide](docs/GUIDE.md#for-other-mods-and-data-packs).

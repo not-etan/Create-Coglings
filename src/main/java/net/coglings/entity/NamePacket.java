@@ -1,7 +1,6 @@
 package net.coglings.entity;
 
 import net.coglings.Coglings;
-import net.coglings.card.PunchCardMenu;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -10,7 +9,7 @@ import net.minecraft.util.StringUtil;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** What the player has typed so far as a Cogling's name, on the screen with the looks or on a Punch Card. */
+/** What the player has typed so far as a Cogling's name on the screen with the looks. */
 public record NamePacket(int menu, String name) implements CustomPacketPayload {
     /** As long as an anvil allows. */
     public static final int LONGEST = 50;
@@ -28,9 +27,6 @@ public record NamePacket(int menu, String name) implements CustomPacketPayload {
     public static String clean(String typed) { return StringUtil.filterText(typed).strip(); }
 
     private static void handle(NamePacket p, IPayloadContext ctx) {
-        var open = ctx.player().containerMenu;
-        if (open.containerId != p.menu || ctx.player().isSpectator()) return;
-        if (open instanceof LookMenu m) m.rename(p.name);
-        else if (open instanceof PunchCardMenu m) m.rename(p.name);
+        if (ctx.player().containerMenu instanceof LookMenu m && m.containerId == p.menu && !ctx.player().isSpectator()) m.rename(p.name);
     }
 }

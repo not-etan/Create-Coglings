@@ -25,12 +25,12 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
     private static final int INK = 0x4A3426, FAINT = 0x8D6F45;
     private Small less, more, clear, less2, more2, order, record, here, drop, spare;
     private SpeedSlider speed;
-    private NameField name;
 
     public PunchCardScreen(PunchCardMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         imageWidth = 194;
         imageHeight = PunchCardMenu.CARD_HEIGHT + 4 + 100;
+        titleLabelX = 9;
         titleLabelY = 7;
         inventoryLabelX = 17;
         inventoryLabelY = PunchCardMenu.CARD_HEIGHT + 4 + 7;
@@ -40,12 +40,6 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
     protected void init() {
         super.init();
         for (Job j : Job.values()) addRenderableWidget(new JobButton(leftPos + 11 + j.ordinal() * 17, topPos + 21, j));
-        int longest = 0;
-        for (Job j : Job.values()) longest = Math.max(longest, font.width(j.title()));
-        String typed = name == null ? menu.name() : name.getValue();
-        name = addRenderableWidget(new NameField(font, leftPos + 7, topPos + 5, Math.max(60, 185 - longest - 6 - 7), Component.translatable("create_coglings.screen.card_name.hint"), typed));
-        name.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen.card_name.tip")));
-        name.listen(menu);
         less = addRenderableWidget(new Small(leftPos + 10, topPos + 82, 0, PunchCardMenu.BUTTON_LESS, "less"));
         more = addRenderableWidget(new Small(leftPos + 22, topPos + 82, 1, PunchCardMenu.BUTTON_MORE, "more"));
         clear = addRenderableWidget(new Small(leftPos + 173, topPos + 94, 2, PunchCardMenu.BUTTON_CLEAR, "clear"));
@@ -118,17 +112,6 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         return !c.points(PointMode.WORK).isEmpty() && !net.coglings.route.Order.isEnough(c) ? Component.empty().append(c.route().summary()).append(". ").append(net.coglings.route.Order.next(c).ask()) : c.route().summary();
     }
 
-    @Override
-    public boolean keyPressed(int key, int scan, int mods) {
-        return name.takes(this, key, scan, mods) || super.keyPressed(key, scan, mods);
-    }
-
-    @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        name.leave(this, mx, my);
-        return super.mouseClicked(mx, my, button);
-    }
-
     /** Container screens keep dragging to themselves, for spreading items over slots. */
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
@@ -182,6 +165,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
     @Override
     protected void renderLabels(GuiGraphics g, int mx, int my) {
         WorkCard c = menu.card();
+        g.drawString(font, title, titleLabelX, titleLabelY, 0xF4E6C2, false);
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x2C2E33, false);
         g.drawString(font, c.job().title(), 185 - font.width(c.job().title()), titleLabelY, 0xFFD27F, false);
         int y = 43;

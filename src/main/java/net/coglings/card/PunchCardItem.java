@@ -316,8 +316,6 @@ public class PunchCardItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tip, TooltipFlag flag) {
-        String name = stack.get(ModRegistry.NEW_NAME.get());
-        if (name != null) tip.add(Component.translatable("create_coglings.card.name", name).withStyle(ChatFormatting.AQUA));
         WorkCard card = stack.get(ModRegistry.WORK_CARD.get());
         if (card == null) {
             tip.add(Component.translatable("create_coglings.card.blank").withStyle(ChatFormatting.DARK_GRAY));

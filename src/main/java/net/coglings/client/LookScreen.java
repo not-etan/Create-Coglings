@@ -29,6 +29,7 @@ public class LookScreen extends AbstractContainerScreen<LookMenu> {
     /** The size of the sheet, and where the hats are on it. */
     private static final int SHEET_W = 512, SHEET_H = 256, ICONS = 238;
     private static final int CHOSEN = 0xFFFBCC68, HOVER = 0xFFB4BDB4;
+    private NameField name;
     private final Map<Look, Cogling> actors = new EnumMap<>(Look.class);
 
     public LookScreen(LookMenu menu, Inventory inv, Component title) {
@@ -54,6 +55,9 @@ public class LookScreen extends AbstractContainerScreen<LookMenu> {
             int row = l.ordinal() / COLUMNS, last = Math.min(COLUMNS, Look.values().length - row * COLUMNS); // the last row stands in the middle
             addRenderableWidget(new Stage(leftPos + 6 + (COLUMNS - last) * STEP_X / 2 + l.ordinal() % COLUMNS * STEP_X, topPos + 20 + row * STEP_Y, l));
         }
+        int left = titleLabelX + font.width(title) + 10, width = Math.clamp(imageWidth - 7 - left, 80, 170);
+        name = addRenderableWidget(new NameField(font, leftPos + imageWidth - 7 - width, topPos + 5, width, Component.translatable("create_coglings.screen.name.hint"), name == null ? menu.name() : name.getValue()));
+        name.listen(menu);
         for (Hat h : Hat.values()) addRenderableWidget(new Peg(leftPos + 37 + h.ordinal() * 29, topPos + 204, h));
     }
 
@@ -76,6 +80,17 @@ public class LookScreen extends AbstractContainerScreen<LookMenu> {
     @Override
     protected void renderLabels(GuiGraphics g, int mx, int my) {
         g.drawString(font, title, titleLabelX, titleLabelY, 0xF4E6C2, false);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        return name.takes(this, key, scan, mods) || super.keyPressed(key, scan, mods);
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        name.leave(this, mx, my);
+        return super.mouseClicked(mx, my, button);
     }
 
     /** Changed here at once, and by the server when the click arrives. */

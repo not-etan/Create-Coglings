@@ -105,5 +105,6 @@ public final class ModRegistry {
         TABS.register(bus);
         DISPLAYS.register(bus);
         net.coglings.record.Records.register(bus);
+        net.coglings.entity.Noise.register(bus);
     }
 }

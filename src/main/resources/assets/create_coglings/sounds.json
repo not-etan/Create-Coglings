@@ -5,5 +5,16 @@
   "music.the_loose_screw": {"sounds": [{"name": "minecraft:note/bell", "stream": true}]},
   "music.last_lamp_lit": {"sounds": [{"name": "minecraft:note/bell", "stream": true}]},
   "music.ribbits": {"sounds": [{"name": "minecraft:note/bell", "stream": true}]},
-  "music.melody": {"sounds": [{"name": "minecraft:note/bell", "stream": true}]}
+  "music.melody": {"sounds": [{"name": "minecraft:note/bell", "stream": true}]},
+  "cogling.wind": {"subtitle": "create_coglings.subtitle.wind", "sounds": [{"name": "create_coglings:cogling/wind1", "attenuation_distance": 12}, {"name": "create_coglings:cogling/wind2", "attenuation_distance": 12}, {"name": "create_coglings:cogling/wind3", "attenuation_distance": 12}]},
+  "cogling.dock_wind": {"sounds": [{"name": "create_coglings:cogling/wind1", "attenuation_distance": 7}, {"name": "create_coglings:cogling/wind2", "attenuation_distance": 7}, {"name": "create_coglings:cogling/wind3", "attenuation_distance": 7}]},
+  "cogling.wound": {"subtitle": "create_coglings.subtitle.wound", "sounds": [{"name": "create_coglings:cogling/wound", "attenuation_distance": 12}]},
+  "cogling.tick": {"sounds": [{"name": "create_coglings:cogling/tick", "attenuation_distance": 6}]},
+  "cogling.tock": {"sounds": [{"name": "create_coglings:cogling/tock", "attenuation_distance": 6}]},
+  "cogling.run_down": {"subtitle": "create_coglings.subtitle.run_down", "sounds": [{"name": "create_coglings:cogling/run_down", "attenuation_distance": 16}]},
+  "cogling.new_job": {"subtitle": "create_coglings.subtitle.new_job", "sounds": [{"name": "create_coglings:cogling/new_job", "attenuation_distance": 16}]},
+  "cogling.puzzled": {"subtitle": "create_coglings.subtitle.puzzled", "sounds": [{"name": "create_coglings:cogling/puzzled1", "attenuation_distance": 14}, {"name": "create_coglings:cogling/puzzled2", "attenuation_distance": 14}, {"name": "create_coglings:cogling/puzzled3", "attenuation_distance": 14}]},
+  "cogling.done": {"subtitle": "create_coglings.subtitle.done", "sounds": [{"name": "create_coglings:cogling/done", "attenuation_distance": 14}]},
+  "cogling.idle": {"subtitle": "create_coglings.subtitle.idle", "sounds": [{"name": "create_coglings:cogling/idle1", "attenuation_distance": 8}, {"name": "create_coglings:cogling/idle2", "attenuation_distance": 8}, {"name": "create_coglings:cogling/idle3", "attenuation_distance": 8}, {"name": "create_coglings:cogling/idle4", "attenuation_distance": 8}]},
+  "cogling.named": {"subtitle": "create_coglings.subtitle.named", "sounds": [{"name": "create_coglings:cogling/named", "attenuation_distance": 16}]}
 }

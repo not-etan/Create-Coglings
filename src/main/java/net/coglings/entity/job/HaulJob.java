@@ -94,7 +94,11 @@ public class HaulJob extends WorkJob {
             if (!over.isEmpty()) c.spawnAtLocation(over);
             took = true;
         }
-        if (took) handle(source, wanted, true);
+        if (took) {
+            noRoom = false;
+            rounds = 0;
+            handle(source, wanted, true);
+        }
         source = null;
         slot = sincePoint = 0;
         poured = false;
@@ -169,12 +173,14 @@ public class HaulJob extends WorkJob {
         for (int budget = SLOTS_PER_TICK; budget > 0; budget--) {
             if (sincePoint >= sources.size()) { // every source looked at: nothing to do for a second
                 sincePoint = 0;
+                List<ItemKey> kept = List.copyOf(refused);
                 refused.clear();
                 pause(flows ? 1 : 20);
                 flows = false;
                 stuck = false;
                 for (Pouring p : packs) stuck |= p.isStuck();
                 needs = lacks();
+                noRoom = !kept.isEmpty() && (noRoom || rounds++ % 5 == 0 && isNoRoom(kept));
                 c.setAt(needs == null ? Component.empty() : needs.item().getDescription());
                 return false;
             }
@@ -201,6 +207,16 @@ public class HaulJob extends WorkJob {
             return true;
         }
         return false;
+    }
+
+    /** At the end of a round: there would be something to bring, and it is only that everything is full. */
+    private boolean noRoom;
+    private int rounds;
+    @Override public boolean lacksRoom() { return noRoom; }
+
+    private boolean isNoRoom(List<ItemKey> kept) {
+        for (ItemKey k : kept.subList(0, Math.min(4, kept.size()))) if (filled(k.stack())) return true;
+        return isAllFull();
     }
 
     private void nextPoint() {

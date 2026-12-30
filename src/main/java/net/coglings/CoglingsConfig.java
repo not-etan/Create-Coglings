@@ -36,7 +36,8 @@ public final class CoglingsConfig {
 
     /** What only the player at this computer sees. */
     public static final ModConfigSpec CLIENT;
-    public static final ModConfigSpec.BooleanValue GOGGLE_INFO, CARD_OUTLINES, CARD_HINTS, IDLE_POSES, SERVICE_PINS;
+    public static final ModConfigSpec.BooleanValue GOGGLE_INFO, CARD_OUTLINES, CARD_HINTS, IDLE_POSES, SERVICE_PINS, TICKING;
+    public static final ModConfigSpec.IntValue NOISES;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -149,6 +150,8 @@ public final class CoglingsConfig {
         CARD_HINTS = b.comment("Show what the card says about a machine when you look at it with a Punch Card in hand.").define("cardHints", true);
         IDLE_POSES = b.comment("Coglings with nothing to do sit down, look around, stretch, nod off, or dance to a jukebox. Only a picture: it changes nothing about their work.").define("idlePoses", true);
         SERVICE_PINS = b.comment("Coglings wear their best three service pins on the chest.").define("servicePins", true);
+        NOISES = b.comment("How loud Coglings are, in percent: winding, clicks at work, and what they say for themselves. 0 = silent. Work songs and records go by the volume of Jukebox/Note Blocks instead.").defineInRange("noiseVolume", 100, 0, 100);
+        TICKING = b.comment("Coglings tick quietly while the last fifth of their spring runs out. Only the nearest three can be heard, from a few blocks away.").define("ticking", true);
         CLIENT = b.build();
     }
 

@@ -135,6 +135,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private final Service service = new Service(this);
     private final PocketJukebox jukebox = new PocketJukebox(this);
     private final Whistle whistle = new Whistle(this);
+    private final Chatter chatter = new Chatter(this);
     private final Swim swim = new Swim(this);
     private final SimpleContainer load = new SimpleContainer(LOAD_SLOTS);
     private final Map<BlockPos, ArmInteractionPoint> armPoints = new HashMap<>();
@@ -154,6 +155,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** The crank it belongs to: on a ship, that tells where the grip really is. */
     @Nullable public BlockPos gripIn;
     public final Idle idle = new Idle();
+    public final Murmur murmur = new Murmur();
     public final Headroom headroom = new Headroom();
     public final Siding siding = new Siding();
     public float key, keyO, slump, slumpO, crankPose, crankPoseO, carryPose, carryPoseO, act, actO, salute, saluteO;
@@ -273,6 +275,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         think();
         jukebox.tick();
         whistle.tick();
+        chatter.tick();
         if (isPassenger() && net.coglings.route.Cars.isCar(getVehicle()) && getVehicle().getFirstPassenger() == this && (job == null || !job.steers()) && getNavigation().isDone()) net.coglings.route.Cars.park(getVehicle()); // or it would go on with what was pressed last. With a Mob Controller the car follows the way of its driver by itself
     }
 
@@ -348,7 +351,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             if (otherJob != null) roster();
         }
         if ((status() == CoglingStatus.WALKING || status() == CoglingStatus.FIGHTING) && !getNavigation().isDone()) spend(CoglingsConfig.WALK_COST.get() * (has(Upgrade.GEARS) ? CoglingsConfig.GEARS_COST.get() : 1));
-        if (tension <= 0) AllSoundEvents.STEAM.playFrom(this, 0.4F, 0.8F);
+        if (tension <= 0) say(Noise.RUN_DOWN);
     }
 
     // ------------------------------------------------------------------------------------------------ two cards
@@ -444,7 +447,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         halt();
         trade();
         tellCard(false); // where there was no way a moment ago there is none now
-        AllSoundEvents.CLIPBOARD_CHECKMARK.playFrom(this, 0.4F, spareTime ? 0.9F : 1.2F);
+        say(Noise.SHIFT);
     }
 
     /** The two cards change places, with all that belongs to them. */
@@ -681,7 +684,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     public void salute() {
         level().broadcastEntityEvent(this, EVENT_SALUTE);
-        AllSoundEvents.CRAFTER_CLICK.playFrom(this, 0.2F, 1.9F);
+        say(Noise.SALUTE);
     }
 
     /** Sits where its card told it to, and nothing keeps it there. */
@@ -712,6 +715,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     boolean hasJob() { return job != null; }
+    boolean lacksRoom() { return job != null && job.lacksRoom(); }
     @Nullable Swim swim() { return swim; }
     public boolean swims() { return has(Upgrade.SEALS); }
     public boolean isAfloat() { return swim.isAfloat(); }
@@ -788,13 +792,23 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         yBodyRot = yaw;
     }
 
+    /** On the server: whoever is near hears it, if their settings let them. */
+    public void say(Noise n) { level().broadcastEntityEvent(this, n.event()); }
+
+    /** A name, from wherever it comes, is something to be happy about. */
+    @Override
+    public void setCustomName(@Nullable Component name) {
+        if (chatter != null && !level().isClientSide && isAddedToLevel()) chatter.renamed(getCustomName());
+        super.setCustomName(name);
+    }
+
     /** One small piece of work: turns to it, plays the arm movement and uses a little tension. */
     public void act(BlockPos pos) {
         face(pos);
         net.coglings.machine.Hatch.swing(level(), pos);
         spend(CoglingsConfig.ACTION_COST.get());
         level().broadcastEntityEvent(this, EVENT_ACT);
-        AllSoundEvents.CRAFTER_CLICK.playFrom(this, 0.3F, 1.5F);
+        say(Noise.WORK);
     }
 
     // ------------------------------------------------------------------------------------------------ the tool in its hand
@@ -910,7 +924,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** Only the arm movement, for work that takes several blows. */
     public void swing(BlockPos pos) {
         level().broadcastEntityEvent(this, EVENT_ACT);
-        AllSoundEvents.CRAFTER_CLICK.playFrom(this, 0.25F, 1.2F);
+        say(Noise.SWING);
     }
 
     /** Stands in for the player who placed the Cogling, so land claims and similar mods apply their usual rules. */
@@ -981,7 +995,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public void turnKey() {
         if (tickCount % 10 != 0) return;
         level().broadcastEntityEvent(this, EVENT_KEY);
-        AllSoundEvents.CRANKING.playFrom(this, 0.4F, 1.1F);
+        say(Noise.WIND);
     }
     public void rewind(int amount) { setTension(tension + amount); }
     public void patch(float amount) {
@@ -1131,6 +1145,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         shift = 0;
         putCard(stack);
         sortTools();
+        chatter.fresh();
     }
 
     private void putCard(ItemStack stack) {
@@ -1312,7 +1327,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                     tell(player, "lacks_" + PunchCardItem.read(held).lacks().getSerializedName());
                 } else if (PunchCardItem.read(held).isSpare()) {
                     String no = takeSpare(held);
-                    (no == null ? AllSoundEvents.CLIPBOARD_CHECKMARK : AllSoundEvents.DENY).playOnServer(level(), blockPosition());
+                    if (no == null) say(Noise.NEW_JOB);
+                    else AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
                     if (no != null) player.displayClientMessage(Component.translatable("create_coglings.cogling." + no, getDisplayName(), Upgrade.ROSTER.item().getDescription()).withStyle(ChatFormatting.RED), true);
                     else player.displayClientMessage(Component.translatable("create_coglings.cogling.new_spare_job", getDisplayName(), PunchCardItem.read(held).job().title()).withStyle(ChatFormatting.GREEN), true);
                 } else if (!other.isEmpty() && PunchCardItem.read(held).job() == Job.ROUTE) {
@@ -1326,7 +1342,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                     ride.free();
                     setCard(held.copyWithCount(1)); // the card itself stays with the player
                     if (isCarrying() && !job.canDeliver()) handOver(player);
-                    AllSoundEvents.CLIPBOARD_CHECKMARK.playOnServer(level(), blockPosition());
+                    say(Noise.NEW_JOB);
                     if (workCard().job() == Job.CRANK && workCard().speed() > crankSpeed(workCard())) player.displayClientMessage(Component.translatable("create_coglings.cogling.needs_speedometer", getDisplayName(), crankSpeed(workCard()), Upgrade.SPEEDOMETER.item().getDescription()).withStyle(ChatFormatting.GOLD), true);
                     else player.displayClientMessage(Component.translatable("create_coglings.cogling.new_job", getDisplayName(), workCard().job().title()).withStyle(ChatFormatting.GREEN), true);
                 }
@@ -1411,7 +1427,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 setTension(tension + CoglingsConfig.HAND_WIND.get());
                 player.causeFoodExhaustion(CoglingsConfig.HAND_EXHAUSTION.get().floatValue());
                 level().broadcastEntityEvent(this, EVENT_KEY);
-                AllSoundEvents.CRANKING.playFrom(this, 0.5F, 0.9F + 0.6F * wound());
+                say(tension >= maxTension() ? Noise.WOUND : Noise.WIND);
                 player.displayClientMessage(Component.translatable("create_coglings.cogling.wound", Math.round(wound() * 100)), true);
             }
         }
@@ -1598,7 +1614,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     @Override public void makeStuckInBlock(BlockState s, Vec3 v) {} // berry bushes and webs don't hold a clockwork
     @Override protected SoundEvent getHurtSound(DamageSource s) { return SoundEvents.NETHERITE_BLOCK_HIT; }
     @Override protected SoundEvent getDeathSound() { return SoundEvents.ITEM_BREAK; }
-    @Override protected void playStepSound(BlockPos pos, BlockState s) { playSound(SoundEvents.COPPER_STEP, 0.12F, 1.7F); }
+    /** Whoever walks all day shouldn't be heard all day. */
+    @Override protected void playStepSound(BlockPos pos, BlockState s) {}
 
     // ------------------------------------------------------------------------------------------------ animation
 
@@ -1657,6 +1674,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (isAddedToLevel()) {
             headroom.tick(this);
             siding.tick(this);
+            murmur.tick(this);
             swim.animate();
         }
         keyO = key;
@@ -1705,6 +1723,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         else if (id == EVENT_SALUTE) salute = 1F;
         else if (id == EVENT_FLING) line.flung();
         else if (id == EVENT_BITE) line.bit();
+        else if (Noise.byEvent(id) instanceof Noise n) Noise.ear.hear(this, n);
         else super.handleEntityEvent(id);
     }
 }

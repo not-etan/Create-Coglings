@@ -374,6 +374,8 @@
   "create_coglings.goggles.needs" : "needs %s",
   "create_coglings.goggles.no_car" : "No free boat or car near its route",
   "create_coglings.goggles.no_customers" : "Its customers are asleep, busy or sold out",
+  "create_coglings.goggles.saving_up" : "Too little for a trade, waiting for more goods",
+  "create_coglings.goggles.too_dear" : "Can't carry enough for a trade without a %s",
   "create_coglings.goggles.no_fuel" : "The engine is out of fuel",
   "create_coglings.goggles.no_headway" : "The ship doesn't move ahead",
   "create_coglings.goggles.no_job" : "None",

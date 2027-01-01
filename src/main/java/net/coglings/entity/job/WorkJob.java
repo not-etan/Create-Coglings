@@ -257,12 +257,15 @@ public abstract class WorkJob {
     public boolean lacksRoom() { return false; }
 
     /** Carries everything in the Cogling's arms to the deposits. */
+    /** What stays in its arms when the rest is delivered: a merchant's goods while it saves up for a trade. */
+    protected java.util.function.Predicate<ItemStack> holdBack = s -> false;
+
     protected CoglingStatus deliver() {
         if (dropOff == null || !usable(dropOff.pos())) {
             if (retryIn-- > 0) return unreachableOr(CoglingStatus.BLOCKED);
             dropOff = null;
             // a place that has enough by now takes it all the same when there is no other: better a few too many than a Cogling with its arms full for good
-            for (boolean counts : new boolean[]{true, false}) for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && dropOff == null) {
+            for (boolean counts : new boolean[]{true, false}) for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && dropOff == null && !holdBack.test(s)) {
                 dropOff = choose(s, counts);
                 tooMany = !counts;
             }
@@ -282,7 +285,7 @@ public abstract class WorkJob {
         int before = c.carried();
         if (port != null) for (int i = 0; i < c.load().getContainerSize(); i++) {
             ItemStack s = c.load().getItem(i);
-            if (s.isEmpty() || !accepts(port, s)) continue;
+            if (s.isEmpty() || holdBack.test(s) || !accepts(port, s)) continue;
             int most = tooMany ? s.getCount() : Math.min(s.getCount(), missing(dropOff, port, s));
             if (most == 0 || card.sorts() && !dropOff.equals(choose(s, !tooMany))) continue;
             if (gave.isEmpty()) gave = s.copy();

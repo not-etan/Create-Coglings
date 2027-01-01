@@ -34,6 +34,8 @@ public class HaulJob extends WorkJob {
     /** What goes into a Tank Pack. */
     private final Pouring pack;
     private final Trader trader;
+    /** A merchant with too little in its arms for a trade. */
+    private boolean saving;
 
     public HaulJob(Cogling c, WorkCard card) {
         super(c, card);
@@ -63,8 +65,13 @@ public class HaulJob extends WorkJob {
         }
         if (c.isCarrying()) {
             CoglingStatus sold = trader.tick((net.minecraft.server.level.ServerLevel) c.level()); // with an emerald in its hand, villagers come before chests
-            return sold != null ? sold : deliver();
-        }
+            saving = trader.isSavingUp() && !c.isFull(); // too little for a trade: the goods stay in its arms and it goes back for more
+            boolean holds = saving || trader.isWaiting();
+            holdBack = holds ? trader::keeps : s -> false;
+            if (holds) for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && !trader.keeps(s)) return deliver(); // emeralds and the like don't wait
+            if (sold != null) return sold;
+            if (!saving) return deliver();
+        } else saving = false;
         if (pack.isBusy()) return pack.tick();
         if (source == null && !poured) { // items and fluid take turns; what is in a pack already goes out even when the lookout says stop
             poured = true;
@@ -81,7 +88,10 @@ public class HaulJob extends WorkJob {
         if (sources.isEmpty() || deposits.isEmpty()) return CoglingStatus.NOTHING;
         if (source == null) {
             if (rest-- > 0) return unreachableOr(needs != null ? CoglingStatus.UNFIT : stuck ? CoglingStatus.BLOCKED : CoglingStatus.NOTHING);
-            if (!search()) return c.status().isStationed() ? CoglingStatus.NOTHING : c.status();
+            if (!search()) {
+                if (saving) c.setAt(Component.translatable("create_coglings.goggles.saving_up"));
+                return c.status().isStationed() || saving ? CoglingStatus.NOTHING : c.status();
+            }
         }
         switch (reach(source)) {
             case MOVING -> { return CoglingStatus.WALKING; }
@@ -103,6 +113,7 @@ public class HaulJob extends WorkJob {
             took = true;
         }
         if (took) {
+            trader.lookAgain();
             noRoom = false;
             rounds = 0;
             handle(source, wanted, true);

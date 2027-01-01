@@ -92,31 +92,69 @@ final class Trader {
     }
 
     /** Someone around buys this, only not now: asleep, busy, or out of emeralds until the next visit to the workbench. */
-    private boolean isWorthWaiting(ServerLevel level) {
+    private boolean waits;
+    /** It has too little of something for one trade, though it could carry enough. */
+    private boolean isShort;
+    /** What someone around buys, now or later: that stays in its arms. */
+    private final List<net.minecraft.world.item.trading.ItemCost> shortOf = new java.util.ArrayList<>();
+
+    /** With nobody to sell to right now: what to do with the load. */
+    private void weigh(ServerLevel level) {
         long now = level.getGameTime();
+        boolean tooDear = false;
+        waits = isShort = false;
+        shortOf.clear();
         for (WorkPoint p : deposits) {
             if (!job.usable(p.pos())) continue;
-            if (!level.getEntitiesOfClass(Villager.class, new AABB(p.pos()).inflate(AROUND, 4, AROUND), v -> v.isAlive() && !v.isBaby() && shy.getOrDefault(v.getUUID(), 0L) < now && offer(v, true) != null).isEmpty()) return true;
+            for (Villager v : level.getEntitiesOfClass(Villager.class, new AABB(p.pos()).inflate(AROUND, 4, AROUND), v -> v.isAlive() && !v.isBaby() && shy.getOrDefault(v.getUUID(), 0L) < now)) for (MerchantOffer o : v.getOffers()) {
+                if (!o.getResult().is(Items.EMERALD) || !o.getCostB().isEmpty()) continue;
+                int held = held(o), price = o.getCostA().getCount();
+                if (held == 0 || price <= 0) continue;
+                if (held < price && price > c.loadLimit()) {
+                    tooDear = true;
+                    continue;
+                }
+                if (held >= price) waits = true;
+                else isShort = true;
+                shortOf.add(o.getItemCostA());
+            }
         }
+        if (tooDear && !waits && shortOf.isEmpty()) c.setAt(net.minecraft.network.chat.Component.translatable("create_coglings.goggles.too_dear", net.coglings.Upgrade.FRAME.item().getDescription()));
+    }
+
+    /** It keeps what it has and goes back for more, instead of delivering goods where emeralds belong. */
+    boolean isSavingUp() { return customer == null && !waits && isShort && CoglingsConfig.TRADE.get() && isPurse(c.tool()); }
+
+    /** Its customers are away for now: it waits, and only what they don't buy goes to the chests. */
+    boolean isWaiting() { return customer == null && waits && CoglingsConfig.TRADE.get() && isPurse(c.tool()); }
+
+    boolean keeps(ItemStack s) {
+        for (net.minecraft.world.item.trading.ItemCost k : shortOf) if (k.test(s)) return true;
         return false;
     }
 
-    private boolean waits;
+    /** Its arms have changed. */
+    void lookAgain() { look = 0; }
 
     /** Null when nobody around wants what it has: then it is delivered like anything else. */
     @Nullable
     CoglingStatus tick(ServerLevel level) {
-        if (!CoglingsConfig.TRADE.get() || !isPurse(c.tool()) || deposits.isEmpty()) return null;
+        if (!CoglingsConfig.TRADE.get() || !isPurse(c.tool()) || deposits.isEmpty()) {
+            waits = isShort = false;
+            shortOf.clear();
+            return null;
+        }
         if (customer == null) {
             if (look-- > 0) return waits ? waiting() : null;
             look = LOOK_EVERY;
             customer = search(level);
             if (customer == null) {
-                waits = isWorthWaiting(level);
+                weigh(level);
                 return waits ? waiting() : null;
             }
             look = 0;
-            waits = false;
+            waits = isShort = false;
+            shortOf.clear();
         }
         Villager v = customer;
         if (!serves(v, level.getGameTime())) {

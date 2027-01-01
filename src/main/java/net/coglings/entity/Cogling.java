@@ -79,6 +79,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import net.neoforged.neoforge.common.Tags;
@@ -104,6 +105,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Integer> HAT = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     /** The number plate on its chest: 0 for none, then 1 to 9, 0 and six signs. */
     private static final EntityDataAccessor<Integer> BADGE = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> BUILT = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     public static final int BADGES = 16;
     private static final EntityDataAccessor<Integer> UPGRADES = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<ItemStack> SHOWN = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.ITEM_STACK);
@@ -224,7 +226,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(HAT, Hat.USUAL.ordinal()).define(BADGE, 0).define(UPGRADES, 0)
+        b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(HAT, Hat.USUAL.ordinal()).define(BADGE, 0).define(BUILT, 0).define(UPGRADES, 0)
             .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(DUTY, -1).define(OWNER, Optional.empty())
             .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0).define(ON_HEAD, ItemStack.EMPTY);
     }
@@ -265,8 +267,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         });
     }
 
-    private boolean isLoitering() {
-        return switch (status()) { case IDLE, PAUSED, NOTHING, RESTING, STANDBY, AT_EASE, FORBIDDEN, AWAY -> true; default -> false; };
+    boolean isLoitering() {
+        return switch (status()) { case IDLE, PAUSED, NOTHING, RESTING, STANDBY, AT_EASE, FORBIDDEN, AWAY, BY_THE_FIRE -> true; default -> false; };
     }
 
     @Override
@@ -301,7 +303,13 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (boardShy > 0) boardShy--;
         if (cubbyShy > 0) cubbyShy--;
         if (spotted > 0 && --spotted == 0) setGlowingTag(false);
+        if (whirling > 0) {
+            whirl();
+            return;
+        }
         think();
+        play();
+        if ((tickCount + getId()) % 10 == 0 && status() == CoglingStatus.WALKING && tipShy <= tickCount && CoglingsConfig.HAT_TIPS.get()) tipHat();
         jukebox.tick();
         whistle.tick();
         chatter.tick();
@@ -319,6 +327,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             service.tick();
             askBoard();
             Roster.note(this);
+            if (buildDay() == 0) setBuildDay(today());
         }
         if (!paused) packs.windItself();
         handcar.tick();
@@ -342,6 +351,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (tickCount % 20 == 0) {
             followMarks();
             lookAround();
+            welcome();
             greet();
         }
         if (job != null && inJobDimension()) try {
@@ -1409,6 +1419,184 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** The cubby it sleeps in, and the one it is walking to. */
     @Nullable private BlockPos cubby, home;
     /** Knocked out of its cubby: it stays out for a while, so that it can be handed something. */
+    // ------------------------------------------------------------------------------------------------ for the fun of it
+
+    /** What the client shows of all this. */
+    public final Charm charm = new Charm();
+    private static final int OVERWIND = 10, WHIRL = 60, DIZZY = 60, TIP_AGAIN = 600, AWAY_LONG = 24000, PLAY_AGAIN = 2400, THROW = 30, THROWS = 6, FIRE_RANGE = 6;
+    private int pats, patted = -100, whirling, tipShy, playShy, game, fireShy;
+    private boolean round;
+    @Nullable private Vec3 whirlAt;
+    @Nullable private Cogling pal;
+    private long ownerSeen;
+    @Nullable private BlockPos fire, fireSeat;
+
+    /** The day of the year it was made, as month * 100 + day, or 0 as long as it doesn't know. */
+    public int buildDay() { return entityData.get(BUILT); }
+    public void setBuildDay(int day) { entityData.set(BUILT, day); }
+    private static int today() {
+        java.time.LocalDate d = java.time.LocalDate.now();
+        return d.getMonthValue() * 100 + d.getDayOfMonth();
+    }
+
+    private static void charmed(Cogling c, byte event) {
+        c.level().broadcastEntityEvent(c, event);
+        Coglings.LOG.debug("Charm {} for {} at {}", event, c.getName().getString(), c.blockPosition());
+    }
+
+    /** An empty hand on a full spring is a pat on the head. Ten in a row are too much of a good thing. */
+    private void pat() {
+        if (whirling > 0 || isTuckedIn()) return;
+        pats = tickCount - patted <= 15 ? pats + 1 : 1;
+        patted = tickCount;
+        if (pats >= OVERWIND && CoglingsConfig.OVERWIND.get() && !isPassenger() && !isAtHelm() && onGround()) {
+            pats = 0;
+            halt();
+            whirling = WHIRL + DIZZY;
+            whirlAt = null;
+            level().broadcastEntityEvent(this, EVENT_KEY);
+            say(Noise.WOUND);
+        } else if (CoglingsConfig.PATS.get()) charmed(this, Charm.PAT);
+    }
+
+    /** Round and round, then down on the floor until the world stops turning. */
+    private void whirl() {
+        whirling--;
+        if (tension <= 0 || isPassenger() || paused) {
+            whirling = 0;
+            return;
+        }
+        if (whirlAt == null) { // round the place where it stands, if there is floor all around. On a deck it spins on the spot
+            whirlAt = position();
+            round = Ships.under(this) == null && onGround();
+            for (int i = 0; i < 8 && round; i++) round = Travel.canStand(level(), BlockPos.containing(whirlAt.add(1.3 * Math.cos(i * Math.PI / 4), 0.2, 1.3 * Math.sin(i * Math.PI / 4))));
+        }
+        if (whirling >= DIZZY) {
+            setStatus(CoglingStatus.OVERWOUND);
+            double turn = (WHIRL + DIZZY - whirling) * 0.33;
+            if (round) getMoveControl().setWantedPosition(whirlAt.x + 1.1 * Math.cos(turn), whirlAt.y, whirlAt.z + 1.1 * Math.sin(turn), 1.5);
+            else {
+                setYRot(getYRot() + 40);
+                setYBodyRot(getYRot());
+                setYHeadRot(getYRot());
+            }
+            if (whirling % 8 == 0) level().broadcastEntityEvent(this, EVENT_KEY);
+        } else {
+            if (whirling == DIZZY - 1) getNavigation().stop();
+            setStatus(CoglingStatus.DIZZY);
+        }
+    }
+
+    /** Two on their way that come past each other tip their hats. */
+    private void tipHat() {
+        Vec3 ahead = Vec3.directionFromRotation(0, yBodyRot);
+        for (Cogling o : level().getEntities(ModRegistry.COGLING.get(), getBoundingBox().inflate(3.5, 1, 3.5), o -> o != this && o.status() == CoglingStatus.WALKING && o.tipShy <= o.tickCount)) {
+            Vec3 to = o.position().subtract(position()).normalize();
+            if (ahead.dot(to) < 0.3 || Vec3.directionFromRotation(0, o.yBodyRot).dot(to) > -0.3 || !hasLineOfSight(o)) continue; // only face to face
+            tipShy = tickCount + TIP_AGAIN;
+            o.tipShy = o.tickCount + TIP_AGAIN;
+            charmed(this, Charm.TIP);
+            charmed(o, Charm.TIP);
+            return;
+        }
+    }
+
+    /** Its owner is back after a long time away: whoever has nothing to do waves, instead of the usual salute. */
+    private void welcome() {
+        if (getOwnerUUID() == null || !(level().getPlayerByUUID(getOwnerUUID()) instanceof Player p) || p.isSpectator() || p.distanceToSqr(this) > 24 * 24) return;
+        long now = level().getGameTime();
+        if (ownerSeen != 0 && now - ownerSeen > AWAY_LONG && CoglingsConfig.WELCOME.get() && isLoitering() && !paused) {
+            if (p.distanceToSqr(this) > 12 * 12 || !hasLineOfSight(p)) return; // not yet: it waits until it sees them
+            if (!isPassenger()) lookAt(p, 90, 30);
+            charmed(this, Charm.WAVE);
+            greeted = tickCount + GREET_AGAIN;
+        }
+        ownerSeen = now;
+    }
+
+    private boolean idles() {
+        return switch (status()) { case IDLE, NOTHING, RESTING, STANDBY, AT_EASE -> !paused && onGround() && !isPassenger() && shownItem().isEmpty(); default -> false; };
+    }
+
+    /** Two with nothing to do throw a cog back and forth. The one that asked keeps count for both. */
+    private void play() {
+        if (game > 0) {
+            game--;
+            if (pal == null) return;
+            if (!pal.isAlive() || !idles() || !pal.idles() || pal.distanceToSqr(this) > 49) {
+                game = pal.game = 0;
+                pal = null;
+                return;
+            }
+            if (game % 10 == 0) {
+                lookAt(pal, 60, 30);
+                pal.lookAt(this, 60, 30);
+            }
+            if (game % THROW == THROW / 2) charmed(game / THROW % 2 == 0 ? this : pal, Charm.TOSS);
+            if (game == 0) pal = null;
+        } else if (playShy > 0) playShy--;
+        else if ((tickCount + getId()) % 40 == 0 && CoglingsConfig.CATCH.get() && idles() && random.nextInt(12) == 0)
+            for (Cogling o : level().getEntities(ModRegistry.COGLING.get(), getBoundingBox().inflate(5, 1, 5), o -> o != this && o.game == 0 && o.playShy == 0 && o.idles() && o.distanceToSqr(this) > 4 && hasLineOfSight(o))) {
+                pal = o;
+                game = o.game = THROWS * THROW;
+                playShy = o.playShy = PLAY_AGAIN + random.nextInt(PLAY_AGAIN);
+                break;
+            }
+    }
+
+    private boolean isLit(BlockPos p) {
+        BlockState s = level().getBlockState(p);
+        return s.getBlock() instanceof net.minecraft.world.level.block.CampfireBlock && s.getValue(net.minecraft.world.level.block.CampfireBlock.LIT);
+    }
+
+    /** A free place two blocks from the fire, on its level or a step up or down. Everyone starts looking at another side. */
+    @Nullable private BlockPos seatAt(BlockPos fire) {
+        List<BlockPos> ring = new java.util.ArrayList<>();
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (Math.max(Math.abs(x), Math.abs(z)) == 2 && Math.abs(x) + Math.abs(z) < 4) ring.add(fire.offset(x, 0, z));
+        List<Cogling> others = level().getEntities(ModRegistry.COGLING.get(), new AABB(fire).inflate(4), o -> o != this && o.fireSeat != null);
+        for (int i = 0; i < ring.size(); i++) for (int dy : new int[] {0, -1, 1}) {
+            BlockPos seat = ring.get(Math.floorMod(i * 5 + getId(), ring.size())).above(dy);
+            if (Travel.canStand(level(), seat) && level().getBlockState(seat).getFluidState().isEmpty() && others.stream().noneMatch(o -> seat.equals(o.fireSeat))) return seat;
+        }
+        return null;
+    }
+
+    /** Off duty at night: a seat at a campfire, if one burns nearby. */
+    @Nullable private CoglingStatus fireside() {
+        if (!CoglingsConfig.FIRESIDE.get() || !level().isNight() || !isFree() || Ships.under(this) != null) {
+            fire = fireSeat = null;
+            return null;
+        }
+        if (fire == null) {
+            if ((tickCount + getId()) % 200 != 0 || fireShy > tickCount) return null;
+            fire = BlockPos.findClosestMatch(blockPosition(), FIRE_RANGE, 2, this::isLit).map(BlockPos::immutable).orElse(null);
+            fireSeat = fire == null ? null : seatAt(fire);
+            if (fireSeat == null) {
+                fire = null;
+                return null;
+            }
+        }
+        if (tickCount % 40 == 0 && !isLit(fire)) {
+            fire = fireSeat = null;
+            return null;
+        }
+        switch (travel.onto(fireSeat)) {
+            case MOVING -> { return CoglingStatus.WALKING; }
+            case FAILED -> {
+                fire = fireSeat = null;
+                fireShy = tickCount + 600;
+                return null;
+            }
+            case ARRIVED -> { }
+        }
+        if (status() != CoglingStatus.BY_THE_FIRE || tickCount % 40 == 0) { // its face to the fire
+            setYRot((float) (Mth.atan2(fire.getZ() + 0.5 - getZ(), fire.getX() + 0.5 - getX()) * Mth.RAD_TO_DEG) - 90);
+            setYBodyRot(getYRot());
+            setYHeadRot(getYRot());
+        }
+        return CoglingStatus.BY_THE_FIRE;
+    }
+
     private int cubbyShy;
     private static final int CUBBY_SHY = 1200;
 
@@ -1417,6 +1605,11 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** With nothing to do, it looks for a free cubby now and then, walks up to its door and goes in. */
     private CoglingStatus homing() {
+        CoglingStatus atFire = fireside();
+        if (atFire != null) {
+            home = null;
+            return atFire;
+        }
         if (cubbyShy > 0 || !isFree() || Ships.under(this) != null) {
             home = null;
             return CoglingStatus.IDLE;
@@ -1739,6 +1932,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         // Deployers would be a way around paying for a dock's stress, so the key only turns for real hands
         if (player instanceof FakePlayer || player.isFakePlayer()) return InteractionResult.PASS;
         if (!client) {
+            if (tension >= maxTension()) pat();
             if (tension >= maxTension() || CoglingsConfig.HAND_WIND.get() == 0) tellStatus(player);
             else {
                 setTension(tension + CoglingsConfig.HAND_WIND.get());
@@ -1818,6 +2012,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         t.putInt("Paint", paint());
         if (hat() != Hat.USUAL) t.putString("Hat", hat().id);
         if (badge() != 0) t.putInt("Badge", badge());
+        if (buildDay() != 0) t.putInt("BuildDay", buildDay());
+        if (ownerSeen != 0) t.putLong("OwnerSeen", ownerSeen);
+        if (whirling > 0) t.putInt("Whirling", whirling);
         if (upgrades() != 0) t.put("Upgrades", Upgrade.save(upgrades()));
         packs.save(t);
         service.save(t);
@@ -1834,6 +2031,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         setUpgrades(Upgrade.load(t));
         setHat(Hat.byName(t.getString("Hat")));
         setBadge(t.getInt("Badge"));
+        setBuildDay(t.getInt("BuildDay"));
+        ownerSeen = t.getLong("OwnerSeen");
+        whirling = Math.clamp(t.getInt("Whirling"), 0, WHIRL + DIZZY);
+        whirlAt = null;
         setPaint(t.contains("Paint") ? t.getInt("Paint") : COPPER);
         setTension(t.getInt("Tension"));
         packs.load(t);
@@ -2049,12 +2250,13 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         actO = act;
         saluteO = salute;
         salute = Math.max(0, salute - 0.04F);
+        charm.tick(this);
         boxedO = boxed;
         if ((tickCount + getId()) % 10 == 0) ducks = CoglingsConfig.CLIENT.isLoaded() && CoglingsConfig.DUCK_AND_COVER.get() && shownJob() != Job.GUARD && s != CoglingStatus.UNWOUND && rungs.on(1) == 0
             && !level().getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class, getBoundingBox().inflate(6, 3, 6), net.minecraft.world.entity.LivingEntity::isAlive).isEmpty();
         boxed = ducks ? Math.min(1, boxed + 0.2F) : Math.max(0, boxed - 0.08F);
         boolean station = crank() != null;
-        pose(SIT, isPassenger() || shownSeated);
+        pose(SIT, isPassenger() || shownSeated || s == CoglingStatus.DIZZY || s == CoglingStatus.BY_THE_FIRE);
         pose(STEER, s == CoglingStatus.STEERING && station);
         pose(PULL, s == CoglingStatus.WORKING && station && shownJob() == Job.OPERATE);
         boolean armed = shownJob() == Job.GUARD && !tool().isEmpty(); // no hand left for a spyglass
@@ -2092,6 +2294,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         else if (id == EVENT_SALUTE) salute = 1F;
         else if (id == EVENT_FLING) line.flung();
         else if (id == EVENT_BITE) line.bit();
+        else if (charm.handle(this, id)) { }
         else if (Noise.byEvent(id) instanceof Noise n) Noise.ear.hear(this, n);
         else super.handleEntityEvent(id);
     }

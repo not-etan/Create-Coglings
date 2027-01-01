@@ -354,6 +354,21 @@ public class ArtGen {
             for (int r = 0; r < 5; r++) for (int q = 0; q < 3; q++) if (glyph[k][r].charAt(q) == '1') g.px(x + 1 + q, 1 + r, r < 2 ? 0xf4e6c2 : 0xe3cf9f); }
         g.save("entity/cogling/badges");
     }
+    /** The umbrella of a Cogling in the rain: a brass stick with its tip, and the cloth in three rings, white so that it takes the paint. */
+    static void umbrella() throws IOException {
+        Img g = new Img(64, 32, 43);
+        box(g, 48, 0, 1, 6, 1, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) i.px(x, y + j, BRASS[s.equals("front") || s.equals("right") ? 5 : 3]); });
+        box(g, 52, 0, 1, 1, 1, (i, s, x, y, w, h) -> i.px(x, y, BRASS[s.equals("top") ? 7 : 5]));
+        int[] cloth = {0x9a9a9a, 0xb4b4b4, 0xcccccc, 0xe2e2e2, 0xf6f6f6};
+        Painter panels = (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) {
+            boolean top = s.equals("top"), under = s.equals("bottom");
+            int rib = top || under ? (k == j || k == w - 1 - j || k == w / 2 - (w % 2 == 0 && j >= h / 2 ? 1 : 0) || j == h / 2 - (h % 2 == 0 && k >= w / 2 ? 1 : 0) ? 1 : 0) : (k % 3 == 0 ? 1 : 0);
+            i.px(x + k, y + j, cloth[under ? 1 - rib : top ? 4 - rib : 3 - rib]); } };
+        box(g, 0, 0, 12, 1, 12, panels);
+        box(g, 0, 13, 8, 1, 8, panels);
+        box(g, 32, 13, 4, 1, 4, panels);
+        g.save("entity/cogling/umbrella");
+    }
     static void hats() throws IOException {
         Img g = new Img(128, 64, 51);
         int[] pail = {0x4a4d50, 0x62666a, 0x7c8084, 0x989ca0, 0xb2b6b9, 0xc8cbcd, 0xdcdedf, 0xf0f1f1};
@@ -385,6 +400,13 @@ public class ArtGen {
         box(g, 84, 46, 6, 3, 6, (i, s, x, y, w, h) -> i.plate(x, y, w, h, red, s.equals("top") ? 5 : 4));
         box(g, 108, 46, 3, 2, 3, (i, s, x, y, w, h) -> i.plate(x, y, w, h, red, 4));
         box(g, 108, 52, 2, 2, 2, (i, s, x, y, w, h) -> i.plate(x, y, w, h, cloth, 6));
+        // a paper cone for its build day, in stripes, with a bobble on top. Nobody chooses it either
+        int[] teal = {0x1d6f78, 0x2a8f96, 0x3fb0b2}, sun = {0xd9a92c, 0xf0c948, 0xfae27c};
+        Painter paper = (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) { int[] m = (k + j + (s.equals("left") || s.equals("back") ? 1 : 0)) % 2 == 0 ? teal : sun; i.px(x + k, y + j, m[s.equals("bottom") ? 0 : s.equals("top") ? 2 : 1]); } };
+        box(g, 56, 56, 6, 2, 6, paper);
+        box(g, 80, 56, 4, 2, 4, paper);
+        box(g, 96, 56, 2, 2, 2, paper);
+        box(g, 104, 56, 1, 1, 1, (i, s, x, y, w, h) -> i.px(x, y, s.equals("bottom") ? 0xa52424 : 0xda5a54));
         // a bucket, upside down: rim, pail and handle
         box(g, 64, 37, 8, 1, 8, (i, s, x, y, w, h) -> i.plate(x, y, w, h, pail, s.equals("bottom") ? 1 : 5));
         box(g, 0, 23, 7, 4, 7, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, pail, s.equals("bottom") ? 2 : 4); if (s.equals("top")) i.frame(x, y, w, h, pail, 6, 2); else if (h == 4) { i.rect(x + 1, y + 1, 1, 2, pail[7]); i.rect(x, y + 3, w, 1, pail[2]); if (s.equals("left") || s.equals("right")) i.px(x + 3, y + 2, pail[0]); } });
@@ -537,7 +559,7 @@ public class ArtGen {
 
     public static void main(String[] a) throws Exception {
         String root = a.length > 0 ? a[0] : "."; RES = root + "/src/main/resources/assets/create_coglings/"; JAVA = root + "/src/main/java/net/coglings/";
-        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); badges(); cardboard(); board(); cubby(); pole(); gui(); picker(); json(root + "/build/cogling-shape.json");
+        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); umbrella(); badges(); cardboard(); board(); cubby(); pole(); gui(); picker(); json(root + "/build/cogling-shape.json");
         System.out.println("art written to " + RES);
     }
 }

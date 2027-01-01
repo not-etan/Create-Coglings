@@ -88,6 +88,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
         addLayer(new BadgeLayer(this));
         addLayer(new ToolLayer(this, ctx));
         addLayer(new HatLayer(this, ctx));
+        addLayer(new CharmLayer(this));
         addLayer(new BoxLayer(this));
         addLayer(new RenderLayer<>(this) { // the lookout's spyglass
             private final ItemStack glass = new ItemStack(Items.SPYGLASS);

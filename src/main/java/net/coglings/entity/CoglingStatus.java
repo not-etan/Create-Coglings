@@ -49,7 +49,13 @@ public enum CoglingStatus {
     /** A porter whose player is out of sight. */
     LEFT_BEHIND("left_behind", ChatFormatting.GOLD),
     /** Asleep in its cubby until there is work. */
-    TUCKED_IN("tucked_in", ChatFormatting.GRAY);
+    TUCKED_IN("tucked_in", ChatFormatting.GRAY),
+    /** Wound past the end of its spring: it runs in circles. */
+    OVERWOUND("overwound", ChatFormatting.GOLD),
+    /** Sitting down until the world stops turning. */
+    DIZZY("dizzy", ChatFormatting.GOLD),
+    /** Off duty at night, at a campfire. */
+    BY_THE_FIRE("by_the_fire", ChatFormatting.GRAY);
 
     private static final CoglingStatus[] VALUES = values();
     private final String name;

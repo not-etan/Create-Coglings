@@ -47,6 +47,8 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
     static final ModelPart WINTER = hat(box(52, 46, -4, -2, -4, 8, 2, 8), box(84, 46, -3, -5, -3, 6, 3, 6), box(108, 46, -1.5F, -6.6F, -0.5F, 3, 2, 3), box(108, 52, -1, -7.4F, 1.8F, 2, 2, 2));
     /** A bucket upside down, its handle hanging down behind. */
     static final ModelPart BUCKET = hat(box(64, 37, -4, -1, -4, 8, 1, 8), box(0, 23, -3.5F, -5, -3.5F, 7, 4, 7), box(28, 56, -4.5F, -0.8F, 0.5F, 9, 1, 5));
+    /** A paper cone for its build day: three rings and a bobble. */
+    static final ModelPart PARTY = hat(box(56, 56, -3, -2, -3, 6, 2, 6), box(80, 56, -2, -4, -2, 4, 2, 4), box(96, 56, -1, -6, -1, 2, 2, 2), box(104, 56, -0.5F, -7, -0.5F, 1, 1, 1));
     private static final ItemStack PUMPKIN = new ItemStack(Items.CARVED_PUMPKIN);
 
     static {
@@ -84,6 +86,10 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
         if (look == Look.SCUTTLER) getParentModel().toBody(ms); // its face is far too low for a hat
         else getParentModel().toHead(ms);
         ms.translate(0, (hat == null ? model.stand(slight(worn)) : top(look) - lift(look, model.hatFold)) / 16F, back(look) / 16F);
+        if (model.hatTip > 0) { // lifted to someone
+            ms.translate(0, -1.8F * model.hatTip / 16F, -0.6F * model.hatTip / 16F);
+            ms.mulPose(com.mojang.math.Axis.XP.rotationDegrees(14 * model.hatTip));
+        }
         float size = size(look);
         if (hat == null) {
             ms.scale(1, model.hatFold, 1);
@@ -117,7 +123,7 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
     /** A thing on its head that is not one of the hats, or nothing. */
     private static ItemStack worn(CoglingModel m) { return m.festive == Season.PUMPKIN ? PUMPKIN : m.onHead.is(Items.BUCKET) ? ItemStack.EMPTY : m.onHead; }
 
-    private static ModelPart part(CoglingModel m) { return m.festive == Season.WINTER ? WINTER : m.onHead.is(Items.BUCKET) ? BUCKET : HATS.get(m.hat); }
+    private static ModelPart part(CoglingModel m) { return m.festive == Season.PARTY ? PARTY : m.festive == Season.WINTER ? WINTER : m.onHead.is(Items.BUCKET) ? BUCKET : HATS.get(m.hat); }
 
     private static VoxelShape shape(ItemStack worn) { return worn.getItem() instanceof BlockItem b ? b.getBlock().defaultBlockState().getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) : Shapes.empty(); }
 
@@ -135,6 +141,7 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
     /** How tall whatever it wears is, before it is folded. */
     public static float tall(CoglingModel m, Look look) {
         if (m.festive == Season.WINTER) return 7.4F * size(look) * HIGH;
+        if (m.festive == Season.PARTY) return 7 * size(look) * HIGH;
         if (m.onHead.is(Items.BUCKET)) return 5 * size(look) * HIGH;
         ItemStack worn = worn(m);
         if (worn.isEmpty()) return tall(look, m.hat);

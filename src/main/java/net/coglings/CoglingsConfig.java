@@ -28,9 +28,9 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
         WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
-    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES;
+    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
-    public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER;
+    public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER, BUILD_DAY, UMBRELLAS;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
     public enum Away { NEVER, CARD, ALWAYS }
     public static final ModConfigSpec.EnumValue<Away> AWAY;
@@ -161,6 +161,12 @@ public final class CoglingsConfig {
         CLIMB_BACK = b.comment("Coglings that fall off a moving ship climb back aboard.").define("climbBackAboard", true);
         OWNER_ONLY = b.comment("Only the player who placed a Cogling, and whoever is on the same scoreboard team, can give it work, change it, pick it up or hurt it. Operators always can.").define("ownerOnly", false);
         MOST_EACH = b.comment("How many Coglings each player can have in the loaded part of the world. 0 = no limit. Those that are there already stay.").defineInRange("mostPerPlayer", 0, 0, 10_000);
+        PATS = b.comment("An empty hand on a fully wound Cogling pats it on the head: it wiggles and a few little cogs fly up. Changes nothing about its work.").define("pats", true);
+        OVERWIND = b.comment("Whoever goes on winding a full Cogling, ten times in a row, overwinds it: it runs in circles for three seconds and sits down dizzy for three more. It loses nothing by it.").define("overwinding", true);
+        HAT_TIPS = b.comment("Two Coglings that pass each other on their way tip their hats.").define("hatTips", true);
+        WELCOME = b.comment("Coglings with nothing to do wave when their owner comes back after a day or more in the game away from them.").define("welcomeBack", true);
+        CATCH = b.comment("Two Coglings with nothing to do that stand near each other throw a cog back and forth now and then. Only a picture: no cogwheel is used.").define("gamesOfCatch", true);
+        FIRESIDE = b.comment("At night a Cogling with no job sits down at a lit campfire within 6 blocks, and gets up again in the morning or when it is given work.").define("campfires", true);
         b.pop();
         SPEC = b.build();
 
@@ -177,6 +183,8 @@ public final class CoglingsConfig {
         WORN_ITEMS = b.comment("Show the flower, pumpkin or flower pot that a Cogling was handed to wear on its head.").define("wornItems", true);
         HOLIDAY_HATS = b.comment("On a few days of the year Coglings without a hat of their own turn up in season: red caps from 24 to 26 December, pumpkins from 29 to 31 October. It goes by the date of your computer.").define("holidayHats", true);
         DUCK_AND_COVER = b.comment("A Cogling that is no guard pulls a cardboard box over itself while a creeper is close. Only a picture: it goes on working underneath, and the box protects it from nothing.").define("duckAndCover", true);
+        BUILD_DAY = b.comment("Every Cogling remembers the day it was made. On that day of the year it wears a party hat, unless it has a hat of its own. It goes by the date of your computer.").define("buildDayHats", true);
+        UMBRELLAS = b.comment("A Cogling with nothing to do puts up a little umbrella while it stands in the rain. Only a picture.").define("umbrellas", true);
         CLIENT = b.build();
     }
 

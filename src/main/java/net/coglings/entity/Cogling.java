@@ -303,11 +303,13 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (boardShy > 0) boardShy--;
         if (cubbyShy > 0) cubbyShy--;
         if (spotted > 0 && --spotted == 0) setGlowingTag(false);
+        travel.chain().tick();
         if (whirling > 0) {
             whirl();
             return;
         }
         think();
+        if (travel.chain().isOn() && status() == CoglingStatus.WALKING) setStatus(CoglingStatus.ON_CHAIN);
         play();
         if ((tickCount + getId()) % 10 == 0 && status() == CoglingStatus.WALKING && tipShy <= tickCount && CoglingsConfig.HAT_TIPS.get()) tipHat();
         jukebox.tick();
@@ -718,7 +720,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     boolean isBusy() {
-        return switch (status()) { case WALKING, DRIVING, WORKING, CRANKING, STEERING, WATCHING -> true; default -> false; };
+        return switch (status()) { case WALKING, DRIVING, WORKING, CRANKING, STEERING, WATCHING, ON_CHAIN -> true; default -> false; };
     }
 
     /** Whoever comes aboard is greeted; on the ground only the owner is. */

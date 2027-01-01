@@ -680,6 +680,22 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
             head.xRot += 0.22F * dizzy * Mth.cos(t * 0.42F);
             body.zRot += 0.07F * dizzy * Mth.sin(t * 0.42F - 0.6F);
         }
+        float hang = Mth.lerp(pt, ch.hangO, ch.hang);
+        if (hang > 0.01F) { // by both hands from a chain, legs dangling
+            float sway = Mth.sin(t * 0.18F);
+            rightArm.xRot = Mth.lerp(hang, rightArm.xRot, -3.05F);
+            leftArm.xRot = Mth.lerp(hang, leftArm.xRot, -3.05F);
+            rightArm.yRot = Mth.lerp(hang, rightArm.yRot, 0);
+            leftArm.yRot = Mth.lerp(hang, leftArm.yRot, 0);
+            rightArm.zRot = Mth.lerp(hang, rightArm.zRot, 0.12F);
+            leftArm.zRot = Mth.lerp(hang, leftArm.zRot, -0.12F);
+            body.xRot += 0.1F * sway * hang;
+            head.xRot -= 0.15F * hang;
+            if (rightLeg != null && leftLeg != null) for (ModelPart leg : new ModelPart[] {rightLeg, leftLeg}) {
+                leg.xRot = Mth.lerp(hang, leg.xRot, 0.25F * sway + (leg == rightLeg ? 0.12F : -0.12F));
+                leg.yRot = Mth.lerp(hang, leg.yRot, 0);
+            }
+        }
         if (warm > 0.01F) {
             float rub = 0.05F * Mth.sin(t * 0.09F);
             rightArm.xRot = Mth.lerp(warm, rightArm.xRot, -1.3F + rub);

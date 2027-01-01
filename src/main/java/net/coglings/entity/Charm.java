@@ -5,12 +5,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 
-/** Client only: the small things a Cogling does for the fun of it. Only pictures: none of it changes its work. */
+/** Client only: the small things a Cogling does for the fun of it, and how it hangs on a chain. Only pictures: none of it changes its work. */
 public final class Charm {
     static final byte PAT = 75, TIP = 76, WAVE = 77, TOSS = 78;
 
     /** How far it is into each of them, 0 to 1, now and a tick ago. */
-    public float pat, patO, tip, tipO, wave, waveO, brolly, brollyO, whirl, whirlO, dizzy, dizzyO, warm, warmO;
+    public float pat, patO, tip, tipO, wave, waveO, brolly, brollyO, whirl, whirlO, dizzy, dizzyO, warm, warmO, hang, hangO;
     private boolean wet;
 
     /** What the client draws beside the Cogling itself. */
@@ -35,6 +35,7 @@ public final class Charm {
         whirlO = whirl;
         dizzyO = dizzy;
         warmO = warm;
+        hangO = hang;
         pat = Math.max(0, pat - 0.06F);
         tip = Math.max(0, tip - 0.05F);
         wave = Math.max(0, wave - 0.022F);
@@ -45,6 +46,7 @@ public final class Charm {
         whirl = ease(whirl, s == CoglingStatus.OVERWOUND, 0.3F);
         dizzy = ease(dizzy, s == CoglingStatus.DIZZY, 0.15F);
         warm = ease(warm, s == CoglingStatus.BY_THE_FIRE, 0.1F);
+        hang = ease(hang, s == CoglingStatus.ON_CHAIN, 0.3F);
         if (s == CoglingStatus.DIZZY && c.tickCount % 2 == 0) { // stars go round its head
             double turn = c.tickCount * 0.42, high = c.getBbHeight() * 0.8 + 0.3;
             for (int i = 0; i < 2; i++) c.level().addParticle(ParticleTypes.ELECTRIC_SPARK, c.getX() + 0.38 * Math.cos(turn + i * Math.PI), c.getY() + high + 0.04 * Math.sin(turn * 0.7 + i), c.getZ() + 0.38 * Math.sin(turn + i * Math.PI), 0, 0, 0);

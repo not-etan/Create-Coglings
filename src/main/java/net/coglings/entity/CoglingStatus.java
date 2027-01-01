@@ -55,7 +55,9 @@ public enum CoglingStatus {
     /** Sitting down until the world stops turning. */
     DIZZY("dizzy", ChatFormatting.GOLD),
     /** Off duty at night, at a campfire. */
-    BY_THE_FIRE("by_the_fire", ChatFormatting.GRAY);
+    BY_THE_FIRE("by_the_fire", ChatFormatting.GRAY),
+    /** Hanging on a Chain Conveyor for part of its way. */
+    ON_CHAIN("on_chain", ChatFormatting.GREEN);
 
     private static final CoglingStatus[] VALUES = values();
     private final String name;

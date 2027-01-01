@@ -358,7 +358,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         } else if (calledOff && free) {
             if (job != null) job.interrupt();
             setStatus(post.rest());
-        } else if (job == null) setStatus(CoglingStatus.IDLE);
+        } else if (job == null) setStatus(leader != null ? porter() : CoglingStatus.IDLE);
         else {
             if (!CoglingsConfig.allows(workCard().job()) && free) {
                 job.interrupt();
@@ -1195,7 +1195,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** Standing around with nothing to do and nothing in its arms: a Job Board may hand it a card. */
     public boolean isFree() {
-        return isAlive() && card.isEmpty() && other.isEmpty() && !paused && !calledOff && !packed && tension > 0 && boardShy <= 0 && !isPassenger() && !isCarrying() && !isAtDock();
+        return isAlive() && card.isEmpty() && other.isEmpty() && !paused && !calledOff && !packed && tension > 0 && boardShy <= 0 && !isPassenger() && !isCarrying() && !isAtDock() && leader == null;
     }
 
     /** Whether it has what the job takes, and the job is allowed at all. */
@@ -1261,6 +1261,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (job instanceof net.coglings.entity.job.HaulJob h) h.abandon();
         halt();
         card = stack;
+        if (!card.isEmpty()) leader = null; // work comes first
         job = card.isEmpty() ? null : WorkJob.create(this, workCard());
         tellCard();
         if (tickCount > 0 && job != null && !workCard().points(PointMode.WATCH).isEmpty()) award("lookout");
@@ -1386,6 +1387,67 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         for (ItemStack s : otherLoad.removeAllItems()) player.getInventory().placeItemBackInInventory(s);
     }
 
+    // ------------------------------------------------------------------------------------------------ porter
+
+    /** Whom it comes along with: a Cogling with a Cargo Frame and no job, as a chest on legs. */
+    @Nullable private UUID leader;
+    private static final double HEEL = 3, LOST = 40;
+
+    public boolean isPorter() { return leader != null && card.isEmpty(); }
+
+    /** A Lead held out to one with a Cargo Frame and no job. Sneaking ties the rope on as always. */
+    private boolean isAskedAlong(Player p, InteractionHand hand) {
+        return hand == InteractionHand.MAIN_HAND && p.getItemInHand(hand).is(net.minecraft.world.item.Items.LEAD) && !p.isShiftKeyDown() && hasFrame() && !isLeashed()
+            && (level().isClientSide ? shownJob() == null : card.isEmpty()) && CoglingsConfig.get(CoglingsConfig.PORTER);
+    }
+
+    private void comeAlong(Player p) {
+        boolean stays = p.getUUID().equals(leader);
+        leader = stays ? null : p.getUUID();
+        travel.forget();
+        getNavigation().stop();
+        if (!stays) {
+            leaveBoard(false);
+            say(Noise.NEW_JOB);
+            award("porter");
+        }
+        tell(p, stays ? "stays_here" : paused ? "comes_along_paused" : "comes_along");
+    }
+
+    /** At the heels of its player, at its own pace. It doesn't run and it doesn't appear out of thin air: whoever loses it goes back for it. */
+    private CoglingStatus porter() {
+        Player p = level().getPlayerByUUID(leader);
+        if (p == null || !p.isAlive() || p.isSpectator() || p.distanceToSqr(this) > LOST * LOST) {
+            getNavigation().stop();
+            return CoglingStatus.LEFT_BEHIND;
+        }
+        if (p.distanceToSqr(this) <= HEEL * HEEL || isPassenger()) {
+            if (!getNavigation().isDone() && p.distanceToSqr(this) <= 2 * 2) getNavigation().stop();
+            getLookControl().setLookAt(p, 30F, 30F);
+            return CoglingStatus.FOLLOWING;
+        }
+        if (!p.onGround() && !p.isInWater() && !p.isPassenger()) return getNavigation().isDone() ? CoglingStatus.FOLLOWING : CoglingStatus.WALKING; // in the middle of a jump: where they land is where it goes
+        return travel.near(p.blockPosition(), HEEL - 1) == Travel.Result.FAILED ? CoglingStatus.LEFT_BEHIND : CoglingStatus.WALKING;
+    }
+
+    /** What a porter is handed goes into its arms, up to four full stacks. */
+    private boolean carryFor(Player player, ItemStack held) {
+        int before = held.getCount();
+        for (int i = 0; i < load.getContainerSize() && !held.isEmpty(); i++) {
+            ItemStack s = load.getItem(i);
+            if (s.isEmpty()) load.setItem(i, held.split(held.getMaxStackSize()));
+            else if (ItemStack.isSameItemSameComponents(s, held)) {
+                int n = Math.min(held.getCount(), s.getMaxStackSize() - s.getCount());
+                s.grow(n);
+                held.shrink(n);
+            }
+        }
+        if (held.getCount() == before) return false;
+        loadChanged();
+        playSound(SoundEvents.ITEM_PICKUP, 0.5F, 1.3F);
+        return true;
+    }
+
     /** Whether this player may use it. Everyone may, unless the config keeps Coglings for their owners. */
     public boolean obeys(Player p) { return !CoglingsConfig.get(CoglingsConfig.OWNER_ONLY) || isFriend(level(), getOwnerUUID(), p); }
 
@@ -1405,7 +1467,15 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** Before anything else, also before leads and name tags. */
     public static void askOwner(PlayerInteractEvent.EntityInteract e) {
-        if (!(e.getTarget() instanceof Cogling c) || c.obeys(e.getEntity()) || e.getEntity().isSpectator()) return;
+        if (!(e.getTarget() instanceof Cogling c) || e.getEntity().isSpectator()) return;
+        if (c.obeys(e.getEntity())) {
+            if (c.isAskedAlong(e.getEntity(), e.getHand())) { // before the game ties the rope on
+                if (!e.getLevel().isClientSide) c.comeAlong(e.getEntity());
+                e.setCancellationResult(InteractionResult.sidedSuccess(e.getLevel().isClientSide));
+                e.setCanceled(true);
+            }
+            return;
+        }
         if (!e.getLevel().isClientSide && e.getHand() == InteractionHand.MAIN_HAND) c.tell(e.getEntity(), "not_yours");
         e.setCancellationResult(InteractionResult.FAIL);
         e.setCanceled(true);
@@ -1502,7 +1572,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         }
         if (has(Upgrade.TANK) && Packs.holdsFluid(level(), held)) return client || packs.byHand(player, hand) ? InteractionResult.sidedSuccess(client) : InteractionResult.PASS;
         boolean fishes = shownJob() == Job.FISH || otherJob() == Job.FISH, harvests = shownJob() == Job.HARVEST || otherJob() == Job.HARVEST;
-        if (held.is(WEAPONS) && has(Upgrade.PLATING) || held.is(Tags.Items.TOOLS_SHEAR) && herds || net.coglings.entity.job.FishJob.isRod(held) && fishes || isAxe(held) && harvests || isPlan(held) && (shownJob() == Job.MAINTAIN || otherJob() == Job.MAINTAIN)) {
+        boolean sells = (shownJob() == Job.HAUL || otherJob() == Job.HAUL) && CoglingsConfig.get(CoglingsConfig.TRADE) && held.is(net.minecraft.world.item.Items.EMERALD) && !tool().is(net.minecraft.world.item.Items.EMERALD); // a merchant's purse
+        if (held.is(WEAPONS) && has(Upgrade.PLATING) || held.is(Tags.Items.TOOLS_SHEAR) && herds || net.coglings.entity.job.FishJob.isRod(held) && fishes || isAxe(held) && harvests || sells || isPlan(held) && (shownJob() == Job.MAINTAIN || otherJob() == Job.MAINTAIN)) {
             if (!client) {
                 boolean later = hasTwoTools() && !suits(held, workCard().job()) && suits(held, PunchCardItem.read(other).job()); // for the job that has no turn right now
                 ItemStack old = later ? otherTool : tool(), given = held.split(1);
@@ -1557,10 +1628,15 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             return InteractionResult.sidedSuccess(client);
         }
         if (held.is(WEAPONS) && !client && !has(Upgrade.PLATING)) player.displayClientMessage(Component.translatable("create_coglings.cogling.needs_plating", getDisplayName(), Upgrade.PLATING.item().getDescription()).withStyle(ChatFormatting.RED), true);
-        if (!held.isEmpty()) return InteractionResult.PASS;
+        if (!held.isEmpty()) {
+            if (client || !isPorter()) return InteractionResult.PASS;
+            if (!carryFor(player, held)) tell(player, "arms_full");
+            return InteractionResult.SUCCESS;
+        }
         if (player.isShiftKeyDown()) {
             if (!client) {
-                if (jukebox.take(player)) tell(player, "record_taken");
+                if (card.isEmpty() && isCarrying()) handOver(player); // first of all what it carries for them, also once it was sent off duty
+                else if (jukebox.take(player)) tell(player, "record_taken");
                 else if (!onHead().isEmpty()) {
                     player.getInventory().placeItemBackInInventory(onHead());
                     setOnHead(ItemStack.EMPTY);
@@ -1712,6 +1788,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (!otherTool.isEmpty()) t.put("OtherTool", otherTool.save(registryAccess()));
         if (spareTime) t.putBoolean("SpareTime", true);
         if (board != null) t.putLong("Board", board.asLong());
+        if (leader != null) t.putUUID("Leader", leader);
     }
 
     @Override
@@ -1738,6 +1815,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (otherJob != null && t.contains("OtherProgress")) otherJob.load(t.getCompound("OtherProgress"));
         if (job != null && t.contains("Progress")) job.load(t.getCompound("Progress"));
         board = t.contains("Board") && !card.isEmpty() ? BlockPos.of(t.getLong("Board")) : null;
+        leader = t.hasUUID("Leader") && card.isEmpty() ? t.getUUID("Leader") : null;
         if (spotted == 0) setGlowingTag(false); // the world was closed while it was being pointed out
     }
 

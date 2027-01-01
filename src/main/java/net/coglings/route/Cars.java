@@ -8,7 +8,10 @@ import net.minecraft.world.entity.Entity;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.items.IItemHandler;
 
-/** The cars of the mod Automobility, as far as a driver needs to know them. Without the mod, or with an unknown version of it, there simply are none. */
+/**
+ * What a Cogling can drive along a route: the cars of the mod Automobility, and boats.
+ * Without that mod, or with an unknown version of it, there are only the boats.
+ */
 public final class Cars {
     /** Everything that names the mod's classes is behind this. */
     interface Bridge {
@@ -22,6 +25,7 @@ public final class Cars {
 
     private static boolean broken;
     @Nullable private static Bridge bridge;
+    private static final Bridge BOATS = new BoatCars();
 
     private Cars() {}
 
@@ -36,8 +40,11 @@ public final class Cars {
         return otherwise.get();
     }
 
-    public static boolean isCar(@Nullable Entity e) { return e != null && !broken && e.isAlive() && BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString().equals("automobility:automobile"); }
-    public static boolean exist() { return !broken && ModList.get().isLoaded("automobility"); }
+    private static boolean isAutomobile(Entity e) { return !broken && BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString().equals("automobility:automobile"); }
+    /** Rafts and the boats of other mods are boats, too, as long as they are built on the game's own. */
+    public static boolean isBoat(@Nullable Entity e) { return e instanceof net.minecraft.world.entity.vehicle.Boat && e.isAlive() && net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.FERRY); }
+    public static boolean isCar(@Nullable Entity e) { return e != null && e.isAlive() && (isBoat(e) || isAutomobile(e)); }
+    public static boolean exist() { return net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.FERRY) || !broken && ModList.get().isLoaded("automobility"); }
 
     /** On the car itself: whose Cogling drives it. */
     public static final String DRIVER = "create_coglings:driver";
@@ -55,7 +62,12 @@ public final class Cars {
         if (e.isMounting() && !e.getLevel().isClientSide && e.getEntityMounting() instanceof net.minecraft.world.entity.player.Player && isCar(e.getEntityBeingMounted())) e.getEntityBeingMounted().getPersistentData().remove(DRIVER);
     }
 
-    public static double speed(Entity car) { return ask(b -> b.speed(car), () -> 0.0); }
-    public static void steer(Entity car, boolean go, boolean brake, float steering, boolean horn) { ask(b -> { b.steer(car, go, brake, steering, horn); return true; }, () -> false); }
-    @Nullable public static IItemHandler hold(Entity car) { return ask(b -> b.hold(car), () -> null); }
+    public static double speed(Entity car) { return car instanceof net.minecraft.world.entity.vehicle.Boat ? BOATS.speed(car) : ask(b -> b.speed(car), () -> 0.0); }
+
+    public static void steer(Entity car, boolean go, boolean brake, float steering, boolean horn) {
+        if (car instanceof net.minecraft.world.entity.vehicle.Boat) BOATS.steer(car, go, brake, steering, horn);
+        else ask(b -> { b.steer(car, go, brake, steering, horn); return true; }, () -> false);
+    }
+
+    @Nullable public static IItemHandler hold(Entity car) { return car instanceof net.minecraft.world.entity.vehicle.Boat ? BOATS.hold(car) : ask(b -> b.hold(car), () -> null); }
 }

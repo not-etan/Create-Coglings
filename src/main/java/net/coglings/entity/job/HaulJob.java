@@ -45,6 +45,9 @@ public class HaulJob extends WorkJob {
     private final Pouring pack;
     /** What is ordered from it to be made. */
     private final Crafting kit;
+    private final Trader trader;
+    /** A merchant with too little in its arms for a trade. */
+    private boolean saving;
 
     public HaulJob(Cogling c, WorkCard card) {
         super(c, card);
@@ -53,6 +56,7 @@ public class HaulJob extends WorkJob {
         mixed = card.points().stream().map(WorkPoint::ship).distinct().count() > 1;
         pack = new Pouring(this, c, sources, deposits, filter);
         kit = new Crafting(this, c);
+        trader = new Trader(c, this, deposits);
     }
 
     @Override
@@ -66,6 +70,7 @@ public class HaulJob extends WorkJob {
         if (wish != null) Returns.release(c, wish);
         wish = null;
         pack.interrupt();
+        trader.interrupt();
     }
 
     @Override
@@ -78,7 +83,16 @@ public class HaulJob extends WorkJob {
         if (c.isCarrying() && sender != null) return putAway();
         sender = null;
         if (kit.isBusy()) return kit.tick();
-        if (c.isCarrying()) return carriesMail() ? bringMail() : deliver();
+        if (c.isCarrying()) {
+            if (carriesMail()) return bringMail();
+            CoglingStatus sold = trader.tick((net.minecraft.server.level.ServerLevel) c.level()); // with an emerald in its hand, villagers come before chests
+            saving = trader.isSavingUp() && !c.isFull(); // too little for a trade: the goods stay in its arms and it goes back for more
+            boolean holds = saving || trader.isWaiting();
+            holdBack = holds ? trader::keeps : s -> false;
+            if (holds) for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && !trader.keeps(s)) return deliver(); // emeralds and the like don't wait
+            if (sold != null) return sold;
+            if (!saving) return deliver();
+        } else saving = false;
         if (pack.isBusy()) return pack.tick();
         if (source == null && !poured) { // items and fluid take turns; what is in a pack already goes out even when the lookout says stop
             poured = true;
@@ -93,14 +107,17 @@ public class HaulJob extends WorkJob {
             return unreachableOr(CoglingStatus.WATCHING);
         }
         if (sources.isEmpty() || deposits.isEmpty() && !card.sorts()) return CoglingStatus.NOTHING;
-        if (source == null && card.sorts()) {
+        if (source == null && card.sorts() && !c.isCarrying()) {
             CoglingStatus s = fetchBack();
             if (s == null) s = kit.tick();
             if (s != null) return s;
         }
         if (source == null) {
             if (rest-- > 0) return unreachableOr(needs != null ? CoglingStatus.UNFIT : stuck ? CoglingStatus.BLOCKED : CoglingStatus.NOTHING);
-            if (!search()) return c.status().isStationed() ? CoglingStatus.NOTHING : c.status();
+            if (!search()) {
+                if (saving) c.setAt(Component.translatable("create_coglings.goggles.saving_up"));
+                return c.status().isStationed() || saving ? CoglingStatus.NOTHING : c.status();
+            }
         }
         switch (reach(source)) {
             case MOVING -> { return CoglingStatus.WALKING; }
@@ -123,6 +140,7 @@ public class HaulJob extends WorkJob {
             from = source;
         }
         if (took) {
+            trader.lookAgain();
             noRoom = false;
             rounds = 0;
             handle(source, wanted, true);

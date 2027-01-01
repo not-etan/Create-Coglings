@@ -3,16 +3,16 @@
 ## Unreleased
 - Coglings can be named without a name tag, at the top of the screen where you choose a look
 - Coglings can be heard: the key ratchets up as the spring tightens, a low spring ticks slower and slower until it runs down, a new card is greeted, a name is celebrated, and one that can't do its job asks "mwah?"
-- Their voice slides and goes "wah" like a toy with a rubber mouth, and what they say most comes in two to four versions
-- A Cogling cheers once when a long stretch of work is done, never for each delivery, and no longer has footsteps
-- The Battery Pack is now the Winding Pack and holds winding instead of FE: a Maintenance Cogling fills it at a Winding Dock and winds the others where they work. Energy can no longer be hauled; what is left in a pack becomes winding. The settings `batterySize` and `windingEnergy` are replaced by `packWinding`
-- It has two springs instead of lamps, in the world and as an item: the tighter they are, the more is in it
-- New settings for each player: `noiseVolume` and `ticking`
 - Three new Ponder scenes: jobs that are done in an area, feeding Blaze Burners, and Coglings as Stock Keepers and train conductors. The guide covers them too
 - Tank Pack, Winding Pack and Duty Roster have information pages of their own in JEI
 - A Cogling without Brass Plating says so when you offer it a weapon
 - One with a Duty Roster no longer clicks each time it has a look at its other card
 - The settings for the whistle's range and for swimming show their names
+- Their voice slides and goes "wah" like a toy with a rubber mouth, and what they say most comes in two to four versions
+- A Cogling cheers once when a long stretch of work is done, never for each delivery, and no longer has footsteps
+- The Battery Pack is now the Winding Pack and holds winding instead of FE: a Maintenance Cogling fills it at a Winding Dock and winds the others where they work. Energy can no longer be hauled; what is left in a pack becomes winding. The settings `batterySize` and `windingEnergy` are replaced by `packWinding`
+- It has two springs instead of lamps, in the world and as an item: the tighter they are, the more is in it
+- New settings for each player: `noiseVolume` and `ticking`
 
 ## 1.0.0
 First release, for Minecraft 1.21.1, NeoForge and Create 6.0.10 or a newer 6.0.x.

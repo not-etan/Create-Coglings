@@ -39,7 +39,7 @@ public class QuestGen {
         Quest shape(String shape, double size) { this.shape = shape; this.size = size + "d"; return this; }
         Quest icon(String item) { icon = item; return this; }
         Quest optional() { optional = true; return this; }
-        /** Only if one of these mods is there. Nothing else may come after such a quest that could be there without it. */
+        /** Only if one of these mods is there. No quest without that need may come after it. */
         Quest needs(String... mods) { needs.addAll(List.of(mods)); return this; }
         private String task(String type) { return "{ id: " + q(id(key + "/task" + tasks.size())) + ", type: " + q(type); }
         private void name(String title) { words.put("task." + id(key + "/task" + tasks.size()) + ".title", title); }
@@ -180,10 +180,33 @@ public class QuestGen {
             "Each Cogling counts what it has done, and wears pins of iron, gold and diamond for it. Sneak while you look at it with Engineer's Goggles to read its record. The first pin for hauling takes 1,000 items.")
             .after("roll_call").shape("hexagon", 1.5).icon("create:goggles").deed("pin", "Have a Cogling earn its first service pin").gift("create:brass_ingot", 4).xp(150).add();
 
-        // ---- with other mods
+        // ---- going places
         quest("route", 5, 5.5, "Next Stop", "The Route job.",
-            "Take a Route card along the way once and add stops. Then a Cogling drives the car, or steers the ship, from stop to stop.")
-            .after("operate").needs("sable", "automobility").icon("minecraft:compass").deed("route", "Have a Cogling take a car or a ship to the next stop").xp(150).add();
+            "Press record on a Route card, go along the way once and add stops. Mark chests by the stops: once to load there, twice to unload. The Cogling then walks its round with the cargo in its arms.",
+            "", "With Automobility it can drive the way in a car, and on ships of Create: Aeronautics it takes the controls.")
+            .after("operate").icon("minecraft:compass").deed("route", "Have a Cogling reach the next stop on its route").xp(100).add();
+        quest("brass_pole", 1, 7, "Going Down", "Ladders, scaffolding and the Brass Pole.",
+            "Coglings climb wherever their way leads over a ladder or scaffolding. A Brass Pole stands free through a hole in the floor, and they slide down it faster than they come down a ladder. Let it reach one block above the upper floor.")
+            .after("quickstep_gears").have("create_coglings:brass_pole").xp(75).add();
+
+        // ---- big crews
+        quest("job_board", -2.5, 2, "Help Wanted", "Work for whoever is free.",
+            "Pin up to six Punch Cards to a Job Board. Any of your Coglings within 24 blocks that has no job takes one by itself. If you lose that Cogling, the next free one takes over.",
+            "", "Right-click the board with an empty hand to set how many hands each card asks for.")
+            .after("punch_card").icon("create_coglings:job_board").deed("job_board", "Have a Cogling take a card from a Job Board").gift("create_coglings:punch_card", 4).xp(75).add();
+        quest("crew_ledger", -4.25, 2, "Everyone Accounted For", "A book about your crew.",
+            "The Crew Ledger lists every Cogling you own: what it does, how far its spring is wound and where it is. Those that need you come first. Click a line, and that Cogling glows through walls for a while.")
+            .after("job_board").have("create_coglings:crew_ledger").xp(75).add();
+
+        // ---- extras
+        quest("forester", -1, 7, "Timber!", "Felling trees.",
+            "Hand a Cogling with a Harvest card an axe, and it fells whole trees around its mark, brings the wood to its chest and plants a sapling where each tree stood.")
+            .after("harvest").icon("minecraft:iron_axe").deed("forester", "Have a Cogling fell a tree").gift("minecraft:oak_sapling", 4).xp(75).add();
+        quest("headwear", 2.5, -1.5, "Flowerpot Fashion", "Nearly anything can be a hat.",
+            "Hand a Cogling a flower, a flower pot, a cake, a lantern or a bucket, and it wears that on its head. Sneak and right-click it with an empty hand to get it back.")
+            .after("looks").optional().icon("minecraft:flower_pot").tick("Put something silly on a Cogling's head").xp(25).add();
+
+        // ---- with other mods
         quest("crew", 3, 7, "All Hands on Deck", "A crew for your ship.",
             "All jobs work aboard moving ships. Keep a Winding Dock on board: the marks on the cards are tied to it and move along with the ship.")
             .after("lookout").needs("sable").shape("hexagon", 1.5).icon("minecraft:bell").deed("crew", "Have three Coglings at work on the same ship").xp(150).add();

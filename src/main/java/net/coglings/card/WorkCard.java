@@ -128,6 +128,11 @@ public final class WorkCard {
     public boolean rebuilds() { return !ordered && job == Job.MAINTAIN; }
     /** A vehicle that goes on while its owner is not on the server, if the server lets it. */
     public boolean runsAway() { return ordered && job == Job.ROUTE; }
+    /** A route that is to be walked even where there are cars. */
+    public boolean onFoot() { return reverse && job == Job.ROUTE; }
+    public WorkCard withOnFoot(boolean f) { return job == Job.ROUTE ? edit(d -> d.reverse = f) : this; }
+    /** A route without a ship's controls is walked when the card says so, and wherever there is nothing to drive. */
+    public boolean isWalked() { return job == Job.ROUTE && points(PointMode.WORK).isEmpty() && (reverse || !net.coglings.route.Cars.exist() || !CoglingsConfig.get(CoglingsConfig.DRIVE)); }
     /** For a Duty Roster: what to do when there is nothing to do on the first card. */
     public boolean isSpare() { return spare; }
     public WorkCard withSpare(boolean s) { return edit(d -> d.spare = s); }
@@ -195,7 +200,7 @@ public final class WorkCard {
     public WorkCard withJob(Job j) {
         if (j == job) return this;
         List<WorkPoint> kept = points.stream().filter(p -> p.mode() == PointMode.DEPOSIT && j.delivers() || p.mode() == PointMode.POST && j.usesSeat()).toList();
-        return edit(d -> { d.job = j; d.points = kept; d.ordered = false; d.route = Route.NONE; if (j == Job.HERD) d.signal = 1; }); // a herder's card shows no strength to set
+        return edit(d -> { d.job = j; d.points = kept; d.ordered = false; d.route = Route.NONE; if (j == Job.HERD) d.signal = 1; if (j == Job.ROUTE || job == Job.ROUTE) d.reverse = false; }); // a herder's card shows no strength to set
     }
 
     /** Adds a mark or changes the one on the same block, which keeps its place in the round. */

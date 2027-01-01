@@ -1,0 +1,294 @@
+package net.coglings.board;
+
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.coglings.Coglings;
+import net.coglings.CoglingsConfig;
+import net.coglings.ModRegistry;
+import net.coglings.card.Job;
+import net.coglings.card.PunchCardItem;
+import net.coglings.card.WorkCard;
+import net.coglings.entity.Cogling;
+import net.createmod.catnip.lang.Lang;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.items.ItemStackHandler;
+
+/**
+ * Work that belongs to a place. Cards are pinned here with a number of hands wanted for each, and any Cogling of the owner that stands around
+ * nearby without a card takes one. It keeps a copy and the card stays pinned, so the next one can take over when it is sent elsewhere or breaks.
+ * The board knows who works for it, and each of them asks now and then whether it still does: take the card down, and they are free again.
+ */
+public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvider, IHaveGoggleInformation {
+    public static final int SLOTS = 6, MOST = 8;
+    /** One that nobody has seen for this long has gone to sleep with its chunk, or is lost: someone else may have its place. */
+    private static final int UNSEEN = 6000;
+
+    final ItemStackHandler cards = new ItemStackHandler(SLOTS) {
+        @Override public int getSlotLimit(int slot) { return 1; }
+        @Override public boolean isItemValid(int slot, ItemStack s) { return refusal(s) == null; }
+        @Override protected void onContentsChanged(int slot) {
+            hands.get(slot).clear(); // another card is other work
+            changed();
+        }
+    };
+    private final int[] wanted = new int[SLOTS];
+    /** For each card, who took it and when each was last seen at it. */
+    private final List<Map<UUID, Long>> hands = new ArrayList<>();
+    /** What the other side knows of the above: only how many. */
+    private final int[] taken = new int[SLOTS];
+    @Nullable private UUID owner;
+
+    final ContainerData data = new ContainerData() {
+        @Override public int get(int i) { return i < SLOTS ? wanted[i] : hands.get(i - SLOTS).size(); }
+        @Override public void set(int i, int v) { if (i < SLOTS) wanted[i] = v; }
+        @Override public int getCount() { return 2 * SLOTS; }
+    };
+
+    public JobBoardBlockEntity(BlockPos pos, BlockState state) {
+        super(ModRegistry.JOB_BOARD_BE.get(), pos, state);
+        for (int i = 0; i < SLOTS; i++) {
+            wanted[i] = 1;
+            hands.add(new LinkedHashMap<>());
+        }
+        setLazyTickRate(40);
+    }
+
+    @Override public void addBehaviours(List<BlockEntityBehaviour> behaviours) {}
+
+    /** Why this can't be pinned here, as the end of a language key; null if it can. */
+    @Nullable
+    public static String refusal(ItemStack s) {
+        if (!(s.getItem() instanceof PunchCardItem)) return "not_a_card";
+        WorkCard w = PunchCardItem.read(s);
+        if (!w.hasWork()) return w.job() == Job.ROUTE ? "no_route" : "blank_card";
+        if (w.lacks() != null) return "lacks_" + w.lacks().getSerializedName();
+        if (w.isSpare()) return "board_spare";
+        if (w.job() == Job.ROUTE && !w.isWalked()) return "board_vehicle"; // a car or a ship needs someone who is led to it
+        return null;
+    }
+
+    public void setOwner(@Nullable UUID id) { owner = id; }
+    @Nullable public UUID owner() { return owner; }
+
+    public boolean mayUse(Player p) { return !CoglingsConfig.get(CoglingsConfig.OWNER_ONLY) || owner == null || owner.equals(p.getUUID()) || p.hasPermissions(2); }
+
+    /** The first free place, or -1. */
+    public int pin(ItemStack card) {
+        for (int i = 0; i < SLOTS; i++) if (cards.getStackInSlot(i).isEmpty()) {
+            cards.setStackInSlot(i, card.copyWithCount(1));
+            return i;
+        }
+        return -1;
+    }
+
+    public int pinned() {
+        int n = 0;
+        for (int i = 0; i < SLOTS; i++) if (!cards.getStackInSlot(i).isEmpty()) n++;
+        return n;
+    }
+
+    public void want(int slot, int more) {
+        if (slot < 0 || slot >= SLOTS) return;
+        int now = Math.clamp(wanted[slot] + more, 1, MOST);
+        if (now == wanted[slot]) return;
+        wanted[slot] = now;
+        review();
+        changed();
+    }
+
+    /** Whether this one still has a card of this board. */
+    public boolean employs(UUID who) {
+        for (Map<UUID, Long> m : hands) if (m.containsKey(who)) return true;
+        return false;
+    }
+
+    /** It was sent elsewhere, picked up or broken: its place is free at once. */
+    public static void release(Level level, BlockPos board, UUID who) {
+        if (level.isLoaded(board) && level.getBlockEntity(board) instanceof JobBoardBlockEntity b) {
+            boolean any = false;
+            for (Map<UUID, Long> m : b.hands) any |= m.remove(who) != null;
+            if (any) b.changed();
+        }
+    }
+
+    private void changed() {
+        if (level == null || level.isClientSide) return;
+        setChanged();
+        BlockState s = getBlockState();
+        if (s.hasProperty(JobBoardBlock.CARDS) && s.getValue(JobBoardBlock.CARDS) != pinned()) level.setBlockAndUpdate(worldPosition, s.setValue(JobBoardBlock.CARDS, pinned()));
+        sendData();
+    }
+
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (!(level instanceof ServerLevel)) return;
+        boolean any = review();
+        any |= recruit();
+        if (any) changed();
+    }
+
+    /** Strikes out whoever has left, and those who are too many since fewer were asked for. */
+    private boolean review() {
+        if (!(level instanceof ServerLevel s)) return false;
+        boolean any = false;
+        long now = s.getGameTime();
+        for (int i = 0; i < SLOTS; i++) {
+            Map<UUID, Long> m = hands.get(i);
+            if (cards.getStackInSlot(i).isEmpty()) {
+                any |= !m.isEmpty();
+                m.clear();
+                continue;
+            }
+            for (Iterator<Map.Entry<UUID, Long>> it = m.entrySet().iterator(); it.hasNext(); ) {
+                Map.Entry<UUID, Long> e = it.next();
+                if (s.getEntity(e.getKey()) instanceof Cogling c) {
+                    if (c.isAlive() && worldPosition.equals(c.board())) e.setValue(now);
+                    else {
+                        it.remove();
+                        any = true;
+                    }
+                } else if (now - e.getValue() > UNSEEN || now < e.getValue()) {
+                    it.remove();
+                    any = true;
+                }
+            }
+            while (m.size() > wanted[i]) { // the last to come is the first to go
+                UUID last = null;
+                for (UUID id : m.keySet()) last = id;
+                m.remove(last);
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    /** Hands a card to whoever of the owner's stands around nearby with nothing to do, the nearest first. */
+    private boolean recruit() {
+        if (!(level instanceof ServerLevel s)) return false;
+        boolean open = false;
+        for (int i = 0; i < SLOTS; i++) open |= !cards.getStackInSlot(i).isEmpty() && hands.get(i).size() < wanted[i];
+        if (!open) return false;
+        int r = CoglingsConfig.get(CoglingsConfig.BOARD_RANGE);
+        List<Cogling> free = s.getEntitiesOfClass(Cogling.class, new AABB(worldPosition).inflate(r, Math.min(r, 12), r), c -> c.isFree() && (owner == null || owner.equals(c.getOwnerUUID())));
+        if (free.isEmpty()) return false;
+        free.sort(Comparator.comparingDouble(c -> c.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5)));
+        boolean any = false;
+        for (int i = 0; i < SLOTS && !free.isEmpty(); i++) {
+            ItemStack card = cards.getStackInSlot(i);
+            if (card.isEmpty()) continue;
+            WorkCard w = PunchCardItem.read(card);
+            for (Iterator<Cogling> it = free.iterator(); it.hasNext() && hands.get(i).size() < wanted[i]; ) {
+                Cogling c = it.next();
+                if (!c.fits(w)) continue;
+                it.remove();
+                c.hire(worldPosition, card);
+                hands.get(i).put(c.getUUID(), s.getGameTime());
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    /** Broken: the cards fall out, and nobody works for it any more. */
+    void scatter() {
+        if (level == null) return;
+        for (int i = 0; i < SLOTS; i++) {
+            net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), cards.getStackInSlot(i));
+            hands.get(i).clear();
+        }
+    }
+
+    public ItemStack card(int slot) { return cards.getStackInSlot(slot); }
+    public int wanted(int slot) { return wanted[slot]; }
+    public int taken(int slot) { return level != null && level.isClientSide ? taken[slot] : hands.get(slot).size(); }
+
+    @Override
+    protected void write(CompoundTag t, HolderLookup.Provider reg, boolean clientPacket) {
+        super.write(t, reg, clientPacket);
+        t.put("Cards", cards.serializeNBT(reg));
+        t.putIntArray("Wanted", wanted);
+        if (clientPacket) {
+            int[] n = new int[SLOTS];
+            for (int i = 0; i < SLOTS; i++) n[i] = hands.get(i).size();
+            t.putIntArray("Taken", n);
+            return;
+        }
+        if (owner != null) t.putUUID("Owner", owner);
+        ListTag all = new ListTag();
+        for (int i = 0; i < SLOTS; i++) for (Map.Entry<UUID, Long> e : hands.get(i).entrySet()) {
+            CompoundTag h = new CompoundTag();
+            h.putInt("Card", i);
+            h.putUUID("Id", e.getKey());
+            h.putLong("Seen", e.getValue());
+            all.add(h);
+        }
+        t.put("Hands", all);
+    }
+
+    @Override
+    protected void read(CompoundTag t, HolderLookup.Provider reg, boolean clientPacket) {
+        super.read(t, reg, clientPacket);
+        cards.deserializeNBT(reg, t.getCompound("Cards"));
+        if (cards.getSlots() != SLOTS) cards.setSize(SLOTS);
+        int[] w = t.getIntArray("Wanted");
+        for (int i = 0; i < SLOTS; i++) wanted[i] = i < w.length ? Math.clamp(w[i], 1, MOST) : 1;
+        if (clientPacket) {
+            int[] n = t.getIntArray("Taken");
+            for (int i = 0; i < SLOTS; i++) taken[i] = i < n.length ? n[i] : 0;
+            return;
+        }
+        owner = t.hasUUID("Owner") ? t.getUUID("Owner") : null;
+        for (Map<UUID, Long> m : hands) m.clear();
+        ListTag all = t.getList("Hands", 10);
+        for (int i = 0; i < all.size(); i++) {
+            CompoundTag h = all.getCompound(i);
+            int card = h.getInt("Card");
+            if (card >= 0 && card < SLOTS && h.hasUUID("Id")) hands.get(card).put(h.getUUID("Id"), h.getLong("Seen"));
+        }
+    }
+
+    @Override public Component getDisplayName() { return Component.translatable("block.create_coglings.job_board"); }
+
+    @Override
+    public AbstractContainerMenu createMenu(int id, Inventory inv, Player p) { return new JobBoardMenu(id, inv, this); }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tip, boolean sneaking) {
+        Lang.builder(Coglings.ID).translate("board.title").style(ChatFormatting.WHITE).forGoggles(tip);
+        boolean any = false;
+        for (int i = 0; i < SLOTS; i++) {
+            if (cards.getStackInSlot(i).isEmpty()) continue;
+            any = true;
+            int have = taken(i);
+            Lang.builder(Coglings.ID).add(PunchCardItem.read(cards.getStackInSlot(i)).job().title().withStyle(ChatFormatting.GRAY)).space()
+                .add(Component.translatable("create_coglings.board.hands", have, wanted[i]).withStyle(have >= wanted[i] ? ChatFormatting.GREEN : ChatFormatting.GOLD)).forGoggles(tip, 1);
+        }
+        if (!any) Lang.builder(Coglings.ID).translate("board.empty").style(ChatFormatting.GRAY).forGoggles(tip, 1);
+        return true;
+    }
+}

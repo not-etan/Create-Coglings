@@ -23,7 +23,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
     private Component hint;
     private static final ResourceLocation CARD = Coglings.id("textures/gui/punch_card.png"), INVENTORY = Coglings.id("textures/gui/player_inventory.png");
     private static final int INK = 0x4A3426, FAINT = 0x8D6F45;
-    private Small less, more, clear, less2, more2, order, record, here, drop, spare;
+    private Small less, more, clear, less2, more2, order, record, here, drop, spare, foot;
     private SpeedSlider speed;
 
     public PunchCardScreen(PunchCardMenu menu, Inventory inv, Component title) {
@@ -54,7 +54,8 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         speed = addRenderableWidget(new SpeedSlider(leftPos + 10, topPos + 61, () -> menu.card().speed(), step -> press(PunchCardMenu.BUTTON_SPEED + step)));
         speed.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen.speed_hint", CoglingsConfig.fastestCrank(false))));
         spare = addRenderableWidget(new Small(leftPos + 161, topPos + 94, 14, PunchCardMenu.BUTTON_SPARE, "spare"));
-        shownOrder = shownSpare = null;
+        foot = addRenderableWidget(new Small(leftPos + 161, topPos + 82, 16, PunchCardMenu.BUTTON_FOOT, "on_foot"));
+        shownOrder = shownSpare = shownFoot = null;
         shownClear = null;
         refresh();
     }
@@ -91,6 +92,10 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         String time = c.isSpare() ? "spare" : "spare_not";
         if (!time.equals(shownSpare)) spare.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + time)));
         shownSpare = time;
+        foot.visible = PunchCardMenu.mayChooseFoot(c);
+        String way = c.onFoot() ? "on_foot" : "by_car";
+        if (!way.equals(shownFoot)) foot.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + way)));
+        shownFoot = way;
         if (recording != shownRecording || record.getTooltip() == null) record.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + (recording ? "finish.hint" : "record.hint"))));
         shownRecording = recording;
         record.visible = c.job() == Job.ROUTE;
@@ -102,7 +107,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
     /** Another job would throw the route away: that takes a second click. */
     private JobButton asked;
     private int askedFor;
-    private String shownOrder, shownClear, shownSpare;
+    private String shownOrder, shownClear, shownSpare, shownFoot;
     private boolean shownRecording;
 
     /** What the route on this card is like, or what to do for one. */
@@ -272,6 +277,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
             WorkCard c = menu.card();
             if (icon == 5) return menu.recorded() >= 0 ? 6 : 5;
             if (icon == 14) return c.isSpare() ? 15 : 14;
+            if (icon == 16) return c.onFoot() ? 17 : 16;
             if (icon != 3) return icon;
             return switch (c.job()) { case HERD -> c.ordered() ? 9 : 8; case MAINTAIN -> c.ordered() ? 11 : 10; case ROUTE -> c.ordered() ? 13 : 12; default -> c.ordered() ? 4 : 3; };
         }

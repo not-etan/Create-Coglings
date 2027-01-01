@@ -1,0 +1,477 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "front": "create_coglings:block/job_board_front",
+    "wood": "create_coglings:block/job_board_wood",
+    "card": "create_coglings:block/job_board_card",
+    "particle": "create_coglings:block/job_board_wood"
+  },
+  "elements": [
+    {
+      "name": "panel",
+      "from": [
+        0,
+        5,
+        7
+      ],
+      "to": [
+        16,
+        16,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#front",
+          "uv": [
+            0,
+            0,
+            16,
+            11
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            0,
+            16,
+            11
+          ]
+        },
+        "east": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            0,
+            2,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            14,
+            0,
+            16,
+            11
+          ]
+        },
+        "up": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "name": "leg",
+      "from": [
+        1,
+        0,
+        7
+      ],
+      "to": [
+        3,
+        5,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            1,
+            11,
+            3,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            1,
+            11,
+            3,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            11,
+            2,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            2,
+            11,
+            4,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "leg",
+      "from": [
+        13,
+        0,
+        7
+      ],
+      "to": [
+        15,
+        5,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood",
+          "uv": [
+            13,
+            11,
+            15,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#wood",
+          "uv": [
+            13,
+            11,
+            15,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            11,
+            2,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#wood",
+          "uv": [
+            2,
+            11,
+            4,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#wood",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "card",
+      "from": [
+        11,
+        11,
+        6.75
+      ],
+      "to": [
+        14,
+        15,
+        7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#card",
+          "uv": [
+            0,
+            0,
+            3,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#card",
+          "uv": [
+            0,
+            0,
+            0.25,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#card",
+          "uv": [
+            2.75,
+            0,
+            3,
+            4
+          ]
+        },
+        "up": {
+          "texture": "#card",
+          "uv": [
+            0,
+            0,
+            3,
+            0.25
+          ]
+        },
+        "down": {
+          "texture": "#card",
+          "uv": [
+            0,
+            3.75,
+            3,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "card",
+      "from": [
+        6.5,
+        11,
+        6.75
+      ],
+      "to": [
+        9.5,
+        15,
+        7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#card",
+          "uv": [
+            5,
+            0,
+            8,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#card",
+          "uv": [
+            5,
+            0,
+            5.25,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#card",
+          "uv": [
+            7.75,
+            0,
+            8,
+            4
+          ]
+        },
+        "up": {
+          "texture": "#card",
+          "uv": [
+            5,
+            0,
+            8,
+            0.25
+          ]
+        },
+        "down": {
+          "texture": "#card",
+          "uv": [
+            5,
+            3.75,
+            8,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "card",
+      "from": [
+        6.5,
+        6,
+        6.75
+      ],
+      "to": [
+        9.5,
+        10,
+        7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#card",
+          "uv": [
+            5,
+            8,
+            8,
+            12
+          ]
+        },
+        "east": {
+          "texture": "#card",
+          "uv": [
+            5,
+            8,
+            5.25,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#card",
+          "uv": [
+            7.75,
+            8,
+            8,
+            12
+          ]
+        },
+        "up": {
+          "texture": "#card",
+          "uv": [
+            5,
+            8,
+            8,
+            8.25
+          ]
+        },
+        "down": {
+          "texture": "#card",
+          "uv": [
+            5,
+            11.75,
+            8,
+            12
+          ]
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        20,
+        200,
+        0
+      ],
+      "translation": [
+        0,
+        -1,
+        0
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        -1,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        70,
+        200,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        1
+      ],
+      "scale": [
+        0.38,
+        0.38,
+        0.38
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        200,
+        0
+      ],
+      "scale": [
+        0.42,
+        0.42,
+        0.42
+      ]
+    }
+  }
+}

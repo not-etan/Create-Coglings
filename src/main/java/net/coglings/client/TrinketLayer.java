@@ -189,7 +189,7 @@ class TrinketLayer extends RenderLayer<Cogling, CoglingModel> {
 
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
-        if (c.isInvisible()) return;
+        if (c.isInvisible() || getParentModel().covered) return;
         List<Job> pins = CoglingsConfig.SERVICE_PINS.get() ? best(c) : List.of();
         boolean roster = c.has(Upgrade.ROSTER), music = c.has(Upgrade.JUKEBOX);
         boolean whistle = c.has(Upgrade.WHISTLE);

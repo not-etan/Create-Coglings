@@ -63,7 +63,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
 
             @Override
             public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
-                if (c.isInvisible() || getParentModel().spyglass(c) < 0.6F) return;
+                if (c.isInvisible() || getParentModel().covered || getParentModel().spyglass(c) < 0.6F) return;
                 ms.pushPose();
                 getParentModel().toEye(ms);
                 ms.translate(0, 0, 0.2F); // the item starts four pixels in front of the middle of a player's head
@@ -118,7 +118,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
         @Override
         public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
             ItemStack item = c.shownItem();
-            if (item.isEmpty() || !c.wearsCrate() && c.isFishing(pt)) return; // both hands are on the rod
+            if (item.isEmpty() || getParentModel().covered || !c.wearsCrate() && c.isFishing(pt)) return; // both hands are on the rod
             ms.pushPose();
             boolean crate = c.hasFrame();
             getParentModel().toLoad(ms, crate);

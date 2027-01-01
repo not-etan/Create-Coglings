@@ -152,7 +152,7 @@ public class PackLayer extends RenderLayer<Cogling, CoglingModel> {
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
         boolean tank = c.has(Upgrade.TANK);
-        if (!tank && !c.has(Upgrade.BATTERY) || c.isInvisible()) return;
+        if (!tank && !c.has(Upgrade.BATTERY) || c.isInvisible() || getParentModel().covered) return;
         CoglingModel m = getParentModel();
         Fitted f = fitted.computeIfAbsent(c.look(), l -> fit(m, l));
         ms.pushPose();

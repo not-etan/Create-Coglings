@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -28,18 +29,24 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** The hats. Each is built once, standing on its brim, and put on wherever a look has the top of its head. */
 public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
     /** Drawn a little flatter than they are built. */
     static final float HIGH = 0.88F;
+    /** The size of small and of large blocks on a head. */
+    private static final float SMALL = 0.75F, LARGE = 0.5F;
     static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/hats.png");
     static final Map<Hat, ModelPart> HATS = new EnumMap<>(Hat.class);
     /** A red cap with a bobble, for a few days in December. */
     static final ModelPart WINTER = hat(box(52, 46, -4, -2, -4, 8, 2, 8), box(84, 46, -3, -5, -3, 6, 3, 6), box(108, 46, -1.5F, -6.6F, -0.5F, 3, 2, 3), box(108, 52, -1, -7.4F, 1.8F, 2, 2, 2));
+    /** A bucket upside down, its handle hanging down behind. */
+    static final ModelPart BUCKET = hat(box(64, 37, -4, -1, -4, 8, 1, 8), box(0, 23, -3.5F, -5, -3.5F, 7, 4, 7), box(28, 56, -4.5F, -0.8F, 0.5F, 9, 1, 5));
     private static final ItemStack PUMPKIN = new ItemStack(Items.CARVED_PUMPKIN);
 
     static {
@@ -69,16 +76,19 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
         CoglingModel model = getParentModel();
-        ItemStack worn = model.festive == Season.PUMPKIN ? PUMPKIN : model.onHead;
-        ModelPart hat = model.festive == Season.WINTER ? WINTER : HATS.get(model.hat);
-        if (hat == null && worn.isEmpty() || c.isInvisible() || Mth.lerp(pt, c.boxedO, c.boxed) > 0.5F) return; // under a cardboard box there is no room for one
+        ItemStack worn = worn(model);
+        ModelPart hat = part(model);
+        if (hat == null && worn.isEmpty() || c.isInvisible() || model.covered) return;
         Look look = c.look();
         ms.pushPose();
         if (look == Look.SCUTTLER) getParentModel().toBody(ms); // its face is far too low for a hat
         else getParentModel().toHead(ms);
-        ms.translate(0, (top(look) - lift(look, getParentModel().hatFold)) / 16F, back(look) / 16F);
+        ms.translate(0, (hat == null ? model.stand(slight(worn)) : top(look) - lift(look, model.hatFold)) / 16F, back(look) / 16F);
         float size = size(look);
-        if (!worn.isEmpty()) wear(worn, ms, buf, light, c, size);
+        if (hat == null) {
+            ms.scale(1, model.hatFold, 1);
+            wear(worn, ms, buf, light, c, size);
+        }
         else {
             ms.scale(size, size * HIGH * getParentModel().hatFold, size);
             hat.render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), light, LivingEntityRenderer.getOverlayCoords(c, 0));
@@ -92,8 +102,7 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
         if (worn.getItem() instanceof BlockItem item) {
             BlockState state = item.getBlock().defaultBlockState();
             if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH); // a face looks the way its own does
-            boolean slight = state.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO).isEmpty() || state.is(Blocks.FLOWER_POT);
-            float k = size * (slight ? 0.75F : 0.5F);
+            float k = size * (slight(worn) ? SMALL : LARGE);
             ms.scale(k, k, k);
             ms.translate(-0.5F, 0, -0.5F);
             blocks.renderSingleBlock(state, ms, buf, light, OverlayTexture.NO_OVERLAY);
@@ -105,7 +114,41 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
         }
     }
 
-    public static float tall(Look look, Hat hat) {
+    /** A thing on its head that is not one of the hats, or nothing. */
+    private static ItemStack worn(CoglingModel m) { return m.festive == Season.PUMPKIN ? PUMPKIN : m.onHead.is(Items.BUCKET) ? ItemStack.EMPTY : m.onHead; }
+
+    private static ModelPart part(CoglingModel m) { return m.festive == Season.WINTER ? WINTER : m.onHead.is(Items.BUCKET) ? BUCKET : HATS.get(m.hat); }
+
+    private static VoxelShape shape(ItemStack worn) { return worn.getItem() instanceof BlockItem b ? b.getBlock().defaultBlockState().getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) : Shapes.empty(); }
+
+    /** Flowers, a lantern, anything that lies flat: it stands on the look's own cap. A large one takes its place. */
+    private static boolean slight(ItemStack worn) {
+        VoxelShape s = shape(worn);
+        return s.isEmpty() || s.max(Direction.Axis.X) - s.min(Direction.Axis.X) < 0.6 || worn.getItem() instanceof BlockItem b && b.getBlock().defaultBlockState().getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
+    }
+
+    /** Whether the look's own cap shows. */
+    public static boolean keepsCap(CoglingModel m) { return part(m) == null && (worn(m).isEmpty() || slight(worn(m)) && m.look() != Look.SCUTTLER); }
+
+    public static boolean bare(CoglingModel m) { return part(m) == null && worn(m).isEmpty(); }
+
+    /** How tall whatever it wears is, before it is folded. */
+    public static float tall(CoglingModel m, Look look) {
+        if (m.festive == Season.WINTER) return 7.4F * size(look) * HIGH;
+        if (m.onHead.is(Items.BUCKET)) return 5 * size(look) * HIGH;
+        ItemStack worn = worn(m);
+        if (worn.isEmpty()) return tall(look, m.hat);
+        VoxelShape s = shape(worn);
+        return s.isEmpty() ? 1 : 16 * (float) s.max(Direction.Axis.Y) * size(look) * (slight(worn) ? SMALL : LARGE);
+    }
+
+    /** What folding it all the way would save. */
+    public static float gives(CoglingModel m, Look look) { return tall(m, look) - (part(m) == null ? 0 : lift(look, 0)); }
+
+    /** Its highest point, from the origin of the part it is on. */
+    public static float peak(CoglingModel m, Look look) { return (part(m) == null ? m.stand(slight(worn(m))) : top(look) - lift(look, m.hatFold)) - tall(m, look) * m.hatFold; }
+
+    private static float tall(Look look, Hat hat) {
         float tall = switch (hat) { case STRAW -> 4; case TOP -> 7; case HARD -> 4.6F; case HELMET -> 4.7F; case CAPTAIN, ENGINEER -> 3.8F; default -> 0; };
         return tall * size(look) * HIGH;
     }

@@ -139,6 +139,7 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
         int over = LivingEntityRenderer.getOverlayCoords(c, 0);
         belts(ms, () -> buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), () -> buf.getBuffer(RenderType.entityCutoutNoCull(CrateLayer.SHEET)), light, over, m, f, c.has(Upgrade.SOLES), swing);
         for (Upgrade u : Upgrade.list(c.upgrades())) {
+            if (m.covered && u != Upgrade.SOLES && u != Upgrade.GEARS) continue; // only its feet show
             if (u == Upgrade.SPEEDOMETER) {
                 float crank = Mth.lerp(pt, c.crankPoseO, c.crankPose);
                 f.needle.xRot = -1.9F + 3.8F * crank * m.pace(c) + crank * 0.05F * Mth.sin(age * 1.3F);

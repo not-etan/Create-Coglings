@@ -66,6 +66,8 @@ public class HarvestJob extends WorkJob {
     private boolean foundThisRound, delivering;
     /** A lonely sea pickle that bone meal would do good, and one that is getting some. */
     private BlockPos hungry, feeding;
+    /** Whether this round over the marks has come past living coral that could grow more. */
+    private boolean bareReef;
     private final Forester forester;
     private final Digger digger;
     private final Reef reef;
@@ -201,6 +203,7 @@ public class HarvestJob extends WorkJob {
                 }
                 foundThisRound = false;
                 hungry = null;
+                bareReef = false;
                 return false;
             }
             // from one block under the lowest mark to three above the highest
@@ -211,7 +214,11 @@ public class HarvestJob extends WorkJob {
                 cursor = 0;
                 field++;
             }
-            if (hungry == null && (isHungry(level, pos) || reef.isHungry(level, pos)) && usable(pos) && level.mayInteract(c.hands(), pos)) hungry = pos;
+            if (!bareReef && reef.isBare(level, pos) && usable(pos) && level.mayInteract(c.hands(), pos)) {
+                bareReef = true; // coral comes before sea pickles, which would eat all the bone meal while it waits for its next meal
+                hungry = null;
+            }
+            if (hungry == null && (bareReef ? reef.isHungry(level, pos) : isHungry(level, pos)) && usable(pos) && level.mayInteract(c.hands(), pos)) hungry = pos;
             if (usable(pos) && (isRipe(level, pos, level.getBlockState(pos)) || forester.fells(level, pos, level.getBlockState(pos)) || reef.cuts(level, pos, level.getBlockState(pos)) || relics.finds(level, pos, level.getBlockState(pos))) && level.mayInteract(c.hands(), pos)) {
                 crop = pos;
                 foundThisRound = true;

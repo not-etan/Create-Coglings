@@ -56,10 +56,12 @@ final class Reef {
     /** Bone meal brings up more seagrass than coral, and where that stands nothing else can grow. */
     private static boolean isWeed(Level level, BlockPos pos, BlockState state) { return state.is(Blocks.SEAGRASS) && level.getBlockState(pos.below()).is(BlockTags.CORAL_BLOCKS); }
 
+    boolean isHungry(ServerLevel level, BlockPos pos) { return level.getGameTime() >= nextMeal && isBare(level, pos); }
+
     /** A living coral block with clear water above and little growing around it. */
-    boolean isHungry(ServerLevel level, BlockPos pos) {
+    boolean isBare(ServerLevel level, BlockPos pos) {
         BlockPos up = pos.above();
-        return level.getGameTime() >= nextMeal && level.getBlockState(pos).is(BlockTags.CORAL_BLOCKS) && level.getBlockState(up).is(Blocks.WATER) && level.getFluidState(up).isSource()
+        return level.getBlockState(pos).is(BlockTags.CORAL_BLOCKS) && level.getBlockState(up).is(Blocks.WATER) && level.getFluidState(up).isSource()
             && hasTool(level) && level.getBiome(up).is(BiomeTags.PRODUCES_CORALS_FROM_BONEMEAL) && around(level, up) < LUSH;
     }
 

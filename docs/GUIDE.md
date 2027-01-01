@@ -136,7 +136,7 @@ A Route card holds a way through the world and its stops. Choose the Route job o
 
 **Sea pickles.** A harvester takes all but one of each cluster. With bone meal in the container for its harvest, it also feeds single pickles that stand on living coral, and they spread. Under water it needs Sealed Joints.
 
-**Coral.** Hand a Harvest Cogling an axe or a pickaxe with Silk Touch, and it cuts living coral and coral fans, but only where at least three others stand close, so a reef never goes bare. With bone meal in the container for its harvest it also grows more, around living coral blocks in a warm ocean: one bone meal every 20 seconds, and none where enough grows already. It weeds the seagrass that comes up on the coral blocks. Under water it needs Sealed Joints. Setting: `tendReefs`.
+**Coral.** Hand a Harvest Cogling an axe or a pickaxe with Silk Touch, and it cuts living coral and coral fans, but only where at least three others stand close, so a reef never goes bare. With bone meal in the container for its harvest it also grows more, around living coral blocks in a warm ocean: one bone meal every 20 seconds, and none where enough grows already. Sea pickles get bone meal only once the coral has had enough. It weeds the seagrass that comes up on the coral blocks. Under water it needs Sealed Joints. Setting: `tendReefs`.
 
 **Suspicious sand and gravel.** A Harvest Cogling with empty hands brushes out what is hidden in the suspicious sand and gravel of its area, on land or, with Sealed Joints, in ocean ruins. Put a brush into the container for its harvest (held out to a Cogling, a brush opens its looks). It only gets at blocks with an open side. Setting: `brushRelics`.
 

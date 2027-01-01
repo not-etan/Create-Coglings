@@ -69,9 +69,13 @@ public final class ModRegistry {
     public static final Supplier<BlockEntityType<net.coglings.board.JobBoardBlockEntity>> JOB_BOARD_BE = BLOCK_ENTITIES.register("job_board", () ->
         BlockEntityType.Builder.of(net.coglings.board.JobBoardBlockEntity::new, JOB_BOARD.get()).build(null));
 
+    public static final DeferredBlock<net.coglings.pole.BrassPoleBlock> BRASS_POLE = BLOCKS.registerBlock("brass_pole", net.coglings.pole.BrassPoleBlock::new,
+        BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_YELLOW).strength(1.5F, 6F).sound(SoundType.COPPER).noOcclusion().noCollission().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+
     public static final DeferredItem<CoglingItem> COGLING_ITEM = ITEMS.registerItem("cogling", CoglingItem::new, new Item.Properties().stacksTo(1).fireResistant());
     public static final DeferredItem<BlockItem> WINDING_DOCK_ITEM = ITEMS.registerSimpleBlockItem(WINDING_DOCK);
     public static final DeferredItem<BlockItem> JOB_BOARD_ITEM = ITEMS.registerSimpleBlockItem(JOB_BOARD);
+    public static final DeferredItem<BlockItem> BRASS_POLE_ITEM = ITEMS.registerSimpleBlockItem(BRASS_POLE);
     public static final DeferredItem<net.coglings.entity.CrewLedgerItem> CREW_LEDGER = ITEMS.registerItem("crew_ledger", net.coglings.entity.CrewLedgerItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<PunchCardItem> PUNCH_CARD = ITEMS.registerItem("punch_card", PunchCardItem::new, new Item.Properties().stacksTo(16));
     public static final Map<Upgrade, DeferredItem<PartItem>> UPGRADES = new EnumMap<>(Upgrade.class);
@@ -96,6 +100,7 @@ public final class ModRegistry {
             out.accept(WINDING_DOCK_ITEM.get());
             out.accept(PUNCH_CARD.get());
             out.accept(JOB_BOARD_ITEM.get());
+            out.accept(BRASS_POLE_ITEM.get());
             out.accept(CREW_LEDGER.get());
             for (Upgrade u : Upgrade.values()) out.accept(u.item());
             net.coglings.record.Records.show(out::accept);

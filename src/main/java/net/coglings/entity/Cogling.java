@@ -268,8 +268,13 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 nodeEvaluator.setCanPassDoors(true);
                 return new PathFinder(nodeEvaluator, nodes);
             }
-            /** Down on the floor, unless it swims there. */
-            @Override protected double getGroundY(Vec3 at) { return has(Upgrade.SEALS) && level.getFluidState(BlockPos.containing(at)).is(net.minecraft.tags.FluidTags.WATER) ? at.y : super.getGroundY(at); }
+            /** Down on the floor, unless it swims there, or climbs: a ladder is no floor, but the way leads through each of its blocks. */
+            @Override protected double getGroundY(Vec3 at) {
+                BlockPos p = BlockPos.containing(at);
+                return has(Upgrade.SEALS) && level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER) || Climb.is(level, p) || Climb.is(level, p.below()) ? at.y : super.getGroundY(at);
+            }
+            /** Half way up a ladder it still knows where it is going. */
+            @Override protected boolean canUpdatePath() { return super.canUpdatePath() || Climb.isOn(Cogling.this); }
         };
         n.setCanOpenDoors(true);
         n.setCanPassDoors(true);
@@ -1702,6 +1707,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         return super.isInvulnerableTo(s) || s.is(HARMLESS) || s.getEntity() instanceof Player p && !obeys(p);
     }
 
+    /** Scaffolding lets through whoever means to go down. A player sneaks for that; a Cogling's way says so. */
+    @Override public boolean isDescending() { return !level().isClientSide && Climb.goesDown(this); }
     @Override public boolean removeWhenFarAway(double d) { return false; }
     @Override public boolean requiresCustomPersistence() { return true; }
     @Override protected boolean shouldDespawnInPeaceful() { return false; }
@@ -1739,6 +1746,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         swim.look();
         if (!swim.isAfloat()) {
             super.travel(input);
+            if (!level().isClientSide) Climb.move(this);
             return;
         }
         if (isControlledByLocalInstance()) swim.move();

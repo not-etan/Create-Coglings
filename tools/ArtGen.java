@@ -157,6 +157,20 @@ public class ArtGen {
           g.save("block/job_board_card"); }
     }
 
+    /** The Brass Pole: a round bar, lit from one side, with a collar where it meets the floor. And its picture in the hand. */
+    static void pole() throws IOException {
+        Img g = new Img(16, 16, 41);
+        int[][] lit = {{6, 4}, {4, 3}, {3, 2}, {5, 3}}; // the four sides, each two wide
+        for (int s = 0; s < 4; s++) for (int y = 0; y < 16; y++) { g.px(2 * s, y, BRASS[lit[s][0] - (y % 8 == 7 ? 1 : 0)]); g.px(2 * s + 1, y, BRASS[lit[s][1] - (y % 8 == 7 ? 1 : 0)]); }
+        g.rect(8, 0, 2, 2, BRASS[5]); g.px(9, 1, BRASS[3]);
+        for (int x = 10; x < 13; x++) { g.px(x, 0, BRASS[x == 10 ? 6 : x == 11 ? 4 : 2]); for (int y = 2; y < 5; y++) g.px(x, y, BRASS[x == 11 && y == 3 ? 2 : 4]); }
+        g.save("block/brass_pole");
+        Img i = new Img(16, 16, 42);
+        for (int y = 1; y < 15; y++) { i.px(7, y, BRASS[6]); i.px(8, y, BRASS[4]); i.px(9, y, BRASS[2]); if (y % 5 == 0) { i.px(7, y, BRASS[5]); i.px(8, y, BRASS[3]); i.px(9, y, BRASS[1]); } }
+        for (int x = 6; x < 11; x++) { i.px(x, 15, BRASS[x < 8 ? 5 : x < 10 ? 3 : 1]); i.px(x, 0, BRASS[x < 8 ? 6 : x < 10 ? 4 : 2]); }
+        i.save("item/brass_pole");
+    }
+
     static void items() throws IOException {
         { Map<Character, Integer> q = new HashMap<>(); for (int i = 0; i < 8; i++) { q.put((char) ('0' + i), BRASS[i]); q.put((char) ('a' + i), WOOD[i]); }
           q.put('P', 0xf4e6c2); q.put('Q', 0xe3cf9f); q.put('R', 0xc9ae78); q.put('T', 0x3b2c1c); q.put('L', 0x6e3b2a); q.put('M', 0x8a4a33); q.put('N', 0xa55c3f); q.put('O', 0x4f2a1f); q.put('G', 0x6fc04a); q.put('X', 0xe0523a);
@@ -480,7 +494,7 @@ public class ArtGen {
 
     public static void main(String[] a) throws Exception {
         String root = a.length > 0 ? a[0] : "."; RES = root + "/src/main/resources/assets/create_coglings/"; JAVA = root + "/src/main/java/net/coglings/";
-        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); cardboard(); board(); gui(); picker(); json(root + "/build/cogling-shape.json");
+        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); cardboard(); board(); pole(); gui(); picker(); json(root + "/build/cogling-shape.json");
         System.out.println("art written to " + RES);
     }
 }

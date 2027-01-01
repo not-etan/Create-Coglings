@@ -10,6 +10,8 @@
 - Crew Ledger: a book with one line for each Cogling you own, also those where the world is not loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
 - `/coglings crew` prints the crew list into the chat
+- Coglings climb ladders and scaffolding, up and down, wherever their way leads over one
+- Brass Pole: a pole through a hole in a floor that Coglings climb and slide down. Players climb it like a ladder
 - New setting: `boardRange`
 - Saplings are no longer cut as if they were ripe crops
 - New display settings: `wornItems`, `holidayHats`, `duckAndCover`

@@ -1736,6 +1736,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** Its owner, whoever is on the owner's team, and operators. */
     public static boolean isFriend(Level level, @Nullable UUID owner, Player p) {
         if (owner == null || owner.equals(p.getUUID()) || p.hasPermissions(2)) return true;
+        if (net.coglings.compat.Parties.together(level.getServer(), owner, p.getUUID())) return true; // a party of Open Parties and Claims
         net.minecraft.world.scores.PlayerTeam team = p.getTeam();
         if (team == null) return false;
         Player there = level.getPlayerByUUID(owner);

@@ -29,7 +29,7 @@ public class DockDisplay extends DisplaySource {
     }
 
     /** Measured in the world: a ship's crew is around its dock wherever the ship is. */
-    static List<Cogling> crew(WindingDockBlockEntity dock) {
+    public static List<Cogling> crew(WindingDockBlockEntity dock) {
         var at = net.coglings.ships.Ships.centre(dock.getLevel(), dock.getBlockPos());
         List<Cogling> l = new ArrayList<>(dock.getLevel().getEntitiesOfClass(Cogling.class, AABB.ofSize(at, 2 * RANGE, 2 * RANGE, 2 * RANGE), Cogling::isAlive));
         l.sort(java.util.Comparator.comparingDouble(Cogling::wound));

@@ -197,7 +197,7 @@ public class WindingDockBlockEntity extends KineticBlockEntity implements Anchor
     public boolean alarm() { return alarm; }
 
     /** What doesn't pass by itself. A pause is the owner's own doing, and one that waits for a free dock is looked after. */
-    private static boolean needsOwner(net.coglings.entity.CoglingStatus s) {
+    public static boolean needsOwner(net.coglings.entity.CoglingStatus s) {
         return switch (s) { case BLOCKED, UNREACHABLE, UNWOUND, ADRIFT, UNFIT, STUCK, FORBIDDEN, GONE, DRY, NO_ROD, LEFT_BEHIND -> true; default -> false; };
     }
 

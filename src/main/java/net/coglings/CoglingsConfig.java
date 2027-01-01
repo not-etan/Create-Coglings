@@ -159,7 +159,7 @@ public final class CoglingsConfig {
         OPEN_GATES = b.comment("Coglings open doors and fence gates in their way, and close them again.").define("openGates", true);
         DRIVE = b.comment("Coglings can drive vehicles of other mods that let mobs drive them, and pump handcars.").define("driveVehicles", true);
         CLIMB_BACK = b.comment("Coglings that fall off a moving ship climb back aboard.").define("climbBackAboard", true);
-        OWNER_ONLY = b.comment("Only the player who placed a Cogling, and whoever is on the same scoreboard team, can give it work, change it, pick it up or hurt it. Operators always can.").define("ownerOnly", false);
+        OWNER_ONLY = b.comment("Only the player who placed a Cogling, and whoever is on the same scoreboard team or in the same party of Open Parties and Claims, can give it work, change it, pick it up or hurt it. Operators always can.").define("ownerOnly", false);
         MOST_EACH = b.comment("How many Coglings each player can have in the loaded part of the world. 0 = no limit. Those that are there already stay.").defineInRange("mostPerPlayer", 0, 0, 10_000);
         CHAINS = b.comment("On a way of 24 blocks or more, a Cogling takes hold of a Chain Conveyor that turns at 32 RPM or more and goes most of it, where it can get on and off: at wheels with a floor two to five blocks below. Hanging on the chain costs its spring nothing.").define("rideChains", true);
         LIFTS = b.comment("Where no stairs lead to the floor a Cogling has to get to, it takes a Create elevator within 24 blocks that stops at both floors: it calls the cabin, steps in, sends it on and steps out.").define("rideElevators", true);

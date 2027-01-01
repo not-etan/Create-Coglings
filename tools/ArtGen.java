@@ -26,7 +26,7 @@ public class ArtGen {
         part("left_leg", null, 2, 19, 0, 0).c(52, 13, -1, 0, -1, 2, 3, 2).c(28, 20, -1.5, 3, -2.5, 3, 2, 4);
         part("body", null, 0, 19, 0, 0).c(0, 13, -4, -7, -3, 8, 7, 6).c(0, 49, -4, -2, -3, 8, 1, 6, 0.35).c(30, 4, -2, -6.5, -3.6, 4, 4, 1);
         part("needle", "body", 0, -4.5, -3.65, 0).c(40, 4, -0.5, -1.5, 0, 1, 2, 0);
-        part("collar", "body", 0, -7.5, 0, 0).c(0, 26, -4, -0.5, -4, 8, 1, 8);
+        part("collar", "body", 0, -7.5, 0, 0).c(0, 26, -4, -0.5, -4, 8, 1, 8, 0.05); // a hair larger than the teeth, or the two flicker
         for (int i = 0; i < 4; i++) part("tooth" + i, "collar", 0, i % 2 == 0 ? 0 : 0.02, 0, i * 45).c(0, 35, -5.5, -0.5, -1, 11, 1, 2);
         part("head", "body", 0, -8, 0, 0).c(0, 0, -4, -6, -3.5, 8, 6, 7).c(30, 0, -3.5, -4.5, -4.25, 3, 3, 1).c(38, 0, 0.5, -4.5, -4.25, 3, 3, 1)
             .c(46, 0, -5, -4, -1, 1, 2, 2).c(46, 0, 4, -4, -1, 1, 2, 2);
@@ -160,7 +160,7 @@ public class ArtGen {
     /** The Brass Pole: a round bar, lit from one side, with a collar where it meets the floor. And its picture in the hand. */
     static void pole() throws IOException {
         Img g = new Img(16, 16, 41);
-        int[][] lit = {{6, 4}, {4, 3}, {3, 2}, {5, 3}}; // the four sides, each two wide
+        int[][] lit = {{6, 5}, {5, 4}, {5, 4}, {6, 5}}; // the four sides, each two wide; the world shades them as well
         for (int s = 0; s < 4; s++) for (int y = 0; y < 16; y++) { g.px(2 * s, y, BRASS[lit[s][0] - (y % 8 == 7 ? 1 : 0)]); g.px(2 * s + 1, y, BRASS[lit[s][1] - (y % 8 == 7 ? 1 : 0)]); }
         g.rect(8, 0, 2, 2, BRASS[5]); g.px(9, 1, BRASS[3]);
         for (int x = 10; x < 13; x++) { g.px(x, 0, BRASS[x == 10 ? 6 : x == 11 ? 4 : 2]); for (int y = 2; y < 5; y++) g.px(x, y, BRASS[x == 11 && y == 3 ? 2 : 4]); }
@@ -272,14 +272,16 @@ public class ArtGen {
         g = new Img(16, 16, 44); g.art(0, 0, p, // brass plating: a breastplate with shoulder pieces
             "..000......000..", ".06650....05530.", "0665550..0554430", "0654554114443320", "0544445114433220", ".00655441443200.", "..065554144330..", "..065544144320..", "..055544144320..", "..055444144220..", "...0544414320...", "..001111111100..", "..065555443320..", "..054444433220..", "...0000000000...", "................"
         ); g.save("item/brass_plating");
-        g = new Img(16, 16, 45); g.art(0, 0, p, // grip soles: a pair of studded soles
+        int[] sea = {0x173f3a, 0x235a52, 0x2f766b, 0x3c9183, 0x4fae9c, 0x6cc6b4, 0x93dccd, 0xc3f1e6}; // the rubber of soles and seals
+        Map<Character, Integer> rubber = new HashMap<>(p); for (int i = 0; i < 8; i++) rubber.put((char) ('a' + i), sea[Math.max(0, i - 2)]);
+        g = new Img(16, 16, 45); g.art(0, 0, rubber, // grip soles: a pair of studded soles
             "...000....000...", "..0ggf0..0gfe0..", ".0gfoed00gfoed0.", ".0fommed0fomled0", ".0ffoeed0ffoeed0", ".0feeeed0feeeed0", ".0foeodd0foeodc0", ".0fnemcd0fnemcc0", "..0feedc0.0eedc0", "..0foed0..0fod0.", "..0omld0..0omd0.", "..0foed0..0fod0.", "..0feecd0.0feec0", "..0eedcc0.0eedc0", "...0ccb0...0cc0.", "....000.....00.."
         ); g.save("item/grip_soles");
 
         g = new Img(16, 16, 48); g.art(0, 0, p, // signal whistle: a steam whistle for the shoulder, on a chain
             "......0000......", ".....077650.....", "....07665430.D..", "...0nnmmlkkj0.C.", "....07654320..D.", "....07654320..C.", "....0AAAAA20..D.", "....0AAAA320.C..", "....0A654320.D..", "....07654320C...", "....07654320D...", "...0nnmmlkkj0...", "....06544320....", ".....055430.....", "......0430......", ".......00......."
         ); g.save("item/signal_whistle");
-        int[] sea = {0x173f3a, 0x235a52, 0x2f766b, 0x3c9183, 0x4fae9c, 0x6cc6b4, 0x93dccd, 0xc3f1e6}; g = new Img(16, 16, 49); // sealed joints: two rubber rings and the copper that holds them
+        g = new Img(16, 16, 49); // sealed joints: two rubber rings and the copper that holds them
         disc(g, 10.4, 5.4, 2.4, 5.4, COPPER, 4, 0); disc(g, 10.4, 5.4, 2.4, 3.5, sea, 3, 0); disc(g, 5.6, 10.4, 2.3, 5.5, sea, 4, 0); disc(g, 5.6, 10.4, 2.3, 3.3, COPPER, 3, 0); g.save("item/sealed_joints");
 
         // what of them shows on a Cogling: plain brass and copper in any size, a dial, a glass
@@ -324,6 +326,7 @@ public class ArtGen {
     /** Six hats on one sheet. Each box is as large as in client/HatLayer.java. */
     static void hats() throws IOException {
         Img g = new Img(128, 64, 51);
+        int[] pail = {0x4a4d50, 0x62666a, 0x7c8084, 0x989ca0, 0xb2b6b9, 0xc8cbcd, 0xdcdedf, 0xf0f1f1};
         int[] straw = {0x5a431f, 0x7a5c2b, 0x9a7a3c, 0xb5934c, 0xcaa95e, 0xd9bc74, 0xe6cd8d, 0xf0dda6}, felt = {0x16141a, 0x1e1b22, 0x27242c, 0x312d37, 0x3b3642, 0x47414e, 0x544d5b, 0x655d6c},
             shell = {0x6b4a12, 0x8a6119, 0xa87a22, 0xc2922d, 0xd6a63a, 0xe2b74c, 0xebc866, 0xf3d989}, cloth = {0x8d8a80, 0xa3a095, 0xb8b5a9, 0xcac7ba, 0xd8d5c9, 0xe4e1d6, 0xeeece3, 0xf7f6f0}, denim = {0x222c3c, 0x2b384b, 0x35455c, 0x40536e, 0x4c6280, 0x5a7190, 0x6b82a0, 0x7f95b1};
         Painter weave = (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) { boolean flat = s.equals("top") || s.equals("bottom"); int ring = Math.min(Math.min(k, w - 1 - k), Math.min(j, h - 1 - j));
@@ -352,6 +355,10 @@ public class ArtGen {
         box(g, 84, 46, 6, 3, 6, (i, s, x, y, w, h) -> i.plate(x, y, w, h, red, s.equals("top") ? 5 : 4));
         box(g, 108, 46, 3, 2, 3, (i, s, x, y, w, h) -> i.plate(x, y, w, h, red, 4));
         box(g, 108, 52, 2, 2, 2, (i, s, x, y, w, h) -> i.plate(x, y, w, h, cloth, 6));
+        // a bucket, upside down: rim, pail and handle
+        box(g, 64, 37, 8, 1, 8, (i, s, x, y, w, h) -> i.plate(x, y, w, h, pail, s.equals("bottom") ? 1 : 5));
+        box(g, 0, 23, 7, 4, 7, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, pail, s.equals("bottom") ? 2 : 4); if (s.equals("top")) i.frame(x, y, w, h, pail, 6, 2); else if (h == 4) { i.rect(x + 1, y + 1, 1, 2, pail[7]); i.rect(x, y + 3, w, 1, pail[2]); if (s.equals("left") || s.equals("right")) i.px(x + 3, y + 2, pail[0]); } });
+        box(g, 28, 56, 9, 1, 5, (i, s, x, y, w, h) -> { if (s.equals("front")) return; i.rect(x, y, w, h, pail[1]); if (h == 5) { i.rect(x, y, 1, 5, pail[2]); i.rect(x + 8, y, 1, 5, pail[2]); for (int j = 0; j < 5; j++) for (int k = 1; k < 8; k++) if (j != (s.equals("top") ? 0 : 4)) i.clear(x + k, y + j); } });
         g.save("entity/cogling/hats");
     }
 

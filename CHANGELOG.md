@@ -3,9 +3,9 @@
 ## Unreleased
 - Rounds: the Route job now works with only Create installed. A Cogling walks a way you recorded on foot, stop after stop, and carries cargo between the chests marked at the stops. With Automobility a button on the card says whether such a way is walked or driven
 - Forester: a Harvest Cogling with an axe fells whole trees around its mark, brings in the wood and plants a sapling where each stood. Log walls and trees without grown leaves are left alone
-- A Cogling wears a flower, a flower pot, a pumpkin, a cake and other small things on its head when handed one (item tag `worn_on_head`)
+- A Cogling wears a flower, a flower pot, a pumpkin, a cake and other small things on its head when handed one (item tag `worn_on_head`). Small things stand on its own cap, and a bucket is worn upside down like a helmet
 - On a few days in December and October, Coglings without a hat of their own turn up in season
-- Duck and cover: a cardboard box while a creeper is close. Only a picture
+- Duck and cover: a cardboard box while a creeper is close. Only a picture: it ducks until all of it fits, and only its feet show when it walks
 - Job Board: pin up to six Punch Cards to it, and your Coglings without a job nearby take one by themselves. Each card asks for one to eight hands. The card stays pinned, so the next free Cogling takes over when one is sent elsewhere
 - Crew Ledger: a book with one line for each Cogling you own, also those where the world is not loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
@@ -28,6 +28,10 @@
 - It has two springs instead of lamps, in the world and as an item: the tighter they are, the more is in it
 - A Winding Dock fills a Precision Mainspring in the same time as an ordinary spring, so its wearer spends half as much time at the dock
 - New settings for each player: `noiseVolume` and `ticking`
+- Surfaces that lay in the same place no longer flicker through each other, on nine of the looks and several upgrades
+- Coglings that are low and long no longer sink their heads and claws into the floor when they run down, nod off or brace, and stay on their wheels while they do
+- Under a low ceiling a Mantel and a Kettle keep their faces clear, and a folded hat no longer lets the head show through
+- The Grip Soles item has the colors of the soles that a Cogling wears
 
 ## 1.0.0
 First release, for Minecraft 1.21.1, NeoForge and Create 6.0.10 or a newer 6.0.x.

@@ -24,7 +24,7 @@ Ponder scenes in the game show how everything works, and Engineer's Goggles show
 
 <img src="docs/images/jobs.jpg" alt="A picture of each job: haul, crank, harvest, gather, maintenance, guard, herd, fish, operate and route">
 
-**Fair power:** one Cogling at a Hand Crank makes 512 SU at 32 RPM, twice what a player does, and has to be wound in return. What each job can do and what it needs is [in the guide](docs/GUIDE.md#how-it-works).
+**Fair power:** one Cogling at a Hand Crank makes 512 SU at 32 RPM, twice what a player does, and has to be wound in return. Coglings also feed Blaze Burners, conduct trains and mind a Stock Ticker, [all with nothing but Create](docs/GUIDE.md#stokers-conductors-and-shopkeepers). What each job can do and what it needs is [in the guide](docs/GUIDE.md#how-it-works).
 
 ## Thirteen upgrades, three slots
 
@@ -42,7 +42,7 @@ Right-click the air with a Cogling in your hand, or a placed one with a Brush, t
 
 <img src="docs/images/crews.jpg" alt="Coglings crewing an airship, driving a car, steering a boat and pumping a handcar">
 
-Vehicles come from other mods, listed under [Works well with](#works-well-with). Coglings also crew submarines and walkers. How to crew each kind of craft: [docs/CREWS.md](docs/CREWS.md).
+Apart from trains, vehicles come from other mods, listed under [Works well with](#works-well-with). Coglings also crew submarines and walkers. How to crew each kind of craft: [docs/CREWS.md](docs/CREWS.md).
 
 ## Settings
 Nearly everything can be changed in the game: Mods, Create: Coglings, Config. All of it is listed [in the guide](docs/GUIDE.md#settings).

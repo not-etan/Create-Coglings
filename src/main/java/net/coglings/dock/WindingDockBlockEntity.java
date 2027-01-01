@@ -65,9 +65,9 @@ public class WindingDockBlockEntity extends KineticBlockEntity implements Anchor
     public boolean isAsked() { return asked > 0; }
     private static int capacity() { return CoglingsConfig.get(CoglingsConfig.DOCK_STORE); }
 
-    /** Called every tick by the Cogling at the dock, with the room left in its spring. Returns the tension it receives. */
-    public int wind(int room) {
-        int given = (int) Math.min(Math.min(room, stored), CoglingsConfig.windingRate());
+    /** Called every tick by the Cogling at the dock, with the room left in its spring and how much of that it can take at once. Returns the tension it receives. */
+    public int wind(int room, int rate) {
+        int given = (int) Math.min(Math.min(room, stored), rate);
         if (given <= 0) return 0;
         stored -= given;
         busy = 5;

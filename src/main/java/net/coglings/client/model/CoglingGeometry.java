@@ -63,7 +63,7 @@ public final class CoglingGeometry {
             .texOffs(40, 4).addBox(-0.5F, -1.5F, 0F, 1, 2, 0),
             PartPose.offset(0F, -4.5F, -3.65F));
         PartDefinition collar = body.addOrReplaceChild("collar", CubeListBuilder.create()
-            .texOffs(0, 26).addBox(-4F, -0.5F, -4F, 8, 1, 8),
+            .texOffs(0, 26).addBox(-4F, -0.5F, -4F, 8, 1, 8, new CubeDeformation(0.05F)),
             PartPose.offset(0F, -7.5F, 0F));
         collar.addOrReplaceChild("tooth0", CubeListBuilder.create()
             .texOffs(0, 35).addBox(-5.5F, -0.5F, -1F, 11, 1, 2),
@@ -144,7 +144,7 @@ public final class CoglingGeometry {
             .texOffs(50, 9).addBox(-0.5F, -1.5F, 0F, 1, 2, 0),
             PartPose.offset(0F, -4.2F, -3.78F));
         PartDefinition collar = body.addOrReplaceChild("collar", CubeListBuilder.create()
-            .texOffs(0, 25).addBox(-4F, -0.5F, -4F, 8, 1, 8),
+            .texOffs(0, 25).addBox(-4F, -0.5F, -4F, 8, 1, 8, new CubeDeformation(0.05F)),
             PartPose.offset(0F, -7.5F, 0F));
         collar.addOrReplaceChild("tooth0", CubeListBuilder.create()
             .texOffs(32, 25).addBox(-5.5F, -0.5F, -1F, 11, 1, 2),
@@ -229,7 +229,7 @@ public final class CoglingGeometry {
             .texOffs(40, 4).addBox(-0.5F, -1.5F, 0F, 1, 2, 0),
             PartPose.offset(0F, -4.5F, -3.65F));
         PartDefinition collar = body.addOrReplaceChild("collar", CubeListBuilder.create()
-            .texOffs(0, 26).addBox(-4F, -0.5F, -4F, 8, 1, 8),
+            .texOffs(0, 26).addBox(-4F, -0.5F, -4F, 8, 1, 8, new CubeDeformation(0.05F)),
             PartPose.offset(0F, -7.5F, 0F));
         collar.addOrReplaceChild("tooth0", CubeListBuilder.create()
             .texOffs(0, 35).addBox(-5.5F, -0.5F, -1F, 11, 1, 2),
@@ -310,7 +310,7 @@ public final class CoglingGeometry {
             .texOffs(40, 4).addBox(-0.5F, -1.5F, 0F, 1, 2, 0),
             PartPose.offset(0F, -4.5F, -3.65F));
         PartDefinition collar = body.addOrReplaceChild("collar", CubeListBuilder.create()
-            .texOffs(0, 26).addBox(-4F, -0.5F, -4F, 8, 1, 8),
+            .texOffs(0, 26).addBox(-4F, -0.5F, -4F, 8, 1, 8, new CubeDeformation(0.05F)),
             PartPose.offset(0F, -7.5F, 0F));
         collar.addOrReplaceChild("tooth0", CubeListBuilder.create()
             .texOffs(0, 35).addBox(-5.5F, -0.5F, -1F, 11, 1, 2),
@@ -396,7 +396,7 @@ public final class CoglingGeometry {
             .texOffs(34, 0).addBox(-0.5F, -1.5F, 0F, 1, 2, 0),
             PartPose.offset(0F, -4F, -5.02F));
         PartDefinition head = body.addOrReplaceChild("head", CubeListBuilder.create()
-            .texOffs(0, 16).addBox(-3F, -5F, -4F, 6, 4, 8)
+            .texOffs(0, 16).addBox(-3F, -5F, -4F, 6, 4, 8, new CubeDeformation(-0.04F))
             .texOffs(32, 12).addBox(-4F, -4F, -3F, 8, 4, 6)
             .texOffs(0, 37).addBox(-4F, -1F, -4F, 8, 1, 8, new CubeDeformation(0.3F))
             .texOffs(32, 41).addBox(-5F, -1F, -3F, 10, 1, 6, new CubeDeformation(0.15F))
@@ -404,7 +404,7 @@ public final class CoglingGeometry {
             .texOffs(32, 55).addBox(-3F, -4.9F, -4.9F, 6, 4, 1)
             .texOffs(32, 60).addBox(-2F, -5.9F, -4.9F, 4, 1, 1)
             .texOffs(22, 60).addBox(-2F, -0.9F, -4.9F, 4, 1, 1)
-            .texOffs(50, 48).addBox(-2F, -6.03F, -5.5F, 4, 1, 3),
+            .texOffs(50, 48).addBox(-2F, -6.03F, -5.5F, 4, 1, 3, new CubeDeformation(0.05F)),
             PartPose.offset(0F, -7F, 0F));
         head.addOrReplaceChild("cap", CubeListBuilder.create()
             .texOffs(32, 29).addBox(-1.5F, -2F, -1F, 3, 2, 3)
@@ -470,7 +470,7 @@ public final class CoglingGeometry {
             PartPose.offset(0F, -6.3F, -3.5F));
         PartDefinition head = body.addOrReplaceChild("head", CubeListBuilder.create()
             .texOffs(0, 0).addBox(-5F, -8F, -3F, 10, 8, 6)
-            .texOffs(40, 15).addBox(-4F, -8F, -4.02F, 8, 8, 1),
+            .texOffs(40, 15).addBox(-4F, -8.03F, -4.02F, 8, 8, 1),
             PartPose.offset(0F, -7F, 0F));
         head.addOrReplaceChild("needle", CubeListBuilder.create()
             .texOffs(56, 42).addBox(-0.5F, -2.5F, 0F, 1, 3, 0),
@@ -852,11 +852,11 @@ public final class CoglingGeometry {
             .texOffs(0, 16).addBox(-4.5F, -7.9F, -4.5F, 9, 1, 10, new CubeDeformation(0.05F))
             .texOffs(0, 37).addBox(-3F, -8.9F, -2.5F, 6, 1, 6)
             .texOffs(0, 27).addBox(-4F, -2F, -4F, 8, 1, 9, new CubeDeformation(0.2F))
-            .texOffs(20, 57).addBox(-2F, -2.3F, -4.6F, 4, 2, 1, new CubeDeformation(-0.1F))
+            .texOffs(20, 57).addBox(-2F, -2.35F, -4.6F, 4, 2, 1, new CubeDeformation(-0.1F))
             .texOffs(60, 4).addBox(2.6F, -1.6F, -4.5F, 1, 1, 1, new CubeDeformation(0.1F))
             .texOffs(60, 4).addBox(-3.6F, -1.6F, -4.5F, 1, 1, 1, new CubeDeformation(0.1F))
             .texOffs(48, 56).addBox(-1F, -10.6F, -0.7F, 2, 2, 2)
-            .texOffs(30, 57).addBox(-1F, -9.8F, -0.7F, 2, 1, 2, new CubeDeformation(0.3F)),
+            .texOffs(30, 57).addBox(-1F, -9.8F, -0.7F, 2, 1, 2, new CubeDeformation(0.34F)),
             PartPose.offset(0F, 20.6F, 0F));
         body.addOrReplaceChild("body_gauge", CubeListBuilder.create()
             .texOffs(12, 52).addBox(-2F, -2F, -0.6F, 4, 4, 1),
@@ -944,10 +944,10 @@ public final class CoglingGeometry {
             PartPose.offset(0F, 19.4F, 0F));
         body.addOrReplaceChild("body_gauge", CubeListBuilder.create()
             .texOffs(52, 36).addBox(-2F, -2F, -0.6F, 4, 4, 1),
-            PartPose.offset(0F, -1.8F, -3.5F));
+            PartPose.offset(0F, -1.65F, -3.5F));
         body.addOrReplaceChild("needle", CubeListBuilder.create()
             .texOffs(62, 0).addBox(-0.5F, -1.5F, 0F, 1, 2, 0),
-            PartPose.offset(0F, -1.8F, -4.16F));
+            PartPose.offset(0F, -1.65F, -4.16F));
         body.addOrReplaceChild("key", CubeListBuilder.create()
             .texOffs(58, 41).addBox(-0.5F, -0.5F, 0F, 1, 1, 2)
             .texOffs(32, 25).addBox(-4.5F, -1.5F, 2F, 1, 3, 1)
@@ -1089,7 +1089,7 @@ public final class CoglingGeometry {
             .texOffs(0, 25).addBox(-4.5F, -3.9F, -5F, 9, 1, 10, new CubeDeformation(0.2F))
             .texOffs(0, 13).addBox(-4.5F, -5.9F, -5F, 9, 2, 10)
             .texOffs(0, 36).addBox(-3.5F, -7.8F, -3.5F, 7, 2, 8)
-            .texOffs(30, 42).addBox(-3F, -7.8F, 4F, 6, 4, 2)
+            .texOffs(30, 42).addBox(-3F, -7.8F, 4F, 6, 4, 2, new CubeDeformation(-0.05F))
             .texOffs(38, 24).addBox(-4F, -6F, -6.4F, 8, 4, 2)
             .texOffs(26, 52).addBox(0.9F, -0.6F, 3.5F, 1, 2, 1, new CubeDeformation(-0.1F))
             .texOffs(26, 52).addBox(-1.9F, -0.6F, 3.5F, 1, 2, 1, new CubeDeformation(-0.1F)),

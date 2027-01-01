@@ -66,10 +66,12 @@ public class HarvestJob extends WorkJob {
     /** A lonely sea pickle that bone meal would do good, and one that is getting some. */
     private BlockPos hungry, feeding;
     private final Forester forester;
+    private final Digger digger;
 
     public HarvestJob(Cogling c, WorkCard card) {
         super(c, card);
         forester = new Forester(this);
+        digger = new Digger(this, work);
     }
 
     @Override
@@ -78,6 +80,7 @@ public class HarvestJob extends WorkJob {
         crop = null;
         feeding = null;
         rest = 0;
+        digger.interrupt();
         forester.interrupt();
     }
 
@@ -108,6 +111,13 @@ public class HarvestJob extends WorkJob {
         }
         ServerLevel level = (ServerLevel) c.level();
         if (feeding != null) return feed(level);
+        if (crop == null) { // with a pickaxe: the marked blocks themselves, whenever they have grown back
+            CoglingStatus s = digger.tick(level);
+            if (s != null) {
+                if (!deposits.isEmpty() && c.isFull()) delivering = true;
+                return s;
+            }
+        }
         if (crop == null && forester.wantsAxe()) {
             CoglingStatus s = forester.fetchAxe();
             if (s != null) return s;

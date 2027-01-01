@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.coglings.card.WorkPoint;
 import net.coglings.dock.WindingDockBlock;
@@ -56,8 +57,20 @@ public final class Travel {
 
     /** Longer each time, up to two minutes: looking for a way that isn't there takes the server the most time. */
     public void avoid(BlockPos pos) {
-        int n = failures.merge(pos.immutable(), 1, Integer::sum);
-        avoided.put(pos.immutable(), c.level().getGameTime() + Math.min(2400, AVOID_TICKS << Math.min(n - 1, 4)));
+        failures.merge(pos.immutable(), 1, Integer::sum);
+        shun(pos);
+    }
+
+    /** The wait that goes with the failures so far. An eighth more or less for each Cogling, so that a crew that got stuck together doesn't look again all in the same tick. */
+    private void shun(BlockPos pos) {
+        int wait = Math.min(2400, AVOID_TICKS << Math.min(failures.getOrDefault(pos, 1) - 1, 4));
+        avoided.put(pos.immutable(), c.level().getGameTime() + wait - wait / 8 + c.getRandom().nextInt(wait / 4 + 1));
+    }
+
+    /** There is a new way to it now. */
+    public void forgive(BlockPos pos) {
+        avoided.remove(pos);
+        failures.remove(pos);
     }
 
     private final Map<BlockPos, Integer> failures = new HashMap<>();
@@ -77,6 +90,7 @@ public final class Travel {
     public void forget() {
         avoided.clear();
         failures.clear();
+        counted = null;
         stop();
     }
 
@@ -117,6 +131,10 @@ public final class Travel {
     private int about;
     private static final int TIDE = 100;
     @Nullable private BlockPos aim, aimedFor;
+    /** The block to which a way was looked for in vain a moment ago, before trying a throw instead. When the throw fails too, that is one failure and not two. */
+    @Nullable private BlockPos counted;
+    /** While it only tries to get near enough for a throw, a walk that fails is not held against the place it aims for: across() keeps that count itself. */
+    private boolean quiet;
 
     /** The ship it belongs to at the moment, or null for the ground. A hop in the air doesn't count as leaving. */
     @Nullable public UUID side() {
@@ -128,10 +146,11 @@ public final class Travel {
     public Result across(BlockPos pos, double range) {
         UUID here = side();
         boolean gap = Objects.equals(here, Ships.of(c.level(), pos)); // nothing but a ditch in between
-        if (gap) avoided.remove(pos);
+        if (gap && avoided.remove(pos) != null) counted = pos.immutable();
         if ((c.isSteady() || c.isPassenger()) && pos.distToCenterSqr(seenFrom(pos).add(0, 0.8, 0)) <= range * range && (!gap || sees(pos))) {
             stop();
             failures.remove(pos);
+            counted = null;
             return Result.ARRIVED;
         }
         Vec3 world = Ships.centre(c.level(), pos), there = here == null ? world : Ships.aboard(c.level(), here, world);
@@ -144,19 +163,23 @@ public final class Travel {
             if (!c.isInWater()) c.setPathfindingMalus(PathType.WATER, -1); // it throws because it doesn't want to swim
             about = Math.max(1, (int) range - 2);
             thrown = range;
+            quiet = true;
             try {
                 r = walk(aim, false, Set.of(aim));
             } finally {
                 about = 0;
                 thrown = 0;
+                quiet = false;
                 c.setPathfindingMalus(PathType.WATER, wet);
             }
         }
         if (r != Result.FAILED) return r;
-        if (aim != null) { avoided.remove(aim); failures.remove(aim); }
         aimedFor = null;
-        if (gap) avoid(pos);
-        else avoided.put(pos.immutable(), c.level().getGameTime() + TIDE);
+        // On dry land the aim is the block itself. Its failures used to be wiped here like those of any aim, so the wait started from the shortest every time and never grew.
+        if (!gap) avoided.put(pos.immutable(), c.level().getGameTime() + TIDE);
+        else if (pos.equals(counted)) shun(pos);
+        else avoid(pos);
+        counted = null;
         return r;
     }
 
@@ -299,7 +322,7 @@ public final class Travel {
         Vec3 here = seenFrom(pos);
         if (fresh) {
             target = pos.immutable();
-            ticks = still = retries = 0;
+            ticks = still = retries = queued = 0;
             last = here;
         }
         ticks++;
@@ -316,12 +339,29 @@ public final class Travel {
             }
         }
         boolean lost = c.getNavigation().isDone() || still >= 2;
-        if (fresh || lost && ticks % 10 == 0) {
-            if (!fresh && ++retries > 6) return fail(pos);
+        if (fresh || queued > 0 || lost && ticks % 10 == 0) {
+            boolean first = fresh || queued > 0 && queuedFirst;
+            Turn turn = turn(c.level());
+            boolean again = failures.containsKey(pos); // no way there the last time: most likely the long kind of search once more
+            if (turn.nanos >= SEARCH_NANOS || again && turn.again) { // the others have used up this tick: wait for the next
+                if (queued < PATIENCE || turn.forced) {
+                    if (queued++ == 0) queuedFirst = first;
+                    return Result.MOVING;
+                }
+                turn.forced = true; // nobody waits for ever, but only one per tick jumps the queue
+            }
+            queued = 0;
+            if (!first && ++retries > 6) return fail(pos);
             if (still >= 2) still = 0;
             Set<BlockPos> spots = only != null ? only : standingSpots(pos);
             boolean adrift = !c.isSteady() && !c.isInWater() && !Climb.isOn(c); // on a ladder it knows where it is
-            Path path = spots.isEmpty() || adrift ? null : c.getNavigation().createPath(spots, about);
+            Path path = null;
+            if (!spots.isEmpty() && !adrift) {
+                long began = System.nanoTime();
+                path = c.getNavigation().createPath(spots, about);
+                turn.nanos += System.nanoTime() - began;
+                turn.again |= again;
+            }
             if (path == null || !path.canReach() && !endsWithin(path, pos)) {
                 if (adrift) return Result.MOVING; // falling: try again after landing
                 return fail(pos);
@@ -333,9 +373,34 @@ public final class Travel {
     }
 
     private Result fail(BlockPos pos) {
-        avoid(pos);
+        if (!quiet) avoid(pos);
         stop();
         return Result.FAILED;
+    }
+
+    // ------------------------------------------------------------------------------------------------ taking turns
+
+    /**
+     * Looking for a way is the dearest thing a Cogling does, above all when there is none: one such search takes as long as the whole tick of a few hundred Coglings.
+     * A crew that is stuck together, or loaded together, would all look in the same tick and stall the server. So each world spends only so much time per tick on it,
+     * and lets only one Cogling per tick look again for a way it didn't find before. Whoever comes after that stands and waits for the next tick.
+     */
+    private static final long SEARCH_NANOS = 8_000_000L;
+    private static final int PATIENCE = 40;
+    private static final class Turn { long tick = Long.MIN_VALUE, nanos; boolean again, forced; }
+    private static final Map<Level, Turn> TURNS = new WeakHashMap<>();
+    private int queued;
+    private boolean queuedFirst;
+
+    private static Turn turn(Level level) {
+        Turn t = TURNS.computeIfAbsent(level, l -> new Turn());
+        long now = level.getGameTime();
+        if (t.tick != now) {
+            t.tick = now;
+            t.nanos = 0;
+            t.again = t.forced = false;
+        }
+        return t;
     }
 
     /** Free floor around the block from which it can be reached, from two below to one above. */

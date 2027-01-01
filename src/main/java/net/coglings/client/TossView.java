@@ -87,6 +87,8 @@ final class TossView {
             mc.getItemRenderer().renderStatic(f.toss.item(), ItemDisplayContext.FIXED, LevelRenderer.getLightColor(mc.level, BlockPos.containing(at)), OverlayTexture.NO_OVERLAY, ms, buf, mc.level, f.seed);
             ms.popPose();
         }
-        buf.endBatch();
+        // Only what was drawn last. Ending every batch here, as this used to, also drew what the game keeps back for later in the picture: see-through things
+        // held by mobs and the shine of enchantments would come before the chests and signs behind them. The game draws the rest itself at the right moment.
+        buf.endLastBatch();
     }
 }

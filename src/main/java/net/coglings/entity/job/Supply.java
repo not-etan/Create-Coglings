@@ -42,6 +42,15 @@ final class Supply {
         return null;
     }
 
+    /** Everything it could get at: in its arms and in the inventories. */
+    void count(it.unimi.dsi.fastutil.objects.Object2IntMap<Item> into) {
+        for (ItemStack s : c.load().getItems()) if (!s.isEmpty()) into.mergeInt(s.getItem(), s.getCount(), Integer::sum);
+        for (WorkPoint p : stores) if (job.usable(p.pos()) && c.port(p) instanceof ItemPort port) for (int k = 0; k < port.slots(); k++) {
+            ItemStack s = port.peek(k, Integer.MAX_VALUE);
+            if (!s.isEmpty()) into.mergeInt(s.getItem(), s.getCount(), Integer::sum);
+        }
+    }
+
     /** One of the first kind that there are at least two of, all inventories taken together. */
     ItemStack pair(Predicate<ItemStack> what) {
         Set<Item> once = new HashSet<>();

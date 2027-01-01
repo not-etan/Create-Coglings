@@ -77,6 +77,9 @@ public abstract class WorkJob {
     /** False while it can't let go of its work, not even for a dock or the bell: a ship under way has to be stopped first. */
     public boolean isAtRest() { return true; }
 
+    /** It is about to be picked up, whatever it is in the middle of. */
+    public void abandon() {}
+
     /** There is something to do on this card, as far as that can be told without working on it: someone at a spare-time job drops it at once. */
     public boolean calls() {
         boolean now = lookout != null && allowed(), news = now && !wasAllowed;
@@ -100,6 +103,8 @@ public abstract class WorkJob {
     public boolean wantsPack() { return false; }
 
     /** What it has to know after a restart, or after its card was only brought up to date. */
+    /** For a Clipboard held out to it: what its work still takes, as the list a Schematicannon writes. Null when it has no such list. */
+    @javax.annotation.Nullable public net.minecraft.world.item.ItemStack checklist() { return null; }
     public void save(CompoundTag t) {}
     public void load(CompoundTag t) {}
 

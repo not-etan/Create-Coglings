@@ -15,6 +15,14 @@
 - Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
 - `/coglings crew` prints the crew list into the chat
+- Lamplighter: a Maintenance Cogling with torches in its marked chests lights up the dark floor of its area
+- Digger: a Harvest Cogling with a pickaxe digs out marked blocks whenever they grow back, for cobblestone and basalt generators, ice, obsidian and amethyst
+- Beekeeper: a Herd Cogling bottles the honey of full hives, or cuts the combs with its shears, without upsetting the bees
+- New settings: `lightUp`, `digMarks`, `tendHives`
+- Builder: a Maintenance Cogling that is handed a placed Schematic builds it block by block from its marked chests
+- A builder writes the list of what it still needs onto a Clipboard held out to it
+- Where a building or rebuilding Cogling can't reach, it puts up Scaffolding from its chests beside the spot and takes it down again when the work is done
+- New settings: `buildSchematics`, `buildScaffolds`
 - Coglings climb ladders and scaffolding, up and down, wherever their way leads over one
 - Brass Pole: a pole through a hole in a floor that Coglings climb and slide down. Players climb it like a ladder
 - New setting: `boardRange`
@@ -29,6 +37,7 @@
 - With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 39 quests. Setting: `questChapter`
 - Coglings can be heard: the key ratchets up as the spring tightens, a low spring ticks slower and slower until it runs down, a new card is greeted, a name is celebrated, and one that can't do its job asks "mwah?"
 - Three new Ponder scenes: jobs that are done in an area, feeding Blaze Burners, and Coglings as Stock Keepers and train conductors. The guide covers them too
+- A pilot that is picked up at the helm puts the controls back to rest, so the ship no longer goes on without it
 - Tank Pack, Winding Pack and Duty Roster have information pages of their own in JEI
 - A Cogling without Brass Plating says so when you offer it a weapon
 - One with a Duty Roster no longer clicks each time it has a look at its other card
@@ -43,6 +52,10 @@
 - Coglings that are low and long no longer sink their heads and claws into the floor when they run down, nod off or brace, and stay on their wheels while they do
 - Under a low ceiling a Mantel and a Kettle keep their faces clear, and a folded hat no longer lets the head show through
 - The Grip Soles item has the colors of the soles that a Cogling wears
+- Large crews cost the server far less. A hauler that cannot reach its chest waits longer before each new try, up to two minutes, instead of trying again every 14 seconds for ever; searches for a way take turns instead of all falling into the same tick; and each search does less work
+- A thousand Coglings at cranks take well under half the server time they did, and every other job a little less
+- Coglings are drawn with far less work: paint and eyes no longer draw the whole body a second and third time, and Coglings that stand together go to the graphics card together. New setting for each player: `drawInBatches`
+- Items thrown between Coglings no longer make the shine of enchantments and see-through things in hands draw too early
 
 ## 1.0.0
 First release, for Minecraft 1.21.1, NeoForge and Create 6.0.10 or a newer 6.0.x.

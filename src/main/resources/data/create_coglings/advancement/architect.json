@@ -1,0 +1,1 @@
+{"parent": "create_coglings:builder", "display": {"icon": {"id": "create:schematic"}, "title": {"translate": "advancement.create_coglings.architect"}, "description": {"translate": "advancement.create_coglings.architect.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

@@ -172,7 +172,7 @@ public final class Wreckage extends SavedData {
 
     /** Create's list for its Schematicannon, and more where that is less than what falls out of the block again: several candles or petals in one spot, a flower in its pot. Null when a player couldn't place it. */
     @Nullable
-    static List<ItemStack> cost(ServerLevel level, BlockPos pos, BlockState s, @Nullable BlockEntity be) {
+    public static List<ItemStack> cost(ServerLevel level, BlockPos pos, BlockState s, @Nullable BlockEntity be) {
         if (s.getBlock() instanceof FlowerPotBlock pot && pot.getPotted() != Blocks.AIR) {
             ItemStack empty = new ItemStack(pot.getEmptyPot()), plant = new ItemStack(pot.getPotted());
             return empty.isEmpty() || plant.isEmpty() ? null : List.of(empty, plant);

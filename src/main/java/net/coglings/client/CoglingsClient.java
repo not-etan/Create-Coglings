@@ -54,6 +54,10 @@ public class CoglingsClient {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> { CardOutlines.tick(); TossView.tick(); noises.tick(); });
         NeoForge.EVENT_BUS.addListener(TossView::render);
         NeoForge.EVENT_BUS.addListener(CardOutlines::scroll);
+        bus.addListener(CoglingRenderer::batch);
+        NeoForge.EVENT_BUS.addListener(CoglingRenderer::step);
+        NeoForge.EVENT_BUS.addListener(CoglingRenderer::beforeAnother);
+        NeoForge.EVENT_BUS.addListener(CoglingRenderer::nameOfAnother);
     }
 
     public static net.minecraft.world.entity.player.Player player() { return net.minecraft.client.Minecraft.getInstance().player; }

@@ -72,6 +72,7 @@ public class HerdJob extends WorkJob {
     private static final int LOOK_EVERY = 60, UP = 3, HAND = 12, SWING = 20, PATIENCE = 600, IN_LOVE = 600, GROWN_APART = 5000, IN_VAIN = 12_000, HUNGRY = 200, AWAY = 24_000, CLUTCH = 3;
     private static final double REACH = 0.8;
     private final Supply supply;
+    private Hives hives;
     private final Approach approach;
     private final GatherJob gather;
     private final Pouring milk;
@@ -91,6 +92,7 @@ public class HerdJob extends WorkJob {
         supply = new Supply(c, this, card.points(PointMode.TAKE));
         approach = new Approach(c);
         gather = new GatherJob(c, card);
+        hives = new Hives(c, this, areas, supply);
         milk = new Pouring(this, c, List.of(), deposits, CardFilter.of(card));
         look = c.getId() % LOOK_EVERY;
     }
@@ -103,6 +105,7 @@ public class HerdJob extends WorkJob {
 
     @Override
     public void interrupt() {
+        if (hives != null) hives.interrupt();
         super.interrupt();
         gather.interrupt();
         milk.interrupt();
@@ -134,6 +137,10 @@ public class HerdJob extends WorkJob {
             if (milk.isBusy()) return milk.tick();
         }
         if (!allowed()) return deposits.isEmpty() ? unreachableOr(CoglingStatus.WATCHING) : gather.tick();
+        if (hives.isBusy() || !c.isFull()) { // honey, when a hive is full of it
+            CoglingStatus s = hives.tick((ServerLevel) c.level());
+            if (s != null) return s;
+        }
         boolean goods = c.isCarrying() && !holdsFeed();
         if (goods && deposits.isEmpty()) { // feed from before the world was loaded again: with no other place for it, it would hold on to it for good
             CoglingStatus s = homeless > c.tickCount ? null : supply.giveBack(i -> true);

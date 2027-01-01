@@ -40,6 +40,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -443,7 +444,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private static int kind(ItemStack s) { return isShears(s) ? 1 : net.coglings.entity.job.FishJob.isRod(s) ? 2 : 0; }
     /** An axe is a weapon in a guard's hand and a tool in a forester's. */
     private static boolean suits(ItemStack s, Job j) { return !s.isEmpty() && (j == Job.HARVEST ? isAxe(s) : kind(s) == kind(j) && (kind(j) > 0 || j == Job.GUARD)); }
-    private static boolean isAxe(ItemStack s) { return s.is(net.minecraft.tags.ItemTags.AXES); }
+    /** What a Harvest Cogling takes in its hand: an axe for trees, or a pickaxe for stone that grows back. */
+    private static boolean isAxe(ItemStack s) { return s.is(net.minecraft.tags.ItemTags.AXES) || s.is(net.minecraft.tags.ItemTags.PICKAXES); }
+    /** A Schematic that has its place in the world: a builder's tool. */
+    private static boolean isPlan(ItemStack s) { return CoglingsConfig.PLANS.get() && com.simibubi.create.AllItems.SCHEMATIC.isIn(s) && s.getOrDefault(com.simibubi.create.AllDataComponents.SCHEMATIC_DEPLOYED, false); }
 
     private void swapTools() {
         ItemStack t = tool();
@@ -609,6 +613,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (now == old) return null;
         if (now.points().equals(old.points())) {
             PunchCardItem.write(card, now);
+            readFrom = null;
             return null;
         }
         ItemStack next = card.copy();
@@ -727,7 +732,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     // ------------------------------------------------------------------------------------------------ helpers for its work
 
     private boolean inJobDimension() {
-        return workCard().dimension().map(d -> d == level().dimension()).orElse(true);
+        Optional<ResourceKey<Level>> d = workCard().dimension();
+        return d.isEmpty() || d.get() == level().dimension();
     }
 
     private void halt() {
@@ -1170,7 +1176,17 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     // ------------------------------------------------------------------------------------------------ card and parts
 
-    public WorkCard workCard() { return card.isEmpty() ? WorkCard.BLANK : PunchCardItem.read(card); }
+    /** What is written on the card it works on. Asked many times a tick, so the card is only read again when it is another one, or has been written on. */
+    public WorkCard workCard() {
+        if (card != readFrom) {
+            readFrom = card;
+            read = card.isEmpty() ? WorkCard.BLANK : PunchCardItem.read(card);
+        }
+        return read;
+    }
+
+    @Nullable private ItemStack readFrom;
+    private WorkCard read = WorkCard.BLANK;
 
     // ------------------------------------------------------------------------------------------------ job boards and the ledger
 
@@ -1484,7 +1500,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         }
         if (has(Upgrade.TANK) && Packs.holdsFluid(level(), held)) return client || packs.byHand(player, hand) ? InteractionResult.sidedSuccess(client) : InteractionResult.PASS;
         boolean fishes = shownJob() == Job.FISH || otherJob() == Job.FISH, harvests = shownJob() == Job.HARVEST || otherJob() == Job.HARVEST;
-        if (held.is(WEAPONS) && has(Upgrade.PLATING) || held.is(Tags.Items.TOOLS_SHEAR) && herds || net.coglings.entity.job.FishJob.isRod(held) && fishes || isAxe(held) && harvests) {
+        if (held.is(WEAPONS) && has(Upgrade.PLATING) || held.is(Tags.Items.TOOLS_SHEAR) && herds || net.coglings.entity.job.FishJob.isRod(held) && fishes || isAxe(held) && harvests || isPlan(held) && isMechanic()) {
             if (!client) {
                 boolean later = hasTwoTools() && !suits(held, workCard().job()) && suits(held, PunchCardItem.read(other).job()); // for the job that has no turn right now
                 ItemStack old = later ? otherTool : tool(), given = held.split(1);
@@ -1493,6 +1509,21 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 if (!old.isEmpty()) player.getInventory().placeItemBackInInventory(old);
                 playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8F, 1.2F);
                 player.displayClientMessage(Component.translatable("create_coglings.cogling.armed", getDisplayName(), given.getHoverName()).withStyle(ChatFormatting.GREEN), true);
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (com.simibubi.create.AllBlocks.CLIPBOARD.isIn(held) && isMechanic() && isPlan(tool())) {
+            // what a Schematicannon writes on a Clipboard put into it: the builder's list of what is still missing
+            if (!client) {
+                ItemStack list = job != null ? job.checklist() : null;
+                if (list == null && otherJob != null) list = otherJob.checklist();
+                if (list != null) {
+                    held.shrink(1);
+                    if (held.isEmpty()) player.setItemInHand(hand, list);
+                    else player.getInventory().placeItemBackInInventory(list);
+                    playSound(SoundEvents.BOOK_PAGE_TURN, 0.8F, 1.1F);
+                    player.displayClientMessage(Component.translatable("create_coglings.cogling.list_written", getDisplayName()).withStyle(ChatFormatting.GREEN), true);
+                }
             }
             return InteractionResult.sidedSuccess(client);
         }
@@ -1579,6 +1610,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private void packUp(Player player) {
         if (packed) return;
         packed = true;
+        if (job != null) job.abandon();
         halt();
         IWrenchable.playRemoveSound(level(), blockPosition());
         player.getInventory().placeItemBackInInventory(toItem());

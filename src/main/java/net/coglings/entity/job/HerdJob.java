@@ -174,10 +174,12 @@ public class HerdJob extends WorkJob {
 
     private Set<Animal> herd(ServerLevel level) {
         Set<Animal> l = new LinkedHashSet<>();
-        for (WorkPoint p : work) {
+        for (WorkCard.Area at : areas) {
+            WorkPoint p = at.at();
             if (!ticking(p.pos()) || !p.isHere(level)) continue;
-            AABB pen = new AABB(p.pos()).inflate(card.radius(), UP, card.radius());
-            AABB search = p.ship().isPresent() ? AABB.ofSize(Ships.centre(level, p.pos()), 3 * pen.getXsize(), 3 * pen.getXsize(), 3 * pen.getXsize()) : pen;
+            AABB pen = at.box(UP, UP);
+            double reach = 3 * Math.max(pen.getYsize(), Math.max(pen.getXsize(), pen.getZsize()));
+            AABB search = p.ship().isPresent() ? AABB.ofSize(Ships.centre(level, at.middle()), reach, reach, reach) : pen;
             for (Animal a : level.getEntities(EntityTypeTest.forClass(Animal.class), search, a -> a.isAlive() && !a.getType().is(SPARED) && pen.contains(Ships.toLocal(level, p.pos(), a.position().add(0, 0.1, 0))))) l.add(a);
         }
         return l;
@@ -251,15 +253,16 @@ public class HerdJob extends WorkJob {
     private int eggs(ServerLevel level, List<Animal> l) {
         boolean frogs = l.get(0) instanceof Frog;
         if (!frogs && !(l.get(0) instanceof Turtle)) return 0;
-        int n = 0, r = card.radius();
+        int n = 0;
         for (Animal a : l) if (a instanceof Turtle t ? t.hasEgg() : a.getBrain().hasMemoryValue(MemoryModuleType.IS_PREGNANT)) n += CLUTCH;
-        for (WorkPoint p : work) {
+        for (WorkCard.Area at : areas) {
+            WorkPoint p = at.at();
             if (!ticking(p.pos()) || !p.isHere(level)) continue;
-            for (BlockPos q : BlockPos.betweenClosed(p.pos().offset(-r, -UP, -r), p.pos().offset(r, UP, r))) {
+            for (BlockPos q : BlockPos.betweenClosed(at.min().below(UP), at.max().above(UP))) {
                 BlockState s = level.getBlockState(q);
                 if (frogs ? s.is(Blocks.FROGSPAWN) : s.is(Blocks.TURTLE_EGG)) n += frogs ? CLUTCH : s.getValue(TurtleEggBlock.EGGS);
             }
-            if (frogs) n += level.getEntitiesOfClass(Tadpole.class, AABB.ofSize(Ships.centre(level, p.pos()), 2 * r + 17, 17, 2 * r + 17)).size();
+            if (frogs) n += level.getEntitiesOfClass(Tadpole.class, AABB.ofSize(Ships.centre(level, at.middle()), at.wide() + 16, 17, at.deep() + 16)).size();
         }
         return n;
     }

@@ -24,17 +24,21 @@ public abstract class WorkJob {
     protected final Cogling c;
     protected final WorkCard card;
     protected final List<WorkPoint> work, deposits;
+    protected final List<WorkCard.Area> areas;
     /** What it waits for; null means it just works. */
     @Nullable protected final WorkPoint lookout;
     private int seen = -1;
     private WorkPoint dropOff;
     private int nextDeposit, retryIn;
+    /** What it carries goes in there, however much there is already. */
+    private boolean tooMany;
 
     protected WorkJob(Cogling c, WorkCard card) {
         this.c = c;
         this.card = card;
         this.work = card.points(PointMode.WORK);
         this.deposits = card.points(PointMode.DEPOSIT);
+        this.areas = card.job().hasArea() ? card.areas() : List.of();
         this.lookout = card.lookout();
     }
 
@@ -160,6 +164,9 @@ public abstract class WorkJob {
         return other;
     }
 
+    /** Whether it is worth a way to bring this there. */
+    protected boolean wants(WorkPoint p, ItemPort port, ItemStack stack) { return true; }
+
     /** A deposit that would accept at least part of the stack right now, starting after the one used last. */
     protected WorkPoint findDeposit(ItemStack stack, BlockPos except) {
         BlockPos place = except == null ? null : Hatch.place(c.level(), except);
@@ -168,12 +175,46 @@ public abstract class WorkJob {
             WorkPoint p = deposits.get((nextDeposit + i) % deposits.size());
             if (p.pos().equals(except) || !usable(p.pos()) || Hatch.place(c.level(), p.pos()).equals(place)) continue;
             ItemPort port = c.port(p);
-            if (port != null && (from == null || !port.store().equals(from.store())) && accepts(port, stack)) return p;
+            if (port != null && (from == null || !port.store().equals(from.store())) && accepts(port, stack) && wants(p, port, stack)) return p;
         }
         return null;
     }
 
-    private static boolean accepts(ItemPort port, ItemStack stack) {
+    /** How many more of this a marked place should get: what is missing to the amount on its mark, or any number if it has none. */
+    protected static int missing(WorkPoint p, ItemPort port, ItemStack stack) { return p.amount() == 0 ? Integer.MAX_VALUE : Math.max(0, p.amount() - count(port, stack, p.amount())); }
+
+    /** How many of an item are in there, but no more than it needs to know. */
+    protected static int count(ItemPort port, ItemStack stack, int enough) {
+        int n = 0;
+        for (int i = 0; i < port.slots() && n < enough; i++) {
+            ItemStack s = port.look(i);
+            if (ItemStack.isSameItemSameComponents(s, stack)) n += s.getCount();
+        }
+        return Math.min(n, enough);
+    }
+
+    /** Where to bring what it carries. On a card that sorts: where there is some of it, then into something empty, then wherever there is room. */
+    @Nullable
+    private WorkPoint choose(ItemStack stack, boolean counts) {
+        WorkPoint empty = null, other = null;
+        for (int i = 0; i < deposits.size(); i++) {
+            WorkPoint p = deposits.get((nextDeposit + i) % deposits.size());
+            ItemPort port = usable(p.pos()) ? c.port(p) : null;
+            if (port == null || !accepts(port, stack) || counts && missing(p, port, stack) == 0) continue;
+            if (!card.sorts()) return p;
+            boolean bare = true;
+            for (int k = 0; k < port.slots(); k++) {
+                ItemStack s = port.look(k);
+                if (s.is(stack.getItem())) return p;
+                bare &= s.isEmpty();
+            }
+            if (bare && empty == null) empty = p;
+            if (other == null) other = p;
+        }
+        return empty != null ? empty : other;
+    }
+
+    protected static boolean accepts(ItemPort port, ItemStack stack) {
         ItemStack rest = port.insert(stack, true);
         return rest.getCount() < stack.getCount() || !ItemStack.isSameItemSameComponents(rest, stack);
     }
@@ -181,14 +222,14 @@ public abstract class WorkJob {
     /** Whether what it carries can go anywhere. A deposit that is out of sight gets the benefit of the doubt. */
     public boolean canDeliver() {
         for (WorkPoint p : deposits) if (!usable(p.pos())) return true;
-        for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && findDeposit(s, null) == null && !filled(s)) return false;
+        for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && choose(s, false) == null && !filled(s)) return false;
         return true;
     }
 
     /** Some deposit holds this kind already: it is only full at the moment. */
     protected boolean filled(ItemStack stack) {
         for (WorkPoint p : deposits) {
-            ItemPort port = c.port(p);
+            ItemPort port = p.amount() > 0 ? null : c.port(p); // there is enough in it, and that is as it should be
             if (port != null) for (int i = 0; i < port.slots(); i++) if (ItemStack.isSameItemSameComponents(port.peek(i, 1), stack)) return true;
         }
         return false;
@@ -197,7 +238,7 @@ public abstract class WorkJob {
     /** Not one free slot in any deposit. */
     protected boolean isAllFull() {
         for (WorkPoint p : deposits) {
-            ItemPort port = usable(p.pos()) ? c.port(p) : null;
+            ItemPort port = usable(p.pos()) && p.amount() == 0 ? c.port(p) : null;
             if (port == null || port.slots() == 0) return false;
             for (int i = 0; i < port.slots(); i++) {
                 ItemStack s = port.peek(i, 64);
@@ -215,7 +256,11 @@ public abstract class WorkJob {
         if (dropOff == null || !usable(dropOff.pos())) {
             if (retryIn-- > 0) return unreachableOr(CoglingStatus.BLOCKED);
             dropOff = null;
-            for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && dropOff == null) dropOff = findDeposit(s, null);
+            // a place that has enough by now takes it all the same when there is no other: better a few too many than a Cogling with its arms full for good
+            for (boolean counts : new boolean[]{true, false}) for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && dropOff == null) {
+                dropOff = choose(s, counts);
+                tooMany = !counts;
+            }
             if (dropOff == null) {
                 retryIn = 20;
                 return unreachableOr(CoglingStatus.BLOCKED);
@@ -233,16 +278,26 @@ public abstract class WorkJob {
         if (port != null) for (int i = 0; i < c.load().getContainerSize(); i++) {
             ItemStack s = c.load().getItem(i);
             if (s.isEmpty() || !accepts(port, s)) continue;
+            int most = tooMany ? s.getCount() : Math.min(s.getCount(), missing(dropOff, port, s));
+            if (most == 0 || card.sorts() && !dropOff.equals(choose(s, !tooMany))) continue;
             if (gave.isEmpty()) gave = s.copy();
-            ItemStack rest = port.insert(s, back -> { // something that can be put away is, the rest is litter anyway
+            ItemStack kept = s.copyWithCount(s.getCount() - most);
+            ItemStack rest = port.insert(s.copyWithCount(most), back -> { // something that can be put away is, the rest is litter anyway
                 ItemStack over = findDeposit(back, null) != null ? c.pickUp(back) : back;
                 if (!over.isEmpty()) c.spawnAtLocation(over);
             });
-            moved |= !ItemStack.matches(rest, s);
+            moved |= rest.getCount() != most || !ItemStack.isSameItemSameComponents(rest, s);
             // an empty bucket from a Blaze Burner, say: with nowhere to put it, it would block the job for good
             if (!rest.isEmpty() && !ItemStack.isSameItem(rest, s) && findDeposit(rest, null) == null) {
                 c.spawnAtLocation(rest);
                 rest = ItemStack.EMPTY;
+            }
+            if (rest.isEmpty()) rest = kept;
+            else if (ItemStack.isSameItemSameComponents(rest, kept)) rest.grow(kept.getCount());
+            else if (!kept.isEmpty()) { // something else came back for a part of it
+                ItemStack over = c.pickUp(rest);
+                if (!over.isEmpty()) c.spawnAtLocation(over);
+                rest = kept;
             }
             c.load().setItem(i, rest);
         }

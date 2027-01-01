@@ -419,9 +419,13 @@ public class ArtGen {
             {"...22...", "..2112..", "..2112..", "...22...", "..2222..", ".211112.", ".211112.", ".222222."}, {".kk.k...", "kXXk5k..", "kXXk55k.", ".kkk555k", "kXXk55k.", "kXXk5k..", "kXXkk...", ".kk....."},
             {".22222..", ".21112..", ".211122.", ".211112.", ".211112.", ".211112.", ".222222.", "........"}, {"kkkkk...", "kXXXk...", "kXXkkkkk", "kXXk666k", "kXXk6X6k", "kkkk666k", "...k6X6k", "...kkkkk"},
             // a route by car / on foot
-            {"........", "..2222..", ".211112.", "22222222", "21111112", "22222222", ".22..22.", "........"}, {"..kkk...", "..kXk...", "..kXk...", "..kXkk..", "..kXXXk.", ".kXXXXXk", ".kkkkkkk", "........"}};
+            {"........", "..2222..", ".211112.", "22222222", "21111112", "22222222", ".22..22.", "........"}, {"..kkk...", "..kXk...", "..kXk...", "..kXkk..", "..kXXXk.", ".kXXXXXk", ".kkkkkkk", "........"},
+            // brings things anywhere / each to its own kind
+            {"22222222", "2.1..1.2", "21..1..2", "22222222", "22222222", "2..1..12", "2.1..1.2", "22222222"}, {"kkkkkkkk", "k5.5.5.k", "k5.5.5.k", "kkkkkkkk", "kkkkkkkk", "k6.6.6.k", "k6.6.6.k", "kkkkkkkk"},
+            // an area round a mark / between two corners
+            {"22222222", "2......2", "2......2", "2..11..2", "2..11..2", "2......2", "2......2", "22222222"}, {"55kkkkkk", "55.....k", "k......k", "k......k", "k......k", "k......k", "k.....55", "kkkkkk55"}};
 
-        for (int k = 0; k < tools.length; k++) for (int hov = 0; hov < 2; hov++) { int x = 110 + k * 10, y = 120 + hov * 10; int[] m = k == 4 || k == 5 || k == 8 || k == 10 || k == 12 ? BRASS : ANDESITE; g.rect(x, y, 10, 10, m[0]); g.rect(x + 1, y + 1, 8, 8, m[hov == 1 ? 5 : 3]); g.frame(x + 1, y + 1, 8, 8, m, hov == 1 ? 7 : 6, 1); if (k == 5) /* the wall hides its plate, so it lights up itself */ { p.put('R', hov == 1 ? 0xffab94 : 0xe87a64); p.put('r', hov == 1 ? 0xe5674f : 0xc9483a); } g.art(x + 1, y + 1, p, tools[k]); }
+        for (int k = 0; k < tools.length; k++) for (int hov = 0; hov < 2; hov++) { int x = 110 + k * 10, y = 120 + hov * 10; if (k > 12) /* the row is full */ { x -= 180; y += 40; } int[] m = k == 4 || k == 5 || k == 8 || k == 10 || k == 12 || k == 14 || k == 16 ? BRASS : ANDESITE; g.rect(x, y, 10, 10, m[0]); g.rect(x + 1, y + 1, 8, 8, m[hov == 1 ? 5 : 3]); g.frame(x + 1, y + 1, 8, 8, m, hov == 1 ? 7 : 6, 1); if (k == 5) /* the wall hides its plate, so it lights up itself */ { p.put('R', hov == 1 ? 0xffab94 : 0xe87a64); p.put('r', hov == 1 ? 0xe5674f : 0xc9483a); } g.art(x + 1, y + 1, p, tools[k]); }
         // point markers 8x8 at y 160: take, deposit, work, watch, seat
         int[][] mk = {{0x4f8fd0, 0x8fc4f0}, {0xd88a2e, 0xf6c06a}, {0x6f9f3d, 0xa9d46a}, {0xc4583e, 0xf0a088}, {0x8a5fc4, 0xc4a4ec}}; for (int k = 0; k < mk.length; k++) { g.rect(k * 8, 160, 8, 8, 0x2b1d14); g.rect(k * 8 + 1, 161, 6, 6, mk[k][0]); g.rect(k * 8 + 1, 161, 6, 2, mk[k][1]); }
         // speedometer 30x18 at y 176, centre 15 / 14.5: green, yellow, red round the edge

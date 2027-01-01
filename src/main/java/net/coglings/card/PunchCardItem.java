@@ -154,8 +154,26 @@ public class PunchCardItem extends Item {
             default -> next = old == null ? PointMode.WORK : null;
         }
         if (old != null && sneaking) next = null;
-        if (next == null) return remove(stack, card, level, pos, state);
+        if (next == null) {
+            if (old.mode() == PointMode.WORK && card.hasCorners()) { // its partner goes too, or the corners of all later areas would pair up anew
+                List<WorkPoint> corners = card.points(PointMode.WORK);
+                int other = corners.indexOf(old) ^ 1;
+                if (other < corners.size()) card = card.withoutPoint(corners.get(other).pos());
+            }
+            return remove(stack, card, level, pos, state);
+        }
         if (old == null && card.isFull()) return deny(level, pos, "create_coglings.card.full");
+        if (next == PointMode.WORK && card.hasCorners()) {
+            List<WorkPoint> corners = card.points(PointMode.WORK);
+            boolean second = corners.size() % 2 == 1;
+            if (second && WorkCard.isTooLarge(corners.get(corners.size() - 1).pos(), pos)) {
+                AllSoundEvents.DENY.playOnServer(level, pos, 0.6F, 1F);
+                return Component.translatable("create_coglings.card.corner_far", WorkCard.widest() + 1, WorkCard.TALLEST + 1).withStyle(ChatFormatting.RED);
+            }
+            put(stack, card, level, WorkPoint.at(level, pos, side, next), true);
+            List<WorkCard.Area> all = read(stack).areas();
+            return (second && !all.isEmpty() ? Component.translatable("create_coglings.card.corner_2", all.get(all.size() - 1).wide(), all.get(all.size() - 1).deep()) : Component.translatable("create_coglings.card.corner_1")).withColor(PointMode.WORK.color);
+        }
         return put(stack, card, level, WorkPoint.at(level, pos, side, next), next != PointMode.DEPOSIT);
     }
 
@@ -285,6 +303,26 @@ public class PunchCardItem extends Item {
         return Component.translatable(key).withStyle(ChatFormatting.RED);
     }
 
+    /** From the mouse wheel: how many things stay behind at a mark, or are kept there. */
+    public static void amount(Player player, BlockPos pos, boolean up) {
+        InteractionHand hand = player.getMainHandItem().getItem() instanceof PunchCardItem ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        ItemStack stack = player.getItemInHand(hand);
+        Level level = player.level();
+        if (!(stack.getItem() instanceof PunchCardItem) || stack.getCount() > 1 || !player.mayBuild() || !player.canInteractWithBlock(pos, 2) || !level.isLoaded(pos)) return;
+        WorkCard card = read(stack);
+        if (!countsAt(level, card, pos) || !level.mayInteract(player, pos)) return;
+        WorkPoint now = card.pointAt(pos).stepped(up);
+        write(stack, card.withPoint(level.dimension(), now));
+        AllSoundEvents.SCROLL_VALUE.playOnServer(level, pos, 0.4F, up ? 1.1F : 0.9F);
+        player.displayClientMessage(Words.about(level, card, now).withColor(now.mode().color), true);
+    }
+
+    /** Whether the card has a mark there on which things can be counted. */
+    public static boolean countsAt(Level level, WorkCard card, BlockPos pos) {
+        return card.job() == Job.HAUL && card.dimension().isPresent() && card.dimension().get() == level.dimension() && card.pointAt(pos) instanceof WorkPoint p
+            && (p.mode() == PointMode.TAKE || p.mode() == PointMode.DEPOSIT) && p.isHere(level) && holdsItems(level, pos, level.getBlockState(pos), p.side());
+    }
+
     public static boolean isCrank(BlockState state) {
         return state.getBlock() instanceof HandCrankBlock && !(state.getBlock() instanceof ValveHandleBlock);
     }
@@ -339,7 +377,10 @@ public class PunchCardItem extends Item {
         } else for (PointMode m : PointMode.values()) {
             int n = card.points(m).size();
             if (n > 0) tip.add(Component.literal(" ").append(m.title()).append(": " + n).withColor(m.color));
+            int told = 0;
+            for (WorkPoint p : card.points(m)) if (p.amount() > 0 && told++ < TOLD) tip.add(Component.literal("  ").append(Words.about(ctx.level(), card, p)).withStyle(ChatFormatting.GRAY));
         }
+        if (card.sorts()) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.sorts")).withStyle(ChatFormatting.GRAY));
         if (card.job() == Job.ROUTE && !card.points(PointMode.WORK).isEmpty() && !Order.isEnough(card)) tip.add(Component.literal(" ").append(Order.next(card).ask()).withStyle(ChatFormatting.YELLOW));
         if (card.job() == Job.ROUTE) tip.add(Component.literal(" ").append(card.route().isEmpty() ? Component.translatable("create_coglings.route.none") : card.route().summary()).withStyle(ChatFormatting.GRAY));
         if (card.isWalked() && !card.route().isEmpty()) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.on_foot")).withStyle(ChatFormatting.GRAY));

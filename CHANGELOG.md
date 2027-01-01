@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Haul marks can have an amount: sneak and scroll over one with the card in hand. An orange mark is kept at that many of each item, a blue one keeps that many back
+- Sorting: a button on Haul and Gather cards sends each item to the container that already has some of it
+- Areas between two corners for Harvest, Gather and Herd, as a second way next to a middle and a size
+- Engineer's Goggles light up the marks of the Cogling you look at. Display setting: `goggleMarks`
+- With `ownerOnly`, players on the owner's scoreboard team may use a Cogling or a Job Board too
 - Rounds: the Route job now works with only Create installed. A Cogling walks a way you recorded on foot, stop after stop, and carries cargo between the chests marked at the stops. With Automobility a button on the card says whether such a way is walked or driven
 - Forester: a Harvest Cogling with an axe fells whole trees around its mark, brings in the wood and plants a sapling where each stood. Log walls and trees without grown leaves are left alone
 - A Cogling wears a flower, a flower pot, a pumpkin, a cake and other small things on its head when handed one (item tag `worn_on_head`). Small things stand on its own cap, and a bucket is worn upside down like a helmet

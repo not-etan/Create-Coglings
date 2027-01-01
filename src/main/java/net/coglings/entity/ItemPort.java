@@ -38,6 +38,8 @@ public sealed interface ItemPort {
     int slots();
     ItemStack peek(int slot, int amount);
     ItemStack take(int slot, int amount);
+    /** What is in there, also where nothing can be taken out again. */
+    default ItemStack look(int slot) { return peek(slot, Integer.MAX_VALUE); }
     /** Returns what did not fit. May return a different item, such as the empty bucket from a fuelled Blaze Burner. */
     ItemStack insert(ItemStack stack, boolean simulate);
     /** The same for real, for machines that take one piece of a pile and give something else back for it: what comes back goes to the receiver. */
@@ -157,6 +159,7 @@ public sealed interface ItemPort {
         @Override public Object store() { return handler instanceof Hatch.Items h ? h.inner() : handler; }
         @Override public int slots() { return handler.getSlots(); }
         @Override public ItemStack peek(int slot, int amount) { return slot < handler.getSlots() ? handler.extractItem(slot, amount, true) : ItemStack.EMPTY; }
+        @Override public ItemStack look(int slot) { return slot < handler.getSlots() ? handler.getStackInSlot(slot) : ItemStack.EMPTY; }
         @Override public ItemStack take(int slot, int amount) { return slot < handler.getSlots() ? handler.extractItem(slot, amount, false) : ItemStack.EMPTY; }
         @Override public ItemStack insert(ItemStack stack, boolean simulate) {
             ItemStack rest = ItemHandlerHelper.insertItemStacked(handler, stack.copy(), simulate);

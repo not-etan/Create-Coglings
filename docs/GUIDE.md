@@ -24,6 +24,14 @@ Extra support when present: Jade, JEI, Sable with Create: Aeronautics/Simulated 
 
 **Marks.** The colour of a mark says what it is for. Blue: things are taken from here. Orange: things are brought here. Green: work is done here, or around here. Red: a signal to watch. Purple: a seat. On a Haul card the first click on a block makes it blue, the second orange, the third takes the mark off. On the jobs with an area, mark one block in the middle and choose the size on the card; to mark a container as the middle, sneak while you click.
 
+**Amounts.** Hold a Haul card, sneak and turn the mouse wheel over a mark. On an orange mark the number is how many of each item the Cogling keeps there: it stops at that number and comes back once a quarter of it is gone. On a blue mark it is how many of each item it leaves behind. Down to nothing again means no limit. A chest with 16 coal beside the furnace, or the last stack of wheat left for the bread: that is what it is for.
+
+**Sorting.** The small drawer button on a Haul or Gather card. Each item then goes to the marked container that already has some of it, a new kind of item gets an empty container, and only when there is neither does it go wherever there is room.
+
+**Two corners.** The small square button on a Harvest, Gather or Herd card. Instead of a middle and a size you mark two opposite corners, and the area is exactly what lies between them, even long and narrow. A card can hold several such areas, two marks each. Taking off one corner takes off its partner too.
+
+**Seeing the marks.** Look at a Cogling with Engineer's Goggles on, and the places it works at light up as they do with the card in hand (display setting `goggleMarks`).
+
 The card stays with you: it copies its job into the Cogling, so one card can brief any number of them. Sneak + card copies a Cogling's job onto the card.
 
 Controls: sneak + empty hand clears the job, wrench pauses, sneak + wrench picks the Cogling up, dye repaints, andesite alloy repairs.
@@ -162,7 +170,7 @@ Sneak-click a redstone source or gauge with the card. Haul, Crank, Harvest, Gath
 - One whose job you clear by hand (sneak + empty hand) keeps away from boards for a minute, so you can hand it something else or pick it up. A paused one is never hired.
 - One that is out of sight for five minutes, because its chunk went to sleep, loses its place to the next. When it wakes up it finds that out and is free again.
 - Cards for spare time and routes for a car or a ship can't be pinned. Routes on foot can.
-- A board takes only its owner's Coglings. One that a Schematicannon or a command placed belongs to whoever uses it first. With `ownerOnly` it can also only be changed by its owner.
+- A board takes only its owner's Coglings. One that a Schematicannon or a command placed belongs to whoever uses it first. With `ownerOnly` it can also only be changed by its owner and the owner's team.
 
 **Crew Ledger.** A book (book, Punch Card, brass nugget). Right-click to read it: one line for each Cogling you own, with its name, job, what it is doing, its spring, and how far away it is and which way. Those that need you come first, and a button shows only those. Click a line and that Cogling glows through walls for a quarter of a minute. Coglings where the world is not loaded are listed as they were last seen, in grey, and can't be pointed out. A Cogling gets its line the first time it is awake after this update.
 - When you log in, you are told in one line which of your Coglings are stuck or run down.
@@ -237,8 +245,8 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | `jobs` | Each of the ten jobs on or off |
 | `trades` | Guards' damage (4) and its cost, how often an animal is milked (300 s), how long a bite takes (20 s) and how often it is landed (35%), rebuilding (on) and how long damage is remembered (7 days), putting out fires (on), how far they toss (9) |
 | `routes` | Longest route (20,000 blocks), cars (8) and ships (2) per player under way, cars travel unseen (on), going on while the owner is away (as the card says) |
-| `behavior` | Open doors and gates (on), drive vehicles (on), climb back aboard (on), owners only (off), Coglings per player (0 = no limit), work songs (on), a chapter in FTB Quests `questChapter` (on) |
-| Display (client) | Goggle information, outlines and hints of the card, idle poses, service pins on the chest (on), how loud Coglings are `noiseVolume` (100%), ticking of low springs `ticking` (on), things worn on the head `wornItems`, holiday hats `holidayHats` and cardboard boxes `duckAndCover` (all on) |
+| `behavior` | Open doors and gates (on), drive vehicles (on), climb back aboard (on), owners only `ownerOnly` (off; whoever is on the owner's scoreboard team, and operators, may too), Coglings per player (0 = no limit), work songs (on), a chapter in FTB Quests `questChapter` (on) |
+| Display (client) | Goggle information, outlines and hints of the card, a Cogling's marks seen through goggles `goggleMarks` (on), idle poses, service pins on the chest (on), how loud Coglings are `noiseVolume` (100%), ticking of low springs `ticking` (on), things worn on the head `wornItems`, holiday hats `holidayHats` and cardboard boxes `duckAndCover` (all on) |
 
 All costs at 0 means they never need winding again.
 

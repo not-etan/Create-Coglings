@@ -29,13 +29,10 @@
 - It has two springs instead of lamps, in the world and as an item: the tighter they are, the more is in it
 - A Winding Dock fills a Precision Mainspring in the same time as an ordinary spring, so its wearer spends half as much time at the dock
 - New settings for each player: `noiseVolume` and `ticking`
-<<<<<<< HEAD
-=======
 - Surfaces that lay in the same place no longer flicker through each other, on nine of the looks and several upgrades
 - Coglings that are low and long no longer sink their heads and claws into the floor when they run down, nod off or brace, and stay on their wheels while they do
 - Under a low ceiling a Mantel and a Kettle keep their faces clear, and a folded hat no longer lets the head show through
 - The Grip Soles item has the colors of the soles that a Cogling wears
->>>>>>> origin/main
 
 ## 1.0.0
 First release, for Minecraft 1.21.1, NeoForge and Create 6.0.10 or a newer 6.0.x.

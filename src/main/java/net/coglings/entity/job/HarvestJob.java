@@ -84,8 +84,8 @@ public class HarvestJob extends WorkJob {
         forester.interrupt();
     }
 
-    @Override public void save(net.minecraft.nbt.CompoundTag t) { forester.save(t); }
-    @Override public void load(net.minecraft.nbt.CompoundTag t) { forester.load(t); }
+    @Override public void save(net.minecraft.nbt.CompoundTag t) { forester.save(t); digger.save(t); }
+    @Override public void load(net.minecraft.nbt.CompoundTag t) { forester.load(t); digger.load(t); }
 
     Cogling who() { return c; }
     boolean brings() { return !deposits.isEmpty(); }
@@ -118,8 +118,12 @@ public class HarvestJob extends WorkJob {
                 return s;
             }
         }
+        if (crop == null && digger.wantsPick()) {
+            CoglingStatus s = forester.fetch(net.minecraft.tags.ItemTags.PICKAXES);
+            if (s != null) return s;
+        }
         if (crop == null && forester.wantsAxe()) {
-            CoglingStatus s = forester.fetchAxe();
+            CoglingStatus s = forester.fetch(net.minecraft.tags.ItemTags.AXES);
             if (s != null) return s;
         }
         if (crop == null && forester.hasPile()) {

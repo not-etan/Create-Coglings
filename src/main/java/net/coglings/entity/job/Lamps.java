@@ -159,7 +159,6 @@ final class Lamps {
         supply.use(s -> s.is(kind), 1);
         SoundType sound = state.getSoundType(level, p, c);
         level.playSound(null, p, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1F) / 2F, sound.getPitch() * 0.8F);
-        c.spend(CoglingsConfig.ACTION_COST.get());
         c.service().add(net.coglings.card.Job.MAINTAIN, 1);
         c.award("lamplighter");
     }

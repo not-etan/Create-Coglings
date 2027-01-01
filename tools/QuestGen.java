@@ -75,6 +75,9 @@ public class QuestGen {
             "Right-click the air with the card to choose a job. Right-click blocks to mark them. Then right-click the Cogling with the card.",
             "", "The card stays with you, so one card can brief a whole crew. Sneak and right-click a Cogling with an empty hand to take its job away again.")
             .after("cogling").shape("square", 1.5).have("create_coglings:punch_card").gift("create_coglings:punch_card", 2).xp(50).add();
+        quest("goggles", 1.25, 1, "See What They See", "Marks through goggles.",
+            "Put on Engineer's Goggles and look at a Cogling. The places it works at light up, and you can read how it is doing.")
+            .after("punch_card").optional().have("create:goggles").xp(25).add();
         quest("winding_dock", -2.5, 0, "Union Break Room", "So nobody has to turn keys any more.",
             "A Winding Dock winds Coglings all by itself. Drive it with a shaft from behind, or put furnace fuel in it. Coglings go there on their own when their spring runs low, from up to 32 blocks away.")
             .after("cogling").shape("square", 1.5).have("create_coglings:winding_dock").gift("minecraft:coal", 16).xp(50).add();
@@ -84,6 +87,12 @@ public class QuestGen {
             "Mark a chest once to take from it, and another one twice to deliver there. A Cogling carries 16 items per trip.",
             "", "A filter on the card makes it carry only what you want.")
             .after("punch_card").icon("minecraft:chest").deed("job/haul", "Have a Cogling deliver something").gift("minecraft:chest", 4).xp(50).add();
+        quest("amounts", -8, 3.5, "Just Enough", "How much to bring, how much to leave.",
+            "Hold a Haul card, sneak and turn the mouse wheel over a mark. On an orange mark, the number is how many of each item to keep there. On a blue one, it is how many to leave behind.")
+            .after("haul").optional().icon("minecraft:bundle").tick("Set an amount on a Haul card").xp(25).add();
+        quest("sorting", -8.5, 4.75, "Everything in Its Place", "Let them sort your chests.",
+            "Press the small drawer button on a Haul or Gather card. Each item then goes to the marked chest that already has some of it, and a new kind of item gets an empty chest.")
+            .after("haul").optional().icon("minecraft:barrel").tick("Have a Cogling sort your things").xp(25).add();
         quest("crank", -3, 4, "Round and Round", "The Crank job.",
             "Mark a Hand Crank, and a Cogling turns it: 512 SU at 32 RPM, twice what you can do. It has to be wound in return, so give it a Winding Dock nearby.",
             "", "To drive more machines, gear the shaft down. Two Coglings can take turns at one crank.")
@@ -94,6 +103,9 @@ public class QuestGen {
         quest("gather", 1, 4, "Finders Keepers", "The Gather job.",
             "A Cogling picks up everything that lies around a mark and puts it into the chest you marked. Good below a mob farm, or wherever things get dropped.")
             .after("punch_card").icon("minecraft:hopper").deed("job/gather", "Have a Cogling pick something up").xp(75).add();
+        quest("corners", 2, 5, "From Corner to Corner", "An area that fits.",
+            "Press the small square button on a Harvest, Gather or Herd card, then mark two opposite corners. The Cogling works on exactly what lies between them, however long and narrow.")
+            .after("gather").optional().icon("minecraft:oak_fence").tick("Mark an area by its corners").xp(25).add();
         quest("operate", 3, 4, "Show, Don't Tell", "The Operate job.",
             "Set a lever, valve or number box the way you want it, and click it with an Operate card. Change it and click again, and the card knows a second setting.",
             "", "The Cogling then sets the machine for you: on a timer, on a redstone signal, or step by step.")
@@ -101,6 +113,9 @@ public class QuestGen {
         quest("herd", 5, 4, "Clockwork Shepherd", "The Herd job.",
             "Mark the pen, a chest with feed once and a chest for wool twice. It breeds your animals up to the number on the card. Hand it Shears and it shears as well.")
             .after("punch_card").icon("minecraft:shears").deed("herder", "Have a Cogling breed two animals").gift("minecraft:wheat", 16).xp(75).add();
+        quest("beekeeper", 7, 5.5, "Bee Kind", "Honey without stings.",
+            "A herder looks after full hives around its mark as well. It bottles the honey if there are glass bottles in a chest marked to take from, or cuts the combs with its Shears. The bees stay calm, even without a campfire.")
+            .after("herd").icon("minecraft:honeycomb").deed("beekeeper", "Have a Cogling empty a full hive").gift("minecraft:glass_bottle", 8).xp(75).add();
         quest("fish", 7, 4, "Gone Fishing", "The Fish job.",
             "Hand a Cogling a fishing rod, mark a block by open water and a chest for the catch. It lands about one bite in three, and never gets bored.")
             .after("punch_card").icon("minecraft:fishing_rod").deed("fisher", "Have a Cogling land a fish").xp(75).add();
@@ -154,12 +169,19 @@ public class QuestGen {
         quest("maintain", -5, 1, "Turn the Key for a Friend", "The Maintenance job.",
             "A mechanic winds Coglings that ran down around its mark, and repairs damaged ones with andesite alloy from a marked chest. It puts out fires, too.")
             .after("winding_dock").icon("create:wrench").deed("job/maintain", "Have a Cogling help another, or mend something").gift("create:andesite_alloy", 8).xp(75).add();
+        quest("lamplighter", -5.75, 2.75, "Lights Out? Lights On!", "Torches in dark corners.",
+            "Put torches in a mechanic's chest marked to take from. Wherever the floor around its mark is dark enough for monsters, it puts one.")
+            .after("maintain").icon("minecraft:torch").deed("lamplighter", "Have a Cogling light a dark corner").gift("minecraft:torch", 16).xp(75).add();
         quest("winding_pack", -7, 0.5, "Delivery Service", "Winding that comes to the crew.",
             "Built into a mechanic, the Winding Pack is filled at a dock and winds the others where they stand. Crankers no longer have to leave the crank.")
             .after("maintain").have("create_coglings:battery_pack").xp(100).add();
         quest("builder", -7, 2, "Good as New", "Rebuild what was blown up.",
             "A mechanic remembers what Creepers, fire and other monsters destroy around its mark, and puts it back block by block from marked chests. What your own TNT breaks stays broken.")
             .after("maintain").icon("minecraft:bricks").deed("builder", "Have a Cogling put back a block that was destroyed").xp(100).add();
+        quest("architect", -9, 2, "To the Letter", "Build from a Schematic.",
+            "Put a Schematic in its place, then hand it to a mechanic by right-clicking. It builds block by block from the chests marked to take from, and needs no gunpowder. Hold out a Clipboard, and it writes down what is still missing.",
+            "", "Put Scaffolding in its chests for tall buildings. It climbs up on it and takes it down again.")
+            .after("builder").icon("create:schematic").deed("architect", "Have a Cogling finish a building").gift("minecraft:scaffolding", 16).xp(100).add();
 
         // ---- a crew with character
         quest("looks", 2.5, 0, "Dressed for Work", "Names, looks, hats and colours.",
@@ -202,6 +224,10 @@ public class QuestGen {
         quest("forester", -1, 7, "Timber!", "Felling trees.",
             "Hand a Cogling with a Harvest card an axe, and it fells whole trees around its mark, brings the wood to its chest and plants a sapling where each tree stood.")
             .after("harvest").icon("minecraft:iron_axe").deed("forester", "Have a Cogling fell a tree").gift("minecraft:oak_sapling", 4).xp(75).add();
+        quest("digger", -3, 7, "It Grows Back", "Stone without end.",
+            "Hand a Cogling with a Harvest card a pickaxe, and mark the block that a cobblestone or basalt generator makes. Each time it is there again, the Cogling digs it out and brings it in.",
+            "", "It works for ice, obsidian and budding amethyst, too.")
+            .after("forester").icon("minecraft:iron_pickaxe").deed("digger", "Have a Cogling dig out a marked block").xp(75).add();
         quest("headwear", 2.5, -1.5, "Flowerpot Fashion", "Nearly anything can be a hat.",
             "Hand a Cogling a flower, a flower pot, a cake, a lantern or a bucket, and it wears that on its head. Sneak and right-click it with an empty hand to get it back.")
             .after("looks").optional().icon("minecraft:flower_pot").tick("Put something silly on a Cogling's head").xp(25).add();

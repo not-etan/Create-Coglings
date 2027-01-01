@@ -11,6 +11,7 @@ import net.coglings.entity.CoglingStatus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -23,7 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * The part of the Harvest job that is about stone that grows back: with a pickaxe in its hand, a Cogling keeps the very blocks clear that were marked,
  * which is what a cobblestone or basalt generator, a puddle that freezes or an obsidian maker needs. Crystals are taken off the block that was marked.
- * Only the kinds in the block tags are dug, so a mark in the middle of a field costs nobody their floor. It is slower than a Mechanical Drill, and the pickaxe wears.
+ * Only the kinds in the block tags are dug, so a mark in the middle of a field costs nobody their floor. In cobblestone it is slower than a Mechanical Drill at 32 RPM, and the pickaxe wears.
  */
 final class Digger {
     /** What is dug out when it turns up at a mark, and what is taken off the sides of a marked block. */
@@ -34,6 +35,8 @@ final class Digger {
     private final List<WorkPoint> work;
     @Nullable private BlockPos spot;
     private int blows, look, next;
+    /** Its pickaxe broke at work: it looks for another where the stone goes. */
+    private boolean broke;
 
     Digger(HarvestJob job, List<WorkPoint> work) {
         this.job = job;
@@ -47,6 +50,12 @@ final class Digger {
         spot = null;
         blows = 0;
     }
+
+    void save(CompoundTag t) { if (broke) t.putBoolean("BrokePick", true); }
+    void load(CompoundTag t) { broke = t.getBoolean("BrokePick"); }
+
+    /** Until somebody gives it another tool. */
+    boolean wantsPick() { return broke && (broke = c.tool().isEmpty()) && CoglingsConfig.DIG.get(); }
 
     private boolean digs(ServerLevel level, BlockPos p, boolean beside) {
         BlockState s = level.getBlockState(p);
@@ -106,8 +115,8 @@ final class Digger {
             return CoglingStatus.WORKING;
         }
         pick.hurtAndBreak(1, c, EquipmentSlot.MAINHAND);
+        broke = c.tool().isEmpty();
         c.act(at);
-        c.spend(CoglingsConfig.ACTION_COST.get());
         c.service().add(net.coglings.card.Job.HARVEST, 1);
         c.award("digger");
         return CoglingStatus.WORKING;

@@ -26,6 +26,8 @@
 - Damage is noticed up to 32 blocks above the mark, so that a tall wall is mended to the top
 - Lamplighter: a Maintenance Cogling with torches in its marked chests lights up the dark floor of its area
 - Digger: a Harvest Cogling with a pickaxe digs out marked blocks whenever they grow back, for cobblestone and basalt generators, ice, obsidian and amethyst
+- A digger whose pickaxe breaks takes another from the chests its stone goes to
+- Fixed: digging, placing a torch and emptying a hive each used the winding of two actions
 - Beekeeper: a Herd Cogling bottles the honey of full hives, or cuts the combs with its shears, without upsetting the bees
 - New settings: `lightUp`, `digMarks`, `tendHives`
 - Builder: a Maintenance Cogling that is handed a placed Schematic builds it block by block from its marked chests
@@ -43,7 +45,7 @@
 - Saplings are no longer cut as if they were ripe crops
 - New display settings: `wornItems`, `holidayHats`, `duckAndCover`
 - Coglings can be named without a name tag, at the top of the screen where you choose a look
-- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 39 quests. Setting: `questChapter`
+- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 47 quests. Setting: `questChapter`
 - Coglings can be heard: the key ratchets up as the spring tightens, a low spring ticks slower and slower until it runs down, a new card is greeted, a name is celebrated, and one that can't do its job asks "mwah?"
 - Three new Ponder scenes: jobs that are done in an area, feeding Blaze Burners, and Coglings as Stock Keepers and train conductors. The guide covers them too
 - A pilot that is picked up at the helm puts the controls back to rest, so the ship no longer goes on without it

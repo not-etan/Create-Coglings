@@ -1,6 +1,20 @@
 # Changelog
 
 ## Unreleased
+- Rounds: the Route job now works with only Create installed. A Cogling walks a way you recorded on foot, stop after stop, and carries cargo between the chests marked at the stops. With Automobility a button on the card says whether such a way is walked or driven
+- Forester: a Harvest Cogling with an axe fells whole trees around its mark, brings in the wood and plants a sapling where each stood. Log walls and trees without grown leaves are left alone
+- A Cogling wears a flower, a flower pot, a pumpkin, a cake and other small things on its head when handed one (item tag `worn_on_head`)
+- On a few days in December and October, Coglings without a hat of their own turn up in season
+- Duck and cover: a cardboard box while a creeper is close. Only a picture
+- Job Board: pin up to six Punch Cards to it, and your Coglings without a job nearby take one by themselves. Each card asks for one to eight hands. The card stays pinned, so the next free Cogling takes over when one is sent elsewhere
+- Crew Ledger: a book with one line for each Cogling you own, also those where the world is not loaded. Those that need you come first, and a click makes one glow through walls
+- At login you are told which of your Coglings are stuck or run down
+- `/coglings crew` prints the crew list into the chat
+- Coglings climb ladders and scaffolding, up and down, wherever their way leads over one
+- Brass Pole: a pole through a hole in a floor that Coglings climb and slide down. Players climb it like a ladder
+- New setting: `boardRange`
+- Saplings are no longer cut as if they were ripe crops
+- New display settings: `wornItems`, `holidayHats`, `duckAndCover`
 - Coglings can be named without a name tag, at the top of the screen where you choose a look
 - Coglings can be heard: the key ratchets up as the spring tightens, a low spring ticks slower and slower until it runs down, a new card is greeted, a name is celebrated, and one that can't do its job asks "mwah?"
 - Three new Ponder scenes: jobs that are done in an area, feeding Blaze Burners, and Coglings as Stock Keepers and train conductors. The guide covers them too

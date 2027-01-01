@@ -66,6 +66,8 @@ public final class Recorder {
     public static boolean isOn(ServerPlayer p) { return of(p) != null; }
     /** In blocks; -1 for someone who isn't recording. */
     public static int length(ServerPlayer p) { return of(p) instanceof Recorder r ? (int) r.length : -1; }
+    /** Nothing has carried them so far: a way like that is one to walk. */
+    public static boolean isOnFoot(ServerPlayer p) { return of(p) instanceof Recorder r && !r.rode; }
     public static int stops(ServerPlayer p) { return of(p) instanceof Recorder r ? r.stops.size() : 0; }
 
     public static void start(ServerPlayer p) {

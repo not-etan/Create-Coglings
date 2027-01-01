@@ -51,6 +51,9 @@ public class JeiCompat implements IModPlugin {
         info(r, ModRegistry.COGLING_ITEM.get(), "cogling");
         info(r, ModRegistry.WINDING_DOCK_ITEM.get(), "winding_dock");
         info(r, ModRegistry.PUNCH_CARD.get(), "punch_card");
+        info(r, ModRegistry.JOB_BOARD_ITEM.get(), "job_board");
+        info(r, ModRegistry.CREW_LEDGER.get(), "crew_ledger");
+        info(r, ModRegistry.BRASS_POLE_ITEM.get(), "brass_pole");
         for (net.coglings.Upgrade u : net.coglings.Upgrade.values()) info(r, u.item(), switch (u) { case JUKEBOX, WHISTLE, SEALS, TANK, BATTERY, ROSTER -> u.id; default -> "upgrade"; });
         info(r, Records.BLANK.get(), "blank_record");
         for (var s : r.getIngredientManager().getAllItemStacks()) if (s.is(Records.RECORD.get())) r.addIngredientInfo(s, mezz.jei.api.constants.VanillaTypes.ITEM_STACK, Component.translatable("create_coglings.jei.record"));

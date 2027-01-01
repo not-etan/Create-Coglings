@@ -64,13 +64,26 @@ public final class ModRegistry {
     public static final Supplier<BlockEntityType<WindingDockBlockEntity>> WINDING_DOCK_BE = BLOCK_ENTITIES.register("winding_dock", () ->
         BlockEntityType.Builder.of(WindingDockBlockEntity::new, WINDING_DOCK.get()).build(null));
 
+    public static final DeferredBlock<net.coglings.board.JobBoardBlock> JOB_BOARD = BLOCKS.registerBlock("job_board", net.coglings.board.JobBoardBlock::new,
+        BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2F, 3F).sound(SoundType.WOOD).noOcclusion().ignitedByLava());
+    public static final Supplier<BlockEntityType<net.coglings.board.JobBoardBlockEntity>> JOB_BOARD_BE = BLOCK_ENTITIES.register("job_board", () ->
+        BlockEntityType.Builder.of(net.coglings.board.JobBoardBlockEntity::new, JOB_BOARD.get()).build(null));
+
+    public static final DeferredBlock<net.coglings.pole.BrassPoleBlock> BRASS_POLE = BLOCKS.registerBlock("brass_pole", net.coglings.pole.BrassPoleBlock::new,
+        BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_YELLOW).strength(1.5F, 6F).sound(SoundType.COPPER).noOcclusion().noCollission().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+
     public static final DeferredItem<CoglingItem> COGLING_ITEM = ITEMS.registerItem("cogling", CoglingItem::new, new Item.Properties().stacksTo(1).fireResistant());
     public static final DeferredItem<BlockItem> WINDING_DOCK_ITEM = ITEMS.registerSimpleBlockItem(WINDING_DOCK);
+    public static final DeferredItem<BlockItem> JOB_BOARD_ITEM = ITEMS.registerSimpleBlockItem(JOB_BOARD);
+    public static final DeferredItem<BlockItem> BRASS_POLE_ITEM = ITEMS.registerSimpleBlockItem(BRASS_POLE);
+    public static final DeferredItem<net.coglings.entity.CrewLedgerItem> CREW_LEDGER = ITEMS.registerItem("crew_ledger", net.coglings.entity.CrewLedgerItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<PunchCardItem> PUNCH_CARD = ITEMS.registerItem("punch_card", PunchCardItem::new, new Item.Properties().stacksTo(16));
     public static final Map<Upgrade, DeferredItem<PartItem>> UPGRADES = new EnumMap<>(Upgrade.class);
     static { for (Upgrade u : Upgrade.values()) UPGRADES.put(u, ITEMS.register(u.id, () -> new PartItem(u))); }
 
     public static final Supplier<MenuType<PunchCardMenu>> PUNCH_CARD_MENU = MENUS.register("punch_card", () -> IMenuTypeExtension.create(PunchCardMenu::new));
+
+    public static final Supplier<MenuType<net.coglings.board.JobBoardMenu>> JOB_BOARD_MENU = MENUS.register("job_board", () -> IMenuTypeExtension.create(net.coglings.board.JobBoardMenu::new));
 
     public static final Supplier<MenuType<LookMenu>> LOOK_MENU = MENUS.register("looks", () -> IMenuTypeExtension.create(LookMenu::new));
 
@@ -86,6 +99,9 @@ public final class ModRegistry {
             }
             out.accept(WINDING_DOCK_ITEM.get());
             out.accept(PUNCH_CARD.get());
+            out.accept(JOB_BOARD_ITEM.get());
+            out.accept(BRASS_POLE_ITEM.get());
+            out.accept(CREW_LEDGER.get());
             for (Upgrade u : Upgrade.values()) out.accept(u.item());
             net.coglings.record.Records.show(out::accept);
         }).build());

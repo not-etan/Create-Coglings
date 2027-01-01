@@ -119,7 +119,6 @@ final class Hives {
         }
         ((BeehiveBlock) state.getBlock()).resetHoneyLevel(level, state, at); // nobody is let out and nobody gets angry
         c.act(at);
-        c.spend(CoglingsConfig.ACTION_COST.get());
         c.service().add(net.coglings.card.Job.HERD, 1);
         c.award("beekeeper");
         return CoglingStatus.WORKING;

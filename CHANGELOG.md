@@ -23,6 +23,8 @@
 - Damage is noticed up to 32 blocks above the mark, so that a tall wall is mended to the top
 - Lamplighter: a Maintenance Cogling with torches in its marked chests lights up the dark floor of its area
 - Digger: a Harvest Cogling with a pickaxe digs out marked blocks whenever they grow back, for cobblestone and basalt generators, ice, obsidian and amethyst
+- A digger whose pickaxe breaks takes another from the chests its stone goes to
+- Fixed: digging, placing a torch and emptying a hive each used the winding of two actions
 - Beekeeper: a Herd Cogling bottles the honey of full hives, or cuts the combs with its shears, without upsetting the bees
 - New settings: `lightUp`, `digMarks`, `tendHives`
 - Builder: a Maintenance Cogling that is handed a placed Schematic builds it block by block from its marked chests

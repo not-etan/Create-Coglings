@@ -177,9 +177,9 @@ Coglings use the interfaces that mods share: item storage, block states, Create'
 - **Hats:** a Brush opens the looks, with a row of hats below: none (the default), one that fits the job, straw hat, hard hat, captain's cap, watchman's helmet, top hat or engineer's cap.
 - **At ease** for a while, they look round, polish their key, stretch, sit down and nod off, and they dance when a jukebox starts nearby.
 - **Work songs:** three or more of one owner's Coglings working within 10 blocks hum a short tune every few minutes. The volume of Jukebox/Note Blocks turns it down.
-- **Noises:** each Cogling has a voice of its own, a little higher or lower than the others.
-  - "Brrp?" means that something keeps it from its job: a full chest, a mark that is gone or out of reach, a missing tool or upgrade. It asks after a few seconds (10 for a full chest) and then ever more rarely, at most every 5 minutes. Goggles show what is wrong.
-  - A happy "brrrp-pa-dee!" means that there is nothing left to do after at least half a minute of work, and at most every 2 minutes. One that always has something to carry never cheers.
+- **Noises:** each Cogling has a voice of its own, a little higher or lower than the others. It slides and wobbles, and goes "wah" like a toy with a rubber mouth.
+  - A puzzled "mwah?" or "wuwuwuwah?" means that something keeps it from its job: a full chest, a mark that is gone or out of reach, a missing tool or upgrade. It asks after a few seconds (10 for a full chest) and then ever more rarely, at most every 5 minutes. Goggles show what is wrong.
+  - A happy "wah wah waaah!" means that there is nothing left to do after at least half a minute of work, and at most every 2 minutes. One that always has something to carry never cheers.
   - It ticks in the last fifth of its spring, slower and slower. Only the nearest three can be heard, from 6 blocks. One that stands around doesn't use its spring and is quiet.
   - Each player sets how loud they are with `noiseVolume` (0 = silent), and `ticking` turns only the ticking off.
 

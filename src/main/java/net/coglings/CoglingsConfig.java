@@ -36,7 +36,7 @@ public final class CoglingsConfig {
 
     /** What only the player at this computer sees. */
     public static final ModConfigSpec CLIENT;
-    public static final ModConfigSpec.BooleanValue GOGGLE_INFO, CARD_OUTLINES, CARD_HINTS, IDLE_POSES, SERVICE_PINS, TICKING;
+    public static final ModConfigSpec.BooleanValue GOGGLE_INFO, CARD_OUTLINES, CARD_HINTS, IDLE_POSES, SERVICE_PINS, TICKING, BATCHES;
     public static final ModConfigSpec.IntValue NOISES;
 
     static {
@@ -151,6 +151,7 @@ public final class CoglingsConfig {
         SERVICE_PINS = b.comment("Coglings wear their best three service pins on the chest.").define("servicePins", true);
         NOISES = b.comment("How loud Coglings are, in percent: winding, clicks at work, and what they say for themselves. 0 = silent. Work songs and records go by the volume of Jukebox/Note Blocks instead.").defineInRange("noiseVolume", 100, 0, 100);
         TICKING = b.comment("Coglings tick quietly while the last fifth of their spring runs out. Only the nearest three can be heard, from a few blocks away.").define("ticking", true);
+        BATCHES = b.comment("Coglings that stand together are sent to the graphics card together, which is a good deal faster with a large crew. The picture is the same. Turn it off if Coglings ever look wrong with shaders or another graphics mod.").define("drawInBatches", true);
         CLIENT = b.build();
     }
 

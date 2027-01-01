@@ -34,6 +34,7 @@
 - Coglings climb ladders and scaffolding, up and down, wherever their way leads over one
 - Brass Pole: a pole through a hole in a floor that Coglings climb and slide down. Players climb it like a ladder
 - Fixed: aboard a ship, Coglings never climbed scaffolding or a Brass Pole and got up a ladder only some of the time. They looked for the rungs where the ship shows, not where it keeps its blocks
+- Ships: a Cogling that stands still on a deck costs the server a third to a half less. With 100 aboard and nothing to do, a tick took 5.5 ms and now takes 3.8; with all 100 at cranks 10.5 and now 5.0. Sable checks everyone aboard against the ship's blocks several times a tick, and a Cogling at rest now asks for one check, not five. Walking the deck costs what it did
 - New setting: `boardRange`
 - Fixed: a Punch Card could not be pinned to a Job Board by hand
 - Fixed: a Job Board on a ship dropped copies of its cards when the ship was assembled

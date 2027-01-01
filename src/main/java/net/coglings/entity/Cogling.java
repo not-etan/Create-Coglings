@@ -1814,10 +1814,22 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         super.tick();
     }
 
+    /**
+     * Sable checks whoever stands on a ship against the blocks around, once for every 64th of a block that they move in a tick. The weight the game gives
+     * anything at rest is five of those, and a crew at its cranks spent most of its time there. A hair's weight keeps it on deck just as well.
+     */
+    private static final double REST_WEIGHT = -0.01;
+
+    private void restOnDeck(Vec3 input) {
+        Vec3 v = getDeltaMovement();
+        if (onGround() && v.y < REST_WEIGHT && v.y > -0.1 && v.x * v.x + v.z * v.z < 1.0E-8 && input.lengthSqr() < 1.0E-8 && Ships.under(this) != null) setDeltaMovement(v.x, REST_WEIGHT, v.z);
+    }
+
     @Override
     public void travel(Vec3 input) {
         swim.look();
         if (!swim.isAfloat()) {
+            if (!level().isClientSide) restOnDeck(input);
             super.travel(input);
             if (!level().isClientSide) Climb.move(this);
             return;

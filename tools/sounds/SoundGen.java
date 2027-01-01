@@ -164,7 +164,6 @@ public class SoundGen {
     }
 
     static double rise(double x, double share) { return x >= share ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * x / share); }
-    static double fall(double x, double share) { return rise(1 - x, share); }
 
     /** Something hard is struck and rings at one frequency; the time is how long until it has dropped to a third. */
     static void knock(double at, double hertz, double ring, double loud) {

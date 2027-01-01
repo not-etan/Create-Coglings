@@ -1,0 +1,1 @@
+{"parent": "create_coglings:builder", "display": {"icon": {"id": "minecraft:torch"}, "title": {"translate": "advancement.create_coglings.lamplighter"}, "description": {"translate": "advancement.create_coglings.lamplighter.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

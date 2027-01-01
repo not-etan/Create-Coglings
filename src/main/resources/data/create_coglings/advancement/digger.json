@@ -1,0 +1,1 @@
+{"parent": "create_coglings:forester", "display": {"icon": {"id": "minecraft:iron_pickaxe"}, "title": {"translate": "advancement.create_coglings.digger"}, "description": {"translate": "advancement.create_coglings.digger.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

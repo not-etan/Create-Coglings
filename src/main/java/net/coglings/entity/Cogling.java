@@ -443,7 +443,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private static int kind(ItemStack s) { return isShears(s) ? 1 : net.coglings.entity.job.FishJob.isRod(s) ? 2 : 0; }
     /** An axe is a weapon in a guard's hand and a tool in a forester's. */
     private static boolean suits(ItemStack s, Job j) { return !s.isEmpty() && (j == Job.HARVEST ? isAxe(s) : kind(s) == kind(j) && (kind(j) > 0 || j == Job.GUARD)); }
-    private static boolean isAxe(ItemStack s) { return s.is(net.minecraft.tags.ItemTags.AXES); }
+    /** What a Harvest Cogling takes in its hand: an axe for trees, or a pickaxe for stone that grows back. */
+    private static boolean isAxe(ItemStack s) { return s.is(net.minecraft.tags.ItemTags.AXES) || s.is(net.minecraft.tags.ItemTags.PICKAXES); }
     /** A Schematic that has its place in the world: a builder's tool. */
     private static boolean isPlan(ItemStack s) { return CoglingsConfig.PLANS.get() && com.simibubi.create.AllItems.SCHEMATIC.isIn(s) && s.getOrDefault(com.simibubi.create.AllDataComponents.SCHEMATIC_DEPLOYED, false); }
 

@@ -48,6 +48,7 @@ public class MaintainJob extends WorkJob {
     private final List<WorkPoint> supplies;
     /** For the buildings around it. The crew comes first. */
     private final Rebuild rebuild;
+    private final Lamps lamps;
     /** Hull blocks that were cracked when last seen, so that it knows what belongs into a hole. */
     private final Map<BlockPos, Hull> hull = new HashMap<>();
     /** Things that no marked inventory had, and until when it doesn't ask again. */
@@ -75,6 +76,7 @@ public class MaintainJob extends WorkJob {
         super(c, card);
         supplies = card.points(PointMode.TAKE);
         rebuild = new Rebuild(c, this, card);
+        lamps = new Lamps(c, this, card);
     }
 
     @Override
@@ -82,6 +84,7 @@ public class MaintainJob extends WorkJob {
         super.interrupt();
         drop();
         rebuild.interrupt();
+        lamps.interrupt();
     }
 
     private void drop() {
@@ -136,6 +139,8 @@ public class MaintainJob extends WorkJob {
             }
             if (task == null) {
                 CoglingStatus s = rebuild.tick();
+                if (s != null) return s;
+                s = lamps.tick(level); // last of all: a dark corner can wait
                 if (s != null) return s;
                 return goHome(level) ? CoglingStatus.WALKING : unreachableOr(CoglingStatus.NOTHING);
             }

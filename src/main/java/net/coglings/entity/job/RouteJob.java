@@ -12,7 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
-/** Takes a vehicle along the route on its card, from stop to stop. What is the same for cars and ships: the stops, and when to leave them. */
+/** Goes along the route on its card, from stop to stop. What is the same by car, by ship and on foot: the stops, and when to leave them. */
 abstract class RouteJob extends WorkJob {
     /** How long it stays awake at a stop where it only waits for something, with nobody around, and how long it then sleeps until it looks again. */
     private static final int AWAKE = 200, NAP = 1200;
@@ -37,9 +37,9 @@ abstract class RouteJob extends WorkJob {
     /** What keeps it at this stop; null when it can go. */
     enum Hold { BUSY, TIME, SIGNAL, WINDING, OWNER, CONTROLS }
 
-    /** @param busy it has something to do here; @param vehicle its own id; @param ticks how long it takes to the next stop, as far as it knows */
+    /** @param busy it has something to do here; @param vehicle its own id, or null on foot; @param ticks how long it takes to the next stop, as far as it knows; @param cost of each of them */
     @Nullable
-    protected Hold reason(boolean busy, java.util.UUID vehicle, boolean ship, double ticks, int cost) {
+    protected Hold reason(boolean busy, @Nullable java.util.UUID vehicle, boolean ship, double ticks, double cost) {
         here++;
         idle = busy ? 0 : idle + 1;
         if (busy) return Hold.BUSY;
@@ -52,10 +52,10 @@ abstract class RouteJob extends WorkJob {
         if (c.tension() < needs) {
             if (!told) tell(Component.translatable("create_coglings.route.needs_winding", c.getDisplayName(), stopName(), place(c.position())));
             told = true;
-            if (!ship && here % 20 == 0) Fleet.keep(level(), c.chunkPosition(), 4); // with nobody around, only the places next to it work, and the dock may be a bit further off
+            if (!ship && vehicle != null && here % 20 == 0) Fleet.keep(level(), c.chunkPosition(), 4); // with nobody around, only the places next to it work, and the dock may be a bit further off
             return Hold.WINDING;
         }
-        if (!Fleet.mayGo(level(), c.getOwnerUUID(), vehicle, ship, card.runsAway())) return Hold.OWNER;
+        if (vehicle != null && !Fleet.mayGo(level(), c.getOwnerUUID(), vehicle, ship, card.runsAway())) return Hold.OWNER; // on foot it is one of the crew: it works where the world runs, whoever is there
         told = false;
         return null;
     }
@@ -66,9 +66,13 @@ abstract class RouteJob extends WorkJob {
     private int signal() {
         if (lookout == null || !c.inWorkRange(lookout.pos()) || !lookout.isHere(level())) return -1;
         if (lookout.ship().isPresent() || ticking(lookout.pos())) return sight(lookout);
+        if (!keepsLoaded()) return -1;
         if (here % 20 == 0 || idle < 2) Fleet.keep(level(), new net.minecraft.world.level.ChunkPos(lookout.pos()), 1);
         return level().isLoaded(lookout.pos()) ? net.coglings.machine.Signals.read(level(), lookout.pos(), lookout.side()) : UNKNOWN;
     }
+
+    /** A vehicle keeps what it needs at a stop loaded. Whoever walks doesn't. */
+    protected boolean keepsLoaded() { return true; }
 
     /** It leaves this stop. */
     protected void go() {

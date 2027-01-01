@@ -1,0 +1,68 @@
+{
+  "textures": {
+    "card": "create_coglings:block/job_board_card",
+    "particle": "create_coglings:block/job_board_card"
+  },
+  "elements": [
+    {
+      "name": "card",
+      "from": [
+        2,
+        6,
+        6.75
+      ],
+      "to": [
+        5,
+        10,
+        7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#card",
+          "uv": [
+            10,
+            8,
+            13,
+            12
+          ]
+        },
+        "east": {
+          "texture": "#card",
+          "uv": [
+            10,
+            8,
+            10.25,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#card",
+          "uv": [
+            12.75,
+            8,
+            13,
+            12
+          ]
+        },
+        "up": {
+          "texture": "#card",
+          "uv": [
+            10,
+            8,
+            13,
+            8.25
+          ]
+        },
+        "down": {
+          "texture": "#card",
+          "uv": [
+            10,
+            11.75,
+            13,
+            12
+          ]
+        }
+      }
+    }
+  ]
+}

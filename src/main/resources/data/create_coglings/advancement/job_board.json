@@ -1,0 +1,2 @@
+{"parent": "create_coglings:winding_dock", "display": {"icon": {"id": "create_coglings:job_board"}, "title": {"translate": "advancement.create_coglings.job_board"}, "description": {"translate": "advancement.create_coglings.job_board.desc"}},
+ "criteria": {"done": {"trigger": "minecraft:impossible"}}}

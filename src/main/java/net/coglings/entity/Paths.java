@@ -143,7 +143,10 @@ final class Paths extends WalkNodeEvaluator {
 
     @Override
     public Node getStart() {
-        if (!mob.onGround() && Climb.is(currentContext.level(), mob.blockPosition())) return climbNode(mob.blockPosition().getX(), mob.blockPosition().getY(), mob.blockPosition().getZ()); // half way up a ladder, not at its foot
+        if (!mob.onGround()) { // half way up a ladder, not at its foot
+            BlockPos in = mob instanceof Cogling c ? Climb.blockOf(c) : mob.blockPosition();
+            if (Climb.is(currentContext.level(), in)) return climbNode(in.getX(), in.getY(), in.getZ());
+        }
         if (swims() && mob.isInWater()) {
             BlockPos p = BlockPos.containing(mob.getX(), mob.getY() + 0.25, mob.getZ());
             if (getCachedPathType(p.getX(), p.getY(), p.getZ()) == PathType.WATER) return getStartNode(p);

@@ -33,6 +33,7 @@
 - New settings: `buildSchematics`, `buildScaffolds`
 - Coglings climb ladders and scaffolding, up and down, wherever their way leads over one
 - Brass Pole: a pole through a hole in a floor that Coglings climb and slide down. Players climb it like a ladder
+- Fixed: aboard a ship, Coglings never climbed scaffolding or a Brass Pole and got up a ladder only some of the time. They looked for the rungs where the ship shows, not where it keeps its blocks
 - New setting: `boardRange`
 - Fixed: a Punch Card could not be pinned to a Job Board by hand
 - Fixed: a Job Board on a ship dropped copies of its cards when the ship was assembled

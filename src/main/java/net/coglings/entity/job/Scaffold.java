@@ -1,6 +1,5 @@
 package net.coglings.entity.job;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -34,8 +33,8 @@ final class Scaffold {
     private static final int TALLEST = 48, DEEPEST = 40, ARMFUL = 16, PAUSE = 4;
     private final Cogling c;
     private final Supply supply;
-    /** Every piece it has put up, in that order, so the last one comes down first. */
-    private final List<BlockPos> mine = new ArrayList<>();
+    /** Every piece it has put up, in that order, so the last one comes down first. The Cogling keeps the list itself: it is still owed after a new card, or a ride in somebody's pocket. */
+    private final List<BlockPos> mine;
     @Nullable private BlockPos goal, base;
     private int need, pause;
     private boolean climbs, gaveUp, lacking;
@@ -43,6 +42,7 @@ final class Scaffold {
     Scaffold(Cogling c, Supply supply) {
         this.c = c;
         this.supply = supply;
+        mine = c.scaffolds();
     }
 
     boolean isRaising() { return goal != null; }
@@ -65,13 +65,11 @@ final class Scaffold {
         climbs = false;
     }
 
-    void save(CompoundTag t) {
-        if (!mine.isEmpty()) t.putLongArray("Scaffolds", mine.stream().mapToLong(BlockPos::asLong).toArray());
-    }
+    void save(CompoundTag t) {}
 
+    /** Where the list was kept at first. */
     void load(CompoundTag t) {
-        mine.clear();
-        for (long l : t.getLongArray("Scaffolds")) mine.add(BlockPos.of(l));
+        for (long l : t.getLongArray("Scaffolds")) if (!mine.contains(BlockPos.of(l))) mine.add(BlockPos.of(l));
     }
 
     /** How far from a spot a Cogling may stand, in steps along the three directions, for its way to count as having arrived. The same number that Travel.near gives the search. */
@@ -133,7 +131,7 @@ final class Scaffold {
         }
         BlockPos next = base;
         if (!isFree(level, next) || !isFree(level, next.above())) return finish(true);
-        CoglingStatus s = supply.fetch(IS, x -> true, 1, Math.min(need, ARMFUL));
+        CoglingStatus s = supply.fetch(IS, c.roomFor(new ItemStack(Items.SCAFFOLDING)) > 0 ? x -> true : IS, 1, Math.min(need, ARMFUL));
         if (s == CoglingStatus.STUCK || s == CoglingStatus.UNREACHABLE) {
             lacking = true;
             return finish(true);
@@ -214,8 +212,11 @@ final class Scaffold {
         }
         SoundType sound = SoundType.SCAFFOLDING;
         level.playSound(null, top, sound.getBreakSound(), SoundSource.BLOCKS, (sound.getVolume() + 1F) / 2F, sound.getPitch() * 0.8F);
-        level.removeBlock(top, false);
-        mine.removeLast();
+        BlockPos highest = top; // another builder may have gone on from the top of this column: what stands on it comes down first, or it would fall
+        while (level.getBlockState(highest.above()).is(Blocks.SCAFFOLDING) && level.mayInteract(c.hands(), highest.above())) highest = highest.above();
+        level.removeBlock(highest, false);
+        if (highest.equals(top)) mine.removeLast();
+        top = highest;
         ItemStack piece = new ItemStack(Items.SCAFFOLDING), over = c.pickUp(piece);
         if (!over.isEmpty()) c.spawnAtLocation(over);
         c.toss(top, piece, true);

@@ -1486,7 +1486,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         }
         if (has(Upgrade.TANK) && Packs.holdsFluid(level(), held)) return client || packs.byHand(player, hand) ? InteractionResult.sidedSuccess(client) : InteractionResult.PASS;
         boolean fishes = shownJob() == Job.FISH || otherJob() == Job.FISH, harvests = shownJob() == Job.HARVEST || otherJob() == Job.HARVEST;
-        if (held.is(WEAPONS) && has(Upgrade.PLATING) || held.is(Tags.Items.TOOLS_SHEAR) && herds || net.coglings.entity.job.FishJob.isRod(held) && fishes || isAxe(held) && harvests || isPlan(held) && isMechanic()) {
+        if (held.is(WEAPONS) && has(Upgrade.PLATING) || held.is(Tags.Items.TOOLS_SHEAR) && herds || net.coglings.entity.job.FishJob.isRod(held) && fishes || isAxe(held) && harvests || isPlan(held) && (shownJob() == Job.MAINTAIN || otherJob() == Job.MAINTAIN)) {
             if (!client) {
                 boolean later = hasTwoTools() && !suits(held, workCard().job()) && suits(held, PunchCardItem.read(other).job()); // for the job that has no turn right now
                 ItemStack old = later ? otherTool : tool(), given = held.split(1);
@@ -1498,7 +1498,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             }
             return InteractionResult.sidedSuccess(client);
         }
-        if (com.simibubi.create.AllBlocks.CLIPBOARD.isIn(held) && isMechanic() && isPlan(tool())) {
+        if (com.simibubi.create.AllBlocks.CLIPBOARD.isIn(held) && (shownJob() == Job.MAINTAIN || otherJob() == Job.MAINTAIN) && isPlan(tool())) {
             // what a Schematicannon writes on a Clipboard put into it: the builder's list of what is still missing
             if (!client) {
                 ItemStack list = job != null ? job.checklist() : null;
@@ -1636,8 +1636,13 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (stack.has(DataComponents.CUSTOM_NAME)) setCustomName(stack.get(DataComponents.CUSTOM_NAME));
     }
 
+    /** The scaffolding it has put up and still has to take down, in the order it went up. */
+    private final List<BlockPos> scaffolds = new java.util.ArrayList<>();
+    public List<BlockPos> scaffolds() { return scaffolds; }
+
     private void writeSelf(CompoundTag t) {
         t.putInt("Tension", tension);
+        if (!scaffolds.isEmpty()) t.putLongArray("Scaffolds", scaffolds.stream().mapToLong(BlockPos::asLong).toArray());
         t.putInt("Paint", paint());
         if (hat() != Hat.USUAL) t.putString("Hat", hat().id);
         if (upgrades() != 0) t.put("Upgrades", Upgrade.save(upgrades()));
@@ -1651,6 +1656,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     private void readSelf(CompoundTag t) {
+        scaffolds.clear();
+        for (long l : t.getLongArray("Scaffolds")) scaffolds.add(BlockPos.of(l));
         setUpgrades(Upgrade.load(t));
         setHat(Hat.byName(t.getString("Hat")));
         setPaint(t.contains("Paint") ? t.getInt("Paint") : COPPER);

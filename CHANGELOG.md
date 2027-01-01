@@ -10,6 +10,12 @@
 - Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
 - `/coglings crew` prints the crew list into the chat
+- Fixed: a builder with its arms full of blocks found no room for Scaffolding and stopped below high spots
+- Fixed: the blank Clipboard opened when it was held out to a builder, and closing it wiped the list
+- Fixed: a lamplighter carried its torches back to the chest before it reached a dark spot further off
+- A Cogling remembers the scaffolding it put up through being picked up and through a new card, and takes it down the next time it has nothing left to build
+- Scaffolding that another builder stacked on a column comes down with it instead of falling
+- Damage is noticed up to 32 blocks above the mark, so that a tall wall is mended to the top
 - Lamplighter: a Maintenance Cogling with torches in its marked chests lights up the dark floor of its area
 - Digger: a Harvest Cogling with a pickaxe digs out marked blocks whenever they grow back, for cobblestone and basalt generators, ice, obsidian and amethyst
 - Beekeeper: a Herd Cogling bottles the honey of full hives, or cuts the combs with its shears, without upsetting the bees

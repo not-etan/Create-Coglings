@@ -273,6 +273,7 @@
   "create_coglings.configuration.tradeWithVillagers" : "Trade with villagers",
   "create_coglings.configuration.steamWhistleCalls" : "Steam Whistle calls the crew",
   "create_coglings.configuration.dockAlarm" : "Dock signals a stuck Cogling",
+  "create_coglings.configuration.potatoCannonGuards" : "Guards shoot Potato Cannons",
   "create_coglings.configuration.range" : "Range and cards",
   "create_coglings.configuration.rebuild" : "Rebuild what was destroyed",
   "create_coglings.configuration.rebuildDays" : "Forget damage after (days)",

@@ -28,7 +28,7 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
         WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
-    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM;
+    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
     public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
@@ -130,6 +130,7 @@ public final class CoglingsConfig {
         REBUILD_DAYS = b.comment("After this many days in the game, damage nobody has repaired is forgotten.").defineInRange("rebuildDays", 7, 1, 10_000);
         PLANS = b.comment("A Cogling with the Maintenance job that is handed a Schematic which has been put in its place builds it, block by block, from the inventories marked on its card.").define("buildSchematics", true);
         SCAFFOLDS = b.comment("Where a Cogling can't reach a spot it is building at, it puts up scaffolding from the marked inventories beside it and takes it down again when all the work is done.").define("buildScaffolds", true);
+        POTATO = b.comment("A guard with Create's Potato Cannon shoots what its marked inventories hold for it. Slower than a player, and weaker than a blade.").define("potatoCannonGuards", true);
         WHISTLE_BELL = b.comment("A Steam Whistle on a heated boiler calls the Coglings of whoever placed it off their work when it starts to blow, and back with the next blast, as a Bell does. The range is bellRange.").define("steamWhistleCalls", true);
         ALARM = b.comment("A Winding Dock powers a Redstone Lamp or a Nixie Tube on top of it while a Cogling within 24 blocks is stuck, blocked, run down or otherwise needs its owner.").define("dockAlarm", true);
         FERRY = b.comment("A Cogling with a Route that was recorded in a boat rows a boat along it, and loads and unloads a boat with a chest at its stops. Needs driveVehicles.").define("rowBoats", true);

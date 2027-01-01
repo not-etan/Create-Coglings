@@ -122,6 +122,11 @@ public class GuardJob extends WorkJob {
             else letGo();
         }
         if (foe != null) return fight();
+        if (isGunner() && supply.held(this::isAmmo) == 0 && (!noAmmo || c.tickCount % 200 == 0)) { // potatoes, before the next one comes
+            CoglingStatus s = supply.fetch(this::isAmmo, this::isAmmo, 1, ROUNDS);
+            noAmmo = s == CoglingStatus.STUCK;
+            if (s != null && !noAmmo) return s;
+        }
         if (c.getHealth() < c.getMaxHealth() * (mending > 0 ? 0.95 : 0.7) && mend() instanceof CoglingStatus s) return s;
         mending = 0;
         return patrol();
@@ -192,6 +197,8 @@ public class GuardJob extends WorkJob {
     private CoglingStatus fight() {
         LivingEntity e = foe;
         if (!isFoe(e)) {
+            if (e != null && !e.isAlive() && e.getId() == shotAt) c.fought(); // the potato got there after the look
+            shotAt = 0;
             letGo();
             look = 0;
             return CoglingStatus.FIGHTING;
@@ -199,6 +206,7 @@ public class GuardJob extends WorkJob {
         c.setTarget(e);
         c.setAt(e.getDisplayName());
         if (c.isPassenger()) c.stopRiding();
+        if (isGunner() && supply.held(this::isAmmo) > 0 && shoot(e) instanceof CoglingStatus s) return s;
         Travel.Result way = approach.to(e, REACH);
         if (way == Travel.Result.FAILED) {
             ignored.put(e.getId(), c.level().getGameTime() + IGNORE);
@@ -221,6 +229,61 @@ public class GuardJob extends WorkJob {
             letGo();
             look = 0;
         }
+        return CoglingStatus.FIGHTING;
+    }
+
+    // ------------------------------------------------------------------------------------------------ with a Potato Cannon
+
+    private static final double RANGE = 10;
+    private static final int ROUNDS = 16, SLOWER = 3, FEWEST = 30;
+    private boolean noAmmo;
+    private int shotAt;
+
+    private boolean isGunner() { return CoglingsConfig.POTATO.get() && AllItems.POTATO_CANNON.isIn(c.tool()); }
+
+    /** Whatever Create's cannon takes, which data packs can add to. */
+    private boolean isAmmo(ItemStack s) {
+        return !s.isEmpty() && com.simibubi.create.api.equipment.potatoCannon.PotatoCannonProjectileType.getTypeForItem(c.level().registryAccess(), s.getItem()).isPresent();
+    }
+
+    /** A shot from where it stands, if the way is clear of everyone else. Null when it has to go closer and use the cannon as a club. */
+    @Nullable
+    private CoglingStatus shoot(LivingEntity e) {
+        Vec3 from = c.getEyePosition(), at = e.getBoundingBox().getCenter();
+        if (from.distanceToSqr(at) > RANGE * RANGE || !c.hasLineOfSight(e)) {
+            Travel.Result way = approach.to(e, RANGE - 3);
+            if (way == Travel.Result.FAILED) return null;
+            if (way == Travel.Result.MOVING) return CoglingStatus.FIGHTING;
+        }
+        if (from.distanceToSqr(at) < 2 * 2) return null; // too close for that
+        var first = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(c.level(), c, from, at, new AABB(from, at).inflate(1), x -> x instanceof LivingEntity && x.isAlive() && !x.isSpectator() && x != e, 0.4F);
+        if (first != null) return null; // someone stands in the line of fire
+        c.travel().stop();
+        Vec3 to = at.subtract(from);
+        c.faceYaw((float) (Math.atan2(to.z, to.x) * 180 / Math.PI) - 90F);
+        c.getLookControl().setLookAt(e, 60, 60);
+        if (swing > 0) return CoglingStatus.FIGHTING;
+        ItemStack round = ItemStack.EMPTY;
+        for (ItemStack s : c.load().getItems()) if (isAmmo(s)) { round = s.copyWithCount(1); break; }
+        if (round.isEmpty()) return null;
+        var type = com.simibubi.create.api.equipment.potatoCannon.PotatoCannonProjectileType.getTypeForItem(c.level().registryAccess(), round.getItem()).get().value();
+        var shot = com.simibubi.create.AllEntityTypes.POTATO_PROJECTILE.create(c.level());
+        if (shot == null) return null;
+        Vec3 aim = to.add(0, 0.02 * to.length(), 0).normalize(); // a little over it: potatoes fall
+        shot.setItem(round);
+        shot.setEnchantmentEffectsFromCannon(c.tool());
+        shot.setPos(from.x + 0.5 * aim.x, from.y - 0.1, from.z + 0.5 * aim.z);
+        shot.setDeltaMovement(aim.scale(2 * type.velocityMultiplier()));
+        shot.setOwner(c);
+        c.level().addFreshEntity(shot);
+        com.simibubi.create.content.equipment.potatoCannon.PotatoProjectileEntity.playLaunchSound(c.level(), from, type.soundPitch());
+        ItemStack same = round;
+        supply.use(s -> ItemStack.isSameItemSameComponents(s, same), 1);
+        c.tool().hurtAndBreak(1, c, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        c.swing(e.blockPosition().above());
+        c.spend(CoglingsConfig.BLOW_COST.get());
+        swing = Math.max(FEWEST, SLOWER * type.reloadTicks());
+        shotAt = e.getId();
         return CoglingStatus.FIGHTING;
     }
 

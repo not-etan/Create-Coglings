@@ -19,6 +19,7 @@
 - Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
 - `/coglings crew` prints the crew list into the chat
+- Potato guard: a guard with Create's Potato Cannon shoots what its marked chests hold for it. Setting `potatoCannonGuards`
 - A Steam Whistle on a heated boiler calls the crew off duty and back, as a Bell does
 - The roll call is written onto a Clipboard held in the hand, instead of into the chat
 - A lamp or Nixie Tube on top of a Winding Dock is lit while one of the Coglings around it needs its owner

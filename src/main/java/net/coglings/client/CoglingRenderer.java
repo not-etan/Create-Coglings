@@ -74,6 +74,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
         });
         addLayer(new LoadLayer(this, ctx));
         addLayer(new UpgradeLayer(this));
+        addLayer(new HookLayer(this));
         addLayer(new PackLayer(this));
         addLayer(new CrateLayer(this));
         addLayer(new TrinketLayer(this));
@@ -169,6 +170,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
         model = models.get(c.look());
         ms.pushPose();
         Vec3 off = model.besideCrank(c, pt);
+        model.onRungs(c, pt);
         ms.translate(off.x, off.y, off.z);
         LineView.begin(ms);
         waiting = true;

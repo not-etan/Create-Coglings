@@ -208,7 +208,7 @@ Coglings use the interfaces that mods share: item storage, block states, Create'
 
 ## Good to know
 - The filter of Haul and Gather takes an item or a Create filter, also dragged over from JEI.
-- They open wooden doors and fence gates and close them again. Doors that need redstone or a key stay shut for them (netherite, gold and iron gates of Supplementaries too). They climb ladders, scaffolding and the Brass Pole, up and down, wherever their way leads over one. A Brass Pole (three brass ingots in a column make eight) stands free through a hole in a floor, and they slide down it faster than they come down a ladder. Let it reach one block above the upper floor.
+- They open wooden doors and fence gates and close them again. Doors that need redstone or a key stay shut for them (netherite, gold and iron gates of Supplementaries too). They climb ladders, scaffolding and the Brass Pole, up and down, wherever their way leads over one. A Brass Pole (three brass ingots in a column make eight) stands free through a hole in a floor, and they slide down it faster than they come down a ladder. Let it reach one block above the upper floor. Every look can climb: those on wheels and tracks fold out hooks for it.
 - Haul works with chest minecarts and carts on a marked rail, and feeds machines that only take items by hand (`hand_fed` data map).
 - A Winding Dock gives a comparator signal and can be read by a Display Link.
 - Ponder a Cogling for fourteen scenes, a Punch Card for eleven of them. With JEI both have an information page.

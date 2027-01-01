@@ -16,10 +16,11 @@ public class CoglingsPonder implements PonderPlugin {
     @Override
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> h) {
         h.forComponents(Coglings.id("cogling"), Coglings.id("winding_dock")).addStoryBoard("winding", CoglingScenes::winding);
-        h.forComponents(Coglings.id("cogling"), Coglings.id("punch_card")).addStoryBoard("hauling", CoglingScenes::hauling).addStoryBoard("cranking", CoglingScenes::cranking)
+        h.forComponents(Coglings.id("cogling"), Coglings.id("punch_card")).addStoryBoard("hauling", CoglingScenes::hauling).addStoryBoard("cranking", CoglingScenes::cranking).addStoryBoard("fields", CoglingScenes::fields)
             .addStoryBoard("operating", CoglingScenes::operating).addStoryBoard("lookout", CoglingScenes::lookout).addStoryBoard("crew", CoglingScenes::crew)
             .addStoryBoard("steps", CoglingScenes::steps).addStoryBoard("maintain", CoglingScenes::maintain)
-            .addStoryBoard("trades", CoglingScenes::trades).addStoryBoard("fluids", CoglingScenes::fluids);
+            .addStoryBoard("trades", CoglingScenes::trades).addStoryBoard("fluids", CoglingScenes::fluids).addStoryBoard("stoking", CoglingScenes::stoking);
+        h.forComponents(Coglings.id("cogling")).addStoryBoard("seats", CoglingScenes::seats);
         h.forComponents(Coglings.id("tank_pack")).addStoryBoard("fluids", CoglingScenes::fluids);
         h.forComponents(Coglings.id("battery_pack")).addStoryBoard("maintain", CoglingScenes::maintain);
         h.forComponents(Coglings.id("brass_plating")).addStoryBoard("trades", CoglingScenes::trades);

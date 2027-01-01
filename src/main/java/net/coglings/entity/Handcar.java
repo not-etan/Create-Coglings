@@ -101,7 +101,7 @@ public final class Handcar {
             leaveDock();
             return;
         }
-        c.setTension(c.tension() + be.wind(c.maxTension() - c.tension()));
+        c.setTension(c.tension() + be.wind(c.maxTension() - c.tension(), c.windingRate()));
         winding = true;
         holds = share < CoglingsConfig.LOW_TENSION.get() || holds && share < 0.9;
         if (holds && t.runtime.getSchedule() != null && t.runtime.state == ScheduleRuntime.State.PRE_TRANSIT) t.runtime.startCooldown();

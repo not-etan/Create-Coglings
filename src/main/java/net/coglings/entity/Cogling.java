@@ -995,6 +995,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     // ------------------------------------------------------------------------------------------------ spring
 
     public int maxTension() { return CoglingsConfig.spring(hasMainspring()); }
+    /** Tension per tick that it takes at a dock. */
+    int windingRate() { return CoglingsConfig.windingRate(hasMainspring()); }
     public int tension() { return tension; }
 
     public void setTension(int t) {

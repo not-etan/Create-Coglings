@@ -28,7 +28,8 @@ public class CrankJob extends WorkJob {
     private static final double DISTANCE = 0.75; // from the crank's middle: the crank itself is in the way from 0.73 on
     private BlockPos crank;
     private boolean direction, anywhere;
-    private int settling, slips;
+    private int settling, slips, toldSpeed = -1;
+    private Component told = Component.empty();
 
     public CrankJob(Cogling c, WorkCard card) {
         super(c, card);
@@ -67,7 +68,9 @@ public class CrankJob extends WorkJob {
                 return unreachableOr(CoglingStatus.NOTHING);
             }
         }
-        if (level.hasNeighborSignal(crank)) { // a redstone signal at the crank means "take a break"
+        // A redstone signal at the crank means "take a break". While it cranks it looks on the ticks on which it would give the crank its next push, so no push ever comes after the signal.
+        boolean push = c.tickCount % 4 == 0 || c.status() != CoglingStatus.CRANKING;
+        if (push && level.hasNeighborSignal(crank)) {
             interrupt();
             return CoglingStatus.RESTING;
         }
@@ -92,12 +95,17 @@ public class CrankJob extends WorkJob {
         }
         settling = SETTLE_TICKS;
         c.setCrank(crank);
-        c.setAt(Component.translatable("create_coglings.goggles.crank_speed", c.crankSpeed(card)));
-        if (c.tickCount % 4 == 0 || c.status() != CoglingStatus.CRANKING) turn(level, crank);
+        int speed = c.crankSpeed(card);
+        if (speed != toldSpeed) { // the same line every tick: written once, and then only handed over again
+            toldSpeed = speed;
+            told = Component.translatable("create_coglings.goggles.crank_speed", speed);
+        }
+        c.setAt(told);
+        if (push) turn(level, crank);
         // an overloaded shaft stands still: hold on without wasting the spring, so that it starts again when the load is gone
         if (!(level.getBlockEntity(crank) instanceof KineticBlockEntity k && k.isOverStressed())) {
-            c.spend(CoglingsConfig.crankCost(c.crankSpeed(card)));
-            c.service().cranked(c.crankSpeed(card));
+            c.spend(CoglingsConfig.crankCost(speed));
+            c.service().cranked(speed);
         }
         return CoglingStatus.CRANKING;
     }

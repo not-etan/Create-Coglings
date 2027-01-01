@@ -11,7 +11,9 @@ import net.minecraft.world.level.Level;
 public final class Claims {
     private static final int LIFETIME = 40;
     private record Claim(UUID owner, long until, @javax.annotation.Nullable Integer waiting) {}
-    private static final Map<Level, Map<BlockPos, Claim>> CLAIMS = new WeakHashMap<>();
+    /** The claims of one world, and when those that had lapsed were last cleared out. */
+    private static final class Book extends HashMap<BlockPos, Claim> { long tidied; }
+    private static final Map<Level, Book> CLAIMS = new WeakHashMap<>();
 
     private Claims() {}
 
@@ -45,9 +47,13 @@ public final class Claims {
     }
 
     private static void put(Level level, BlockPos pos, Claim claim) {
-        Map<BlockPos, Claim> m = CLAIMS.computeIfAbsent(level, l -> new HashMap<>());
+        Book m = CLAIMS.computeIfAbsent(level, l -> new Book());
         long now = level.getGameTime();
-        if (m.size() > 64) m.values().removeIf(c -> c.until < now);
+        // Every Cogling renews its claim every tick. Going through them all each time took over a third of the server's time with a thousand at their cranks.
+        if (m.size() > 64 && (now - m.tidied >= LIFETIME || now < m.tidied)) {
+            m.tidied = now;
+            m.values().removeIf(c -> c.until < now);
+        }
         m.put(pos.immutable(), claim);
     }
 

@@ -40,6 +40,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -588,6 +589,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (now == old) return null;
         if (now.points().equals(old.points())) {
             PunchCardItem.write(card, now);
+            readFrom = null;
             return null;
         }
         ItemStack next = card.copy();
@@ -706,7 +708,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     // ------------------------------------------------------------------------------------------------ helpers for its work
 
     private boolean inJobDimension() {
-        return workCard().dimension().map(d -> d == level().dimension()).orElse(true);
+        Optional<ResourceKey<Level>> d = workCard().dimension();
+        return d.isEmpty() || d.get() == level().dimension();
     }
 
     private void halt() {
@@ -1147,7 +1150,17 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     // ------------------------------------------------------------------------------------------------ card and parts
 
-    public WorkCard workCard() { return card.isEmpty() ? WorkCard.BLANK : PunchCardItem.read(card); }
+    /** What is written on the card it works on. Asked many times a tick, so the card is only read again when it is another one, or has been written on. */
+    public WorkCard workCard() {
+        if (card != readFrom) {
+            readFrom = card;
+            read = card.isEmpty() ? WorkCard.BLANK : PunchCardItem.read(card);
+        }
+        return read;
+    }
+
+    @Nullable private ItemStack readFrom;
+    private WorkCard read = WorkCard.BLANK;
 
     /** Its first card, whichever it is working on. */
     private void setCard(ItemStack stack) {

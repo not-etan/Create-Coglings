@@ -1,0 +1,1 @@
+{"parent": "create_coglings:route", "display": {"icon": {"id": "minecraft:oak_boat"}, "title": {"translate": "advancement.create_coglings.ferry"}, "description": {"translate": "advancement.create_coglings.ferry.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

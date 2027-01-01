@@ -26,7 +26,7 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
         WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
-    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES;
+    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
     public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
@@ -128,6 +128,9 @@ public final class CoglingsConfig {
         REBUILD_DAYS = b.comment("After this many days in the game, damage nobody has repaired is forgotten.").defineInRange("rebuildDays", 7, 1, 10_000);
         PLANS = b.comment("A Cogling with the Maintenance job that is handed a Schematic which has been put in its place builds it, block by block, from the inventories marked on its card.").define("buildSchematics", true);
         SCAFFOLDS = b.comment("Where a Cogling can't reach a spot it is building at, it puts up scaffolding from the marked inventories beside it and takes it down again when all the work is done.").define("buildScaffolds", true);
+        FERRY = b.comment("A Cogling with a Route that was recorded in a boat rows a boat along it, and loads and unloads a boat with a chest at its stops. Needs driveVehicles.").define("rowBoats", true);
+        PORTER = b.comment("A Cogling with a Cargo Frame and no job comes along with whoever holds a Lead out to it, and carries what it is handed.").define("porters", true);
+        TRADE = b.comment("A Cogling with the Haul job and an emerald in its hand sells what it carries to the villagers around the place it delivers to, and delivers the emeralds.").define("tradeWithVillagers", true);
         LAMPS = b.comment("A Cogling with the Maintenance job puts torches from its marked inventories wherever the floor of its area is dark enough for monsters.").define("lightUp", true);
         DIG = b.comment("A Cogling with the Harvest job and a pickaxe digs out the blocks that were marked whenever they have grown back: cobblestone, basalt, obsidian, ice, and crystals on a marked block. Which blocks is in the block tags dug and dug_beside.").define("digMarks", true);
         HIVES = b.comment("A Cogling with the Herd job takes the honey from full hives in its area: into glass bottles from its marked inventories, or as combs with its shears.").define("tendHives", true);

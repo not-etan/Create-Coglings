@@ -48,7 +48,7 @@ public final class Ride {
             return c.handcar().isWinding() ? CoglingStatus.DOCKED : conducting ? CoglingStatus.CONDUCTING : CoglingStatus.RIDING;
         }
         if (vehicle instanceof SeatEntity) return !put || !c.hasJob() || c.workCard().job().usesSeat() ? null : CoglingStatus.RIDING;
-        if (isDriver()) return null;
+        if (isDriver() || rows(vehicle)) return null;
         still = vehicle.position().distanceToSqr(last) < 1e-4 ? still + 1 : 0;
         last = vehicle.position();
         if (still > STOPPED && c.hasJob()) for (WorkPoint p : c.workCard().points()) if (c.inWorkRange(p.pos()) && p.isHere(c.level())) {
@@ -56,6 +56,11 @@ public final class Ride {
             return null;
         }
         return CoglingStatus.RIDING;
+    }
+
+    /** At the oars of a boat, with a route to row it along. */
+    private boolean rows(Entity vehicle) {
+        return vehicle.getFirstPassenger() == c && net.coglings.route.Cars.isBoat(vehicle) && c.hasJob() && c.workCard().job() == net.coglings.card.Job.ROUTE && !c.workCard().isWalked();
     }
 
     // ------------------------------------------------------------------------------------------------ at the wheel of an Automobility car

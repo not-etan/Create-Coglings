@@ -43,7 +43,11 @@ public enum CoglingStatus {
     FISHING("fishing", ChatFormatting.GREEN),
     /** No open water in sight. */
     DRY("dry", ChatFormatting.GOLD),
-    NO_ROD("no_rod", ChatFormatting.GOLD);
+    NO_ROD("no_rod", ChatFormatting.GOLD),
+    /** A porter at the heels of its player. */
+    FOLLOWING("following", ChatFormatting.GREEN),
+    /** A porter whose player is out of sight. */
+    LEFT_BEHIND("left_behind", ChatFormatting.GOLD);
 
     private static final CoglingStatus[] VALUES = values();
     private final String name;

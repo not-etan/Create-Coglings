@@ -153,14 +153,18 @@ A Route card holds a way through the world and its stops. Choose the Route job o
 
 All of them ask land claims in their owner's name, as harvesting does.
 
-## Stokers, conductors and shopkeepers
-These three need only Create.
+## Stokers, conductors, shopkeepers, merchants and porters
+All of these need only Create.
 
 **Blaze Burners.** Give a Cogling a Haul card, mark a container with fuel once and the Blaze Burner twice. It brings more whenever the burner has room for it, and never so much that fuel is wasted. One card can hold several burners. Blaze Cakes are delivered as well, so keep them out of that container if the burner shouldn't be superheated. Winding Docks are fed the same way.
 
 **Trains.** Lead a Cogling with a Lead onto the seat at the train's controls, before the train is assembled or while it stands at a station. Once it is assembled, click the Cogling with a Create Schedule. It conducts like any other mob, whatever its card says, and that uses none of its winding. Handcars are different, see [other mods](#what-works-with-other-mods-and-what-doesnt).
 
 **Stock Keeper.** Lead a Cogling onto a seat right next to a Stock Ticker, and right-click it to see and order what is in stock. It stays there and needs no winding for it. Your wrench, a brush and Punch Cards still work on it as on any other Cogling, and every other click opens the stock. Sneak + wrench picks it up, so the seat can stay.
+
+**Merchant.** Hand a Haul Cogling an emerald (right-click; sneak-click with an empty hand takes it back). With the emerald in its hand it first offers what it carries to the villagers within 8 blocks of the containers it delivers to, and delivers the emeralds instead. It only sells: one kind of thing for emeralds, at the plain price, without your discounts. What nobody buys is delivered as always, so a little of the goods ends up among the emeralds. While its customers are asleep, busy or sold out it waits with its load. A trade for more than it can carry (20 wheat, say, with 16 in its arms) needs a Cargo Frame. Its custom uses up a villager's stock like yours, but the villager learns nothing from it and no experience is left lying about: new trades still take a visit from you. Setting: `tradeWithVillagers`.
+
+**Porter.** Hold a Lead out to a Cogling that has a Cargo Frame and no job, and it comes along with you, without the rope (sneaking ties the rope on as before). Hand it things with a right-click and it carries them, up to four full stacks; sneak-click it with an empty hand and you get them back. It walks at its own pace and needs winding like any other, it climbs what Coglings climb, and it does not appear out of thin air: lose it, and it waits where you lost it until you are back within 40 blocks. Your wrench makes it stay put, the Lead held out again sends it off duty, and a Punch Card puts it back to work. Setting: `porters`.
 
 ## Lookouts
 Sneak-click a redstone source or gauge with the card. Haul, Crank, Harvest, Gather, Guard, Herd, Fish: they only work while it is on. Sneak-click it again for "while it is off", a third time removes it. Operate: on is the first setting, off the second. The card's -/+ sets how strong the signal must be (a Herd card takes any signal), or "follow" slides between both settings. A short signal still gives one full round on and one off (not on a card that works one machine at a time: there the pauses stop with the signal).

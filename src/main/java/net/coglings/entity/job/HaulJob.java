@@ -33,6 +33,7 @@ public class HaulJob extends WorkJob {
     private int point, slot, sincePoint, rest;
     /** What goes into a Tank Pack. */
     private final Pouring pack;
+    private final Trader trader;
 
     public HaulJob(Cogling c, WorkCard card) {
         super(c, card);
@@ -40,6 +41,7 @@ public class HaulJob extends WorkJob {
         filter = CardFilter.of(card);
         mixed = card.points().stream().map(WorkPoint::ship).distinct().count() > 1;
         pack = new Pouring(this, c, sources, deposits, filter);
+        trader = new Trader(c, this, deposits);
     }
 
     @Override
@@ -50,6 +52,7 @@ public class HaulJob extends WorkJob {
         sincePoint = slot = rest = throwing = 0;
         poured = false;
         pack.interrupt();
+        trader.interrupt();
     }
 
     @Override
@@ -58,7 +61,10 @@ public class HaulJob extends WorkJob {
             throwing--;
             return CoglingStatus.WORKING;
         }
-        if (c.isCarrying()) return deliver();
+        if (c.isCarrying()) {
+            CoglingStatus sold = trader.tick((net.minecraft.server.level.ServerLevel) c.level()); // with an emerald in its hand, villagers come before chests
+            return sold != null ? sold : deliver();
+        }
         if (pack.isBusy()) return pack.tick();
         if (source == null && !poured) { // items and fluid take turns; what is in a pack already goes out even when the lookout says stop
             poured = true;

@@ -1,0 +1,1 @@
+{"parent": "create_coglings:digger", "display": {"icon": {"id": "minecraft:brush"}, "title": {"translate": "advancement.create_coglings.relic"}, "description": {"translate": "advancement.create_coglings.relic.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

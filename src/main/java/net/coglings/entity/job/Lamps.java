@@ -21,19 +21,23 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SeaPickleBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
  * The lamplighter in a mechanic: with torches in one of its marked inventories, it puts one wherever the floor of its area is dark enough for monsters.
  * A torch lights fourteen blocks around, so the next dark spot is that far away: the spacing comes by itself. No torches in the inventories, no lamplighter.
+ * One that swims does the same on the sea floor, with lights that burn under water.
  */
 final class Lamps {
     /** What it lights a place with. Each must be a block that stands on a floor. */
-    static final TagKey<Item> LIGHTS = TagKey.create(Registries.ITEM, Coglings.id("lamplighter_lights"));
-    private static final Predicate<ItemStack> IS = s -> s.is(LIGHTS);
+    static final TagKey<Item> LIGHTS = TagKey.create(Registries.ITEM, Coglings.id("lamplighter_lights")), SEA_LIGHTS = TagKey.create(Registries.ITEM, Coglings.id("lamplighter_sea_lights"));
+    private static final Predicate<ItemStack> DRY = s -> s.is(LIGHTS), WET = s -> s.is(SEA_LIGHTS), ANY = DRY.or(WET);
     private static final int CELLS_PER_TICK = 48, DOWN = 3, UP = 5, ARMFUL = 8, ASK_AGAIN = 600, PAUSE = 10;
     private final Cogling c;
     private final WorkJob job;
@@ -43,7 +47,9 @@ final class Lamps {
     @Nullable private BlockPos spot;
     private int cursor, pause;
     private long noneUntil;
-    private boolean none = true, clean, swept;
+    /** What it has nothing for: places in the air, and under water. */
+    private boolean noDry = true, noWet = true;
+    private boolean wet, clean, swept;
 
     Lamps(Cogling c, WorkJob job, WorkCard card) {
         this.c = c;
@@ -54,7 +60,7 @@ final class Lamps {
     }
 
     /** A light that it is taking somewhere. */
-    boolean needs(ItemStack s) { return spot != null && IS.test(s); }
+    boolean needs(ItemStack s) { return spot != null && ANY.test(s); }
 
     void interrupt() {
         spot = null;
@@ -73,12 +79,13 @@ final class Lamps {
         if (spot == null) {
             if (now >= noneUntil) { // looking through the inventories takes a while, and whoever wants a lamplighter puts torches in once
                 noneUntil = now + ASK_AGAIN;
-                none = supply.held(IS) == 0 && supply.with(IS) == null;
+                noDry = supply.held(DRY) == 0 && supply.with(DRY) == null;
+                noWet = !c.swims() || supply.held(WET) == 0 && supply.with(WET) == null;
             }
-            if (none) return null;
+            if (noDry && noWet) return null;
             spot = search(level);
             if (spot == null) {
-                if (swept && supply.held(IS) > 0) return supply.giveBack(IS); // all of it is lit: the rest of the armful goes back
+                if (swept && supply.held(ANY) > 0) return supply.giveBack(ANY); // all of it is lit: the rest of the armful goes back
                 return null;
             }
         }
@@ -86,9 +93,10 @@ final class Lamps {
             spot = null;
             return CoglingStatus.WORKING;
         }
-        CoglingStatus s = supply.fetch(IS, x -> true, 1, ARMFUL);
+        CoglingStatus s = supply.fetch(wet ? WET : DRY, x -> true, 1, ARMFUL);
         if (s == CoglingStatus.STUCK || s == CoglingStatus.UNREACHABLE) {
-            none = true;
+            if (wet) noWet = true;
+            else noDry = true;
             noneUntil = now + ASK_AGAIN;
             spot = null;
             return null;
@@ -121,6 +129,7 @@ final class Lamps {
             cursor++;
             p.set(centre.getX() + i % side - r, centre.getY() - DOWN + i / (side * side), centre.getZ() + i / side % side - r);
             if (isDark(level, p)) {
+                wet = !level.getFluidState(p).isEmpty();
                 clean = swept = false;
                 return p.immutable();
             }
@@ -128,19 +137,26 @@ final class Lamps {
         return null;
     }
 
-    /** Air over a floor that a zombie could turn up on, with no light from any lamp. Daylight doesn't count: the night comes. */
+    /** Air over a floor that a zombie could turn up on, or water over one for the Drowned, with no light from any lamp. Daylight doesn't count: the night comes. */
     private boolean isDark(ServerLevel level, BlockPos p) {
-        if (!level.isLoaded(p) || !level.getBlockState(p).isAir() || level.getBrightness(LightLayer.BLOCK, p) > 0) return false;
+        if (!level.isLoaded(p)) return false;
+        BlockState here = level.getBlockState(p);
+        boolean water = here.is(Blocks.WATER) && here.getFluidState().isSource();
+        if (water ? noWet : noDry || !here.isAir()) return false;
+        if (level.getBrightness(LightLayer.BLOCK, p) > 0) return false;
         BlockPos under = p.below();
         BlockState floor = level.getBlockState(under);
-        return floor.isFaceSturdy(level, under, Direction.UP) && floor.isValidSpawn(level, under, EntityType.ZOMBIE) && job.usable(p) && !c.travel().isAvoided(p) && level.mayInteract(c.hands(), p);
+        return floor.isFaceSturdy(level, under, Direction.UP) && floor.isValidSpawn(level, under, water ? EntityType.DROWNED : EntityType.ZOMBIE) && job.usable(p) && !c.travel().isAvoided(p) && level.mayInteract(c.hands(), p);
     }
 
     /** As if a player had placed it, so land claims have their say. */
     private void place(ServerLevel level, BlockPos p) {
         ItemStack light = ItemStack.EMPTY;
-        for (ItemStack s : c.load().getItems()) if (light.isEmpty() && IS.test(s)) light = s;
+        for (ItemStack s : c.load().getItems()) if (light.isEmpty() && (wet ? WET : DRY).test(s)) light = s;
         BlockState state = Block.byItem(light.getItem()).defaultBlockState();
+        int n = 1;
+        if (state.getBlock() instanceof SeaPickleBlock) state = state.setValue(SeaPickleBlock.PICKLES, n = Math.min(SeaPickleBlock.MAX_PICKLES, light.getCount())); // one alone is a poor lamp
+        if (state.hasProperty(BlockStateProperties.WATERLOGGED)) state = state.setValue(BlockStateProperties.WATERLOGGED, wet);
         if (light.isEmpty() || state.isAir() || !state.canSurvive(level, p)) {
             c.travel().avoid(p);
             return;
@@ -156,7 +172,7 @@ final class Lamps {
         }
         c.toss(p, light.copyWithCount(1), false);
         Item kind = light.getItem();
-        supply.use(s -> s.is(kind), 1);
+        supply.use(s -> s.is(kind), n);
         SoundType sound = state.getSoundType(level, p, c);
         level.playSound(null, p, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1F) / 2F, sound.getPitch() * 0.8F);
         c.service().add(net.coglings.card.Job.MAINTAIN, 1);

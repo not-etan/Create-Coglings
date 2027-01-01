@@ -93,6 +93,8 @@ public class PunchCardItem extends Item {
         Player player = ctx.getPlayer();
         Level level = ctx.getLevel();
         if (player == null || !player.mayBuild()) return InteractionResult.PASS;
+        // a Job Board is not marked but pinned to, and that is the board's business. Sneaking still marks it, as a signal like any block
+        if (!player.isShiftKeyDown() && level.getBlockState(ctx.getClickedPos()).getBlock() instanceof net.coglings.board.JobBoardBlock) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (HighSeas.tillerOf(player) instanceof BlockPos tiller) mark(stack, level, tiller, Direction.UP, null, player, ctx.getHand()); // whatever they are looking at
         else mark(stack, level, ctx.getClickedPos(), ctx.getClickedFace(), ctx.getClickLocation(), player, ctx.getHand());

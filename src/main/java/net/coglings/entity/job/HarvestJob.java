@@ -91,6 +91,10 @@ public class HarvestJob extends WorkJob {
     net.coglings.entity.Travel.Result goTo(net.coglings.card.WorkPoint p) { return reach(p); }
     void took(net.coglings.card.WorkPoint p, ItemStack what) { handle(p, what, true); }
 
+    @javax.annotation.Nullable private BlockPos treeAt;
+    private boolean treeIs;
+    private int treeAsked;
+
     @Override
     public CoglingStatus tick() {
         if (forester.isPlanting()) return forester.plant((ServerLevel) c.level());
@@ -104,6 +108,10 @@ public class HarvestJob extends WorkJob {
         }
         ServerLevel level = (ServerLevel) c.level();
         if (feeding != null) return feed(level);
+        if (crop == null && forester.wantsAxe()) {
+            CoglingStatus s = forester.fetchAxe();
+            if (s != null) return s;
+        }
         if (crop == null && forester.hasPile()) {
             CoglingStatus s = forester.gather(level);
             if (s == CoglingStatus.WORKING) delivering = true;
@@ -113,7 +121,13 @@ public class HarvestJob extends WorkJob {
             if (rest-- > 0) return unreachableOr(CoglingStatus.NOTHING);
             if (!search(level)) return c.status().isStationed() ? CoglingStatus.NOTHING : c.status();
         }
-        boolean tree = forester.isFoot(level, crop, level.getBlockState(crop));
+        // whether something is a tree means following all of its wood: asked twice a second, not with every step towards it
+        if (!crop.equals(treeAt) || c.tickCount - treeAsked >= 10) {
+            treeAt = crop;
+            treeAsked = c.tickCount;
+            treeIs = forester.isFoot(level, crop, level.getBlockState(crop));
+        }
+        boolean tree = treeIs;
         if (!tree && !isRipe(level, crop, level.getBlockState(crop))) {
             crop = null;
             return c.status();

@@ -643,7 +643,8 @@ final class CoglingScenes {
         scene.overlay().showControls(new Vec3(1.5, 2.5, 2.5), Pointing.DOWN, 50).rightClick();
         scene.overlay().showText(90).attachKeyFrame().text("Beside a Stock Ticker it is the Stock Keeper. Right-click it to see and order what is in stock").colored(PonderPalette.GREEN).pointAt(new Vec3(1.5, 2, 2.5)).placeNearTarget();
         scene.idle(100);
-        scene.overlay().showText(70).text("To have it back for other work, break the Seat").pointAt(util.vector().of(1.5, 1.3, 2.5)).placeNearTarget();
+        scene.overlay().showControls(new Vec3(1.5, 2.5, 2.5), Pointing.DOWN, 60).rightClick().whileSneaking().withItem(AllItems.WRENCH.asStack());
+        scene.overlay().showText(70).text("To have it back for other work, sneak and right-click it with a Wrench").pointAt(new Vec3(1.5, 2, 2.5)).placeNearTarget();
         scene.idle(80);
 
         scene.world().showSection(util.select().fromTo(3, 1, 0, 3, 4, 4), Direction.DOWN);

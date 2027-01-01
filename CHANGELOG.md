@@ -24,6 +24,7 @@
 - With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 39 quests. Setting: `questChapter`
 - Coglings can be heard: the key ratchets up as the spring tightens, a low spring ticks slower and slower until it runs down, a new card is greeted, a name is celebrated, and one that can't do its job asks "mwah?"
 - Three new Ponder scenes: jobs that are done in an area, feeding Blaze Burners, and Coglings as Stock Keepers and train conductors. The guide covers them too
+- A pilot that is picked up at the helm puts the controls back to rest, so the ship no longer goes on without it
 - Tank Pack, Winding Pack and Duty Roster have information pages of their own in JEI
 - A Cogling without Brass Plating says so when you offer it a weapon
 - One with a Duty Roster no longer clicks each time it has a look at its other card

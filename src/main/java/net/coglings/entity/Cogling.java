@@ -1633,7 +1633,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         }
         if (player.isShiftKeyDown()) {
             if (!client) {
-                if (isPorter() && isCarrying()) handOver(player); // first of all what it carries for them
+                if (card.isEmpty() && isCarrying()) handOver(player); // first of all what it carries for them, also once it was sent off duty
                 else if (jukebox.take(player)) tell(player, "record_taken");
                 else if (!onHead().isEmpty()) {
                     player.getInventory().placeItemBackInInventory(onHead());

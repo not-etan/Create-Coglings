@@ -176,6 +176,7 @@
   "create_coglings.configuration.crankOutput" : "Strength at a crank",
   "create_coglings.configuration.dockRange" : "Dock search range",
   "create_coglings.configuration.boardRange" : "Job Board range",
+  "create_coglings.configuration.drawInBatches" : "Draw crews in batches",
   "create_coglings.configuration.driveCost" : "Driving cost",
   "create_coglings.configuration.driveVehicles" : "Drive vehicles",
   "create_coglings.configuration.fastestCrank" : "Fastest cranking (RPM)",

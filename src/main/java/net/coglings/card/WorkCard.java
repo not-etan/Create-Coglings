@@ -179,8 +179,14 @@ public final class WorkCard {
     /** Watching or sitting alone is no job. */
     public boolean hasWork() { return job == Job.ROUTE ? !route.isEmpty() : points.stream().anyMatch(p -> p.mode() != PointMode.WATCH && p.mode() != PointMode.POST); }
 
+    /** The marks of each kind, sorted out the first time someone asks: some jobs ask on every tick. */
+    @SuppressWarnings("unchecked")
+    private final List<WorkPoint>[] byMode = new List[PointMode.values().length];
+
     public List<WorkPoint> points(PointMode mode) {
-        return points.stream().filter(p -> p.mode() == mode).toList();
+        List<WorkPoint> l = byMode[mode.ordinal()];
+        if (l == null) byMode[mode.ordinal()] = l = points.stream().filter(p -> p.mode() == mode).toList();
+        return l;
     }
 
     @javax.annotation.Nullable

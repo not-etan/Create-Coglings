@@ -38,6 +38,10 @@
 - Coglings that are low and long no longer sink their heads and claws into the floor when they run down, nod off or brace, and stay on their wheels while they do
 - Under a low ceiling a Mantel and a Kettle keep their faces clear, and a folded hat no longer lets the head show through
 - The Grip Soles item has the colors of the soles that a Cogling wears
+- Large crews cost the server far less. A hauler that cannot reach its chest waits longer before each new try, up to two minutes, instead of trying again every 14 seconds for ever; searches for a way take turns instead of all falling into the same tick; and each search does less work
+- A thousand Coglings at cranks take well under half the server time they did, and every other job a little less
+- Coglings are drawn with far less work: paint and eyes no longer draw the whole body a second and third time, and Coglings that stand together go to the graphics card together. New setting for each player: `drawInBatches`
+- Items thrown between Coglings no longer make the shine of enchantments and see-through things in hands draw too early
 
 ## 1.0.0
 First release, for Minecraft 1.21.1, NeoForge and Create 6.0.10 or a newer 6.0.x.

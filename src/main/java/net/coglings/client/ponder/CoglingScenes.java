@@ -604,7 +604,7 @@ final class CoglingScenes {
         scene.overlay().showOutline(PonderPalette.INPUT, "from", util.select().position(fuel), 150);
         scene.overlay().showText(60).attachKeyFrame().text("Mark the container with the fuel once...").colored(PonderPalette.INPUT).pointAt(util.vector().centerOf(fuel)).placeNearTarget();
         scene.idle(70);
-        scene.overlay().showControls(util.vector().of(4, 1.7, 2.5), Pointing.LEFT, 40).rightClick().withItem(card);
+        scene.overlay().showControls(util.vector().of(4.5, 1.5, 3), Pointing.RIGHT, 40).rightClick().withItem(card);
         scene.overlay().showOutline(PonderPalette.OUTPUT, "to", util.select().position(burner), 80);
         scene.overlay().showText(70).text("...and the Blaze Burner twice, so that it is delivered there").colored(PonderPalette.OUTPUT).pointAt(util.vector().centerOf(burner)).placeNearTarget();
         scene.idle(80);

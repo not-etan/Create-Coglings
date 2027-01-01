@@ -12,7 +12,6 @@ import net.coglings.entity.CoglingStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -31,7 +30,7 @@ final class Trader {
     private final List<WorkPoint> deposits;
     /** Villagers it found no way to, and until when it leaves them be. */
     private final Map<UUID, Long> shy = new HashMap<>();
-    @Nullable private AbstractVillager customer;
+    @Nullable private Villager customer;
     private int haggle, look;
 
     Trader(Cogling c, WorkJob job, List<WorkPoint> deposits) {
@@ -55,7 +54,7 @@ final class Trader {
 
     /** What this villager gives emeralds for, out of what is in its arms. @param soldOut also what it has no emeralds left for today */
     @Nullable
-    private MerchantOffer offer(AbstractVillager v, boolean soldOut) {
+    private MerchantOffer offer(Villager v, boolean soldOut) {
         for (MerchantOffer o : v.getOffers()) {
             if (o.isOutOfStock() && !soldOut || !o.getResult().is(Items.EMERALD) || !o.getCostB().isEmpty()) continue;
             ItemStack price = o.getCostA();
@@ -70,18 +69,18 @@ final class Trader {
         return n;
     }
 
-    private boolean serves(AbstractVillager v, long now) {
+    private boolean serves(Villager v, long now) {
         return v.isAlive() && !v.isBaby() && !v.isSleeping() && !v.isTrading() && shy.getOrDefault(v.getUUID(), 0L) < now && offer(v, false) != null;
     }
 
     @Nullable
-    private AbstractVillager search(ServerLevel level) {
+    private Villager search(ServerLevel level) {
         long now = level.getGameTime();
-        AbstractVillager best = null;
+        Villager best = null;
         double least = Double.MAX_VALUE;
         for (WorkPoint p : deposits) {
             if (!job.usable(p.pos())) continue;
-            for (AbstractVillager v : level.getEntitiesOfClass(AbstractVillager.class, new AABB(p.pos()).inflate(AROUND, 4, AROUND), v -> serves(v, now))) {
+            for (Villager v : level.getEntitiesOfClass(Villager.class, new AABB(p.pos()).inflate(AROUND, 4, AROUND), v -> serves(v, now))) {
                 double d = v.distanceToSqr(c);
                 if (d < least) {
                     least = d;
@@ -97,7 +96,7 @@ final class Trader {
         long now = level.getGameTime();
         for (WorkPoint p : deposits) {
             if (!job.usable(p.pos())) continue;
-            if (!level.getEntitiesOfClass(AbstractVillager.class, new AABB(p.pos()).inflate(AROUND, 4, AROUND), v -> v.isAlive() && !v.isBaby() && shy.getOrDefault(v.getUUID(), 0L) < now && offer(v, true) != null).isEmpty()) return true;
+            if (!level.getEntitiesOfClass(Villager.class, new AABB(p.pos()).inflate(AROUND, 4, AROUND), v -> v.isAlive() && !v.isBaby() && shy.getOrDefault(v.getUUID(), 0L) < now && offer(v, true) != null).isEmpty()) return true;
         }
         return false;
     }
@@ -119,7 +118,7 @@ final class Trader {
             look = 0;
             waits = false;
         }
-        AbstractVillager v = customer;
+        Villager v = customer;
         if (!serves(v, level.getGameTime())) {
             interrupt();
             return CoglingStatus.WORKING;
@@ -160,10 +159,9 @@ final class Trader {
         ItemStack over = c.pickUp(o.getResult().copy());
         if (!over.isEmpty()) c.spawnAtLocation(over);
         o.increaseUses();
-        if (v instanceof Villager villager) villager.setVillagerXp(villager.getVillagerXp() + o.getXp());
+        v.setVillagerXp(v.getVillagerXp() + o.getXp());
         level.playSound(null, v, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8F, v.getVoicePitch());
-        c.act(v.blockPosition().above());
-        c.spend(CoglingsConfig.ACTION_COST.get());
+        c.act(v.blockPosition().above()); // which also costs what any action costs
         c.service().add(net.coglings.card.Job.HAUL, 1);
         c.award("merchant");
         return CoglingStatus.WORKING;

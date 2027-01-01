@@ -43,6 +43,7 @@ public class CoglingsClient {
         bus.addListener((RegisterMenuScreensEvent e) -> {
             e.register(ModRegistry.PUNCH_CARD_MENU.get(), PunchCardScreen::new);
             e.register(ModRegistry.LOOK_MENU.get(), LookScreen::new);
+            e.register(ModRegistry.JOB_BOARD_MENU.get(), JobBoardScreen::new);
             e.register(net.coglings.record.Records.MENU.get(), net.coglings.client.music.RecordScreen::new);
         });
         bus.addListener((RegisterGuiLayersEvent e) -> e.registerAbove(VanillaGuiLayers.HOTBAR, Coglings.id("goggles"), GoggleInfo::render));
@@ -57,7 +58,7 @@ public class CoglingsClient {
     public static net.minecraft.world.entity.player.Player player() { return net.minecraft.client.Minecraft.getInstance().player; }
 
     private static void setup() {
-        java.util.List<Item> items = new java.util.ArrayList<>(java.util.List.of(ModRegistry.COGLING_ITEM.get(), ModRegistry.WINDING_DOCK_ITEM.get(), ModRegistry.PUNCH_CARD.get()));
+        java.util.List<Item> items = new java.util.ArrayList<>(java.util.List.of(ModRegistry.COGLING_ITEM.get(), ModRegistry.WINDING_DOCK_ITEM.get(), ModRegistry.PUNCH_CARD.get(), ModRegistry.JOB_BOARD_ITEM.get(), ModRegistry.CREW_LEDGER.get()));
         for (net.coglings.Upgrade u : net.coglings.Upgrade.values()) items.add(u.item());
         items.addAll(java.util.List.of(net.coglings.record.Records.BLANK.get(), net.coglings.record.Records.RECORD.get()));
         for (Item i : items)
@@ -66,5 +67,7 @@ public class CoglingsClient {
         ItemProperties.register(ModRegistry.COGLING_ITEM.get(), Coglings.id("look"), (s, l, e, n) -> s.getOrDefault(ModRegistry.LOOK.get(), Look.ORIGINAL).ordinal());
         PonderIndex.addPlugin(new CoglingsPonder());
         net.coglings.entity.Toss.shown = TossView::add;
+        net.coglings.entity.LedgerPacket.arrived = LedgerScreen::arrived;
+        net.coglings.entity.CrewLedgerItem.open = LedgerScreen::open;
     }
 }

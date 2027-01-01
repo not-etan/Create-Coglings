@@ -40,6 +40,8 @@ public class Coglings {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Fleet::greets);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Fleet::commands);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.Crew::commands);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.Roster::greets);
+        modBus.addListener(net.coglings.entity.LedgerPacket::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Cars::mounts);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Recorder::tick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Recorder::left);

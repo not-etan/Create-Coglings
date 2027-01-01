@@ -139,7 +139,30 @@ public class ArtGen {
         { Img g = new Img(16, 16, 27); g.plate(0, 0, 16, 16, BRASS, 4); g.frame(0, 0, 16, 16, BRASS, 6, 2); g.save("block/winding_dock_brass"); }
     }
 
+    /** The Job Board: cork in a wooden frame on two legs, and the six cards that can hang on it. */
+    static void board() throws IOException {
+        int[] cork = {0x7a5a36, 0x8a6840, 0x9a764a, 0xa88454, 0xb6925f, 0xc29f6c, 0xcfad7b, 0xdabb8b};
+        { Img g = new Img(16, 16, 31); g.planks(0, 0, 16, 16, 4);
+          for (int y = 1; y < 10; y++) for (int x = 1; x < 15; x++) g.px(x, y, cork[3 + (g.r.nextInt(4) == 0 ? 1 : 0) - (g.r.nextInt(5) == 0 ? 1 : 0)]);
+          g.frame(0, 0, 16, 11, WOOD, 6, 1); for (int x = 1; x < 15; x++) { g.px(x, 1, cork[1]); } for (int y = 1; y < 10; y++) g.px(1, y, cork[1]);
+          for (int[] c : new int[][]{{0, 0}, {15, 0}, {0, 10}, {15, 10}}) g.px(c[0], c[1], BRASS[5]);
+          g.px(5, 3, cork[1]); g.px(10, 7, cork[1]); g.px(12, 3, cork[6]); g.px(3, 8, cork[6]); // where pins have been
+          g.save("block/job_board_front"); }
+        { Img g = new Img(16, 16, 32); g.planks(0, 0, 16, 16, 4); g.frame(0, 0, 16, 11, WOOD, 6, 1); g.save("block/job_board_wood"); }
+        { Img g = new Img(16, 16, 33); int[] holes = {0b1001, 0b0110, 0b0011, 0b1000, 0b0101, 0b0010}, pins = {0xc15a36, BRASS[5], 0x5b8fd6, 0x6fc04a, BRASS[5], 0xc15a36};
+          for (int k = 0; k < 6; k++) { int u = k % 3 * 5, v = k / 3 * 8;
+              g.rect(u, v, 3, 4, 0xf4e6c2); g.px(u + 2, v, 0xe3cf9f); g.px(u + 2, v + 1, 0xe3cf9f); g.px(u + 2, v + 2, 0xe3cf9f); for (int x = 0; x < 3; x++) g.px(u + x, v + 3, 0xc9ae78);
+              for (int b = 0; b < 4; b++) if ((holes[k] >> b & 1) != 0) g.px(u + b % 2, v + 1 + b / 2, 0x3b2c1c);
+              g.px(u + 1, v, pins[k]); }
+          g.save("block/job_board_card"); }
+    }
+
     static void items() throws IOException {
+        { Map<Character, Integer> q = new HashMap<>(); for (int i = 0; i < 8; i++) { q.put((char) ('0' + i), BRASS[i]); q.put((char) ('a' + i), WOOD[i]); }
+          q.put('P', 0xf4e6c2); q.put('Q', 0xe3cf9f); q.put('R', 0xc9ae78); q.put('T', 0x3b2c1c); q.put('L', 0x6e3b2a); q.put('M', 0x8a4a33); q.put('N', 0xa55c3f); q.put('O', 0x4f2a1f); q.put('G', 0x6fc04a); q.put('X', 0xe0523a);
+          Img g = new Img(16, 16, 2); g.art(0, 0, q, // crew ledger: a leather book with brass corners, a cog on the cover and a ribbon
+            "................", "..OOOOOOOOOOO...", ".O5NNNNNNNNN5OP.", ".ONNNNNNNNNNMOQ.", ".ONNNN454NNNMOP.", ".ONN4565654NMOQ.", ".ONN56OOO65NMOP.", ".ONN45OOO54NMOQ.", ".ONN4565654NMOP.", ".ONNNN454NNNMOQ.", ".ONNNNNNNNNNMOP.", ".OMGGGMXXMMMLOQ.", ".O5MMMMMMMMM5OP.", "..OOOOOOOOOOOXR.", "...QPQPQPQPQPX..", "..............X.");
+          g.save("item/crew_ledger"); }
         Map<Character, Integer> p = new HashMap<>(); for (int i = 0; i < 8; i++) { p.put((char) ('0' + i), BRASS[i]); p.put((char) ('a' + i), WOOD[i]); p.put((char) ('A' + i), IRON[i]); p.put((char) ('s' + i), ANDESITE[i]); }
         p.put('P', 0xf4e6c2); p.put('Q', 0xe3cf9f); p.put('R', 0xc9ae78); p.put('S', 0x8d6f45); p.put('T', 0x3b2c1c); p.put('U', 0xfff6dd); p.put('X', 0xc15a36);
         Img g = new Img(16, 16, 1); g.art(0, 0, p, // punch card: stiff paper with rows of holes and a clipped corner
@@ -457,7 +480,7 @@ public class ArtGen {
 
     public static void main(String[] a) throws Exception {
         String root = a.length > 0 ? a[0] : "."; RES = root + "/src/main/resources/assets/create_coglings/"; JAVA = root + "/src/main/java/net/coglings/";
-        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); cardboard(); gui(); picker(); json(root + "/build/cogling-shape.json");
+        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); cardboard(); board(); gui(); picker(); json(root + "/build/cogling-shape.json");
         System.out.println("art written to " + RES);
     }
 }

@@ -147,6 +147,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private WorkJob job;
     private int tension;
     private boolean paused, packed, calledOff;
+    /** The Job Board whose card it took by itself, and how long it keeps away from boards after its owner took that card off it. */
+    @Nullable private BlockPos board;
+    private int boardShy, spotted;
+    private static final int SHY = 1200, SPOTTED = 300;
     private int greeted;
     /** The player who placed it. Clients know too, for mods that spare what belongs to someone. */
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.OPTIONAL_UUID);
@@ -224,6 +228,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public void remove(RemovalReason why) {
         if (why.shouldDestroy() && !level().isClientSide && gates != null) gates.stop();
         if (!level().isClientSide) net.coglings.route.Cars.letGo(this);
+        if (!level().isClientSide && why.shouldDestroy()) {
+            if (board != null) net.coglings.board.JobBoardBlockEntity.release(level(), board, getUUID());
+            Roster.forget(this);
+        } else if (!level().isClientSide && isAlive()) Roster.note(this); // as it goes to sleep with its chunk
         join(null);
         super.remove(why);
     }
@@ -274,6 +282,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (boardShy > 0) boardShy--;
+        if (spotted > 0 && --spotted == 0) setGlowingTag(false);
         think();
         jukebox.tick();
         whistle.tick();
@@ -290,6 +300,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (tickCount % 100 == 0) {
             fitBody();
             service.tick();
+            askBoard();
+            Roster.note(this);
         }
         if (!paused) packs.windItself();
         handcar.tick();
@@ -1153,6 +1165,50 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     public WorkCard workCard() { return card.isEmpty() ? WorkCard.BLANK : PunchCardItem.read(card); }
 
+    // ------------------------------------------------------------------------------------------------ job boards and the ledger
+
+    @Nullable public BlockPos board() { return board; }
+
+    /** Standing around with nothing to do and nothing in its arms: a Job Board may hand it a card. */
+    public boolean isFree() {
+        return isAlive() && card.isEmpty() && other.isEmpty() && !paused && !calledOff && !packed && tension > 0 && boardShy <= 0 && !isPassenger() && !isCarrying() && !isAtDock();
+    }
+
+    /** Whether it has what the job takes, and the job is allowed at all. */
+    public boolean fits(WorkCard w) { return CoglingsConfig.allows(w.job()) && (w.job() != Job.GUARD || has(Upgrade.PLATING)); }
+
+    /** Takes a copy of a card from a Job Board. The card stays pinned there. */
+    public void hire(BlockPos from, ItemStack pinned) {
+        setCard(pinned.copyWithCount(1));
+        board = from.immutable();
+        say(Noise.NEW_JOB);
+        award("job_board");
+    }
+
+    /** Its owner has other plans for it. Cleared by hand, it keeps away from boards for a minute, or the board would have it back at once. */
+    private void leaveBoard(boolean shy) {
+        if (board != null) net.coglings.board.JobBoardBlockEntity.release(level(), board, getUUID());
+        board = null;
+        if (shy) boardShy = SHY;
+    }
+
+    /** Every few seconds: is the card still pinned, and is the place still mine? If not, it is free again. */
+    private void askBoard() {
+        if (board == null || !level().isLoaded(board)) return;
+        if (level().getBlockEntity(board) instanceof net.coglings.board.JobBoardBlockEntity b && b.employs(getUUID())) return;
+        board = null;
+        if (!other.isEmpty() || card.isEmpty() || isAtHelm()) return; // its owner has given it more to do since: that stays
+        setCard(ItemStack.EMPTY);
+        for (ItemStack s : load.removeAllItems()) spawnAtLocation(s); // what it had in its arms for that job
+        loadChanged();
+    }
+
+    /** Glows through walls for a little while, for whoever looks for it in the Crew Ledger. */
+    public void pointOut() {
+        spotted = SPOTTED;
+        setGlowingTag(true);
+    }
+
     /** Its first card, whichever it is working on. */
     private void setCard(ItemStack stack) {
         if (spareTime) {
@@ -1364,6 +1420,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 } else {
                     calledOff = false;
                     ride.free();
+                    leaveBoard(false);
                     setCard(held.copyWithCount(1)); // the card itself stays with the player
                     if (isCarrying() && !job.canDeliver()) handOver(player);
                     say(Noise.NEW_JOB);
@@ -1449,6 +1506,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                     dropSpare(player);
                     tell(player, "spare_cleared");
                 } else {
+                    leaveBoard(true);
                     setCard(ItemStack.EMPTY);
                     tell(player, "job_cleared");
                 }
@@ -1577,6 +1635,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (!otherLoad.isEmpty()) t.put("OtherLoad", otherLoad.createTag(registryAccess()));
         if (!otherTool.isEmpty()) t.put("OtherTool", otherTool.save(registryAccess()));
         if (spareTime) t.putBoolean("SpareTime", true);
+        if (board != null) t.putLong("Board", board.asLong());
     }
 
     @Override
@@ -1602,6 +1661,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         loadChanged();
         if (otherJob != null && t.contains("OtherProgress")) otherJob.load(t.getCompound("OtherProgress"));
         if (job != null && t.contains("Progress")) job.load(t.getCompound("Progress"));
+        board = t.contains("Board") && !card.isEmpty() ? BlockPos.of(t.getLong("Board")) : null;
+        if (spotted == 0) setGlowingTag(false); // the world was closed while it was being pointed out
     }
 
     @Override

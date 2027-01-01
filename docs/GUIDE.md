@@ -144,6 +144,18 @@ Sneak-click a redstone source or gauge with the card. Haul, Crank, Harvest, Gath
 - A player holding the wheel, throttle or keys comes first.
 - Cost: 10 tension per action, 4 per tick while a wheel or valve turns, 1 per tick for a held key. Waiting and watching are free.
 
+## Big crews: the Job Board and the Crew Ledger
+**Job Board.** A board for up to six Punch Cards (three wooden slabs over slab, card, slab, over two andesite alloy). Right-click it with a card to pin it. Any of your Coglings that stands within 24 blocks (`boardRange`) with no job, nothing in its arms and some spring left takes a card by itself, the nearest first. The card stays on the board and the Cogling works from a copy, so work belongs to the place: hand that Cogling another card, pick it up or lose it, and the next free one takes over. Right-click the board with an empty hand to see the cards and set how many hands each one asks for, one to eight. Fewer hands, and the last to come is let go; take the card down, and all who worked on it are free within a few seconds and put down what they carried. Goggles show how many are at work on each card.
+- A Cogling only takes a job it is fit for: Guard needs Brass Plating, and jobs turned off in the settings are not handed out.
+- One whose job you clear by hand (sneak + empty hand) keeps away from boards for a minute, so you can hand it something else or pick it up. A paused one is never hired.
+- One that is out of sight for five minutes, because its chunk went to sleep, loses its place to the next. When it wakes up it finds that out and is free again.
+- Cards for spare time and routes for a car or a ship can't be pinned. Routes on foot can.
+- A board takes only its owner's Coglings. With `ownersOnly` it can also only be changed by its owner.
+
+**Crew Ledger.** A book (book, Punch Card, brass nugget). Right-click to read it: one line for each Cogling you own, with its name, job, what it is doing, its spring, and how far away it is and which way. Those that need you come first, and a button shows only those. Click a line and that Cogling glows through walls for a quarter of a minute. Coglings where the world is not loaded are listed as they were last seen, in grey, and can't be pointed out. A Cogling gets its line the first time it is awake after this update.
+- When you log in, you are told in one line which of your Coglings are stuck or run down.
+- `/coglings crew` prints the same list into the chat.
+
 ## Crews
 All jobs work on moving Sable craft: airships, submarines, walkers, cars. Marks are tied to the nearest Winding Dock (within 64 blocks; a Bell does not do) and follow it when the craft is assembled, taken apart or lands. Coglings slide from about 37 degrees of tilt unless seated. They don't step between ship and shore, but Haul tosses items across: its marks may be ashore and on a ship, or on two ships. The Cogling stays on its own side and throws, or catches, up to `tossRange` (9) blocks far; while the ship is away it waits. The same goes for a ditch it can't cross. Only items fly: fluids have to be carried.
 How to crew each kind of craft, what to watch and what to avoid: [CREWS.md](CREWS.md).
@@ -166,7 +178,6 @@ Coglings use the interfaces that mods share: item storage, block states, Create'
 - They open wooden doors and fence gates and close them again. Doors that need redstone or a key stay shut for them (netherite, gold and iron gates of Supplementaries too). They can't climb ladders: build stairs.
 - Haul works with chest minecarts and carts on a marked rail, and feeds machines that only take items by hand (`hand_fed` data map).
 - A Winding Dock gives a comparator signal and can be read by a Display Link.
-- `/coglings crew` lists your Coglings: name, job, what each is doing, how much spring is left and where it is. Those that need you come first.
 - Ponder a Cogling for eleven scenes, a Punch Card for nine of them. With JEI both have an information page.
 - Coglings far from players only work in loaded chunks. ServerCore: leave `create_coglings:cogling` out of its activation range.
 - Pack makers: Mindful Darkness needs `!create_coglings:textures/gui/punch_card.png`, `!create_coglings:textures/gui/player_inventory.png` and font blacklist `item.create_coglings.punch_card` and `create_coglings.screen.records`. Mob Plaques: `create_coglings:cogling` in `no_plaque_mobs`. Better Combat: `"create_coglings:cogling": "NEUTRAL"` in `player_relations`.
@@ -201,7 +212,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | `windingDock` | Winding time `windingTime` (45 seconds), stress `stressImpact` (2 SU per RPM), what rotation (0.25) and fuel (12, 0 = no fuel) store, the dock's own spring (48,000) |
 | `spring` | Full spring (24,000), when they look for a dock (20%), winding by hand (120 per turn, 0 = docks only) and its hunger, cost of walking (1), driving (2), steering (1) and each action (10), what Maintenance gives (3,000) |
 | `body` | Items per trip (16), walking speed (0.25), health (20), armor (8), repair per alloy (5) |
-| `range` | Work (48), dock search (32), bell (32), roll call (15 s), marks per card (16), largest area (8), longest pause (60 s) |
+| `range` | Work (48), dock search (32), Job Board (24), bell (32), roll call (15 s), marks per card (16), largest area (8), longest pause (60 s) |
 | `jobs` | Each of the ten jobs on or off |
 | `trades` | Guards' damage (4) and its cost, how often an animal is milked (300 s), rebuilding (on) and how long damage is remembered (7 days), putting out fires (on), how far they toss (9) |
 | `routes` | Longest route (20,000 blocks), cars (8) and ships (2) per player under way, cars travel unseen (on), going on while the owner is away (as the card says) |

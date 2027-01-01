@@ -49,7 +49,7 @@ public enum Upgrade {
             case PLATING -> Component.translatable(key, number(CoglingsConfig.get(CoglingsConfig.PLATING_HEALTH) / 2), number(CoglingsConfig.get(CoglingsConfig.PLATING_ARMOR)));
             case SOLES -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.SOLES_HOLD));
             case TANK -> Component.translatable(key, number(CoglingsConfig.get(CoglingsConfig.TANK_SIZE) / 1000.0));
-            case BATTERY -> Component.translatable(key, String.format(java.util.Locale.ROOT, "%,d", CoglingsConfig.get(CoglingsConfig.BATTERY_SIZE)), Math.round(CoglingsConfig.get(CoglingsConfig.BATTERY_SIZE) / Math.max(1e-9, CoglingsConfig.get(CoglingsConfig.WIND_ENERGY)) / Math.max(1, CoglingsConfig.get(CoglingsConfig.WALK_COST)) / 1200));
+            case BATTERY -> Component.translatable(key, String.format(java.util.Locale.ROOT, "%,d", CoglingsConfig.get(CoglingsConfig.PACK_WINDING)), Math.round(2.0 * CoglingsConfig.get(CoglingsConfig.PACK_WINDING) / CoglingsConfig.get(CoglingsConfig.MAX_TENSION)));
             case ROSTER, SEALS -> Component.translatable(key);
             case WHISTLE -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.WHISTLE_RANGE));
             case JUKEBOX -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.MUSIC_RANGE), Math.round(100 * CoglingsConfig.get(CoglingsConfig.MUSIC_SPEED) - 100), Math.round(100 * CoglingsConfig.get(CoglingsConfig.MUSIC_SAVING)));

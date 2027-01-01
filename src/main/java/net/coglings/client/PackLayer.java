@@ -14,7 +14,6 @@ import net.coglings.client.model.CoglingModel;
 import net.coglings.entity.Cogling;
 import net.createmod.catnip.platform.NeoForgeCatnipServices;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -24,19 +23,37 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.fluids.FluidStack;
 
-/** The Tank Pack and the Battery Pack: two cylinders on its back with the key between them, held by straps and a belt. Low, long ones have them on top. */
+/** The Tank Pack and the Battery Pack: two tanks or two big springs on its back with the key between them, held by straps and a belt. Low, long ones have them on top. */
 public class PackLayer extends RenderLayer<Cogling, CoglingModel> {
     static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/upgrades.png");
     private static final float CAP = 0.95F, HOOP = 0.6F;
-    private static final int LAMPS = 6;
+    /** How thick the wire of the spring is, and the plate on top of it. */
+    private static final float WIRE = 0.5F, PLATE = 0.4F;
+    private static final int PIECES = 8;
     private final Map<Look, Fitted> fitted = new EnumMap<>(Look.class);
 
     PackLayer(RenderLayerParent<Cogling, CoglingModel> parent) {
         super(parent);
     }
 
-    /** Made to measure for one look. The lamps go in pairs from the bottom up. Each is there twice: off and on. Fluid is shown in "glass", from x0 y0 z0 to x1 y1 z1; measured from where the pack stands. */
-    record Fitted(Fit.Pack pack, ModelPart belt, ModelPart tank, ModelPart battery, ModelPart[] dark, ModelPart[] lit, List<float[]> glass) {}
+    /** Made to measure for one look. Fluid is shown in "glass", from x0 y0 z0 to x1 y1 z1; measured from where the pack stands. */
+    record Fitted(Fit.Pack pack, ModelPart belt, ModelPart tank, ModelPart battery, Spring spring, List<float[]> glass) {}
+
+    /** A coil under a plate, the same on both sides: a few straight pieces of wire for each turn. It stands from "low" up to "high" when it is loose, and is pressed together as it is wound. */
+    record Spring(ModelPart[] wire, ModelPart plate, float x, float low, float high, int turns) {
+        void render(PoseStack ms, VertexConsumer out, int light, int over, float share) {
+            float loose = low - high - PLATE - WIRE, tight = turns * WIRE, tall = Mth.lerp(Mth.clamp(share, 0, 1), loose, Math.min(loose, tight));
+            for (int side = -1; side <= 1; side += 2) {
+                for (int i = 0; i <= turns * wire.length; i++) {
+                    ModelPart w = wire[i % wire.length];
+                    w.setPos(side * x, low - tall * i / (turns * wire.length), 0);
+                    w.render(ms, out, light, over);
+                }
+                plate.setPos(side * x, low - tall - WIRE, 0);
+                plate.render(ms, out, light, over);
+            }
+        }
+    }
 
     static Fitted fit(CoglingModel m, Look look) { return fit(m, look, false); }
 
@@ -63,7 +80,6 @@ public class PackLayer extends RenderLayer<Cogling, CoglingModel> {
         }
 
         List<float[]> glass = new ArrayList<>();
-        ModelPart[] dark = new ModelPart[LAMPS], lit = new ModelPart[LAMPS];
         for (int side = -1; side <= 1; side += 2) {
             float at = side * x;
             for (int end = 0; end < 2; end++) {
@@ -71,7 +87,7 @@ public class PackLayer extends RenderLayer<Cogling, CoglingModel> {
                 Fit.round(tank, 32, 24, at, a, b, r.r());
                 Fit.round(battery, 40, 24, at, a, b, r.r());
             }
-            battery.add(Fit.box(side < 0 ? 14 : 8, 40, 1, 2, 2, at - 0.55F, -r.h() - 0.4F, -0.55F, at + 0.55F, -r.h(), 0.55F)); // the poles
+            battery.add(Fit.box(14, 40, 1, 2, 2, at - 0.55F, -r.h() - 0.4F, -0.55F, at + 0.55F, -r.h(), 0.55F)); // the nuts on the rods
             tank.add(Fit.box(0, 0, 1, 1, 1, at - 0.45F, -r.h() - 0.4F, -0.45F, at + 0.45F, -r.h(), 0.45F)); // the valves
             for (int i = 0; i < 4; i++) { // bars round the glass
                 float bx = at + (i % 2 == 0 ? -in : in - 0.22F), bz = i < 2 ? -in : in - 0.35F;
@@ -81,22 +97,26 @@ public class PackLayer extends RenderLayer<Cogling, CoglingModel> {
             Fit.round(tank, 48, 24, at, mid - HOOP / 2, mid + HOOP / 2, in + 0.06F);
             tank.add(Fit.box(20, 40, 1, 1, 1, at - s * 0.6F, high + 0.3F, in - 0.12F, at - s * 0.2F, mid - HOOP, in - 0.05F)); // light on the glass
             glass.add(new float[] {at - s, high, -s, at + s, low, in - 0.14F});
-            battery.add(Fit.box(32, 30, 1, 3, 3, at - s, high, -s, at + s, low, s));
-            float step = (low - high) / (LAMPS / 2F);
-            for (int i = 0; i < LAMPS / 2; i++) {
-                List<ModelPart.Cube> off = new ArrayList<>(), on = new ArrayList<>();
-                Fit.round(off, 56, 30, at, low - (i + 1) * step + 0.14F, low - i * step - 0.14F, in);
-                Fit.round(on, 56, 24, at, low - (i + 1) * step + 0.14F, low - i * step - 0.14F, in + 0.05F);
-                int n = 2 * i + (side + 1) / 2;
-                dark[n] = Fit.part(off);
-                lit[n] = Fit.part(on);
+            battery.add(Fit.box(32, 30, 1, 3, 3, at - 0.45F, high, -0.45F, at + 0.45F, low, 0.45F)); // the rod the spring sits on
+            for (int i = 0; i < 4; i++) { // and what guides the plate
+                float bx = at + (i % 2 == 0 ? -in : in - 0.24F), bz = i < 2 ? -in : in - 0.24F;
+                battery.add(Fit.box(0, 0, 1, 8, 1, bx, high, bz, bx + 0.24F, low, bz + 0.24F));
             }
         }
         both.add(Fit.box(0, 0, 1, 1, 1, -x + r.r() - 0.3F, -r.h() + 0.15F, -0.35F, x - r.r() + 0.3F, -r.h() + 0.8F, 0.35F)); // the pipe from one to the other
         tank.addAll(both);
         battery.addAll(both);
 
-        return new Fitted(r, Fit.part(belt), Fit.part(tank), Fit.part(battery), dark, lit, glass);
+        ModelPart[] wire = new ModelPart[PIECES];
+        float mid = in - 0.45F, half = mid * (float) Math.tan(Math.PI / PIECES) + 0.14F;
+        for (int i = 0; i < PIECES; i++) {
+            wire[i] = Fit.part(Fit.box(56, 24, 1, 3, 3, -half, -WIRE, mid - 0.27F, half, 0, mid + 0.27F));
+            wire[i].yRot = Mth.TWO_PI * i / PIECES;
+        }
+        List<ModelPart.Cube> plate = new ArrayList<>();
+        Fit.round(plate, 40, 24, 0, -PLATE, 0, in);
+        Spring spring = new Spring(wire, Fit.part(plate), x, low, high, Math.max(2, Math.round((low - high - PLATE) / 0.95F)));
+        return new Fitted(r, Fit.part(belt), Fit.part(tank), Fit.part(battery), spring, glass);
     }
 
     /** To where the pack stands, leaning as it does. */
@@ -119,8 +139,7 @@ public class PackLayer extends RenderLayer<Cogling, CoglingModel> {
         ms.pushPose();
         toPack(ms, f);
         (tank ? f.tank : f.battery).render(ms, out, light, over);
-        int full = tank || charge <= 0 ? 0 : Mth.ceil(charge * LAMPS - 0.1F);
-        if (!tank) for (int i = 0; i < LAMPS; i++) (i < full ? f.lit : f.dark)[i].render(ms, out, i < full ? LightTexture.FULL_BRIGHT : light, over);
+        if (!tank) f.spring.render(ms, out, light, over, charge);
         ms.popPose();
     }
 

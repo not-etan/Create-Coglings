@@ -13,7 +13,6 @@ import net.coglings.entity.Packs;
 import net.coglings.entity.Travel;
 import net.coglings.ships.Ships;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -21,19 +20,15 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.energy.IEnergyStorage;
 import javax.annotation.Nullable;
 
 /**
- * The part of hauling that goes into a pack: fluid with a Tank Pack, energy with a Battery Pack. It fills up at a "take" block and empties at the "deposit" blocks.
+ * The part of hauling that goes into a pack: fluid with a Tank Pack. It fills up at a "take" block and empties at the "deposit" blocks.
  * A Spout is a loading station: the Cogling stands under it and the Spout pours as it does for buckets.
  */
 final class Pouring {
-    enum Kind { FLUID, ENERGY }
-
     /** Ticks for a whole pack, and how long it waits at a source that is filling up again itself. */
     private static final int TIME = 80, PATIENCE = 60, TELL_EVERY = 10;
-    private final Kind kind;
     private final WorkJob job;
     private final Cogling c;
     private final List<WorkPoint> sources, deposits;
@@ -42,8 +37,7 @@ final class Pouring {
     private boolean filling;
     private int waited, from, to, beat;
 
-    Pouring(Kind kind, WorkJob job, Cogling c, List<WorkPoint> sources, List<WorkPoint> deposits, FilterItemStack filter) {
-        this.kind = kind;
+    Pouring(WorkJob job, Cogling c, List<WorkPoint> sources, List<WorkPoint> deposits, FilterItemStack filter) {
         this.job = job;
         this.c = c;
         this.sources = sources;
@@ -57,15 +51,15 @@ final class Pouring {
         waited = beat = 0;
     }
 
-    boolean isFitted() { return c.has(kind == Kind.FLUID ? Upgrade.TANK : Upgrade.BATTERY); }
-    private int loaded() { return kind == Kind.FLUID ? c.packs().tank().getFluidAmount() : c.packs().charge(); }
-    private int limit() { return kind == Kind.FLUID ? c.packs().tank().getCapacity() : c.packs().chargeLimit(); }
+    boolean isFitted() { return c.has(Upgrade.TANK); }
+    private int loaded() { return c.packs().tank().getFluidAmount(); }
+    private int limit() { return c.packs().tank().getCapacity(); }
 
     /** On its way to a block for this, or pouring. */
     boolean isBusy() { return at != null; }
 
-    /** Has something that belongs into one of the marked blocks, and none of them takes it now. A battery is also there for its own spring, so its charge alone is no cargo. */
-    boolean isStuck() { return at == null && kind == Kind.FLUID && isFitted() && loaded() > 0 && hasPlace(); }
+    /** Has something that belongs into one of the marked blocks, and none of them takes it now. */
+    boolean isStuck() { return at == null && isFitted() && loaded() > 0 && hasPlace(); }
 
     /** Whether anything could be poured into one of the deposits at all. */
     boolean hasPlace() {
@@ -76,12 +70,8 @@ final class Pouring {
     @Nullable
     private Flow flow(WorkPoint p, boolean out) {
         if (!job.usable(p.pos()) || job.isAcross(p)) return null; // items can be thrown, water can't
-        if (kind == Kind.FLUID) {
-            IFluidHandler h = out ? Flow.source(c.level(), p.pos(), p.side()) : Flow.fluids(c.level(), p.pos(), p.side());
-            return h == null ? null : new Flow.Fluid(h, f -> filter.test(c.level(), f));
-        }
-        IEnergyStorage h = Flow.energy(c.level(), p.pos(), p.side(), out);
-        return h == null ? null : new Flow.Energy(h);
+        IFluidHandler h = out ? Flow.source(c.level(), p.pos(), p.side()) : Flow.fluids(c.level(), p.pos(), p.side());
+        return h == null ? null : new Flow.Fluid(h, f -> filter.test(c.level(), f));
     }
 
     /** What is in the pack goes out first. A new load is only fetched when there may be one. True when there is something to do. */
@@ -92,7 +82,7 @@ final class Pouring {
 
     /** Only while it is busy. */
     CoglingStatus tick() {
-        SpoutBlockEntity spout = filling && kind == Kind.FLUID && c.level().getBlockEntity(at.pos()) instanceof SpoutBlockEntity s ? s : null;
+        SpoutBlockEntity spout = filling && c.level().getBlockEntity(at.pos()) instanceof SpoutBlockEntity s ? s : null;
         BlockPos under = spout == null ? null : under(at.pos());
         switch (under != null ? c.travel().onto(under) : c.travel().to(at.pos())) {
             case MOVING -> { return CoglingStatus.WALKING; }
@@ -122,7 +112,7 @@ final class Pouring {
         return CoglingStatus.WORKING;
     }
 
-    /** On this trip, in mB or FE. */
+    /** On this trip, in mB. */
     private int brought;
 
     private void done() {
@@ -148,7 +138,7 @@ final class Pouring {
             // what nobody takes would stay in the pack for good; a cauldron takes a whole bucket or nothing, so what is there already counts too
             FluidStack all = flow instanceof Flow.Fluid f ? f.offer(p, Integer.MAX_VALUE).copy() : FluidStack.EMPTY;
             if (!all.isEmpty()) all.grow(loaded());
-            if (target(d -> d.storage() != flow.storage() && (d instanceof Flow.Fluid f ? f.room(all) > 0 : d instanceof Flow.Energy e && e.h().canReceive() && e.h().receiveEnergy(limit(), true) > 0)) == null) continue;
+            if (target(d -> d.storage() != flow.storage() && d instanceof Flow.Fluid f && f.room(all) > 0) == null) continue;
             filling = true;
             at = s;
             return;
@@ -206,18 +196,12 @@ final class Pouring {
     private void splash(BlockPos pos) {
         ServerLevel l = (ServerLevel) c.level();
         Vec3 v = Ships.centre(l, pos);
-        if (kind == Kind.ENERGY) {
-            l.playSound(null, v.x, v.y, v.z, SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.NEUTRAL, 0.12F, 1.8F);
-            l.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.getX(), c.getY() + 0.5, c.getZ(), 4, 0.2, 0.2, 0.2, 0.05);
-            return;
-        }
         FluidStack f = c.packs().tank().getFluid();
         var sound = f.isEmpty() ? null : f.getFluidType().getSound(f, filling ? net.neoforged.neoforge.common.SoundActions.BUCKET_FILL : net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY);
         l.playSound(null, v.x, v.y, v.z, sound != null ? sound : filling ? SoundEvents.BUCKET_FILL : SoundEvents.BUCKET_EMPTY, SoundSource.NEUTRAL, 0.4F, 1.1F);
     }
 
     private Component at(Packs p) {
-        if (kind == Kind.ENERGY) return Component.translatable("create_coglings.goggles.charge", p.charge(), p.chargeLimit());
         FluidStack f = p.tank().getFluid();
         return f.isEmpty() ? Component.empty() : Component.translatable("create_coglings.goggles.fluid", f.getHoverName(), f.getAmount(), p.tank().getCapacity());
     }

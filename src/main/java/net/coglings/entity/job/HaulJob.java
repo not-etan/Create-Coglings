@@ -31,15 +31,15 @@ public class HaulJob extends WorkJob {
     private WorkPoint source;
     private ItemStack wanted = ItemStack.EMPTY;
     private int point, slot, sincePoint, rest;
-    /** What goes into a Tank Pack and a Battery Pack. */
-    private final List<Pouring> packs;
+    /** What goes into a Tank Pack. */
+    private final Pouring pack;
 
     public HaulJob(Cogling c, WorkCard card) {
         super(c, card);
         sources = card.points(PointMode.TAKE);
         filter = CardFilter.of(card);
         mixed = card.points().stream().map(WorkPoint::ship).distinct().count() > 1;
-        packs = List.of(new Pouring(Pouring.Kind.FLUID, this, c, sources, deposits, filter), new Pouring(Pouring.Kind.ENERGY, this, c, sources, deposits, filter));
+        pack = new Pouring(this, c, sources, deposits, filter);
     }
 
     @Override
@@ -49,7 +49,7 @@ public class HaulJob extends WorkJob {
         refused.clear();
         sincePoint = slot = rest = throwing = 0;
         poured = false;
-        packs.forEach(Pouring::interrupt);
+        pack.interrupt();
     }
 
     @Override
@@ -59,12 +59,12 @@ public class HaulJob extends WorkJob {
             return CoglingStatus.WORKING;
         }
         if (c.isCarrying()) return deliver();
-        for (Pouring p : packs) if (p.isBusy()) return p.tick();
-        if (source == null && !poured) { // items, fluid and energy take turns; what is in a pack already goes out even when the lookout says stop
+        if (pack.isBusy()) return pack.tick();
+        if (source == null && !poured) { // items and fluid take turns; what is in a pack already goes out even when the lookout says stop
             poured = true;
-            for (Pouring p : packs) if (p.begin(allowed())) {
+            if (pack.begin(allowed())) {
                 flows = true;
-                return p.tick();
+                return pack.tick();
             }
         }
         if (!allowed()) {
@@ -159,13 +159,12 @@ public class HaulJob extends WorkJob {
     /** The part without which nothing on this card can be hauled. */
     @Nullable
     private Upgrade lacks() {
-        boolean fluid = false, energy = false;
+        boolean fluid = false;
         for (WorkPoint p : sources) if (usable(p.pos())) {
             if (c.port(p) != null) return null;
             fluid |= Flow.fluids(c.level(), p.pos(), p.side()) != null;
-            energy |= Flow.energy(c.level(), p.pos(), p.side(), true) != null;
         }
-        return fluid && !c.has(Upgrade.TANK) ? Upgrade.TANK : !fluid && energy && !c.has(Upgrade.BATTERY) ? Upgrade.BATTERY : null;
+        return fluid && !c.has(Upgrade.TANK) ? Upgrade.TANK : null;
     }
 
     /** Looks through a few slots per tick, so huge storages cost no more than small ones. True once a source was chosen. */
@@ -177,8 +176,7 @@ public class HaulJob extends WorkJob {
                 refused.clear();
                 pause(flows ? 1 : 20);
                 flows = false;
-                stuck = false;
-                for (Pouring p : packs) stuck |= p.isStuck();
+                stuck = pack.isStuck();
                 needs = lacks();
                 noRoom = !kept.isEmpty() && (noRoom || rounds++ % 5 == 0 && isNoRoom(kept));
                 c.setAt(needs == null ? Component.empty() : needs.item().getDescription());

@@ -4,6 +4,8 @@
 - Coglings can be named without a name tag, at the top of the screen where you choose a look
 - Coglings can be heard: the key ratchets up as the spring tightens, a low spring ticks slower and slower until it runs down, a new card is greeted, a name is celebrated, and one that can't do its job asks "brrp?"
 - A Cogling cheers once when a long stretch of work is done, never for each delivery, and no longer has footsteps
+- The Battery Pack now holds winding instead of FE: a Maintenance Cogling fills it at a Winding Dock and winds the others where they work. Energy can no longer be hauled; what is left in a pack becomes winding. The settings `batterySize` and `windingEnergy` are replaced by `packWinding`
+- The Battery Pack has two springs instead of lamps, in the world and as an item: the tighter they are, the more is in it
 - New settings for each player: `noiseVolume` and `ticking`
 
 ## 1.0.0

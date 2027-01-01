@@ -47,7 +47,7 @@ abstract class RouteJob extends WorkJob {
         ready = true;
         int signal = signal();
         if (signal == UNKNOWN || signal >= 0 && !says(lookout, signal)) return Hold.SIGNAL; // one out of its range is about another stop
-        // better here than somewhere on the way; what a battery on its back can wind counts as well. A dock takes nobody in who is almost full
+        // better here than somewhere on the way; what a pack on its back can wind counts as well. A dock takes nobody in who is almost full
         double needs = Math.clamp(1.15 * ticks * cost - c.packs().turns(), 0.06 * c.maxTension(), 0.9 * c.maxTension());
         if (c.tension() < needs) {
             if (!told) tell(Component.translatable("create_coglings.route.needs_winding", c.getDisplayName(), stopName(), place(c.position())));

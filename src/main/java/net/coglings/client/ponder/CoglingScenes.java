@@ -403,6 +403,18 @@ final class CoglingScenes {
         }
         change(scene, tired, c -> { c.showWound(.12F); c.setStatus(CoglingStatus.IDLE); });
         scene.idle(40);
+        build(scene, bot, new Vec3(1.5, 1.9, 2.6), Upgrade.BATTERY);
+        change(scene, bot, c -> c.showPacks(FluidStack.EMPTY, 0, 1));
+        scene.overlay().showText(100).attachKeyFrame().text("With a Battery Pack it fills up at a Winding Dock and winds the others where they work, before they run down").colored(PonderPalette.GREEN).pointAt(new Vec3(1.5, 1.8, 2.6)).placeNearTarget();
+        scene.idle(30);
+        for (int i = 1; i <= 10; i++) {
+            float share = i / 10F;
+            if (i % 2 == 0) change(scene, bot, c -> c.handleEntityEvent((byte) 71));
+            change(scene, tired, c -> { c.handleEntityEvent((byte) 70); c.showWound(Math.max(.12F, share)); });
+            change(scene, bot, c -> c.showPacks(FluidStack.EMPTY, 0, 1 - share / 5));
+            scene.idle(5);
+        }
+        scene.idle(40);
         BlockPos barrel = util.grid().at(4, 1, 2);
         scene.world().showSection(util.select().position(barrel), Direction.DOWN);
         scene.idle(15);
@@ -485,7 +497,7 @@ final class CoglingScenes {
 
     static void fluids(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
-        scene.title("fluids", "Carrying fluids and energy");
+        scene.title("fluids", "Carrying fluids");
         scene.configureBasePlate(0, 0, 5);
         scene.showBasePlate();
         scene.idle(10);
@@ -527,13 +539,7 @@ final class CoglingScenes {
             scene.idle(5);
         }
         change(scene, bot, c -> c.showPacks(FluidStack.EMPTY, 0, 0));
-        scene.idle(50);
-        change(scene, bot, c -> c.setUpgrade(Upgrade.TANK, false));
-        walk(scene, bot, 3.35, 2.5, 2.5, 1.5);
-        build(scene, bot, head, Upgrade.BATTERY);
-        change(scene, bot, c -> { c.faceYaw(180); c.showPacks(FluidStack.EMPTY, 0, .8F); });
-        scene.overlay().showText(80).attachKeyFrame().text("A Battery Pack does the same for energy. Far from a dock, the Cogling also winds itself with it").colored(PonderPalette.GREEN).pointAt(head).placeNearTarget();
-        scene.idle(90);
+        scene.idle(60);
         scene.markAsFinished();
     }
 

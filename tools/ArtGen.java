@@ -309,7 +309,28 @@ public class ArtGen {
         box(g, 0, 34, 8, 2, 7, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, denim, 3); if (s.equals("front")) { i.px(x + 3, y, COPPER[6]); i.px(x + 4, y, COPPER[4]); } });
         box(g, 30, 34, 9, 2, 8, (i, s, x, y, w, h) -> { stripes.face(i, s, x, y, w, h); if (s.equals("top")) { i.px(x + 4, y + 4, BRASS[6]); } });
         box(g, 80, 34, 7, 1, 2, (i, s, x, y, w, h) -> i.plate(x, y, w, h, denim, s.equals("top") ? 4 : 2));
+        // a red cap for a few days in December: trim, cap, its tip and the bobble. Nobody chooses it, so it has no button
+        int[] red = {0x5e1010, 0x741616, 0x8c1c1c, 0xa52424, 0xbb2f2f, 0xcc4040, 0xda5a54, 0xe6766e};
+        box(g, 52, 46, 8, 2, 8, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, cloth, s.equals("bottom") ? 2 : 6); if (h == 2) for (int k = 0; k < w; k += 2) i.px(x + k, y + 1, cloth[4]); });
+        box(g, 84, 46, 6, 3, 6, (i, s, x, y, w, h) -> i.plate(x, y, w, h, red, s.equals("top") ? 5 : 4));
+        box(g, 108, 46, 3, 2, 3, (i, s, x, y, w, h) -> i.plate(x, y, w, h, red, 4));
+        box(g, 108, 52, 2, 2, 2, (i, s, x, y, w, h) -> i.plate(x, y, w, h, cloth, 6));
         g.save("entity/cogling/hats");
+    }
+
+    /** The cardboard box that a Cogling pulls over itself when a creeper is near: one cube, with a slot to look out of. */
+    static void cardboard() throws IOException {
+        Img g = new Img(64, 32, 77);
+        int[] board = {0x6b4a2a, 0x7e582f, 0x916838, 0xa57943, 0xb68950, 0xc4985e, 0xd1a86f, 0xddb883};
+        box(g, 0, 0, 16, 16, 16, (i, s, x, y, w, h) -> {
+            i.plate(x, y, w, h, board, s.equals("top") ? 5 : s.equals("bottom") ? 2 : 4);
+            for (int k = 1; k < w - 1; k += 3) for (int j = 2; j < h - 1; j += 4) i.px(x + k + (j / 4) % 2, y + j, board[3]); // the ribs of the board show through
+            if (s.equals("top")) { i.rect(x, y + 7, w, 2, 0xd9c79a); for (int k = 0; k < w; k++) i.px(x + k, y + 9, board[2]); i.rect(x + 7, y, 1, 7, board[2]); i.rect(x + 7, y + 9, 1, 7, board[2]); } // flaps, and the tape across them
+            else if (s.equals("front")) { i.rect(x + 3, y + 5, 10, 3, 0x1c130d); i.rect(x + 3, y + 8, 10, 1, board[6]); i.rect(x + 5, y + 6, 2, 1, 0xffd27a); i.rect(x + 9, y + 6, 2, 1, 0xffd27a); i.px(x + 5, y + 6, 0xfff2c4); i.px(x + 9, y + 6, 0xfff2c4); } // someone looks out
+            else if (s.equals("left") || s.equals("right")) { for (int k = 0; k < 3; k++) i.rect(x + 7 - k, y + 4 + k, 2 + 2 * k, 1, board[1]); i.rect(x + 7, y + 7, 2, 4, board[1]); } // this side up
+            else if (s.equals("back")) for (int k = 0; k < 6; k++) i.px(x + 3 + k + (k > 2 ? 1 : 0), y + 11, board[1]); // something was printed there once
+        });
+        g.save("entity/cogling/box");
     }
 
     static void gui() throws IOException {
@@ -352,9 +373,11 @@ public class ArtGen {
             {"RRRRoRRR", "rrrrorrr", "oooooooo", "RRoRRRRo", "rrorrrro", "oooooooo", "RRRRoRRR", "rrrrorrr"}, {"11......", "11......", "222.....", "11211...", "11211..1", "22222222", "11112111", "11112111"},
             // waits for its owner / goes on without them, then first job / spare-time job
             {"...22...", "..2112..", "..2112..", "...22...", "..2222..", ".211112.", ".211112.", ".222222."}, {".kk.k...", "kXXk5k..", "kXXk55k.", ".kkk555k", "kXXk55k.", "kXXk5k..", "kXXkk...", ".kk....."},
-            {".22222..", ".21112..", ".211122.", ".211112.", ".211112.", ".211112.", ".222222.", "........"}, {"kkkkk...", "kXXXk...", "kXXkkkkk", "kXXk666k", "kXXk6X6k", "kkkk666k", "...k6X6k", "...kkkkk"}};
+            {".22222..", ".21112..", ".211122.", ".211112.", ".211112.", ".211112.", ".222222.", "........"}, {"kkkkk...", "kXXXk...", "kXXkkkkk", "kXXk666k", "kXXk6X6k", "kkkk666k", "...k6X6k", "...kkkkk"},
+            // a route by car / on foot
+            {"........", "..2222..", ".211112.", "22222222", "21111112", "22222222", ".22..22.", "........"}, {"..kkk...", "..kXk...", "..kXk...", "..kXkk..", "..kXXXk.", ".kXXXXXk", ".kkkkkkk", "........"}};
 
-        for (int k = 0; k < tools.length; k++) for (int hov = 0; hov < 2; hov++) { int x = 110 + k * 10, y = 120 + hov * 10; int[] m = k == 4 || k == 5 || k == 8 || k == 10 ? BRASS : ANDESITE; g.rect(x, y, 10, 10, m[0]); g.rect(x + 1, y + 1, 8, 8, m[hov == 1 ? 5 : 3]); g.frame(x + 1, y + 1, 8, 8, m, hov == 1 ? 7 : 6, 1); if (k == 5) /* the wall hides its plate, so it lights up itself */ { p.put('R', hov == 1 ? 0xffab94 : 0xe87a64); p.put('r', hov == 1 ? 0xe5674f : 0xc9483a); } g.art(x + 1, y + 1, p, tools[k]); }
+        for (int k = 0; k < tools.length; k++) for (int hov = 0; hov < 2; hov++) { int x = 110 + k * 10, y = 120 + hov * 10; int[] m = k == 4 || k == 5 || k == 8 || k == 10 || k == 12 ? BRASS : ANDESITE; g.rect(x, y, 10, 10, m[0]); g.rect(x + 1, y + 1, 8, 8, m[hov == 1 ? 5 : 3]); g.frame(x + 1, y + 1, 8, 8, m, hov == 1 ? 7 : 6, 1); if (k == 5) /* the wall hides its plate, so it lights up itself */ { p.put('R', hov == 1 ? 0xffab94 : 0xe87a64); p.put('r', hov == 1 ? 0xe5674f : 0xc9483a); } g.art(x + 1, y + 1, p, tools[k]); }
         // point markers 8x8 at y 160: take, deposit, work, watch, seat
         int[][] mk = {{0x4f8fd0, 0x8fc4f0}, {0xd88a2e, 0xf6c06a}, {0x6f9f3d, 0xa9d46a}, {0xc4583e, 0xf0a088}, {0x8a5fc4, 0xc4a4ec}}; for (int k = 0; k < mk.length; k++) { g.rect(k * 8, 160, 8, 8, 0x2b1d14); g.rect(k * 8 + 1, 161, 6, 6, mk[k][0]); g.rect(k * 8 + 1, 161, 6, 2, mk[k][1]); }
         // speedometer 30x18 at y 176, centre 15 / 14.5: green, yellow, red round the edge
@@ -434,7 +457,7 @@ public class ArtGen {
 
     public static void main(String[] a) throws Exception {
         String root = a.length > 0 ? a[0] : "."; RES = root + "/src/main/resources/assets/create_coglings/"; JAVA = root + "/src/main/java/net/coglings/";
-        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); gui(); picker(); json(root + "/build/cogling-shape.json");
+        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); cardboard(); gui(); picker(); json(root + "/build/cogling-shape.json");
         System.out.println("art written to " + RES);
     }
 }

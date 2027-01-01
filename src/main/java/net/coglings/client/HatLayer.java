@@ -16,8 +16,21 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** The hats. Each is built once, standing on its brim, and put on wherever a look has the top of its head. */
 public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
@@ -25,6 +38,9 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
     static final float HIGH = 0.88F;
     static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/hats.png");
     static final Map<Hat, ModelPart> HATS = new EnumMap<>(Hat.class);
+    /** A red cap with a bobble, for a few days in December. */
+    static final ModelPart WINTER = hat(box(52, 46, -4, -2, -4, 8, 2, 8), box(84, 46, -3, -5, -3, 6, 3, 6), box(108, 46, -1.5F, -6.6F, -0.5F, 3, 2, 3), box(108, 52, -1, -7.4F, 1.8F, 2, 2, 2));
+    private static final ItemStack PUMPKIN = new ItemStack(Items.CARVED_PUMPKIN);
 
     static {
         HATS.put(Hat.STRAW, hat(box(0, 0, -5.5F, -1, -5.5F, 11, 1, 11), box(44, 0, -3, -4, -3, 6, 3, 6)));
@@ -35,8 +51,13 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
         HATS.put(Hat.ENGINEER, hat(box(0, 34, -4, -2, -3.5F, 8, 2, 7), box(30, 34, -4.5F, -3.8F, -4, 9, 2, 8), box(80, 34, -3.5F, -0.9F, -5.4F, 7, 1, 2)));
     }
 
-    HatLayer(RenderLayerParent<Cogling, CoglingModel> parent) {
+    private final BlockRenderDispatcher blocks;
+    private final ItemRenderer items;
+
+    HatLayer(RenderLayerParent<Cogling, CoglingModel> parent, EntityRendererProvider.Context ctx) {
         super(parent);
+        blocks = ctx.getBlockRenderDispatcher();
+        items = ctx.getItemRenderer();
     }
 
     private static ModelPart hat(ModelPart.Cube... cubes) { return new ModelPart(List.of(cubes), Map.of()); }
@@ -47,17 +68,41 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
 
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
-        ModelPart hat = HATS.get(getParentModel().hat);
-        if (hat == null || c.isInvisible()) return;
+        CoglingModel model = getParentModel();
+        ItemStack worn = model.festive == Season.PUMPKIN ? PUMPKIN : model.onHead;
+        ModelPart hat = model.festive == Season.WINTER ? WINTER : HATS.get(model.hat);
+        if (hat == null && worn.isEmpty() || c.isInvisible() || Mth.lerp(pt, c.boxedO, c.boxed) > 0.5F) return; // under a cardboard box there is no room for one
         Look look = c.look();
         ms.pushPose();
         if (look == Look.SCUTTLER) getParentModel().toBody(ms); // its face is far too low for a hat
         else getParentModel().toHead(ms);
         ms.translate(0, top(look) / 16F, back(look) / 16F);
         float size = size(look);
-        ms.scale(size, size * HIGH * getParentModel().hatFold, size);
-        hat.render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), light, LivingEntityRenderer.getOverlayCoords(c, 0));
+        if (!worn.isEmpty()) wear(worn, ms, buf, light, c, size);
+        else {
+            ms.scale(size, size * HIGH * getParentModel().hatFold, size);
+            hat.render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), light, LivingEntityRenderer.getOverlayCoords(c, 0));
+        }
         ms.popPose();
+    }
+
+    /** Anything else it has on its head: a block stands there as it would stand on the ground, only smaller, and everything else lies flat like a beret. */
+    private void wear(ItemStack worn, PoseStack ms, MultiBufferSource buf, int light, Cogling c, float size) {
+        ms.mulPose(Axis.XP.rotationDegrees(180)); // a model hangs head down
+        if (worn.getItem() instanceof BlockItem item) {
+            BlockState state = item.getBlock().defaultBlockState();
+            if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH); // a face looks the way its own does
+            boolean slight = state.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO).isEmpty() || state.is(Blocks.FLOWER_POT);
+            float k = size * (slight ? 0.75F : 0.5F);
+            ms.scale(k, k, k);
+            ms.translate(-0.5F, 0, -0.5F);
+            blocks.renderSingleBlock(state, ms, buf, light, OverlayTexture.NO_OVERLAY);
+        } else {
+            ms.translate(0, 0.5F / 16, 0);
+            ms.scale(0.6F * size, 0.6F * size, 0.6F * size);
+            ms.mulPose(Axis.XP.rotationDegrees(90));
+            items.renderStatic(worn, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ms, buf, c.level(), c.getId());
+        }
     }
 
     public static float tall(Look look, Hat hat) {

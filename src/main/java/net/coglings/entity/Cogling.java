@@ -118,6 +118,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** What is in its Pocket Jukebox, and whether that plays and it works in time with some music. */
     private static final EntityDataAccessor<ItemStack> RECORD = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Integer> MUSIC = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    /** Something it was handed to wear on its head, instead of a hat: a flower, a pumpkin, a flower pot. */
+    private static final EntityDataAccessor<ItemStack> ON_HEAD = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.ITEM_STACK);
 
     public static final int COPPER = 0xD9724C;
     private static final EntityDataAccessor<Optional<BlockPos>> BOBBER = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
@@ -212,7 +214,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         super.defineSynchedData(b);
         b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(HAT, Hat.USUAL.ordinal()).define(UPGRADES, 0)
             .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(DUTY, -1).define(OWNER, Optional.empty())
-            .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0);
+            .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0).define(ON_HEAD, ItemStack.EMPTY);
     }
 
     private GateGoal gates;
@@ -419,10 +421,12 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private ItemStack otherTool = ItemStack.EMPTY;
     private boolean hasTwoTools() { return !other.isEmpty() && kind(workCard().job()) != kind(PunchCardItem.read(other).job()); }
 
-    /** Shears for the herder, a rod for the angler, and all the rest are weapons. */
-    private static int kind(Job j) { return j == Job.HERD ? 1 : j == Job.FISH ? 2 : 0; }
+    /** Shears for the herder, a rod for the angler, an axe for the forester, and all the rest are weapons. */
+    private static int kind(Job j) { return j == Job.HERD ? 1 : j == Job.FISH ? 2 : j == Job.HARVEST ? 3 : 0; }
     private static int kind(ItemStack s) { return isShears(s) ? 1 : net.coglings.entity.job.FishJob.isRod(s) ? 2 : 0; }
-    private static boolean suits(ItemStack s, Job j) { return !s.isEmpty() && kind(s) == kind(j) && (kind(j) > 0 || j == Job.GUARD); }
+    /** An axe is a weapon in a guard's hand and a tool in a forester's. */
+    private static boolean suits(ItemStack s, Job j) { return !s.isEmpty() && (j == Job.HARVEST ? isAxe(s) : kind(s) == kind(j) && (kind(j) > 0 || j == Job.GUARD)); }
+    private static boolean isAxe(ItemStack s) { return s.is(net.minecraft.tags.ItemTags.AXES); }
 
     private void swapTools() {
         ItemStack t = tool();
@@ -442,7 +446,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             return;
         }
         if (away.isEmpty()) return;
-        if (mine.isEmpty() || kind(mine) != kind(now) && kind(away) == kind(now)) swapTools();
+        if (mine.isEmpty() || (now == Job.HARVEST ? !isAxe(mine) && isAxe(away) : kind(mine) != kind(now) && kind(away) == kind(now))) swapTools();
         if (!otherTool.isEmpty() && !level().isClientSide) spawnAtLocation(otherTool);
         otherTool = ItemStack.EMPTY;
     }
@@ -1260,6 +1264,13 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public void setHat(Hat h) { entityData.set(HAT, h.ordinal()); }
     /** The one that is on its head, also when it chooses by itself. */
     public Hat shownHat() { return hat().worn(shownJob(), duty()); }
+    /** Things that sit well on a head. */
+    public static final TagKey<net.minecraft.world.item.Item> HEADWEAR = TagKey.create(Registries.ITEM, Coglings.id("worn_on_head"));
+    public ItemStack onHead() { return entityData.get(ON_HEAD); }
+    public void setOnHead(ItemStack s) { entityData.set(ON_HEAD, s); }
+    /** Only on the client, and only a picture: how far it has pulled a cardboard box over itself because a creeper is near, from 0 to 1. */
+    public float boxed, boxedO;
+    private boolean ducks;
     /** The first look is stored as nothing at all, so that a Cogling fresh from the crafting table is the same item. */
     public static void setLook(ItemStack stack, Look l) {
         if (l == Look.ORIGINAL) stack.remove(ModRegistry.LOOK.get());
@@ -1382,8 +1393,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             return InteractionResult.sidedSuccess(client);
         }
         if (has(Upgrade.TANK) && Packs.holdsFluid(level(), held)) return client || packs.byHand(player, hand) ? InteractionResult.sidedSuccess(client) : InteractionResult.PASS;
-        boolean fishes = shownJob() == Job.FISH || otherJob() == Job.FISH;
-        if (held.is(WEAPONS) && has(Upgrade.PLATING) || held.is(Tags.Items.TOOLS_SHEAR) && herds || net.coglings.entity.job.FishJob.isRod(held) && fishes) {
+        boolean fishes = shownJob() == Job.FISH || otherJob() == Job.FISH, harvests = shownJob() == Job.HARVEST || otherJob() == Job.HARVEST;
+        if (held.is(WEAPONS) && has(Upgrade.PLATING) || held.is(Tags.Items.TOOLS_SHEAR) && herds || net.coglings.entity.job.FishJob.isRod(held) && fishes || isAxe(held) && harvests) {
             if (!client) {
                 boolean later = hasTwoTools() && !suits(held, workCard().job()) && suits(held, PunchCardItem.read(other).job()); // for the job that has no turn right now
                 ItemStack old = later ? otherTool : tool(), given = held.split(1);
@@ -1392,6 +1403,15 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 if (!old.isEmpty()) player.getInventory().placeItemBackInInventory(old);
                 playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8F, 1.2F);
                 player.displayClientMessage(Component.translatable("create_coglings.cogling.armed", getDisplayName(), given.getHoverName()).withStyle(ChatFormatting.GREEN), true);
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (held.is(HEADWEAR)) {
+            if (!client) {
+                ItemStack old = onHead();
+                setOnHead(held.split(1));
+                if (!old.isEmpty()) player.getInventory().placeItemBackInInventory(old);
+                playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 0.6F, 1.3F);
             }
             return InteractionResult.sidedSuccess(client);
         }
@@ -1417,7 +1437,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (player.isShiftKeyDown()) {
             if (!client) {
                 if (jukebox.take(player)) tell(player, "record_taken");
-                else if (!tool().isEmpty()) {
+                else if (!onHead().isEmpty()) {
+                    player.getInventory().placeItemBackInInventory(onHead());
+                    setOnHead(ItemStack.EMPTY);
+                } else if (!tool().isEmpty()) {
                     player.getInventory().placeItemBackInInventory(tool());
                     setTool(ItemStack.EMPTY);
                 } else if (card.isEmpty()) tellStatus(player);
@@ -1510,6 +1533,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         packs.save(t);
         service.save(t);
         if (!record().isEmpty()) t.put("Record", record().save(registryAccess()));
+        if (!onHead().isEmpty()) t.put("OnHead", onHead().save(registryAccess()));
         ItemStack first = spareTime ? other : card, second = spareTime ? card : other;
         if (!first.isEmpty()) t.put("Card", first.save(registryAccess()));
         if (!second.isEmpty()) t.put("Spare", second.save(registryAccess()));
@@ -1523,6 +1547,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         packs.load(t);
         service.load(t);
         jukebox.set(ItemStack.parseOptional(registryAccess(), t.getCompound("Record")));
+        setOnHead(ItemStack.parseOptional(registryAccess(), t.getCompound("OnHead")));
         setCard(ItemStack.parseOptional(registryAccess(), t.getCompound("Card")));
         setSpare(card.isEmpty() ? ItemStack.EMPTY : ItemStack.parseOptional(registryAccess(), t.getCompound("Spare")));
     }
@@ -1697,6 +1722,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         actO = act;
         saluteO = salute;
         salute = Math.max(0, salute - 0.04F);
+        boxedO = boxed;
+        if ((tickCount + getId()) % 10 == 0) ducks = CoglingsConfig.CLIENT.isLoaded() && CoglingsConfig.DUCK_AND_COVER.get() && shownJob() != Job.GUARD && s != CoglingStatus.UNWOUND
+            && !level().getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class, getBoundingBox().inflate(6, 3, 6), net.minecraft.world.entity.LivingEntity::isAlive).isEmpty();
+        boxed = ducks ? Math.min(1, boxed + 0.2F) : Math.max(0, boxed - 0.08F);
         boolean station = crank() != null;
         pose(SIT, isPassenger() || shownSeated);
         pose(STEER, s == CoglingStatus.STEERING && station);

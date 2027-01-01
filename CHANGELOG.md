@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Rounds: the Route job now works with only Create installed. A Cogling walks a way you recorded on foot, stop after stop, and carries cargo between the chests marked at the stops. With Automobility a button on the card says whether such a way is walked or driven
+- Forester: a Harvest Cogling with an axe fells whole trees around its mark, brings in the wood and plants a sapling where each stood. Log walls and trees without grown leaves are left alone
+- A Cogling wears a flower, a flower pot, a pumpkin, a cake and other small things on its head when handed one (item tag `worn_on_head`)
+- On a few days in December and October, Coglings without a hat of their own turn up in season
+- Duck and cover: a cardboard box while a creeper is close. Only a picture
+- `/coglings crew` lists your Coglings and what each is doing
+- Saplings are no longer cut as if they were ripe crops
+- New display settings: `wornItems`, `holidayHats`, `duckAndCover`
 - Coglings can be named without a name tag, at the top of the screen where you choose a look
 - Coglings can be heard: the key ratchets up as the spring tightens, a low spring ticks slower and slower until it runs down, a new card is greeted, a name is celebrated, and one that can't do its job asks "mwah?"
 - Their voice slides and goes "wah" like a toy with a rubber mouth, and what they say most comes in two to four versions

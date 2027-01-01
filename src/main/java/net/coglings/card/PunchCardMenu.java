@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
 /** Edits the card in the player's hand. All buttons go through vanilla's menu button packet, so the mod needs no packets of its own. */
 public class PunchCardMenu extends AbstractContainerMenu {
     public static final int CARD_HEIGHT = 118;
-    public static final int BUTTON_LESS = 10, BUTTON_MORE = 11, BUTTON_CLEAR = 12, BUTTON_ORDER = 13, BUTTON_LESS_2 = 14, BUTTON_MORE_2 = 15, BUTTON_RECORD = 16, BUTTON_STOP = 17, BUTTON_DROP = 18, BUTTON_SPARE = 19, BUTTON_SPEED = 100;
+    public static final int BUTTON_LESS = 10, BUTTON_MORE = 11, BUTTON_CLEAR = 12, BUTTON_ORDER = 13, BUTTON_LESS_2 = 14, BUTTON_MORE_2 = 15, BUTTON_RECORD = 16, BUTTON_STOP = 17, BUTTON_DROP = 18, BUTTON_SPARE = 19, BUTTON_FOOT = 20, BUTTON_SPEED = 100;
     /** Synced: how far the player has recorded a route, -1 when they don't; and its stops. */
     private final DataSlot recorded = DataSlot.standalone(), stops = DataSlot.standalone();
     private final Player player;
@@ -74,11 +74,13 @@ public class PunchCardMenu extends AbstractContainerMenu {
         else if (!c.points().isEmpty() && c.dimension().isPresent() && c.dimension().get() != p.level().dimension()) p.displayClientMessage(Component.translatable("create_coglings.card.other_dimension").withStyle(ChatFormatting.RED), true); // a recording goes on until there is a card for it
         else if (!Recorder.isOn(p)) Recorder.start(p);
         else {
+            boolean walked = Recorder.isOnFoot(p);
             Route r = Recorder.finish(p);
             if (r == null) p.displayClientMessage(Component.translatable("create_coglings.route.too_short").withStyle(ChatFormatting.RED), true);
             else {
-                save(c.withRoute(r, p.level().dimension()));
-                p.displayClientMessage(Component.translatable("create_coglings.route.written", r.summary()).withStyle(ChatFormatting.GREEN), true);
+                WorkCard next = c.withRoute(r, p.level().dimension()).withOnFoot(walked);
+                save(next);
+                p.displayClientMessage(Component.translatable(next.isWalked() ? "create_coglings.route.written_on_foot" : "create_coglings.route.written", r.summary()).withStyle(ChatFormatting.GREEN), true);
             }
         }
         return true;
@@ -94,6 +96,9 @@ public class PunchCardMenu extends AbstractContainerMenu {
 
     /** Whether vehicles that go on without their owner are up to the card on this server. */
     public static boolean mayRunAway() { return net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.AWAY) == net.coglings.CoglingsConfig.Away.CARD; }
+
+    /** Where there are cars, the card says whether its route is driven or walked. Everywhere else it is walked anyway. */
+    public static boolean mayChooseFoot(WorkCard c) { return c.job() == Job.ROUTE && c.points(PointMode.WORK).isEmpty() && net.coglings.route.Cars.exist() && net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.DRIVE); }
 
     private ItemStack stack() {
         return player.getInventory().getItem(cardSlot);
@@ -123,6 +128,7 @@ public class PunchCardMenu extends AbstractContainerMenu {
         else if (id >= BUTTON_RECORD && id <= BUTTON_DROP) return c.job() == Job.ROUTE && p instanceof ServerPlayer s && record(s, c, id);
         else if (id == BUTTON_ORDER && (c.job() == Job.OPERATE && c.lookout() != null || c.job() == Job.HERD || c.job() == Job.MAINTAIN || c.job() == Job.ROUTE && mayRunAway())) save(c.withOrdered(!c.ordered()));
         else if (id == BUTTON_SPARE && c.job() != Job.ROUTE) save(c.withSpare(!c.isSpare()));
+        else if (id == BUTTON_FOOT && mayChooseFoot(c)) save(c.withOnFoot(!c.onFoot()));
         else if (id == BUTTON_LESS_2 || id == BUTTON_MORE_2) { // the second line: time between two steps, or the signal that other jobs wait for
             int d = id == BUTTON_MORE_2 ? 1 : -1;
             if (c.inOrder()) save(c.withInterval(c.interval() + d));

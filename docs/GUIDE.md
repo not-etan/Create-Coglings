@@ -13,14 +13,14 @@ Extra support when present: Jade, JEI, Sable with Create: Aeronautics/Simulated 
 | --- | --- |
 | Haul | Moves items from "take" marks to "deposit" marks. 16 per trip, 64 with a Cargo Frame |
 | Crank | Turns a Hand Crank at the speed set on the card: 512 SU at 32 RPM |
-| Harvest | Cuts and replants ripe crops around a mark, picks berries and leaves the plant, cuts kelp and sea pickles |
+| Harvest | Cuts and replants ripe crops around a mark, picks berries and leaves the plant, cuts kelp and sea pickles. With an axe in its hand it fells whole trees and plants a sapling where each stood |
 | Gather | Collects dropped items and packages around a mark |
 | Operate | Puts machines at the settings you showed it, or presses them, on a timer, on a signal, or step by step |
 | Maintenance | Winds Coglings that ran down, with a Winding Pack also those at work before they run down, repairs damaged ones with andesite alloy, mends a submarine's hull, rebuilds what explosions, monsters and fire destroyed, puts out fires |
 | Guard | Fights monsters around a mark with the weapon you hand it (right-click) or its fists, patches itself up with andesite alloy from a marked chest. Needs Brass Plating |
 | Herd | Feeds, breeds, shears and milks animals around a mark, keeps as many of each kind as you set |
 | Fish | Fishes with a rod you hand it, from a bank, a dock or a seat. About one bite in three is landed |
-| Route | Takes a car or a ship from stop to stop along a way you recorded once |
+| Route | Goes from stop to stop along a way you recorded once: on foot with cargo in its arms, by car or by ship |
 
 The card stays with you: it copies its job into the Cogling, so one card can brief any number of them. Sneak + card copies a Cogling's job onto the card.
 
@@ -108,6 +108,8 @@ Balance: the saving also counts for cranking. One Cogling with its own dock then
 ## Routes
 A Route card holds a way through the world and its stops. Choose the Route job on the card, press record on its screen, go along the way once (by car, by ship, on foot), add stops with the small button where you like, and press again to finish. If you end near the start it is a round trip, otherwise the way is taken there and back. Both ends are stops anyway. Your walk to the vehicle isn't recorded, nor is what you do after getting out. Another job for the card deletes the route, so that takes a second click. The wait at each stop is set on the card; a signal marked with a sneaking click must also be on before it leaves.
 
+**On foot (rounds).** Needs nothing but Create. Record the way on foot, and mark chests within reach of the stops (once = load here, twice = unload here). The Cogling walks the way you walked, stop after stop, takes what it can carry at the loading stops and leaves it at the others: 16 items, 64 with a Cargo Frame. It follows your line, so lead it where it can walk: up stairs, through doors it can open, not up ladders. If something is built across the way it tries to get round, then waits there, tells you once, and tries again after a minute, then after ever longer. It winds itself at a Winding Dock near the way. Nothing is loaded for it: where the world stands still it waits at the edge, so a round that must run while you are away belongs in chunks that stay loaded. With Automobility installed, a small button on the card (a boot or a car) says whether a way recorded on foot is walked or driven; a way you drove is driven.
+
 **Cars (Automobility).** Mark chests within reach of the stops (once = load here, twice = unload here). Put a car on the route, give the card to a Cogling beside it. It gets in, drives, tosses the cargo between the chests and the car's own chest (or carries it in its arms), sounds the horn at whoever is in the way, passes other cars on the right, and backs out when it gets stuck. A Winding Dock near a stop is used by itself.
 
 **Ships (Sable: Create: Aeronautics, submarines, walkers).** Teach it the controls instead: set a control, click it with the card, in the order the card asks for: ahead, stop, left, straight, right, and if you like up, level, down. Keys and levers need only the first click, "let go" is filled in. It steers with exactly those controls, learns how quickly your ship turns and how far it glides, and stops within about a ship's length of each stop. Crewmates with Haul cards load and unload: they toss cargo between ship and shore. Where the way leads up, the ship first climbs and then goes on, so a start between tall buildings is fine if you rose straight up there while recording. Keep a Winding Dock aboard. With two pilots on copies of one card, one relieves the other. Pause the pilot with a wrench, or ring the bell, and it brings the ship to a halt before it lets go of the controls.
@@ -153,6 +155,7 @@ Coglings use the interfaces that mods share: item storage, block states, Create'
 - A few blocks ask for a real player and refuse the hands of a machine. In Create: seats, taking off a backtank or a toolbox, and the screens of Frogports, Postboxes and Redstone Requesters. In addons: the seat of a buoy, handles that have to be held. Anything that is only set in its own screen, or needs a held mouse button or an exact look direction, doesn't work either, unless it is on the list under Operate.
 - **Hatches:** mark an Item Hatch, or the Fluid Hatch (Create: Dragons Plus) or Experience Hatch (Create: Enchantment Industry), and the card means the chest, vault or tank it hangs on, both for taking and for delivering. Handy when the container itself is walled in. A filter on the hatch counts for Coglings, too. Fluids need a Tank Pack; an Experience Hatch only passes liquid experience.
 - **Handcars (Steam 'n' Rails):** lead a Cogling onto the seat of a handcar with a Lead and click it with a Create Schedule. It pumps from station to station for the price of driving (2 tension per tick, about 8,000 blocks on a full spring), also far from players. Run down it stands still until it is wound; close to a station it still rolls in. A Winding Dock within 4 blocks of a stop winds it while it stands there, and with less than a fifth left it waits for that.
+- **Trees:** hand a Harvest Cogling an axe (right-click). Around its mark it then fells whole trees, the way a Mechanical Saw does, carries the wood to its chests and plants a sapling where the tree stood, from what the tree dropped or from a chest marked for taking. Thick trunks are cut one foot at a time. It chops for a few seconds, longer for a big tree, and the axe wears by one use per log. What it can't carry lies at the stump until the next trip. It only takes what is a tree: a trunk that stands in the ground, is at most two logs thick and has leaves that grew there. Log walls, posts and leaves you placed are left alone. Without an axe it harvests crops as before. Huge nether fungi count as trees.
 - A plant that isn't a normal crop needs a line in the `harvest` data map. Plants that would give nothing are left alone. So are pitcher plants and torchflowers (cutting them gives nothing to replant with) and bamboo.
 - If another mod's block fails while a Cogling works it, the failure goes to the log, the Cogling takes a short break and the game goes on.
 - Only Sable craft count as ships. Other moving contraptions are served through a Portable Storage Interface.
@@ -163,6 +166,7 @@ Coglings use the interfaces that mods share: item storage, block states, Create'
 - They open wooden doors and fence gates and close them again. Doors that need redstone or a key stay shut for them (netherite, gold and iron gates of Supplementaries too). They can't climb ladders: build stairs.
 - Haul works with chest minecarts and carts on a marked rail, and feeds machines that only take items by hand (`hand_fed` data map).
 - A Winding Dock gives a comparator signal and can be read by a Display Link.
+- `/coglings crew` lists your Coglings: name, job, what each is doing, how much spring is left and where it is. Those that need you come first.
 - Ponder a Cogling for eleven scenes, a Punch Card for nine of them. With JEI both have an information page.
 - Coglings far from players only work in loaded chunks. ServerCore: leave `create_coglings:cogling` out of its activation range.
 - Pack makers: Mindful Darkness needs `!create_coglings:textures/gui/punch_card.png`, `!create_coglings:textures/gui/player_inventory.png` and font blacklist `item.create_coglings.punch_card` and `create_coglings.screen.records`. Mob Plaques: `create_coglings:cogling` in `no_plaque_mobs`. Better Combat: `"create_coglings:cogling": "NEUTRAL"` in `player_relations`.
@@ -170,11 +174,15 @@ Coglings use the interfaces that mods share: item storage, block states, Create'
 ## For other mods and data packs
 - Block capabilities `create_coglings:control` (`CoglingControl`) and `create_coglings:gauge` (`CoglingGauge`) in `net.coglings.api`: a machine offers its own settings or a value to watch.
 - Data maps for blocks: `create_coglings:controls` (which state properties a click changes, and whether it takes a sneaking click), `create_coglings:hand_fed`, `create_coglings:harvest` (which property shows that a plant is ripe, from which value, what it goes back to, and whether it is picked with a click).
+- Item tag `create_coglings:worn_on_head`: what a Cogling puts on its head when handed it.
 - Block tags: `not_operable`, `press_only`, `locked_gates`, `click_harvest`, `not_harvestable`, `not_storage`, `remote_receivers`, `item_hatches`, `fluid_hatches` (blocks that face the container they fill) in `data/create_coglings/tags/block`.
 
 ## Hats and spare time
 - **Names:** type one at the top of the screen where you choose a look. No name tag needed. Empty the field to take the name away.
 - **Hats:** a Brush opens the looks, with a row of hats below: none (the default), one that fits the job, straw hat, hard hat, captain's cap, watchman's helmet, top hat or engineer's cap.
+- **Anything else on its head:** hand it a flower, a sapling, a flower pot, a pumpkin, a cake, a lantern, a bucket or another small thing (item tag `worn_on_head`), and it wears that instead of its hat. Sneak + empty hand takes it off again; picked up or destroyed, it gives it back. `wornItems` hides them for you.
+- **Holidays:** from 24 to 26 December those without a hat of their own wear a red cap, from 29 to 31 October a carved pumpkin. It goes by your computer's date and only you see it (`holidayHats`).
+- **Duck and cover:** while a creeper is within a few blocks, a Cogling that is no guard has a cardboard box over itself and looks out of the slot. That is only a picture: it goes on working, and the box saves it from nothing (`duckAndCover`).
 - **At ease** for a while, they look round, polish their key, stretch, sit down and nod off, and they dance when a jukebox starts nearby.
 - **Work songs:** three or more of one owner's Coglings working within 10 blocks hum a short tune every few minutes. The volume of Jukebox/Note Blocks turns it down.
 - **Noises:** each Cogling has a voice of its own, a little higher or lower than the others. It slides and wobbles, and goes "wah" like a toy with a rubber mouth.
@@ -198,7 +206,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | `trades` | Guards' damage (4) and its cost, how often an animal is milked (300 s), rebuilding (on) and how long damage is remembered (7 days), putting out fires (on), how far they toss (9) |
 | `routes` | Longest route (20,000 blocks), cars (8) and ships (2) per player under way, cars travel unseen (on), going on while the owner is away (as the card says) |
 | `behavior` | Open doors and gates (on), drive vehicles (on), climb back aboard (on), owners only (off), Coglings per player (0 = no limit), work songs (on) |
-| Display (client) | Goggle information, outlines and hints of the card, idle poses, service pins on the chest (on), how loud Coglings are `noiseVolume` (100%), ticking of low springs `ticking` (on) |
+| Display (client) | Goggle information, outlines and hints of the card, idle poses, service pins on the chest (on), how loud Coglings are `noiseVolume` (100%), ticking of low springs `ticking` (on), things worn on the head `wornItems`, holiday hats `holidayHats` and cardboard boxes `duckAndCover` (all on) |
 
 All costs at 0 means they never need winding again.
 

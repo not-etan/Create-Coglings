@@ -1,0 +1,19 @@
+{
+  "_comment": "Xaero's Minimap: every look of a Cogling has its own icon on the radar. Read only when that mod is there.",
+  "variants": {
+    "create_coglings:textures/entity/cogling/original.png": "outlined_sprite:create_coglings_original.png",
+    "create_coglings:textures/entity/cogling/trundler.png": "outlined_sprite:create_coglings_trundler.png",
+    "create_coglings:textures/entity/cogling/coiler.png": "outlined_sprite:create_coglings_coiler.png",
+    "create_coglings:textures/entity/cogling/apprentice.png": "outlined_sprite:create_coglings_apprentice.png",
+    "create_coglings:textures/entity/cogling/crawler.png": "outlined_sprite:create_coglings_crawler.png",
+    "create_coglings:textures/entity/cogling/diver.png": "outlined_sprite:create_coglings_diver.png",
+    "create_coglings:textures/entity/cogling/foreman.png": "outlined_sprite:create_coglings_foreman.png",
+    "create_coglings:textures/entity/cogling/kettle.png": "outlined_sprite:create_coglings_kettle.png",
+    "create_coglings:textures/entity/cogling/mantel.png": "outlined_sprite:create_coglings_mantel.png",
+    "create_coglings:textures/entity/cogling/oldtimer.png": "outlined_sprite:create_coglings_oldtimer.png",
+    "create_coglings:textures/entity/cogling/paddler.png": "outlined_sprite:create_coglings_paddler.png",
+    "create_coglings:textures/entity/cogling/scuttler.png": "outlined_sprite:create_coglings_scuttler.png",
+    "create_coglings:textures/entity/cogling/unicog.png": "outlined_sprite:create_coglings_unicog.png",
+    "default": "outlined_sprite:create_coglings_original.png"
+  }
+}

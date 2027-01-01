@@ -57,7 +57,10 @@ public enum CoglingStatus {
     /** Off duty at night, at a campfire. */
     BY_THE_FIRE("by_the_fire", ChatFormatting.GRAY),
     /** Hanging on a Chain Conveyor for part of its way. */
-    ON_CHAIN("on_chain", ChatFormatting.GREEN);
+    ON_CHAIN("on_chain", ChatFormatting.GREEN),
+    /** Waiting for a Create elevator, and riding in it. */
+    AT_LIFT("at_lift", ChatFormatting.GOLD),
+    IN_LIFT("in_lift", ChatFormatting.GREEN);
 
     private static final CoglingStatus[] VALUES = values();
     private final String name;

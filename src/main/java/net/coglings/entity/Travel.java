@@ -43,11 +43,16 @@ public final class Travel {
     private int ticks, still, retries;
     private Vec3 last = Vec3.ZERO;
     private final ChainRide chain;
+    private final LiftRide lift;
 
     Travel(Cogling c) {
         this.c = c;
         chain = new ChainRide(c);
+        lift = new LiftRide(c);
     }
+
+    /** In a Create elevator to another floor. */
+    public LiftRide lift() { return lift; }
 
     /** Hanging on a Chain Conveyor for part of the way. */
     public ChainRide chain() { return chain; }
@@ -103,6 +108,7 @@ public final class Travel {
         if (target != null) c.getNavigation().stop();
         target = null;
         chain.letGo();
+        lift.leave();
     }
 
     /** Like to, for work with a tool overhead: a deck of ordinary height can be reached all over. */
@@ -331,10 +337,19 @@ public final class Travel {
         boolean fresh = !pos.equals(target);
         Vec3 here = seenFrom(pos);
         if (fresh) {
+            lift.leave();
             target = pos.immutable();
             ticks = still = retries = queued = 0;
             last = here;
             chain.plan(pos);
+            if (lift.knows(pos)) lift.plan(pos); // it took the elevator there before: no looking for stairs again
+        }
+        if (lift.isBusy()) { // to another floor in an elevator: from where it steps out, it looks for the rest of the way afresh
+            Result ride = lift.tick();
+            if (ride == Result.MOVING) return ride;
+            ticks = still = retries = 0;
+            c.getNavigation().stop();
+            if (ride == Result.FAILED) return fail(pos);
         }
         if (chain.grab()) {
             ticks = still = retries = 0;
@@ -383,6 +398,7 @@ public final class Travel {
             }
             if (path == null || !path.canReach() && !endsWithin(path, pos)) {
                 if (adrift) return Result.MOVING; // falling: try again after landing
+                if (lift.plan(pos)) return Result.MOVING; // no stairs, but an elevator
                 return fail(pos);
             }
             c.getNavigation().moveTo(path, 1.0);

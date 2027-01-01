@@ -22,6 +22,7 @@
 - Card Rack: a wall rack for eight Punch Cards that shows what each is called. Cards named on an anvil show their name on the Job Board too
 - Chain Conveyor rides: on a long way a Cogling hangs on to a turning chain from wheel to wheel, which costs its spring nothing. Setting `rideChains`
 - Chores for pack makers: a `hand_fed` entry can say when a block wants its item (`property`, `when`), and such a chore is clicked the way a player clicks
+- Ponder scenes for the Job Board and Card Rack, the Cubby, building from a Schematic and riding the chain
 - Other mods: Coglings have map icons in Xaero's Minimap and JourneyMap, one for each look
 - Haulers put down what a machine hands back in exchange when no drop-off takes it, such as the empty ammo container of a Create Big Cannons autocannon
 - Other mods: with CC: Tweaked a Winding Dock is a peripheral that lists its crew; with Open Parties and Claims the members of your party count as friends under `ownerOnly`

@@ -37,5 +37,9 @@ public class SceneGen {
         plate(); put(0, 1, 2, "minecraft:barrel[facing=up,open=false]", "minecraft:barrel"); put(4, 1, 2, "create:blaze_burner[blaze=smouldering]", "create:blaze_heater"); put(4, 2, 2, "create:basin[facing=down]", "create:basin"); save(dir + "stoking.nbt", 3);
         plate(); put(1, 1, 1, "create:stock_ticker[facing=north]", "create:stock_ticker"); put(1, 1, 2, "create:red_seat[waterlogged=false]", null); for (int z = 0; z < 5; z++) put(3, 1, z, "create:track[shape=zo,turn=false,waterlogged=false]", null);
         put(3, 2, 2, "create:small_bogey[axis=z,waterlogged=false]", "create:bogey"); put(3, 2, 3, "create:railway_casing", null); put(3, 3, 2, "create:controls[facing=south,open=false,virtual=false,waterlogged=false]", null); put(3, 3, 3, "create:red_seat[waterlogged=false]", null); save(dir + "seats.nbt", 5);
+        plate(); put(2, 1, 4, "create_coglings:job_board[facing=north,cards=0]", "create_coglings:job_board"); put(4, 1, 1, "minecraft:spruce_planks", null); put(4, 2, 1, "minecraft:spruce_planks", null); put(3, 2, 1, "create_coglings:card_rack[facing=west,card_0=false,card_1=false,card_2=false,card_3=false,card_4=false,card_5=false,card_6=false,card_7=false]", "create_coglings:card_rack"); save(dir + "board.nbt", 4);
+        plate(); put(2, 1, 4, "create_coglings:cubby[facing=north,occupied=false]", "create_coglings:cubby"); save(dir + "cubby.nbt", 3);
+        plate(); put(4, 1, 1, "minecraft:barrel[facing=up,open=false]", "minecraft:barrel"); save(dir + "builder.nbt", 5);
+        plate(); put(0, 3, 2, "create:chain_conveyor", "create:chain_conveyor"); put(4, 3, 2, "create:chain_conveyor", "create:chain_conveyor"); put(4, 1, 4, "minecraft:barrel[facing=up,open=false]", "minecraft:barrel"); save(dir + "rides.nbt", 5);
         System.out.println("scenes written"); }
 }

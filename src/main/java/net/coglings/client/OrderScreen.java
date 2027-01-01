@@ -90,7 +90,7 @@ public class OrderScreen extends Screen {
     @Override
     protected void init() {
         left = (width - W) / 2;
-        top = (height - H) / 2;
+        top = (height - H + TAB) / 2; // with the tabs, or they would stick out of a small window
         String looked = search == null ? "" : search.getValue();
         search = field(left + 8, top + 20, W - 16, "create_coglings.screen.search", looked);
         search.setResponder(s -> { first = 0; sift(); });

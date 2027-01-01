@@ -145,6 +145,9 @@ public final class Crafting {
         if (p != null) p.displayClientMessage(Component.translatable("create_coglings.craft.stopped", w.made[0], w.count, w.what.getHoverName(), why).withStyle(ChatFormatting.GOLD), false);
     }
 
+    /** Nobody should wait for what won't come any more. */
+    void abandon() { while (!orders.isEmpty()) drop(Component.translatable("create_coglings.craft.away", c.getDisplayName())); }
+
     /** There is no room in the storage, and what it had goes to the player. */
     void noRoom() { if (!orders.isEmpty()) drop(Component.translatable("create_coglings.craft.no_room")); }
 
@@ -264,6 +267,7 @@ public final class Crafting {
             return CoglingStatus.WORKING;
         }
         if (packagers.stream().noneMatch(p -> store(job, p, w.network) != null)) return null; // out of reach, or not loaded
+        if (packagers.stream().anyMatch(p -> store(job, p, w.network) != null && job.holdsBox(p))) return null; // what was made last goes out first
         Plan plan = new Plan(Cookbook.of(c.level()), stock(job, w.network), benches(), w.what, w.count - w.made[0]);
         if (!plan.isGood()) {
             drop(Component.translatable("create_coglings.craft.ran_out", names(plan.missing)));
@@ -312,7 +316,7 @@ public final class Crafting {
 
     private boolean isEmpty(Bench kind, BlockPos pos) {
         if (kind == Bench.TABLE) return true;
-        if (c.level().getBlockEntity(pos) instanceof AbstractFurnaceBlockEntity f) return f.getItem(0).isEmpty() && f.getItem(2).isEmpty();
+        if (c.level().getBlockEntity(pos) instanceof AbstractFurnaceBlockEntity f) return f.getItem(0).isEmpty(); // what lies there finished comes along
         IItemHandler h = kind == Bench.POT ? Pots.inventory(c.level().getBlockEntity(pos)) : c.level().getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
         if (h == null) return false;
         for (int i = 0; i < h.getSlots(); i++) if (!h.getStackInSlot(i).isEmpty()) return false;
@@ -346,7 +350,7 @@ public final class Crafting {
             }
             if (entry.bench() == Bench.POT ? !isEven(rows.subList(0, times)) : entry.bench() != Bench.TABLE && needs.size() > 1) continue; // one kind at a time
             for (BigItemStack f : s.fuel()) add(needs, f.stack, Plan.fuelFor(entry, f.stack, times));
-            if (stacks(needs) <= SLOTS && stacks(back) <= SLOTS - (entry.bench().burns() ? 2 : 0) && (entry.bench() == Bench.TABLE || times * entry.out().getCount() <= entry.out().getMaxStackSize() && times <= rows.get(0).get(0).getMaxStackSize())) break;
+            if (stacks(needs) <= SLOTS && stacks(back) <= SLOTS - (entry.bench().burns() ? 3 : 0) && (entry.bench() == Bench.TABLE || times * entry.out().getCount() <= entry.out().getMaxStackSize() && times <= rows.get(0).get(0).getMaxStackSize())) break;
         }
         grids.clear();
         if (times == 0) return;
@@ -459,6 +463,7 @@ public final class Crafting {
             for (int i = 0; i < n; i++) pot.setStackInSlot(i, pull(over, row.get(i), times));
             if (row.size() > n) pot.setStackInSlot(Pots.DISH, pull(over, row.get(n), times * (row.size() - n)));
         } else if (c.level().getBlockEntity(bench.pos()) instanceof AbstractFurnaceBlockEntity f) {
+            if (!f.getItem(2).isEmpty()) over.add(f.removeItem(2, STACK)); // from someone who never came back for it
             f.setItem(0, pull(over, input, times));
             ItemStack fuel = f.getItem(1);
             for (ItemStack s : over) if (!s.isEmpty()) {

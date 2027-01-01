@@ -316,6 +316,7 @@
   "create_coglings.duty.mechanic" : "Mechanic",
   "create_coglings.duty.stoker" : "Stoker",
   "create_coglings.duty.throttle" : "Throttle hand",
+  "create_coglings.craft.away" : "%s has other work now",
   "create_coglings.craft.cook" : "Cook %s × %s",
   "create_coglings.craft.craft" : "Craft %s × %s",
   "create_coglings.craft.hint" : "Click what you want made",

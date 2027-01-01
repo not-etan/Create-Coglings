@@ -53,6 +53,7 @@ public class JeiCompat implements IModPlugin {
         info(r, ModRegistry.PUNCH_CARD.get(), "punch_card");
         info(r, ModRegistry.JOB_BOARD_ITEM.get(), "job_board");
         info(r, ModRegistry.CARD_RACK_ITEM.get(), "card_rack");
+        info(r, ModRegistry.CUBBY_ITEM.get(), "cubby");
         info(r, ModRegistry.CREW_LEDGER.get(), "crew_ledger");
         info(r, ModRegistry.ORDER_PAD.get(), "order_pad");
         info(r, ModRegistry.BRASS_POLE_ITEM.get(), "brass_pole");

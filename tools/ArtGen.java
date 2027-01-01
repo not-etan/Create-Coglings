@@ -140,6 +140,19 @@ public class ArtGen {
     }
 
     /** The Job Board: cork in a wooden frame on two legs, and the six cards that can hang on it. */
+    /** the cubby: a small wooden house with a round-topped door, a cushion inside, and two eyes in the dark when somebody is in */
+    static void cubby() throws IOException {
+        { Img g = new Img(16, 16, 51); g.planks(0, 0, 16, 16, 4); g.frame(0, 0, 16, 16, WOOD, 6, 1); g.save("block/cubby_side"); }
+        { Img g = new Img(16, 16, 52); g.planks(0, 0, 16, 16, 5); g.frame(0, 0, 16, 16, WOOD, 7, 2); for (int[] c : new int[][]{{0, 0}, {15, 0}, {0, 15}, {15, 15}}) g.px(c[0], c[1], BRASS[5]); g.frame(2, 2, 12, 12, WOOD, 3, 5); g.save("block/cubby_top"); }
+        for (int k = 0; k < 2; k++) { Img g = new Img(16, 16, 53); g.planks(0, 0, 16, 16, 4); g.frame(0, 0, 16, 16, WOOD, 6, 1);
+            g.rect(6, 1, 4, 2, BRASS[3]); g.rect(6, 1, 4, 1, BRASS[5]); g.px(9, 2, BRASS[2]);                       // the name plate
+            for (int y = 4; y < 15; y++) for (int x = 3; x < 13; x++) { boolean corner = y == 4 && (x == 3 || x == 12); if (!corner) g.px(x, y, y < 7 ? 0x120b06 : y < 11 ? 0x1a100a : 0x24160d); }
+            for (int y = 4; y < 15; y++) { g.px(2, y, WOOD[1]); g.px(13, y, WOOD[6]); } for (int x = 3; x < 13; x++) g.px(x, 3, WOOD[1]); g.px(3, 4, WOOD[1]); g.px(12, 4, WOOD[2]);
+            g.rect(3, 13, 10, 2, 0x9a3b30); for (int x = 3; x < 13; x++) g.px(x, 13, 0xb8503f); g.px(3, 14, 0x7c2d25); g.px(12, 14, 0x7c2d25); // the cushion
+            if (k == 1) { g.rect(5, 8, 2, 2, 0xffd84a); g.rect(9, 8, 2, 2, 0xffd84a); g.px(5, 8, 0xfff3a8); g.px(9, 8, 0xfff3a8); g.px(6, 9, 0xe0a92c); g.px(10, 9, 0xe0a92c);  // two eyes
+                for (int x = 4; x < 12; x++) g.px(x, 11, 0x5a2e22); for (int x = 4; x < 12; x++) g.px(x, 12, 0x6f3a28); g.px(7, 11, BRASS[3]); g.px(8, 11, BRASS[3]); }  // and the top of a copper chest
+            g.save(k == 0 ? "block/cubby_front" : "block/cubby_front_occupied"); }
+    }
     static void board() throws IOException {
         int[] cork = {0x7a5a36, 0x8a6840, 0x9a764a, 0xa88454, 0xb6925f, 0xc29f6c, 0xcfad7b, 0xdabb8b};
         { Img g = new Img(16, 16, 31); g.planks(0, 0, 16, 16, 4);
@@ -524,7 +537,7 @@ public class ArtGen {
 
     public static void main(String[] a) throws Exception {
         String root = a.length > 0 ? a[0] : "."; RES = root + "/src/main/resources/assets/create_coglings/"; JAVA = root + "/src/main/java/net/coglings/";
-        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); badges(); cardboard(); board(); pole(); gui(); picker(); json(root + "/build/cogling-shape.json");
+        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); badges(); cardboard(); board(); cubby(); pole(); gui(); picker(); json(root + "/build/cogling-shape.json");
         System.out.println("art written to " + RES);
     }
 }

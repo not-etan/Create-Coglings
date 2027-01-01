@@ -28,7 +28,7 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
         WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
-    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS;
+    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
     public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
@@ -133,6 +133,7 @@ public final class CoglingsConfig {
         POTATO = b.comment("A guard with Create's Potato Cannon shoots what its marked inventories hold for it. Slower than a player, and weaker than a blade.").define("potatoCannonGuards", true);
         WHISTLE_BELL = b.comment("A Steam Whistle on a heated boiler calls the Coglings of whoever placed it off their work when it starts to blow, and back with the next blast, as a Bell does. The range is bellRange.").define("steamWhistleCalls", true);
         TEAMS = b.comment("A dye rubbed onto a Bell, a Steam Whistle or a Job Board makes it speak only to the Coglings painted that colour. A dye in the other hand does the same for a Signal Whistle or a bell rung by hand.").define("paintTeams", true);
+        CUBBIES = b.comment("A Cogling with no job walks to a free Cubby of its owner's within 16 blocks and sleeps in it until it gets work. Asleep it costs the server next to nothing.").define("cubbies", true);
         ALARM = b.comment("A Winding Dock powers a Redstone Lamp or a Nixie Tube on top of it while a Cogling within 24 blocks is stuck, blocked, run down or otherwise needs its owner.").define("dockAlarm", true);
         FERRY = b.comment("A Cogling with a Route that was recorded in a boat rows a boat along it, and loads and unloads a boat with a chest at its stops. Needs driveVehicles.").define("rowBoats", true);
         PORTER = b.comment("A Cogling with a Cargo Frame and no job comes along with whoever holds a Lead out to it, and carries what it is handed.").define("porters", true);

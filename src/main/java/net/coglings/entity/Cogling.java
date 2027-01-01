@@ -33,6 +33,7 @@ import net.coglings.machine.HighSeas;
 import net.coglings.ships.Ships;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -298,6 +299,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (boardShy > 0) boardShy--;
+        if (cubbyShy > 0) cubbyShy--;
         if (spotted > 0 && --spotted == 0) setGlowingTag(false);
         think();
         jukebox.tick();
@@ -366,7 +368,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         } else if (calledOff && free) {
             if (job != null) job.interrupt();
             setStatus(post.rest());
-        } else if (job == null) setStatus(leader != null ? porter() : CoglingStatus.IDLE);
+        } else if (job == null) setStatus(leader != null ? porter() : homing());
         else {
             if (!CoglingsConfig.allows(workCard().job()) && free) {
                 job.interrupt();
@@ -1401,6 +1403,72 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** Whom it comes along with: a Cogling with a Cargo Frame and no job, as a chest on legs. */
     @Nullable private UUID leader;
+
+    // ------------------------------------------------------------------------------------------------ the cubby
+
+    /** The cubby it sleeps in, and the one it is walking to. */
+    @Nullable private BlockPos cubby, home;
+    /** Knocked out of its cubby: it stays out for a while, so that it can be handed something. */
+    private int cubbyShy;
+    private static final int CUBBY_SHY = 1200;
+
+    @Nullable public BlockPos cubby() { return cubby; }
+    public boolean isTuckedIn() { return level().isClientSide ? status() == CoglingStatus.TUCKED_IN : cubby != null; }
+
+    /** With nothing to do, it looks for a free cubby now and then, walks up to its door and goes in. */
+    private CoglingStatus homing() {
+        if (cubbyShy > 0 || !isFree() || Ships.under(this) != null) {
+            home = null;
+            return CoglingStatus.IDLE;
+        }
+        if (home == null) {
+            if (tickCount % 100 != 50) return CoglingStatus.IDLE;
+            home = net.coglings.cubby.CubbyBlockEntity.nearest(this);
+            if (home == null) return CoglingStatus.IDLE;
+        }
+        if (!(level().getBlockEntity(home) instanceof net.coglings.cubby.CubbyBlockEntity be) || !be.takes(this)) {
+            home = null;
+            return CoglingStatus.IDLE;
+        }
+        BlockState s = level().getBlockState(home);
+        Direction door = s.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) ? s.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) : Direction.NORTH;
+        switch (travel.beside(home, door)) {
+            case MOVING -> { return CoglingStatus.WALKING; }
+            case FAILED -> { home = null; cubbyShy = 200; return CoglingStatus.IDLE; } // no way to its door: look again later
+            case ARRIVED -> { }
+        }
+        BlockPos in = home;
+        home = null;
+        halt();
+        be.claim(this);
+        cubby = in;
+        setPos(in.getX() + 0.5, in.getY() + 0.05, in.getZ() + 0.5);
+        setDeltaMovement(Vec3.ZERO);
+        setYRot(door.toYRot());
+        return CoglingStatus.TUCKED_IN;
+    }
+
+    /** Asleep in its cubby nothing about it runs. Once a second it asks whether it is wanted, or its home is gone. */
+    private void nap() {
+        Roster.note(this);
+        boolean homeless = !(level().getBlockEntity(cubby) instanceof net.coglings.cubby.CubbyBlockEntity be) || !be.holds(this);
+        if (homeless || !card.isEmpty() || !other.isEmpty() || member != null || leader != null || isPassenger() || !CoglingsConfig.CUBBIES.get()) leaveCubby(false);
+    }
+
+    /** Out of the door. Knocked out by hand, it keeps away from cubbies for a minute. */
+    public void leaveCubby(boolean knocked) {
+        BlockPos from = cubby;
+        if (from == null) return;
+        cubby = null;
+        if (knocked) cubbyShy = CUBBY_SHY;
+        BlockState s = level().getBlockState(from);
+        if (level().getBlockEntity(from) instanceof net.coglings.cubby.CubbyBlockEntity be) be.release(this);
+        Direction door = s.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) ? s.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) : Direction.NORTH;
+        BlockPos out = !(s.getBlock() instanceof net.coglings.cubby.CubbyBlock) ? from : from.relative(door); // its home is gone: it stands where it stood
+        if (out != from && !level().getBlockState(out).getCollisionShape(level(), out).isEmpty()) out = from.above(); // walled in: onto the roof
+        setPos(out.getX() + 0.5, out.getY(), out.getZ() + 0.5);
+        setStatus(CoglingStatus.IDLE);
+    }
     private static final double HEEL = 3, LOST = 40;
 
     public boolean isPorter() { return leader != null && card.isEmpty(); }
@@ -1803,6 +1871,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (spareTime) t.putBoolean("SpareTime", true);
         if (board != null) t.putLong("Board", board.asLong());
         if (leader != null) t.putUUID("Leader", leader);
+        if (cubby != null) t.putLong("Cubby", cubby.asLong());
     }
 
     @Override
@@ -1830,6 +1899,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (job != null && t.contains("Progress")) job.load(t.getCompound("Progress"));
         board = t.contains("Board") && !card.isEmpty() ? BlockPos.of(t.getLong("Board")) : null;
         leader = t.hasUUID("Leader") && card.isEmpty() ? t.getUUID("Leader") : null;
+        cubby = t.contains("Cubby") ? BlockPos.of(t.getLong("Cubby")) : null;
         if (spotted == 0) setGlowingTag(false); // the world was closed while it was being pointed out
     }
 
@@ -1867,7 +1937,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     @Override
     public boolean isInvulnerableTo(DamageSource s) {
-        return super.isInvulnerableTo(s) || s.is(HARMLESS) || s.getEntity() instanceof Player p && !obeys(p);
+        return super.isInvulnerableTo(s) || isTuckedIn() && !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || s.is(HARMLESS) || s.getEntity() instanceof Player p && !obeys(p);
     }
 
     /** Scaffolding lets through whoever means to go down. A player sneaks for that; a Cogling's way says so. */
@@ -1877,7 +1947,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     @Override public boolean removeWhenFarAway(double d) { return false; }
     @Override public boolean requiresCustomPersistence() { return true; }
     @Override protected boolean shouldDespawnInPeaceful() { return false; }
-    @Override public boolean isPushable() { return !status().isStationed() && super.isPushable(); }
+    @Override public boolean isPushable() { return !status().isStationed() && !isTuckedIn() && super.isPushable(); }
+    @Override public boolean isPickable() { return !isTuckedIn() && super.isPickable(); }
     /** A crew that hurries past shouldn't shove the player along. Players move themselves, so this is up to the client. */
     @Override protected void doPush(Entity e) { if (!level().isClientSide || !(e instanceof Player)) super.doPush(e); }
     @Override public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance e) { return false; }
@@ -1902,6 +1973,14 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     @Override
     public void tick() {
+        if (isTuckedIn()) { // asleep: nothing moves, nothing is looked for
+            if (!level().isClientSide) { if ((level().getGameTime() + getId()) % 20 == 0) nap(); }
+            else if (lerpSteps > 0) { // on the other side it only has to arrive where it sleeps
+                setPos(lerpX, lerpY, lerpZ);
+                lerpSteps = 0;
+            }
+            return;
+        }
         if (!level().isClientSide) aboard.tick();
         super.tick();
     }

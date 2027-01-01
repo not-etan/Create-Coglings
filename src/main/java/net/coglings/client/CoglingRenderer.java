@@ -216,6 +216,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
     /** Every look has its own model; the layers ask for whichever is set here. */
     @Override
     public void render(Cogling c, float yaw, float pt, PoseStack ms, MultiBufferSource buf, int light) {
+        if (c.isTuckedIn()) return; // inside its cubby: the block shows its eyes
         model = models.get(c.look());
         ms.pushPose();
         Vec3 feet = stand(c, pt, ms), off = model.besideCrank(c, pt);

@@ -47,7 +47,9 @@ public enum CoglingStatus {
     /** A porter at the heels of its player. */
     FOLLOWING("following", ChatFormatting.GREEN),
     /** A porter whose player is out of sight. */
-    LEFT_BEHIND("left_behind", ChatFormatting.GOLD);
+    LEFT_BEHIND("left_behind", ChatFormatting.GOLD),
+    /** Asleep in its cubby until there is work. */
+    TUCKED_IN("tucked_in", ChatFormatting.GRAY);
 
     private static final CoglingStatus[] VALUES = values();
     private final String name;

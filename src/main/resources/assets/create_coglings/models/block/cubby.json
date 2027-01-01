@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/orientable", "textures": {"top": "create_coglings:block/cubby_top", "front": "create_coglings:block/cubby_front", "side": "create_coglings:block/cubby_side"}}

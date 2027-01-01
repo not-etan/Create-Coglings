@@ -20,6 +20,7 @@
 - At login you are told which of your Coglings are stuck or run down
 - `/coglings crew` prints the crew list into the chat
 - Card Rack: a wall rack for eight Punch Cards that shows what each is called. Cards named on an anvil show their name on the Job Board too
+- Cubby: a home block where a Cogling with no job tucks in and sleeps until there is work. Asleep it costs the server next to nothing. Setting `cubbies`
 - Number plates: a small plate with a number or a sign on a Cogling's chest, chosen on the look screen
 - Paint is the team: a dye rubbed onto a Job Board, a Bell or a Steam Whistle makes it speak only to Coglings painted that colour; a dye in the other hand does it for one call of a Signal Whistle. Setting `paintTeams`
 - Coglings off the line: a second recipe by Sequenced Assembly (brass sheet; Deployers with cogwheel, andesite alloy, golden sheet and electron tube; a press) at about half the cost of crafting one by hand

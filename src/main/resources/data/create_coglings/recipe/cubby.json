@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PPP", "PWP", "PAP"], "key": {"P": {"tag": "minecraft:planks"}, "W": {"tag": "minecraft:wool"}, "A": {"item": "create:andesite_alloy"}}, "result": {"id": "create_coglings:cubby", "count": 1}}

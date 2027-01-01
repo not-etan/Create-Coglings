@@ -77,6 +77,11 @@ public final class ModRegistry {
     public static final Supplier<BlockEntityType<net.coglings.rack.CardRackBlockEntity>> CARD_RACK_BE = BLOCK_ENTITIES.register("card_rack", () ->
         BlockEntityType.Builder.of(net.coglings.rack.CardRackBlockEntity::new, CARD_RACK.get()).build(null));
 
+    public static final DeferredBlock<net.coglings.cubby.CubbyBlock> CUBBY = BLOCKS.registerBlock("cubby", net.coglings.cubby.CubbyBlock::new,
+        BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2F, 3F).sound(SoundType.WOOD).ignitedByLava());
+    public static final Supplier<BlockEntityType<net.coglings.cubby.CubbyBlockEntity>> CUBBY_BE = BLOCK_ENTITIES.register("cubby", () ->
+        BlockEntityType.Builder.of(net.coglings.cubby.CubbyBlockEntity::new, CUBBY.get()).build(null));
+
     public static final DeferredBlock<net.coglings.pole.BrassPoleBlock> BRASS_POLE = BLOCKS.registerBlock("brass_pole", net.coglings.pole.BrassPoleBlock::new,
         BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_YELLOW).strength(1.5F, 6F).sound(SoundType.COPPER).noOcclusion().noCollission().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
 
@@ -86,6 +91,7 @@ public final class ModRegistry {
     public static final DeferredItem<BlockItem> WINDING_DOCK_ITEM = ITEMS.registerSimpleBlockItem(WINDING_DOCK);
     public static final DeferredItem<BlockItem> JOB_BOARD_ITEM = ITEMS.registerSimpleBlockItem(JOB_BOARD);
     public static final DeferredItem<BlockItem> CARD_RACK_ITEM = ITEMS.registerSimpleBlockItem(CARD_RACK);
+    public static final DeferredItem<BlockItem> CUBBY_ITEM = ITEMS.registerSimpleBlockItem(CUBBY);
     public static final DeferredItem<BlockItem> BRASS_POLE_ITEM = ITEMS.registerSimpleBlockItem(BRASS_POLE);
     public static final DeferredItem<net.coglings.entity.CrewLedgerItem> CREW_LEDGER = ITEMS.registerItem("crew_ledger", net.coglings.entity.CrewLedgerItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<net.coglings.order.OrderPadItem> ORDER_PAD = ITEMS.registerItem("order_pad", net.coglings.order.OrderPadItem::new, new Item.Properties().stacksTo(1));
@@ -113,6 +119,7 @@ public final class ModRegistry {
             out.accept(PUNCH_CARD.get());
             out.accept(JOB_BOARD_ITEM.get());
             out.accept(CARD_RACK_ITEM.get());
+            out.accept(CUBBY_ITEM.get());
             out.accept(BRASS_POLE_ITEM.get());
             out.accept(CREW_LEDGER.get());
             out.accept(ORDER_PAD.get());

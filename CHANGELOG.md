@@ -8,6 +8,7 @@
 - The Battery Pack is now the Winding Pack and holds winding instead of FE: a Maintenance Cogling fills it at a Winding Dock and winds the others where they work. Energy can no longer be hauled; what is left in a pack becomes winding. The settings `batterySize` and `windingEnergy` are replaced by `packWinding`
 - It has two springs instead of lamps, in the world and as an item: the tighter they are, the more is in it
 - New settings for each player: `noiseVolume` and `ticking`
+- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 34 quests. Setting: `questChapter`
 
 ## 1.0.0
 First release, for Minecraft 1.21.1, NeoForge and Create 6.0.10 or a newer 6.0.x.

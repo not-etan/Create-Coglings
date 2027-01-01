@@ -65,6 +65,7 @@ public final class Service {
         if (n <= 0 || c.level().isClientSide) return;
         int i = j.ordinal(), before = grade(j, done[i]);
         done[i] += n;
+        c.award("job/" + j.getSerializedName()); // not shown to anyone; for quests, its own and those of packs
         changed = true;
         int now = grade(j, done[i]);
         if (now > before) {

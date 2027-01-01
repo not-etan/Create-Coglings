@@ -48,7 +48,7 @@ Vehicles come from other mods, listed under [Works well with](#works-well-with).
 Nearly everything can be changed in the game: Mods, Create: Coglings, Config. All of it is listed [in the guide](docs/GUIDE.md#settings).
 
 ## Works well with
-None of these are needed. JEI and Jade; Sable with Create: Aeronautics and Simulated (moving ships); Deep Seas; High Seas; Let It Walk; Dash Panels; Automobility; TFMG; Create: New Age; Steam 'n' Rails; Create: Enchantment Industry; Immersive Melodies; Ribbits; Tide. Machines of other mods mostly work without special support, through their levers, buttons, number boxes and block states.
+None of these are needed. JEI and Jade; Sable with Create: Aeronautics and Simulated (moving ships); Deep Seas; High Seas; Let It Walk; Dash Panels; Automobility; TFMG; Create: New Age; Steam 'n' Rails; Create: Enchantment Industry; Immersive Melodies; Ribbits; Tide. With FTB Quests, the quest book gets a [chapter about Coglings](docs/GUIDE.md#the-chapter-in-ftb-quests). Machines of other mods mostly work without special support, through their levers, buttons, number boxes and block states.
 
 ## For other mods and data packs
 Machines can offer their own settings to Coglings through the capabilities in `net.coglings.api`. Data maps and block tags cover the rest, see the [guide](docs/GUIDE.md#for-other-mods-and-data-packs).
@@ -59,7 +59,7 @@ The build is a Bash script (Git Bash on Windows) and downloads nothing. It needs
 1. Write the path of that mods folder into `tools/env.local.sh`: `MODS="C:/path/to/minecraft/mods"`
 2. Run `bash build.sh`. The jar ends up in `build/`.
 
-Textures, models and Ponder scenes are drawn by the Java programs in `tools/`. Change them there, not in the pictures: the build writes the Cogling's models and sheets and the Ponder scenes again each time.
+Textures, models and Ponder scenes are drawn by the Java programs in `tools/`, and `tools/QuestGen.java` writes the quest chapter. Change them there, not in the pictures: the build writes the Cogling's models and sheets and the Ponder scenes again each time.
 
 ## License
 [MIT](LICENSE). Coglings is an add-on and is not affiliated with the Create team.

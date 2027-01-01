@@ -177,11 +177,13 @@ public sealed interface ItemPort {
         public ItemStack insert(ItemStack stack, Consumer<ItemStack> back) {
             if (stack.getCount() > 1) {
                 ItemStack rest = point.insert(proxy, stack.copy(), true);
-                if (rest.getCount() == stack.getCount() - 1 && ItemStack.isSameItemSameComponents(rest, stack)) {
+                // a big cannon takes one shell and hands back the spent cartridge, without a word about the other shells
+                boolean swaps = !rest.isEmpty() && !ItemStack.isSameItemSameComponents(rest, stack);
+                if (swaps || rest.getCount() == stack.getCount() - 1 && ItemStack.isSameItemSameComponents(rest, stack)) {
                     ItemStack one = stack.copyWithCount(1), got = point.insert(proxy, one.copy(), false);
                     if (ItemStack.matches(one, got)) return stack.copy();
                     if (!got.isEmpty()) back.accept(got);
-                    return rest;
+                    return stack.copyWithCount(stack.getCount() - 1);
                 }
             }
             return insert(stack, false);

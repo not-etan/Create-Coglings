@@ -781,6 +781,12 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         body.translateAndRotate(ms);
     }
 
+    /** The middle of the gauge on its chest, on the chest plate itself: x and y of the needle, z of the body's front. */
+    public void toGauge(PoseStack ms) {
+        toBody(ms);
+        ms.translate(needle.x / 16F, needle.y / 16F, bounds(body)[2] / 16F);
+    }
+
     public void toHead(PoseStack ms) {
         toBody(ms);
         head.translateAndRotate(ms);

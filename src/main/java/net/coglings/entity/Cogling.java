@@ -101,6 +101,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Integer> PAINT = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HAT = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    /** The number plate on its chest: 0 for none, then 1 to 9, 0 and six signs. */
+    private static final EntityDataAccessor<Integer> BADGE = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    public static final int BADGES = 16;
     private static final EntityDataAccessor<Integer> UPGRADES = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<ItemStack> SHOWN = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Optional<BlockPos>> CRANK = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
@@ -220,7 +223,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(HAT, Hat.USUAL.ordinal()).define(UPGRADES, 0)
+        b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(HAT, Hat.USUAL.ordinal()).define(BADGE, 0).define(UPGRADES, 0)
             .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(DUTY, -1).define(OWNER, Optional.empty())
             .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0).define(ON_HEAD, ItemStack.EMPTY);
     }
@@ -1361,6 +1364,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public void setLook(Look l) { entityData.set(LOOK, l.ordinal()); }
     public Hat hat() { return Hat.byId(entityData.get(HAT)); }
     public void setHat(Hat h) { entityData.set(HAT, h.ordinal()); }
+    public int badge() { return entityData.get(BADGE); }
+    public void setBadge(int n) { entityData.set(BADGE, Math.clamp(n, 0, BADGES)); }
     /** The one that is on its head, also when it chooses by itself. */
     public Hat shownHat() { return hat().worn(shownJob(), duty()); }
     /** Things that sit well on a head. */
@@ -1744,6 +1749,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (!scaffolds.isEmpty()) t.putLongArray("Scaffolds", scaffolds.stream().mapToLong(BlockPos::asLong).toArray());
         t.putInt("Paint", paint());
         if (hat() != Hat.USUAL) t.putString("Hat", hat().id);
+        if (badge() != 0) t.putInt("Badge", badge());
         if (upgrades() != 0) t.put("Upgrades", Upgrade.save(upgrades()));
         packs.save(t);
         service.save(t);
@@ -1759,6 +1765,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         for (long l : t.getLongArray("Scaffolds")) scaffolds.add(BlockPos.of(l));
         setUpgrades(Upgrade.load(t));
         setHat(Hat.byName(t.getString("Hat")));
+        setBadge(t.getInt("Badge"));
         setPaint(t.contains("Paint") ? t.getInt("Paint") : COPPER);
         setTension(t.getInt("Tension"));
         packs.load(t);

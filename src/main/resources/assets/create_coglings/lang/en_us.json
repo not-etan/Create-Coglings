@@ -768,6 +768,8 @@
   "create_coglings.screen.more" : "More",
   "create_coglings.screen.name" : "Name",
   "create_coglings.screen.name.hint" : "Give it a name",
+  "create_coglings.screen.plate" : "Number plate",
+  "create_coglings.screen.plate.tip" : "A small plate on its chest, to tell it from the others. Click for the next number or sign, right-click for the one before.",
   "create_coglings.screen.no_music" : "No such music",
   "create_coglings.screen.no_points" : "Mark blocks with right-click",
   "create_coglings.screen.pause" : "%s seconds between steps",

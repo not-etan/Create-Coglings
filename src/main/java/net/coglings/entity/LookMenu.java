@@ -22,7 +22,7 @@ import javax.annotation.Nullable;
 /** Picks the look of a Cogling standing nearby, or of the one in the player's hand. Holds no items; the button number is the look, or from HATS on the hat. */
 public class LookMenu extends AbstractContainerMenu {
     private static final double REACH = 32; // it may walk on while the player is choosing
-    public static final int HATS = 50;
+    public static final int HATS = 50, BADGES = 100;
     private final Player player;
     @Nullable private final Cogling cogling;
     private final int slot;
@@ -61,6 +61,7 @@ public class LookMenu extends AbstractContainerMenu {
 
     /** Makes a copy for the screen wear the same paint and parts. */
     public void dress(Cogling copy) {
+        copy.setBadge(badge());
         if (cogling != null) {
             copy.setPaint(cogling.paint());
             copy.setUpgrades(cogling.upgrades());
@@ -101,6 +102,26 @@ public class LookMenu extends AbstractContainerMenu {
         else held().set(DataComponents.CUSTOM_NAME, Component.literal(n));
     }
 
+    /** The number plate on its chest, 0 for none. */
+    public int badge() {
+        if (cogling != null) return cogling.badge();
+        CustomData d = held().get(ModRegistry.COGLING_DATA.get());
+        return d == null ? 0 : Math.clamp(d.copyTag().getInt("Badge"), 0, Cogling.BADGES);
+    }
+
+    private void mark(int n) {
+        if (cogling != null) {
+            cogling.setBadge(n);
+            return;
+        }
+        ItemStack s = held();
+        var t = s.getOrDefault(ModRegistry.COGLING_DATA.get(), CustomData.EMPTY).copyTag();
+        if (n == 0) t.remove("Badge");
+        else t.putInt("Badge", n);
+        if (t.isEmpty()) s.remove(ModRegistry.COGLING_DATA.get());
+        else s.set(ModRegistry.COGLING_DATA.get(), CustomData.of(t));
+    }
+
     private void wear(Hat h) {
         if (cogling != null) {
             cogling.setHat(h);
@@ -116,6 +137,12 @@ public class LookMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player p, int id) {
+        if (id >= BADGES && id <= BADGES + Cogling.BADGES && stillValid(p)) {
+            if (id - BADGES == badge()) return true;
+            mark(id - BADGES);
+            if (!p.level().isClientSide) p.level().playSound(null, p.blockPosition(), SoundEvents.BRUSH_GENERIC, SoundSource.PLAYERS, 0.8F, 1.2F);
+            return true;
+        }
         if (id < 0 || id >= HATS + Hat.values().length || id >= Look.values().length && id < HATS || !stillValid(p)) return false;
         if (id >= HATS) {
             Hat next = Hat.byId(id - HATS);

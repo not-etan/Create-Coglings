@@ -59,6 +59,7 @@ public class LookScreen extends AbstractContainerScreen<LookMenu> {
         name = addRenderableWidget(new NameField(font, leftPos + imageWidth - 7 - width, topPos + 5, width, Component.translatable("create_coglings.screen.name.hint"), name == null ? menu.name() : name.getValue()));
         name.listen(menu);
         for (Hat h : Hat.values()) addRenderableWidget(new Peg(leftPos + 37 + h.ordinal() * 29, topPos + 204, h));
+        addRenderableWidget(new Plate(leftPos + 7, topPos + 204));
     }
 
     @Override
@@ -119,6 +120,42 @@ public class LookScreen extends AbstractContainerScreen<LookMenu> {
             if (chosen) g.fill(getX() + 1, getY() + 1, getX() + width - 1, getY() + height - 1, 0x40FBCC68);
             g.blit(PANEL, getX() + 6, getY() + 4, hat.ordinal() * 16, ICONS, 16, 14, SHEET_W, SHEET_H);
             if (chosen || isHoveredOrFocused()) g.renderOutline(getX(), getY(), width, height, chosen ? CHOSEN : HOVER);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
+    }
+
+    /** The number plate on its chest: a click is the next one, a right-click the one before. */
+    private class Plate extends AbstractButton {
+        Plate(int x, int y) {
+            super(x, y, 28, 22, Component.translatable("create_coglings.screen.plate"));
+            setTooltip(Tooltip.create(Component.empty().append(getMessage()).append("\n").append(Component.translatable("create_coglings.screen.plate.tip").withStyle(ChatFormatting.GRAY))));
+        }
+
+        private void turn(int by) { choose(LookMenu.BADGES + Math.floorMod(menu.badge() + by, Cogling.BADGES + 1)); }
+
+        @Override public void onPress() { turn(hasShiftDown() ? -1 : 1); }
+
+        @Override
+        public boolean mouseClicked(double mx, double my, int button) {
+            if (button != 1 || !active || !visible || !isMouseOver(mx, my)) return super.mouseClicked(mx, my, button);
+            playDownSound(minecraft.getSoundManager());
+            turn(-1);
+            return true;
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+            g.fill(getX(), getY(), getX() + width, getY() + height, 0xFF2B2D31);
+            g.fill(getX() + 1, getY() + 1, getX() + width - 1, getY() + height - 1, 0xFF3C3F45);
+            g.fill(getX() + 1, getY() + 1, getX() + width - 1, getY() + 8, 0xFF33363B);
+            int n = menu.badge();
+            if (n > 0) g.blit(BadgeLayer.SHEET, getX() + 9, getY() + 4, 10, 14, (n - 1) * BadgeLayer.STEP, 0, BadgeLayer.PLATE_W, BadgeLayer.PLATE_H, BadgeLayer.SHEET_W, BadgeLayer.SHEET_H);
+            else g.drawCenteredString(font, "#", getX() + width / 2, getY() + 7, 0xFF6F747A);
+            if (n > 0 || isHoveredOrFocused()) g.renderOutline(getX(), getY(), width, height, n > 0 ? CHOSEN : HOVER);
         }
 
         @Override

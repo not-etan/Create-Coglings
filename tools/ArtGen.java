@@ -331,6 +331,16 @@ public class ArtGen {
     }
 
     /** Six hats on one sheet. Each box is as large as in client/HatLayer.java. */
+    /** sixteen enamel number plates, 5 x 7 each: 1 to 9, 0, and six signs */
+    static void badges() throws IOException {
+        String[][] glyph = {{"010", "110", "010", "010", "111"}, {"111", "001", "111", "100", "111"}, {"111", "001", "111", "001", "111"}, {"101", "101", "111", "001", "001"}, {"111", "100", "111", "001", "111"},
+            {"111", "100", "111", "101", "111"}, {"111", "001", "001", "010", "010"}, {"111", "101", "111", "101", "111"}, {"111", "101", "111", "001", "111"}, {"111", "101", "101", "101", "111"},
+            {"000", "010", "111", "010", "000"}, {"101", "111", "111", "010", "000"}, {"010", "111", "111", "010", "010"}, {"000", "111", "101", "111", "000"}, {"101", "101", "010", "101", "101"}, {"111", "000", "111", "000", "111"}};
+        Img g = new Img(128, 8, 41);
+        for (int k = 0; k < 16; k++) { int x = k * 8; g.rect(x, 0, 5, 7, 0x2a2420); for (int i = 0; i < 5; i++) { g.px(x + i, 0, 0x3a322c); g.px(x + i, 6, 0x1c1815); }
+            for (int r = 0; r < 5; r++) for (int q = 0; q < 3; q++) if (glyph[k][r].charAt(q) == '1') g.px(x + 1 + q, 1 + r, r < 2 ? 0xf4e6c2 : 0xe3cf9f); }
+        g.save("entity/cogling/badges");
+    }
     static void hats() throws IOException {
         Img g = new Img(128, 64, 51);
         int[] pail = {0x4a4d50, 0x62666a, 0x7c8084, 0x989ca0, 0xb2b6b9, 0xc8cbcd, 0xdcdedf, 0xf0f1f1};
@@ -514,7 +524,7 @@ public class ArtGen {
 
     public static void main(String[] a) throws Exception {
         String root = a.length > 0 ? a[0] : "."; RES = root + "/src/main/resources/assets/create_coglings/"; JAVA = root + "/src/main/java/net/coglings/";
-        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); cardboard(); board(); pole(); gui(); picker(); json(root + "/build/cogling-shape.json");
+        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); badges(); cardboard(); board(); pole(); gui(); picker(); json(root + "/build/cogling-shape.json");
         System.out.println("art written to " + RES);
     }
 }

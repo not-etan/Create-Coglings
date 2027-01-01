@@ -1,22 +1,17 @@
 package net.coglings.entity.job;
 
 import com.simibubi.create.AllSoundEvents;
-import com.simibubi.create.content.logistics.filter.FilterItemStack;
 import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
 import net.coglings.card.Job;
-import net.coglings.card.PointMode;
 import net.coglings.card.WorkCard;
-import net.coglings.card.WorkPoint;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
-import net.coglings.entity.ItemPort;
 import net.coglings.route.Cars;
 import net.coglings.route.Fleet;
 import net.coglings.route.Track;
-import net.coglings.ships.Ships;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -25,11 +20,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * Drives a car along a route. The way is known, so nothing has to be searched for: it steers for a point some way ahead on the line, slows down for bends, stops for whoever stands in the
@@ -44,13 +36,11 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
     private double s, left, usual = 0.45;
     private int dir = 1;
     private boolean under, placed;
-    private final FilterItemStack filter;
-    private final List<WorkPoint> sources;
+    private final Freight freight;
 
     DriveJob(Cogling c, WorkCard card) {
         super(c, card, false);
-        filter = CardFilter.of(card);
-        sources = card.points(PointMode.TAKE);
+        freight = new Freight(c, card);
     }
 
     // ------------------------------------------------------------------------------------------------ what the fleet asks
@@ -73,7 +63,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         t.putDouble("Usual", usual);
         t.putInt("Dir", dir);
         t.putBoolean("Ready", ready);
-        t.putBoolean("Loading", loading && !under);
+        t.putBoolean("Loading", freight.loading && !under);
         t.putBoolean("Told", told);
         t.putInt("Fails", fails);
         if (car != null) t.putUUID("Car", car);
@@ -89,7 +79,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         usual = Math.clamp(t.getDouble("Usual"), 0.1, 2);
         dir = t.getInt("Dir") < 0 ? -1 : 1;
         ready = t.getBoolean("Ready");
-        loading = t.getBoolean("Loading");
+        freight.loading = t.getBoolean("Loading");
         told = t.getBoolean("Told");
         fails = t.getInt("Fails");
         car = t.hasUUID("Car") ? t.getUUID("Car") : null;
@@ -238,7 +228,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
             if (stop >= 0) s = stop;
             under = false;
             ready = stop < 0;
-            loading = false;
+            freight.loading = false;
             here = idle = 0;
             hold = null;
         }
@@ -256,18 +246,15 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
 
     // ------------------------------------------------------------------------------------------------ at a stop
 
-    private int tossIn;
-    private boolean loading, wound, tired;
+    private boolean wound, tired;
 
     private CoglingStatus stop(Entity v) {
         Cars.park(v);
         boolean busy = false;
         if (tired && c.tension() >= 0.05 * c.maxTension()) idle = 0; // on with the cargo
         tired = c.tension() < 0.05 * c.maxTension(); // tossing things is work, too, and nobody would find it here with its spring run down
-        if (tossIn > 0) {
-            tossIn--;
-            busy = true;
-        } else if (!tired && track.stopAt(s) >= 0 && Cars.speed(v) < 0.05 && (idle < 20 || here % 20 == 0)) busy = cargo(v); // then once a second will do
+        if (freight.pauses()) busy = true;
+        else if (!tired && track.stopAt(s) >= 0 && Cars.speed(v) < 0.05 && (idle < 20 || here % 20 == 0)) busy = freight.move(v, Cars.hold(v)); // then once a second will do
         if (hold == Hold.WINDING && here % 200 == 0) wound = false;
         if (!busy && !wound && (c.tension() < 0.7 * c.maxTension() || hold == Hold.WINDING) && here % 40 == 20 && c.knowsDock()) {
             wound = true;
@@ -285,7 +272,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
             left = next;
             under = left > 0.01;
             go();
-            loading = wound = false;
+            freight.loading = wound = false;
             fresh();
             return under ? CoglingStatus.DRIVING : CoglingStatus.NOTHING;
         }
@@ -295,96 +282,6 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
             case SIGNAL -> CoglingStatus.WATCHING;
             default -> CoglingStatus.RESTING;
         };
-    }
-
-    /** First everything that is meant for this stop goes out, then everything that is waiting here comes in. True as long as something moved. */
-    private boolean cargo(Entity v) {
-        IItemHandler hold = Cars.hold(v);
-        if (hold == null) hold = new Arms(c);
-        if (!loading) {
-            if (unload(v, hold) || c.isCarrying() && !(hold instanceof Arms) && unload(v, new Arms(c))) return true;
-            loading = true;
-        }
-        return load(v, hold);
-    }
-
-    private boolean inThrow(Entity v, WorkPoint p) {
-        double r = CoglingsConfig.TOSS.get() + 2;
-        return ticking(p.pos()) && p.isHere(level()) && Ships.centre(level(), p.pos()).distanceToSqr(v.position()) <= r * r;
-    }
-
-    private boolean unload(Entity v, IItemHandler hold) {
-        for (WorkPoint p : deposits) if (inThrow(v, p) && c.port(p) instanceof ItemPort port) for (int i = 0; i < hold.getSlots(); i++) {
-            ItemStack seen = hold.extractItem(i, c.loadLimit(), true);
-            if (seen.isEmpty() || !filter.test(level(), seen)) continue;
-            int fits = seen.getCount() - port.insert(seen, true).getCount();
-            if (fits <= 0) continue;
-            ItemStack got = hold.extractItem(i, fits, false);
-            if (got.isEmpty()) continue;
-            ItemStack shown = got.copy();
-            keep(hold, port.insert(got, back -> keep(p, back)));
-            tossed(p, shown, false);
-            return true;
-        }
-        return false;
-    }
-
-    private boolean load(Entity v, IItemHandler hold) {
-        for (WorkPoint p : sources) if (inThrow(v, p) && c.port(p) instanceof ItemPort port) for (int i = 0; i < port.slots(); i++) {
-            ItemStack seen = port.peek(i, c.loadLimit());
-            if (seen.isEmpty() || !filter.test(level(), seen)) continue;
-            int fits = seen.getCount() - fill(hold, seen.copy(), true).getCount();
-            if (fits <= 0) continue;
-            ItemStack got = port.take(i, fits);
-            if (got.isEmpty()) continue;
-            ItemStack shown = got.copy();
-            keep(p, fill(hold, got, false));
-            tossed(p, shown, true);
-            return true;
-        }
-        return false;
-    }
-
-    private void tossed(WorkPoint p, ItemStack what, boolean back) {
-        c.toss(p.pos(), what, back);
-        tossIn = TOSS_EVERY;
-    }
-
-    /** What didn't fit after all goes back where it came from, or falls at its feet. */
-    private void keep(IItemHandler hold, ItemStack rest) {
-        rest = fill(hold, rest, false);
-        if (!rest.isEmpty()) c.spawnAtLocation(rest);
-    }
-
-    private void keep(WorkPoint p, ItemStack rest) {
-        if (!rest.isEmpty() && c.port(p) instanceof ItemPort port) rest = port.insert(rest, false);
-        if (!rest.isEmpty()) c.spawnAtLocation(rest);
-    }
-
-    /** Arms have no slots to choose from: what there is room for, there is room for once. */
-    private static ItemStack fill(IItemHandler hold, ItemStack s, boolean simulate) { return hold instanceof Arms a ? a.insertItem(0, s, simulate) : ItemHandlerHelper.insertItemStacked(hold, s, simulate); }
-
-    /** For a car without a chest: what the driver can hold on to. */
-    private record Arms(Cogling c) implements IItemHandler {
-        @Override public int getSlots() { return c.load().getContainerSize(); }
-        @Override public ItemStack getStackInSlot(int i) { return c.load().getItem(i); }
-        @Override public int getSlotLimit(int i) { return c.loadLimit(); }
-        @Override public boolean isItemValid(int i, ItemStack s) { return true; }
-
-        @Override
-        public ItemStack insertItem(int i, ItemStack s, boolean simulate) {
-            if (i != 0 || s.isEmpty()) return s; // all of them at once
-            return simulate ? s.copyWithCount(s.getCount() - Math.min(s.getCount(), c.roomFor(s))) : c.pickUp(s);
-        }
-
-        @Override
-        public ItemStack extractItem(int i, int n, boolean simulate) {
-            ItemStack s = getStackInSlot(i);
-            if (simulate || s.isEmpty()) return s.copyWithCount(Math.min(n, s.getCount()));
-            ItemStack got = c.load().removeItem(i, n);
-            c.loadChanged();
-            return got;
-        }
     }
 
     // ------------------------------------------------------------------------------------------------ on the road
@@ -470,10 +367,10 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         left = 0;
         under = false;
         here = idle = 0;
-        ready = loading = wound = told = false;
+        ready = wound = told = false;
         fails = 0;
         hold = null;
-        tossIn = 0;
+        freight.reset();
         Cars.park(v);
         AllSoundEvents.CONFIRM.playFrom(c, 0.25F, 1.2F);
         c.award("route");

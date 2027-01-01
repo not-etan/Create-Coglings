@@ -340,6 +340,7 @@ public class PunchCardItem extends Item {
         }
         if (card.job() == Job.ROUTE && !card.points(PointMode.WORK).isEmpty() && !Order.isEnough(card)) tip.add(Component.literal(" ").append(Order.next(card).ask()).withStyle(ChatFormatting.YELLOW));
         if (card.job() == Job.ROUTE) tip.add(Component.literal(" ").append(card.route().isEmpty() ? Component.translatable("create_coglings.route.none") : card.route().summary()).withStyle(ChatFormatting.GRAY));
+        if (card.isWalked() && !card.route().isEmpty()) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.on_foot")).withStyle(ChatFormatting.GRAY));
         if (card.job() == Job.HERD) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.screen.herd", card.herd())).withStyle(ChatFormatting.GRAY));
         if (card.job() == Job.CRANK) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.speed", card.speed())).withStyle(ChatFormatting.GRAY));
         if (card.job().usesFilter && !card.filter().isEmpty())

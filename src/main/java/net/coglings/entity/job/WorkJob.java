@@ -49,7 +49,7 @@ public abstract class WorkJob {
             case GUARD -> new GuardJob(c, card);
             case HERD -> new HerdJob(c, card);
             case FISH -> new FishJob(c, card);
-            case ROUTE -> card.points(PointMode.WORK).isEmpty() ? new DriveJob(c, card) : new PilotJob(c, card);
+            case ROUTE -> !card.points(PointMode.WORK).isEmpty() ? new PilotJob(c, card) : card.isWalked() ? new WalkJob(c, card) : new DriveJob(c, card);
         };
     }
 

@@ -152,6 +152,9 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     private float pt;
     /** What it has on its head in this picture. */
     public Hat hat = Hat.NONE;
+    /** Something that is no hat but sits there all the same, and the time of year if that shows. */
+    public net.minecraft.world.item.ItemStack onHead = net.minecraft.world.item.ItemStack.EMPTY;
+    public net.coglings.client.Season festive = net.coglings.client.Season.NONE;
 
     /** The renderer's own partial tick: the game timer stands still while a Ponder scene is open. */
     @Override
@@ -200,7 +203,12 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         key.visible = !c.hasMainspring();
         fineKey.visible = c.hasMainspring();
         // conductors and shopkeepers get a cap from Create, which fits over the look's own one
-        hat = c.isPassenger() && EntityHats.getHatFor(c) != null ? Hat.NONE : c.shownHat();
+        boolean capped = c.isPassenger() && EntityHats.getHatFor(c) != null;
+        onHead = capped || !net.coglings.CoglingsConfig.WORN_ITEMS.get() ? net.minecraft.world.item.ItemStack.EMPTY : c.onHead();
+        hat = capped || !onHead.isEmpty() ? Hat.NONE : c.shownHat();
+        // a few days a year those without a hat of their own turn up in season
+        festive = capped || !onHead.isEmpty() || c.hat() != Hat.NONE && c.hat() != Hat.AUTO || !net.coglings.CoglingsConfig.HOLIDAY_HATS.get() ? net.coglings.client.Season.NONE : net.coglings.client.Season.now();
+        if (festive != net.coglings.client.Season.NONE) hat = Hat.NONE;
         cap.visible = hat == Hat.NONE;
         key.zRot = fineKey.zRot = turn;
         if (c.wearsPack() || c.hasFrame()) { // out behind whatever it carries on its back

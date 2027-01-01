@@ -24,9 +24,11 @@ public final class CoglingsConfig {
     /** Rules of the world, the same for everyone on a server. */
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
-        WORK_RANGE, DOCK_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
+        WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
     public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, REBUILD, DOUSE, AS_DATA, SONGS;
+    /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
+    public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
     public enum Away { NEVER, CARD, ALWAYS }
     public static final ModConfigSpec.EnumValue<Away> AWAY;
@@ -95,6 +97,7 @@ public final class CoglingsConfig {
         b.pop().comment("How far their work reaches.").push("range");
         WORK_RANGE = b.comment("Coglings ignore work further away than this many blocks.").defineInRange("workRange", 48, 8, 96);
         DOCK_RANGE = b.comment("How far a Cogling looks for a Winding Dock.").defineInRange("dockRange", 32, 4, 96);
+        BOARD_RANGE = b.comment("A Job Board hands its cards to Coglings without a job that stand within this many blocks of it.").defineInRange("boardRange", 24, 4, 64);
         BELL_RANGE = b.comment("A ringing Bell on the ground calls the ringer's Coglings within this many blocks off their work, and back again. 0 = never. On a ship it always reaches the whole crew.").defineInRange("bellRange", 32, 0, 96);
         ROLL_CALL = b.comment("Whoever sneaks while ringing a Bell has the Coglings line up and report. They stay in line for this many seconds, or until the Bell rings again.").defineInRange("rollCallSeconds", 15, 5, 120);
         CARD_MARKS = b.comment("Blocks that can be marked on one Punch Card.").defineInRange("marksPerCard", 16, 2, 64);
@@ -151,6 +154,9 @@ public final class CoglingsConfig {
         SERVICE_PINS = b.comment("Coglings wear their best three service pins on the chest.").define("servicePins", true);
         NOISES = b.comment("How loud Coglings are, in percent: winding, clicks at work, and what they say for themselves. 0 = silent. Work songs and records go by the volume of Jukebox/Note Blocks instead.").defineInRange("noiseVolume", 100, 0, 100);
         TICKING = b.comment("Coglings tick quietly while the last fifth of their spring runs out. Only the nearest three can be heard, from a few blocks away.").define("ticking", true);
+        WORN_ITEMS = b.comment("Show the flower, pumpkin or flower pot that a Cogling was handed to wear on its head.").define("wornItems", true);
+        HOLIDAY_HATS = b.comment("On a few days of the year Coglings without a hat of their own turn up in season: red caps from 24 to 26 December, pumpkins from 29 to 31 October. It goes by the date of your computer.").define("holidayHats", true);
+        DUCK_AND_COVER = b.comment("A Cogling that is no guard pulls a cardboard box over itself while a creeper is close. Only a picture: it goes on working underneath, and the box protects it from nothing.").define("duckAndCover", true);
         CLIENT = b.build();
     }
 

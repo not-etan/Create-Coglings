@@ -11,15 +11,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import javax.annotation.Nullable;
 
-/** One way in and out of a block for what is poured rather than carried by hand. Every mod's tanks and batteries answer to the same two standard capabilities. */
-public sealed interface Flow {
+/** One way in and out of a block for what is poured rather than carried by hand. Every mod's tanks answer to the same standard capability. */
+public interface Flow {
     /** What a Cogling could take there now, all in all. */
     int available(Packs p);
     /** From the block into the pack. */
@@ -64,22 +63,8 @@ public sealed interface Flow {
         return false;
     }
 
-    /** Some machines have one side for energy in and another for energy out, so a side that does what is wanted goes before one that doesn't. */
-    @Nullable
-    static IEnergyStorage energy(Level level, BlockPos pos, Direction side, boolean out) {
-        IEnergyStorage any = null;
-        for (int i = -2; i < 6; i++) {
-            Direction d = i == -2 ? side : i == -1 ? null : Direction.from3DDataValue(i);
-            if (i >= 0 && d == side) continue;
-            IEnergyStorage h = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, d);
-            if (h != null && (out ? h.canExtract() : h.canReceive())) return h;
-            if (any == null) any = h;
-        }
-        return any;
-    }
-
-    /** Whether a card can mark this block for its fluid or its energy. */
-    static boolean isAt(Level level, BlockPos pos, Direction side) { return fluids(level, pos, side) != null || energy(level, pos, side, true) != null; }
+    /** Whether a card can mark this block for its fluid. */
+    static boolean isAt(Level level, BlockPos pos, Direction side) { return fluids(level, pos, side) != null; }
 
     /** The filter is only asked about what is taken; whatever is in the tank already has to go somewhere. */
     record Fluid(IFluidHandler h, Predicate<FluidStack> wanted) implements Flow {
@@ -120,28 +105,6 @@ public sealed interface Flow {
             int n = h.fill(has.copyWithAmount(Math.min(most, has.getAmount())), FluidAction.EXECUTE);
             if (n == 0) n = h.fill(has.copyWithAmount(Math.min(FluidType.BUCKET_VOLUME, has.getAmount())), FluidAction.EXECUTE);
             if (n > 0) p.tank().drain(n, FluidAction.EXECUTE);
-            return n;
-        }
-    }
-
-    record Energy(IEnergyStorage h) implements Flow {
-        @Override public Object storage() { return h; }
-
-        @Override public int available(Packs p) { return h.canExtract() ? h.extractEnergy(p.chargeLimit() - p.charge(), true) : 0; }
-
-        @Override
-        public int take(Packs p, int most) {
-            int n = h.canExtract() ? h.extractEnergy(Math.min(most, p.chargeLimit() - p.charge()), false) : 0;
-            p.setCharge(p.charge() + n);
-            return n;
-        }
-
-        @Override public int room(Packs p) { return h.canReceive() ? h.receiveEnergy(p.charge(), true) : 0; }
-
-        @Override
-        public int give(Packs p, int most) {
-            int n = h.canReceive() ? h.receiveEnergy(Math.min(most, p.charge()), false) : 0;
-            p.setCharge(p.charge() - n);
             return n;
         }
     }

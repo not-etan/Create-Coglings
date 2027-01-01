@@ -20,7 +20,8 @@ public class CoglingsPonder implements PonderPlugin {
             .addStoryBoard("operating", CoglingScenes::operating).addStoryBoard("lookout", CoglingScenes::lookout).addStoryBoard("crew", CoglingScenes::crew)
             .addStoryBoard("steps", CoglingScenes::steps).addStoryBoard("maintain", CoglingScenes::maintain)
             .addStoryBoard("trades", CoglingScenes::trades).addStoryBoard("fluids", CoglingScenes::fluids);
-        h.forComponents(Coglings.id("tank_pack"), Coglings.id("battery_pack")).addStoryBoard("fluids", CoglingScenes::fluids);
+        h.forComponents(Coglings.id("tank_pack")).addStoryBoard("fluids", CoglingScenes::fluids);
+        h.forComponents(Coglings.id("battery_pack")).addStoryBoard("maintain", CoglingScenes::maintain);
         h.forComponents(Coglings.id("brass_plating")).addStoryBoard("trades", CoglingScenes::trades);
         ResourceLocation[] upgrades = java.util.Arrays.stream(net.coglings.Upgrade.values()).map(u -> Coglings.id(u.id)).toArray(ResourceLocation[]::new);
         h.forComponents(upgrades).addStoryBoard("winding", CoglingScenes::upgrading);

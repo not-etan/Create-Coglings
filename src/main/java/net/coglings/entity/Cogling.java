@@ -343,7 +343,11 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 job.interrupt();
                 setStatus(CoglingStatus.FORBIDDEN);
             } else if (!inJobDimension()) setStatus(CoglingStatus.UNREACHABLE);
-            else {
+            else if (held > 0 && status() == CoglingStatus.WALKING && !isPassenger()) {
+                held--;
+                travel.stop();
+            } else {
+                held = 0;
                 CoglingStatus s = work();
                 if (s == CoglingStatus.WALKING && ride.isDriver()) s = CoglingStatus.DRIVING;
                 setStatus(s == CoglingStatus.UNWOUND || s == CoglingStatus.PAUSED ? CoglingStatus.NOTHING : s); // awake again, even if still looking for work
@@ -715,6 +719,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     boolean hasJob() { return job != null; }
+    boolean wantsPack() { return job != null && job.wantsPack(); }
+    /** Looks after others, if only in its spare time. */
+    boolean isMechanic() { return workCard().job() == Job.MAINTAIN && hasJob() || spareCard() instanceof WorkCard w && w.job() == Job.MAINTAIN; }
     boolean lacksRoom() { return job != null && job.lacksRoom(); }
     @Nullable Swim swim() { return swim; }
     public boolean swims() { return has(Upgrade.SEALS); }
@@ -991,6 +998,12 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** Run down, or keeping its last bit of spring for a dock it can't get to. */
     public boolean needsKey() { return hasRunDown() || status() == CoglingStatus.WAITING; }
+    /** Worth a visit from a mechanic with a Winding Pack: still at work, but a good part of its spring is gone, and it isn't on its way to a dock. */
+    public boolean wantsTopUp() { return tension > 0 && !paused && !calledOff && hasJob() && !isAtDock() && tension <= maxTension() * Math.clamp(CoglingsConfig.LOW_TENSION.get() + 0.2, 0.5, 0.9); }
+    public boolean isAtDock() { return dockVisit.isBusy(); }
+    private int held;
+    /** Someone is right behind it with a hand on its key: it stops walking for a moment. */
+    public void holdStill() { held = 5; }
     /** A crewmate winds it: the turning key, and what comes of it. */
     public void turnKey() {
         if (tickCount % 10 != 0) return;

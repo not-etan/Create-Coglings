@@ -95,7 +95,7 @@ public final class Fleet extends SavedData {
             return track;
         }
 
-        /** Its spring has run down: a battery on its back winds it again, up to half. */
+        /** Its spring has run down: a pack on its back winds it again, once, for the way to a dock. */
         boolean windsItself() {
             int turns = driver(car) instanceof CompoundTag x ? net.coglings.entity.Packs.wound(x, most, 20 * CoglingsConfig.DRIVE_COST.get()) : 0;
             if (turns <= 0) return false;

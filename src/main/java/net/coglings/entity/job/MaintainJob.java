@@ -32,11 +32,11 @@ import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
- * Looks after the other Coglings around its mark, or all over the ship that the mark is on: turns the key of those that ran down, and repairs damaged ones with andesite alloy.
+ * Looks after the other Coglings around its mark, or all over the ship that the mark is on: turns the key of those that ran down, tops up those at work from its Winding Pack, and repairs damaged ones with andesite alloy.
  * On a submarine it also hammers cracks out of the hull and puts lost hull blocks back. Material comes from the marked inventories.
  */
 public class MaintainJob extends WorkJob {
-    private enum Kind { FILL, WIND, MEND, REPAIR }
+    private enum Kind { FILL, WIND, TOP, MEND, REPAIR }
     /** What to do where. The need is what it takes along, if anything. */
     private record Task(Kind kind, BlockPos at, @Nullable Cogling mate, Item need) {}
     private record Hull(BlockState state, long seen) {}
@@ -55,6 +55,10 @@ public class MaintainJob extends WorkJob {
     @Nullable private Task task;
     @Nullable private WorkPoint store;
     private int look, swing, given;
+    /** How long it has been after someone it wants to top up, and how long it has kept them waiting. Those it couldn't catch are left alone until then. */
+    private int chase, hold;
+    private final Map<UUID, Long> missed = new HashMap<>();
+    private static final int CHASE = 400, HOLD = 100, NEAR = 4;
     /** Whoever whistled for it, and until when it listens. */
     @Nullable private Cogling caller;
     private long callUntil, stayUntil;
@@ -87,11 +91,17 @@ public class MaintainJob extends WorkJob {
         }
         task = null;
         store = null;
-        swing = given = 0;
+        swing = given = chase = hold = 0;
     }
 
-    /** Less where the config makes springs small. */
-    private static int gift() { return Math.max(TURNS, Math.min(CoglingsConfig.GIFT.get(), CoglingsConfig.MAX_TENSION.get() / 8)); }
+    private static int gift() { return CoglingsConfig.gift(); }
+
+    /** A new load when there is nothing else to do; before mending buildings only when the pack is nearly empty. */
+    @Override
+    public boolean wantsPack() {
+        int all = c.packs().chargeLimit();
+        return all > 0 && task == null && c.packs().charge() < all * (c.status() == CoglingStatus.NOTHING ? 0.9 : 0.25);
+    }
 
     @Nullable private UUID ship() { return work.isEmpty() ? null : Ships.of(c.level(), work.get(0).pos()); }
 
@@ -132,9 +142,23 @@ public class MaintainJob extends WorkJob {
         }
         if (task.need != Items.AIR && !holds(task.need)) return fetch();
         BlockPos at = task.mate != null ? Ships.blockAt(task.mate) : task.at;
+        if (task.kind == Kind.TOP && hold < HOLD && c.distanceToSqr(task.mate) < NEAR * NEAR) {
+            hold++;
+            task.mate.holdStill();
+        }
         if (task.mate == null || task.mate != c && c.distanceToSqr(task.mate) > 1.7 * 1.7) switch (c.travel().upTo(at)) {
-            case MOVING -> { return CoglingStatus.WALKING; }
-            case FAILED -> { drop(); return CoglingStatus.UNREACHABLE; }
+            case MOVING -> {
+                if (task.kind == Kind.TOP && ++chase > CHASE) {
+                    missed.put(task.mate.getUUID(), level.getGameTime() + CHASE);
+                    drop();
+                }
+                return CoglingStatus.WALKING;
+            }
+            case FAILED -> {
+                if (task.kind == Kind.TOP) missed.put(task.mate.getUUID(), level.getGameTime() + CHASE);
+                drop();
+                return CoglingStatus.UNREACHABLE;
+            }
             case ARRIVED -> { }
         }
         c.travel().stop();
@@ -148,6 +172,13 @@ public class MaintainJob extends WorkJob {
                 given += turn;
                 task.mate.turnKey();
                 if (swing >= TURNS) finished();
+            }
+            case TOP -> { // from half to full in the same time as above
+                int turn = Math.min(Math.min(c.packs().spare(), task.mate.maxTension() - task.mate.tension()), Math.max(1, task.mate.maxTension() / (2 * TURNS)));
+                c.packs().setCharge(c.packs().charge() - turn);
+                task.mate.rewind(turn);
+                task.mate.turnKey();
+                if (task.mate.tension() >= task.mate.maxTension() || c.packs().spare() <= 0) finished();
             }
             case REPAIR -> {
                 if (swing < BLOW) break;
@@ -217,8 +248,17 @@ public class MaintainJob extends WorkJob {
         if (caller != null && (!caller.isAlive() || level.getGameTime() > callUntil)) caller = null;
         java.util.Set<Cogling> mates = new java.util.LinkedHashSet<>(mates(level, ship));
         if (caller != null && isOurs(caller) && java.util.Objects.equals(Ships.under(caller), ship)) mates.add(caller);
+        missed.values().removeIf(t -> t <= level.getGameTime());
+        boolean pack = c.packs().spare() >= Math.min(gift(), c.packs().chargeLimit() / 8) && c.packs().spare() > 0;
         for (Cogling mate : mates) {
-            boolean down = mate != c && mate.needsKey() && c.tension() > gift() + c.maxTension() / 4;
+            boolean key = mate != c && mate.needsKey();
+            if (pack && mate != c && (key || mate.wantsTopUp()) && !missed.containsKey(mate.getUUID())) {
+                Task t = new Task(Kind.TOP, Ships.blockAt(mate).immutable(), mate, Items.AIR);
+                double cost = cost(t, key ? 2500 : 3000 + 1000.0 * mate.tension() / mate.maxTension()); // whoever has least left comes first
+                if (cost < least && possible(t)) { best = t; least = cost; }
+                continue;
+            }
+            boolean down = key && c.tension() > gift() + c.maxTension() / 4;
             if (!down && mate.getHealth() > mate.getMaxHealth() - Math.min(CoglingsConfig.REPAIR.get(), mate.getMaxHealth() / 2)) continue;
             Task t = new Task(down ? Kind.WIND : Kind.REPAIR, Ships.blockAt(mate).immutable(), mate, down ? Items.AIR : AllItems.ANDESITE_ALLOY.get());
             double cost = cost(t, down ? 2500 : 6000);
@@ -227,7 +267,7 @@ public class MaintainJob extends WorkJob {
         if (best == null || !Claims.claim(level, key(best), c.getUUID())) return;
         task = best;
         homing = false;
-        swing = given = 0;
+        swing = given = chase = hold = 0;
     }
 
     /** What only one mechanic at a time looks after. A crewmate isn't the block it is in: that may be the seat it has claimed itself. No block is that deep down. */
@@ -257,6 +297,7 @@ public class MaintainJob extends WorkJob {
     private boolean isStillNeeded(ServerLevel level, Task t) {
         return switch (t.kind) {
             case WIND -> t.mate.isAlive() && t.mate.needsKey();
+            case TOP -> t.mate.isAlive() && !t.mate.isAtDock() && t.mate.tension() < t.mate.maxTension() && c.packs().spare() > 0;
             case REPAIR -> t.mate.isAlive() && t.mate.getHealth() < t.mate.getMaxHealth();
             case MEND -> ship() instanceof UUID ship && DeepSeasDials.cracks(ship).containsKey(t.at);
             case FILL -> hull.containsKey(t.at) && level.getBlockState(t.at).canBeReplaced();

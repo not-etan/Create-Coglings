@@ -91,7 +91,7 @@ public class HerdJob extends WorkJob {
         supply = new Supply(c, this, card.points(PointMode.TAKE));
         approach = new Approach(c);
         gather = new GatherJob(c, card);
-        milk = new Pouring(Pouring.Kind.FLUID, this, c, List.of(), deposits, CardFilter.of(card));
+        milk = new Pouring(this, c, List.of(), deposits, CardFilter.of(card));
         look = c.getId() % LOOK_EVERY;
     }
 

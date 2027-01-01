@@ -16,23 +16,24 @@ import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
-/** What a Cogling carries besides items: the fluid in its Tank Pack and the charge in its Battery Pack. Server side; clients are told how full they are. */
+/** What a Cogling carries besides items: the fluid in its Tank Pack and the winding in its Winding Pack. Server side; clients are told how full they are. */
 public final class Packs {
     private final Cogling c;
     private final FluidTank tank = new FluidTank(0) {
         @Override protected void onContentsChanged() { c.packsChanged(); }
     };
-    private int charge;
+    /** Tension, and how much of it the wearer has used for itself since its spring was last half full. */
+    private int charge, used;
     private boolean winding;
 
     Packs(Cogling c) { this.c = c; }
 
     public FluidTank tank() { return tank; }
     public int charge() { return charge; }
-    public int chargeLimit() { return c.has(Upgrade.BATTERY) ? CoglingsConfig.get(CoglingsConfig.BATTERY_SIZE) : 0; }
+    public int chargeLimit() { return c.has(Upgrade.BATTERY) ? CoglingsConfig.get(CoglingsConfig.PACK_WINDING) : 0; }
 
-    public void setCharge(int fe) {
-        int next = Math.clamp(fe, 0, chargeLimit());
+    public void setCharge(int tension) {
+        int next = Math.clamp(tension, 0, chargeLimit());
         if (next == charge) return;
         charge = next;
         c.packsChanged();
@@ -49,11 +50,14 @@ public final class Packs {
     float fill() { return tank.getCapacity() == 0 ? 0 : tank.getFluidAmount() / (float) tank.getCapacity(); }
     float charged() { return chargeLimit() == 0 ? 0 : charge / (float) chargeLimit(); }
 
-    /** How much winding there is in the battery. */
-    public int turns() {
-        double cost = CoglingsConfig.WIND_ENERGY.get();
-        return cost <= 0 ? 0 : (int) Math.min(Integer.MAX_VALUE / 2, charge / cost);
-    }
+    /** How much of it the one who wears the pack can still wind itself with. */
+    public int turns() { return Math.max(0, Math.min(charge, CoglingsConfig.gift() - used)); }
+
+    /** What there is for others. The rest stays for the way to a dock. */
+    public int spare() { return Math.max(0, charge - Math.min(CoglingsConfig.gift(), chargeLimit() / 8)); }
+
+    /** What it should still get at a dock. Only a mechanic has a use for all of it. */
+    int room() { return c.has(Upgrade.BATTERY) ? Math.max(0, (c.isMechanic() ? chargeLimit() : Math.min(chargeLimit(), CoglingsConfig.gift())) - charge) : 0; }
 
     /** Buckets and flasks, and the bottles that a Spout can fill and an Item Drain can empty. */
     static boolean holdsFluid(Level level, ItemStack s) {
@@ -86,46 +90,43 @@ public final class Packs {
         return true;
     }
 
-    /** With no dock to be had, it winds itself from its battery: from a tenth of the spring to half. */
+    /** With no dock to be had it winds itself, but only once until its spring has been half full again: enough for the way to a dock. To run longer there is the Precision Mainspring. */
     void windItself() {
-        double cost = CoglingsConfig.WIND_ENERGY.get();
-        if (charge <= 0 || cost <= 0) {
-            winding = false;
-            return;
-        }
         double share = c.tension() / (double) c.maxTension();
+        if (share >= 0.5) used = 0;
         if (!winding && share > CoglingsConfig.LOW_TENSION.get() / 2) return;
-        winding = share < 0.5;
+        int turn = Math.min(CoglingsConfig.windingRate(), turns());
+        winding = turn > 0;
         if (!winding) return;
-        int turn = (int) Math.min(CoglingsConfig.windingRate(), charge / cost);
-        if (turn <= 0) {
-            winding = false;
-            return;
-        }
+        used += turn;
         c.rewind(turn);
-        setCharge(charge - (int) Math.ceil(turn * cost));
+        setCharge(charge - turn);
         c.turnKey();
     }
 
-    /** The same for a Cogling that is only a note, at once and up to half: the tension it gets. Nothing when that isn't worth it. */
+    /** The same for a Cogling that is only a note, at once: the tension it gets. Nothing when that isn't worth it. */
     public static int wound(CompoundTag t, int most, int least) {
-        double cost = CoglingsConfig.WIND_ENERGY.get();
-        if (cost <= 0) return 0;
-        int charge = t.getInt("Charge"), turns = (int) Math.min(most / 2.0, charge / cost);
-        if (turns < least) return 0;
-        t.putInt("Charge", Math.max(0, charge - (int) Math.ceil(turns * cost)));
+        int charge = stored(t), used = t.getInt("PackUsed"), turns = Math.min(most, Math.min(charge, CoglingsConfig.gift() - used));
+        if (turns < Math.max(1, least)) return 0;
+        t.remove("Charge");
+        t.putInt("PackWinding", charge - turns);
+        t.putInt("PackUsed", used + turns);
         return turns;
     }
 
+    /** Before packs held winding they held energy, 10 FE for each tension. */
+    private static int stored(CompoundTag t) { return Math.max(0, t.contains("PackWinding") ? t.getInt("PackWinding") : t.getInt("Charge") / 10); }
+
     void save(CompoundTag t) {
         if (!tank.isEmpty()) t.put("Fluid", tank.writeToNBT(c.registryAccess(), new CompoundTag()));
-        if (charge > 0) t.putInt("Charge", charge);
+        if (charge > 0) t.putInt("PackWinding", charge);
+        if (used > 0) t.putInt("PackUsed", used);
     }
 
     /** What was saved, put on a copy that is only drawn. */
     static void show(Cogling copy, CompoundTag t) {
         FluidStack f = FluidStack.parseOptional(copy.registryAccess(), t.getCompound("Fluid").getCompound("Fluid"));
-        copy.showPacks(f, Math.min(1F, f.getAmount() / (float) CoglingsConfig.get(CoglingsConfig.TANK_SIZE)), Math.min(1F, t.getInt("Charge") / (float) CoglingsConfig.get(CoglingsConfig.BATTERY_SIZE)));
+        copy.showPacks(f, Math.min(1F, f.getAmount() / (float) CoglingsConfig.get(CoglingsConfig.TANK_SIZE)), Math.min(1F, stored(t) / (float) CoglingsConfig.get(CoglingsConfig.PACK_WINDING)));
     }
 
     void load(CompoundTag t) {
@@ -133,7 +134,8 @@ public final class Packs {
         tank.setFluid(FluidStack.EMPTY);
         if (t.contains("Fluid")) tank.readFromNBT(c.registryAccess(), t.getCompound("Fluid"));
         charge = 0;
-        setCharge(t.getInt("Charge"));
+        used = t.getInt("PackUsed");
+        setCharge(stored(t));
         fit();
         c.packsChanged();
     }

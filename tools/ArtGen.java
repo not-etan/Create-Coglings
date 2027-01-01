@@ -159,15 +159,16 @@ public class ArtGen {
 
     static final int[] LEATHER = {0x33190b, 0x55301a, 0x7a4a26, 0x99643a, 0xb8854f};
 
-    /** the two packs as items: a lying barrel with a window and a lying cell with lamps, both on a belt with a buckle */
+    /** the two packs as items: a lying barrel with a window and a lying spring between two caps, both on a belt with a buckle */
     static void packItems() throws IOException {
         for (int k = 0; k < 2; k++) { Img g = new Img(16, 16, 47 + k); int[] m = k == 0 ? COPPER : BRASS, row = {0, 6, 7, 6, 5, 4, 4, 3, 2, 0};
             for (int[] b : new int[][] {{5, 1}, {6, 0}, {9, 0}, {10, 1}, {4, 2}, {11, 2}, {3, 3}, {12, 3}, {4, 3}, {11, 3}, {5, 2}, {10, 2}}) g.px(b[0], b[1], LEATHER[b[0] < 8 ? 3 : 1]); g.rect(7, 0, 2, 2, BRASS[5]); g.px(7, 0, BRASS[7]); g.px(8, 1, BRASS[2]);
-            for (int y = 0; y < 10; y++) for (int x = 1; x < 15; x++) { boolean cap = x < 3 || x > 12, edge = y == 0 || y == 9, strap = x == 3 || x == 12; if (edge && (x == 1 || x == 14)) continue; if (!cap && !strap && (edge || y == 1 || y == 8)) { g.px(x, 4 + y, edge ? m[0] : m[y == 1 ? 6 : 2]); continue; }
+            for (int y = 0; y < 10; y++) for (int x = 1; x < 15; x++) { boolean cap = x < 3 || x > 12, edge = y == 0 || y == 9, strap = x == 3 || x == 12; if (edge && (x == 1 || x == 14)) continue; if (k == 0 && !cap && !strap && (edge || y == 1 || y == 8)) { g.px(x, 4 + y, edge ? m[0] : m[y == 1 ? 6 : 2]); continue; }
                 if (cap) g.px(x, 4 + y, edge || x == 1 || x == 14 ? m[edge ? 0 : 1 + (x == 1 ? 1 : 0)] : m[row[y]]); else if (strap) g.px(x, 4 + y, edge ? LEATHER[0] : LEATHER[y < 4 ? 4 : y < 7 ? 3 : 2]);
                 else if (k == 0) g.px(x, 4 + y, y < 4 ? y + x == 9 || y + x == 10 ? 0xe4f6fa : 0x8fb7c4 : y == 4 ? 0x8fc0f8 : y == 7 ? 0x2f58b8 : 0x3f76e4);
-                else g.px(x, 4 + y, (x - 4) % 3 == 2 ? IRON[1] : new int[] {0, 0, 0xfff3b0, 0xfff3b0, 0xffe27a, 0xffd84a, 0xffc23a, 0xe8962a}[y]); }
-            if (k == 1) for (int y = 0; y < 3; y++) { g.px(0, 8 + y, IRON[6 - y]); g.px(15, 8 + y, COPPER[6 - y]); } else for (int y = 0; y < 2; y++) { g.px(1, 8 + y, 0x3f76e4); g.px(14, 8 + y, 0x2f58b8); }
+                else { int c = (x + y / 2) % 3, wire = new int[] {0x5a5d62, 0xc9cdd2, 0xf3f5f7, 0xe3e6ea, 0xc9cdd2, 0xb4b8be, 0x9a9ea4, 0x868a90, 0x5a5d62, 0x3a3c42}[y]; // the wire goes round at a slant
+                    if (edge ? c == 1 : c > 0) g.px(x, 4 + y, c == 1 ? wire : (wire >> 16) * 39 / 50 << 16 | (wire >> 8 & 255) * 39 / 50 << 8 | (wire & 255) * 39 / 50); else if (y > 1 && y < 8) g.px(x, 4 + y, IRON[y < 5 ? 1 : 0]); } }
+            if (k == 1) for (int y = 0; y < 3; y++) { g.px(0, 8 + y, IRON[6 - y]); g.px(15, 8 + y, IRON[6 - y]); } else for (int y = 0; y < 2; y++) { g.px(1, 8 + y, 0x3f76e4); g.px(14, 8 + y, 0x2f58b8); }
             g.save(k == 0 ? "item/tank_pack" : "item/battery_pack"); }
     }
 
@@ -189,10 +190,12 @@ public class ArtGen {
     }
 
     static void packs(Img sheet) {
-        // the packs as they are worn: ends of copper and of brass, a strap, a lamp that is on and one that is off, the dark casing, glass, two poles
+        // the packs as they are worn: ends of copper and of brass, a strap, the wire of a spring, a dark rod, dark brass, glass, two poles
         for (int k = 0; k < 2; k++) { int[] m = k == 0 ? COPPER : BRASS; box(sheet, 32 + 8 * k, 24, 1, 3, 3, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, m, s.equals("bottom") ? 2 : 4); if (w == 3 && h == 3 && y > 26) i.art(x, y, Map.of('6', m[6], '5', m[5], '4', m[4], '3', m[3], '2', m[2], 'o', IRON[1]), "654", "5o3", "432"); }); }
         box(sheet, 48, 24, 1, 3, 3, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) i.px(x + k, y + j, LEATHER[s.equals("bottom") ? 1 : (j + k) % 2 == 0 ? 3 : 2]); });
-        for (int k = 0; k < 2; k++) { int[] m = k == 0 ? new int[] {0xe8962a, 0xffc23a, 0xffd84a, 0xfff3b0} : new int[] {0x2a1c10, 0x3a2714, 0x4a331a, 0x5c4222}; box(sheet, 56, 24 + 6 * k, 1, 3, 3, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) i.rect(x, y + j, w, 1, m[s.equals("top") ? 3 - j / 2 : s.equals("bottom") ? 0 : 3 - j]); }); sheet.rect(60, 36 + 2 * k, 4, 2, m[2]); sheet.px(61, 36 + 2 * k, m[3]); }
+        { int[] m = {0x2a1c10, 0x3a2714, 0x4a331a, 0x5c4222}; box(sheet, 56, 30, 1, 3, 3, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) i.rect(x, y + j, w, 1, m[s.equals("top") ? 3 - j / 2 : s.equals("bottom") ? 0 : 3 - j]); }); } // dark brass
+        int[] steel = {0x6e7177, 0x868a90, 0xa9adb3, 0xc9cdd2, 0xe9ecef};
+        box(sheet, 56, 24, 1, 3, 3, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) i.rect(x, y + j, w, 1, steel[s.equals("top") ? 3 : s.equals("bottom") ? 0 : j == 0 ? 4 : j == 1 ? 2 : 0]); });
         sheet.rect(32, 30, 24, 9, IRON[1]); for (int x = 32; x < 56; x += 3) sheet.rect(x, 30, 1, 9, IRON[2]); sheet.rect(0, 40, 4, 5, 0x1c2328); sheet.rect(20, 40, 4, 2, 0xd6f3fa);
         for (int k = 0; k < 2; k++) { int[] m = k == 0 ? COPPER : IRON; box(sheet, 8 + 6 * k, 40, 1, 2, 2, (i, s, x, y, w, h) -> { i.rect(x, y, w, h, m[5]); i.px(x, y, m[7]); i.px(x + w - 1, y + h - 1, m[3]); }); }
         // the belt that holds them

@@ -24,8 +24,8 @@ public final class CoglingsConfig {
     /** Rules of the world, the same for everyone on a server. */
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
-        WORK_RANGE, DOCK_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, BATTERY_SIZE, MUSIC_RANGE, WHISTLE_RANGE;
-    public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, WIND_ENERGY, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
+        WORK_RANGE, DOCK_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
+    public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
     public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, REBUILD, DOUSE, AS_DATA, SONGS;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
     public enum Away { NEVER, CARD, ALWAYS }
@@ -78,8 +78,7 @@ public final class CoglingsConfig {
         SOLES_HOLD = b.comment("Grip Soles: up to how many degrees of tilt a Cogling holds on to a ship's deck. Without them it starts to slide at about 37.").defineInRange("solesHold", 70, 30, 89);
 
         TANK_SIZE = b.comment("Tank Pack: how much fluid it holds, in mB. 1000 = one bucket.").defineInRange("tankSize", 12_000, 1, 1_000_000);
-        BATTERY_SIZE = b.comment("Battery Pack: how much energy it holds, in FE.").defineInRange("batterySize", 40_000, 1, 1_000_000_000);
-        WIND_ENERGY = b.comment("Battery Pack: FE for each tension when a Cogling that can't get to a Winding Dock winds itself. 0 = it never does.").defineInRange("windingEnergy", 10.0, 0.0, 1_000_000.0);
+        PACK_WINDING = b.comment("Winding Pack: how much tension it holds. A Cogling with the Maintenance job fills it at a Winding Dock and winds others with it. The default winds four Coglings from half to full.").defineInRange("packWinding", 48_000, 200, 100_000_000);
         MUSIC_RANGE = b.comment("Pocket Jukebox: how many blocks around the one who plays a record its owner's Coglings work in time with the music. 0 = the music is only for the ears.").defineInRange("musicRange", 12, 0, 48);
         MUSIC_SPEED = b.comment("Pocket Jukebox: how many times as fast they walk. More than one jukebox doesn't add up.").defineInRange("musicSpeed", 1.1, 1.0, 3.0);
         MUSIC_SAVING = b.comment("Pocket Jukebox: the share of the winding they save, whatever they do. 0.1 = a tenth.").defineInRange("musicSaving", 0.1, 0.0, 0.9);
@@ -190,6 +189,12 @@ public final class CoglingsConfig {
 
     /** Seconds that an ordinary Cogling cranks at this speed before it goes to a dock, or -1 when it never has to. */
     public static int crankSeconds(int rpm) { double cost = crankCost(rpm) * 20; return cost <= 0 ? -1 : (int) Math.min(1e6, get(MAX_TENSION) * (1 - get(LOW_TENSION)) / cost); }
+
+    /** What Maintenance gives to one that ran down, and what a Winding Pack keeps for the one who wears it. Less where the config makes springs small. */
+    public static int gift() { return Math.max(50, Math.min(get(GIFT), get(MAX_TENSION) / 8)); }
+
+    /** Tension per tick from a dock into a Winding Pack: more than into a spring, or a mechanic would stand there for minutes. */
+    public static int packRate() { return 4 * windingRate(); }
 
     /** Tension that a dock hands over per tick, so that an ordinary Cogling is full after the time set. */
     public static int windingRate() { return (int) Math.max(1, Math.ceil(get(MAX_TENSION) / (get(DOCK_SECONDS) * 20))); }

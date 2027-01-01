@@ -42,9 +42,14 @@ final class DockVisit {
         if (dock == null) {
             if (wait-- > 0) return waiting && !c.isCalledOff() && !c.aboard().isHeld() ? CoglingStatus.WAITING : null;
             waiting = false;
-            if (!wantsWinding()) return null;
+            if (!wantsWinding()) {
+                if (!wantsFilling()) return null;
+                wait = 40;
+                dock = store();
+                if (dock == null) return null;
+            }
             wait = 40;
-            dock = find(true);
+            if (dock == null) dock = find(true);
             if (dock == null) {
                 BlockPos taken = share() < CoglingsConfig.LOW_TENSION.get() ? find(false) : null;
                 if (taken != null && Docks.at(c.level(), taken) instanceof WindingDockBlockEntity be) be.ask();
@@ -84,6 +89,7 @@ final class DockVisit {
         int given = be.wind(c.maxTension() - c.tension());
         c.setTension(c.tension() + given);
         if (c.tension() >= c.maxTension()) {
+            if (fill(be)) return CoglingStatus.DOCKED;
             c.say(Noise.WOUND);
             leave();
             wait = 40;
@@ -93,6 +99,27 @@ final class DockVisit {
             wait = 40;
         }
         return CoglingStatus.DOCKED;
+    }
+
+    /** Its spring is full: now the pack. False when that is full too, when the dock has no more to spare, or when someone else needs it. */
+    private boolean fill(WindingDockBlockEntity be) {
+        int room = be.isAsked() ? 0 : c.packs().room();
+        if (room <= 0) return false;
+        int given = be.windPack(room);
+        c.packs().setCharge(c.packs().charge() + given);
+        return given == CoglingsConfig.packRate() && given < room;
+    }
+
+    /** Off to a dock or at one. */
+    boolean isBusy() { return dock != null; }
+
+    /** A mechanic with room in its Winding Pack, and time. */
+    private boolean wantsFilling() { return !c.aboard().isHeld() && !c.isPassenger() && !c.isCalledOff() && c.wantsPack() && c.packs().room() > 0; }
+
+    private BlockPos store() {
+        UUID ship = Ships.under(c);
+        int room = c.packs().room();
+        return Docks.nearest(c.level(), c.position(), c.dockRange(), p -> isInReach(p, ship, true) && Claims.isFree(c.level(), p, c.getUUID()) && !isOccupied(p), be -> be.canFill(room));
     }
 
     private double share() { return c.tension() / (double) c.maxTension(); }

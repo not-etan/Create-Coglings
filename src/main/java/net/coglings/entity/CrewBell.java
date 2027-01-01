@@ -39,6 +39,35 @@ public final class CrewBell {
 
     private static final String RINGER = "create_coglings:ringer";
 
+    // ------------------------------------------------------------------------------------------------ the Steam Whistle
+
+    /** Whoever places a Steam Whistle, or tunes it, is the one in whose name it calls. */
+    public static void placed(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && e.getLevel() instanceof ServerLevel level && e.getPlacedBlock().getBlock() instanceof com.simibubi.create.content.decoration.steamWhistle.WhistleBlock) own(level, e.getPos(), p);
+    }
+
+    public static void tuned(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        if (e.getEntity() instanceof ServerPlayer p && !p.isFakePlayer() && e.getLevel() instanceof ServerLevel level && level.getBlockState(e.getPos()).getBlock() instanceof com.simibubi.create.content.decoration.steamWhistle.WhistleBlock) own(level, e.getPos(), p);
+    }
+
+    private static void own(ServerLevel level, BlockPos pos, ServerPlayer p) {
+        if (level.getBlockEntity(pos) instanceof com.simibubi.create.content.decoration.steamWhistle.WhistleBlockEntity w && !p.getUUID().equals(ringer(w))) {
+            w.getPersistentData().putUUID(RINGER, p.getUUID());
+            w.setChanged();
+        }
+    }
+
+    @Nullable
+    private static UUID ringer(net.minecraft.world.level.block.entity.BlockEntity b) { return b.getPersistentData().hasUUID(RINGER) ? b.getPersistentData().getUUID(RINGER) : null; }
+
+    /** A whistle got a signal. It only calls when it really blows: on a boiler that is hot. */
+    public static void blown(ServerLevel level, BlockPos pos) {
+        if (!CoglingsConfig.WHISTLE_BELL.get() || !(level.getBlockEntity(pos) instanceof com.simibubi.create.content.decoration.steamWhistle.WhistleBlockEntity w)) return;
+        var tank = w.getTank();
+        if (tank == null || tank.boiler == null || tank.boiler.activeHeat <= 0 && !tank.boiler.passiveHeat) return;
+        ring(level, pos, ringer(w));
+    }
+
     /** Redstone rings in the name of whoever last rang the bell by hand. Otherwise anybody could call off a neighbour's workshop with a bell and a clock. */
     @Nullable
     private static UUID lastRinger(ServerLevel level, BlockPos pos) {

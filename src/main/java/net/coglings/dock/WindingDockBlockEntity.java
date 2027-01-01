@@ -175,6 +175,13 @@ public class WindingDockBlockEntity extends KineticBlockEntity implements Anchor
             shownSignal = signal();
             level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         }
+        if ((level.getGameTime() + worldPosition.asLong()) % ALARM_EVERY == 0) {
+            boolean needed = net.coglings.CoglingsConfig.ALARM.get() && DockDisplay.crew(this).stream().anyMatch(c -> needsOwner(c.status()));
+            if (needed != alarm) {
+                alarm = needed;
+                level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+            }
+        }
         int twentieths = (int) (20 * stored / capacity());
         if (now != winding || twentieths != shownTwentieths) {
             winding = now;
@@ -182,6 +189,16 @@ public class WindingDockBlockEntity extends KineticBlockEntity implements Anchor
             notifyUpdate();
         }
         if (getBlockState().getValue(WindingDockBlock.LIT) != burning) level.setBlockAndUpdate(worldPosition, getBlockState().setValue(WindingDockBlock.LIT, burning));
+    }
+
+    private static final int ALARM_EVERY = 60;
+    /** Someone around it is stuck. Not saved: it is found out again within three seconds. */
+    private boolean alarm;
+    public boolean alarm() { return alarm; }
+
+    /** What doesn't pass by itself. A pause is the owner's own doing, and one that waits for a free dock is looked after. */
+    private static boolean needsOwner(net.coglings.entity.CoglingStatus s) {
+        return switch (s) { case BLOCKED, UNREACHABLE, UNWOUND, ADRIFT, UNFIT, STUCK, FORBIDDEN, GONE, DRY, NO_ROD, LEFT_BEHIND -> true; default -> false; };
     }
 
     @Override public UUID anchorId() { return id; }

@@ -26,6 +26,8 @@ public class Coglings {
         container.registerConfig(ModConfig.Type.SERVER, CoglingsConfig.SPEC);
         container.registerConfig(ModConfig.Type.CLIENT, CoglingsConfig.CLIENT);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.CrewBell::heard);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.CrewBell::placed);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.CrewBell::tuned);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Cogling::spareOwn);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, Cogling::beforeShop);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, Cogling::askOwner);

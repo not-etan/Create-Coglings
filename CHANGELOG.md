@@ -19,6 +19,12 @@
 - Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
 - `/coglings crew` prints the crew list into the chat
+- A Steam Whistle on a heated boiler calls the crew off duty and back, as a Bell does
+- The roll call is written onto a Clipboard held in the hand, instead of into the chat
+- A lamp or Nixie Tube on top of a Winding Dock is lit while one of the Coglings around it needs its owner
+- A Display Link on a Winding Dock names the crew's best worker when it has a row to spare
+- A Deployer with a Punch Card no longer resets a Cogling that has that job already, so it can brief whoever walks past
+- New settings: `steamWhistleCalls`, `dockAlarm`
 - Merchant: a Haul Cogling with an emerald in its hand sells what it carries to the villagers around its delivery chests and delivers the emeralds. With too little left for one more trade it keeps that and goes back for more
 - Porter: a Cogling with a Cargo Frame and no job comes along with whoever holds a Lead out to it, and carries four stacks for them
 - Fixed: a mechanic whose mark is higher above the ground than its area is wide said "Can't reach its work" once it had nothing to do

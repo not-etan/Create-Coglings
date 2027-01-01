@@ -1513,6 +1513,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                     PunchCardItem.writeOne(player, hand, held, second ? spare : firstCard());
                     AllSoundEvents.CLIPBOARD_CHECKMARK.playOnServer(level(), blockPosition());
                     tell(player, second ? "copied_spare" : "copied");
+                } else if ((player instanceof FakePlayer || player.isFakePlayer()) && !card.isEmpty() && PunchCardItem.read(held).equals(firstCard())) {
+                    // a Deployer with a card briefs whoever comes past, once: someone who has that job already is left to get on with it
                 } else if (!PunchCardItem.read(held).hasWork()) {
                     AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
                     tell(player, PunchCardItem.read(held).job() == Job.ROUTE ? "no_route" : "blank_card");

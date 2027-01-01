@@ -26,7 +26,7 @@ public class ArtGen {
         part("left_leg", null, 2, 19, 0, 0).c(52, 13, -1, 0, -1, 2, 3, 2).c(28, 20, -1.5, 3, -2.5, 3, 2, 4);
         part("body", null, 0, 19, 0, 0).c(0, 13, -4, -7, -3, 8, 7, 6).c(0, 49, -4, -2, -3, 8, 1, 6, 0.35).c(30, 4, -2, -6.5, -3.6, 4, 4, 1);
         part("needle", "body", 0, -4.5, -3.65, 0).c(40, 4, -0.5, -1.5, 0, 1, 2, 0);
-        part("collar", "body", 0, -7.5, 0, 0).c(0, 26, -4, -0.5, -4, 8, 1, 8);
+        part("collar", "body", 0, -7.5, 0, 0).c(0, 26, -4, -0.5, -4, 8, 1, 8, 0.05); // a hair larger than the teeth, or the two flicker
         for (int i = 0; i < 4; i++) part("tooth" + i, "collar", 0, i % 2 == 0 ? 0 : 0.02, 0, i * 45).c(0, 35, -5.5, -0.5, -1, 11, 1, 2);
         part("head", "body", 0, -8, 0, 0).c(0, 0, -4, -6, -3.5, 8, 6, 7).c(30, 0, -3.5, -4.5, -4.25, 3, 3, 1).c(38, 0, 0.5, -4.5, -4.25, 3, 3, 1)
             .c(46, 0, -5, -4, -1, 1, 2, 2).c(46, 0, 4, -4, -1, 1, 2, 2);
@@ -235,14 +235,16 @@ public class ArtGen {
         g = new Img(16, 16, 44); g.art(0, 0, p, // brass plating: a breastplate with shoulder pieces
             "..000......000..", ".06650....05530.", "0665550..0554430", "0654554114443320", "0544445114433220", ".00655441443200.", "..065554144330..", "..065544144320..", "..055544144320..", "..055444144220..", "...0544414320...", "..001111111100..", "..065555443320..", "..054444433220..", "...0000000000...", "................"
         ); g.save("item/brass_plating");
-        g = new Img(16, 16, 45); g.art(0, 0, p, // grip soles: a pair of studded soles
+        int[] sea = {0x173f3a, 0x235a52, 0x2f766b, 0x3c9183, 0x4fae9c, 0x6cc6b4, 0x93dccd, 0xc3f1e6}; // the rubber of soles and seals
+        Map<Character, Integer> rubber = new HashMap<>(p); for (int i = 0; i < 8; i++) rubber.put((char) ('a' + i), sea[Math.max(0, i - 2)]);
+        g = new Img(16, 16, 45); g.art(0, 0, rubber, // grip soles: a pair of studded soles
             "...000....000...", "..0ggf0..0gfe0..", ".0gfoed00gfoed0.", ".0fommed0fomled0", ".0ffoeed0ffoeed0", ".0feeeed0feeeed0", ".0foeodd0foeodc0", ".0fnemcd0fnemcc0", "..0feedc0.0eedc0", "..0foed0..0fod0.", "..0omld0..0omd0.", "..0foed0..0fod0.", "..0feecd0.0feec0", "..0eedcc0.0eedc0", "...0ccb0...0cc0.", "....000.....00.."
         ); g.save("item/grip_soles");
 
         g = new Img(16, 16, 48); g.art(0, 0, p, // signal whistle: a steam whistle for the shoulder, on a chain
             "......0000......", ".....077650.....", "....07665430.D..", "...0nnmmlkkj0.C.", "....07654320..D.", "....07654320..C.", "....0AAAAA20..D.", "....0AAAA320.C..", "....0A654320.D..", "....07654320C...", "....07654320D...", "...0nnmmlkkj0...", "....06544320....", ".....055430.....", "......0430......", ".......00......."
         ); g.save("item/signal_whistle");
-        int[] sea = {0x173f3a, 0x235a52, 0x2f766b, 0x3c9183, 0x4fae9c, 0x6cc6b4, 0x93dccd, 0xc3f1e6}; g = new Img(16, 16, 49); // sealed joints: two rubber rings and the copper that holds them
+        g = new Img(16, 16, 49); // sealed joints: two rubber rings and the copper that holds them
         disc(g, 10.4, 5.4, 2.4, 5.4, COPPER, 4, 0); disc(g, 10.4, 5.4, 2.4, 3.5, sea, 3, 0); disc(g, 5.6, 10.4, 2.3, 5.5, sea, 4, 0); disc(g, 5.6, 10.4, 2.3, 3.3, COPPER, 3, 0); g.save("item/sealed_joints");
 
         // what of them shows on a Cogling: plain brass and copper in any size, a dial, a glass

@@ -53,7 +53,7 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
         ms.pushPose();
         if (look == Look.SCUTTLER) getParentModel().toBody(ms); // its face is far too low for a hat
         else getParentModel().toHead(ms);
-        ms.translate(0, top(look) / 16F, back(look) / 16F);
+        ms.translate(0, (top(look) - lift(look, getParentModel().hatFold)) / 16F, back(look) / 16F);
         float size = size(look);
         ms.scale(size, size * HIGH * getParentModel().hatFold, size);
         hat.render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), light, LivingEntityRenderer.getOverlayCoords(c, 0));
@@ -64,6 +64,9 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
         float tall = switch (hat) { case STRAW -> 4; case TOP -> 7; case HARD -> 4.6F; case HELMET -> 4.7F; case CAPTAIN, ENGINEER -> 3.8F; default -> 0; };
         return tall * size(look) * HIGH;
     }
+
+    /** How much higher a folded one stands: its brim gets too thin to cover the top of the head, which would show through it. */
+    public static float lift(Look look, float fold) { return (1 - fold) * size(look) * HIGH; }
 
     /** Where it stands, from the origin of the part it is on. */
     public static float top(Look l) {

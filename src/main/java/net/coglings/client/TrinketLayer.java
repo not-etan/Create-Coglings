@@ -58,7 +58,7 @@ class TrinketLayer extends RenderLayer<Cogling, CoglingModel> {
             bell.add(Fit.box(0, 0, 3, 3, 1, -r[i], -s, z[i + 1], r[i], s, z[i]));
             bell.add(Fit.box(0, 0, 3, 3, 1, -s, -r[i], z[i + 1] + 0.02F, s, r[i], z[i] - 0.02F));
         }
-        bell.add(Fit.box(46, 54, 5, 5, 1, -1.25F, -1.25F, z[4] - 0.03F, 1.25F, 1.25F, z[3]));
+        bell.add(Fit.box(46, 54, 5, 5, 1, -1.25F, -1.25F, z[4] - 0.03F, 1.25F, 1.25F, z[4] + 0.1F));
         ModelPart throat = Fit.part(bell), tube = Fit.part(Fit.box(0, 0, 1, 3, 1, -0.35F, -2.4F, -0.35F, 0.35F, 0.1F, 0.35F));
         throat.setPos(0, -2.4F, 0);
         throat.xRot = -0.4F;

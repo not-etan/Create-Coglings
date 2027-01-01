@@ -66,6 +66,10 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     private Vec3 shift = Vec3.ZERO;
     private float aside, rolled, lean;
     private final float crouch, tuck;
+    /** How far it leans over and hangs its head: those with a low head far out in front would put it into the floor. */
+    private final float droop, bow;
+    /** How far the hips go down until it sits on the floor, legs ahead: what is left are its heels. */
+    private final float seat;
     private boolean loaded, packed;
     /** How much of its height a hat has left: tall ones fold. */
     public float hatFold = 1;
@@ -84,7 +88,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         skew = look == Look.UNICOG ? 0 : 14;
         twist = switch (look) { case UNICOG -> 36; case TRUNDLER -> 20; default -> 13; };
         crouch = switch (look) { case KETTLE -> 1.6F; case MANTEL -> 3.6F; case UNICOG -> 1; case SCUTTLER -> 3; case TRUNDLER -> 1; case DIVER -> 2.4F; case PADDLER, CRAWLER -> 0.8F; case COILER -> 0; default -> 3.2F; };
-        tuck = look == Look.TRUNDLER ? 1.8F : look == Look.DIVER ? 1 : look.ordinal() >= Look.SCUTTLER.ordinal() ? 0 : body.hasChild("collar") ? 2 : 3.8F; // further, and the collar would be in its eyes
+        tuck = look == Look.TRUNDLER ? 1.8F : look == Look.DIVER ? 1 : look.ordinal() >= Look.SCUTTLER.ordinal() ? 0 : look == Look.MANTEL || look == Look.KETTLE ? 1.2F : body.hasChild("collar") ? 2 : 3.8F; // further, and collar, cravat or gauge would be in its face
         keyOut = switch (look) { case KETTLE -> 2.7F; case UNICOG -> 2.05F; case SCUTTLER, PADDLER, CRAWLER -> 0; case TRUNDLER -> 2.1F; case DIVER -> 1.95F; case COILER -> 1.85F; default -> 1.9F; };
         cap = find("cap");
         collar = getAnyDescendantWithName("collar").orElse(null);
@@ -94,10 +98,13 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         keyAt = new Vector3f(key.x, key.y, key.z);
         rightArm = body.getChild("right_arm");
         leftArm = body.getChild("left_arm");
+        droop = switch (look) { case PADDLER, COILER, CRAWLER -> 0.2F; case SCUTTLER -> 0.4F; default -> 1; };
+        bow = look == Look.PADDLER ? 0.5F : look == Look.SCUTTLER || look == Look.CRAWLER ? 0.75F : 1;
         armLength = CrankPose.armLength(rightArm);
         rightLeg = getAnyDescendantWithName("right_leg").orElse(null);
         leftLeg = getAnyDescendantWithName("left_leg").orElse(null);
         legLength = rightLeg == null ? 0 : 24 - rightLeg.y;
+        seat = rightLeg == null ? 0 : Math.max(0, legLength - Math.max(2, bounds(rightLeg)[5] + 0.12F * bounds(rightLeg)[4]));
         float[] face = {0, 0, 0}; // top and front of the head's own boxes, not those of its cap
         head.visit(new PoseStack(), (pose, path, i, cube) -> {
             if (!path.isEmpty()) return;
@@ -242,9 +249,9 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         head.zRot = awake * (1 - amount) * 0.04F * Math.signum(Mth.sin(age * 0.12F)) * Math.min(1, Math.abs(Mth.sin(age * 0.12F)) * 4);
 
         // unwound: everything hangs
-        body.xRot += slump * 0.32F;
+        body.xRot += slump * 0.32F * droop;
         body.y += slump * 0.4F;
-        head.xRot += slump * 0.5F;
+        head.xRot += slump * 0.5F * bow;
         rightArm.xRot -= slump * 0.35F;
         leftArm.xRot -= slump * 0.35F;
 
@@ -347,8 +354,8 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         rightArm.y -= Math.max(0, down - spare); // hands off the floor, or off the tracks
         leftArm.y -= Math.max(0, down - spare);
         head.y += in;
-        float tall = HatLayer.tall(look, hat);
-        if (tall > 0) hatFold = 1 - Math.min(0.6F, (over - down - in) / tall);
+        float tall = HatLayer.tall(look, hat) - HatLayer.lift(look, 0); // what folding it all the way would save
+        if (hat != Hat.NONE) hatFold = 1 - Math.min(0.6F, (over - down - in) / tall);
     }
 
     /** Whatever still sticks out at the end of all poses is pressed down, so nothing ever goes through a ceiling. */
@@ -382,7 +389,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         if (hat == Hat.NONE) return top[0];
         if (look == Look.SCUTTLER) toBody(ms);
         else toHead(ms);
-        float peak = HatLayer.top(look) - HatLayer.tall(look, hat) * hatFold;
+        float peak = HatLayer.top(look) - HatLayer.lift(look, hatFold) - HatLayer.tall(look, hat) * hatFold;
         for (int k = 0; k < 4; k++) top[0] = Math.min(top[0], 16 * ms.last().pose().transformPosition((k & 1) == 0 ? -0.2F : 0.2F, peak / 16, (k & 2) == 0 ? -0.2F : 0.2F, v).y);
         return top[0];
     }
@@ -405,7 +412,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         float rest = idle(c, Idle.DOWN) * free, sit = Math.max(pose(c, Cogling.SIT), rest), steer = pose(c, Cogling.STEER) * free, pull = pose(c, Cogling.PULL) * free, watch = pose(c, Cogling.WATCH) * free, brace = pose(c, Cogling.BRACE) * free;
         float salute = Mth.lerp(pt, c.saluteO, c.salute);
         if (sit > 0.01F && rightLeg != null && leftLeg != null) {
-            float down = Math.max(0, legLength - 2) * sit;
+            float down = seat * sit;
             body.y += down;
             for (ModelPart leg : new ModelPart[] {rightLeg, leftLeg}) {
                 leg.y += down;
@@ -417,7 +424,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         idle(c, rest, free);
         if (brace > 0.01F) {
             body.y += 1.2F * brace;
-            body.xRot += 0.35F * brace;
+            body.xRot += 0.35F * brace * droop;
             head.xRot -= 0.25F * brace;
             rightArm.zRot += 0.9F * brace;
             leftArm.zRot -= 0.9F * brace;
@@ -491,9 +498,9 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         }
         if (nod > 0.01F) {
             float breath = Mth.sin(t * 0.08F);
-            head.xRot += nod * (0.5F + 0.07F * breath);
+            head.xRot += nod * (0.5F + 0.07F * breath) * bow;
             head.zRot += nod * 0.12F;
-            body.xRot += nod * (0.12F + 0.02F * breath);
+            body.xRot += nod * (0.12F + 0.02F * breath) * droop;
         }
         if (dance > 0.01F) {
             float beat = c.tickCount + pt, sway = Mth.sin(beat * 0.31F), hop = Math.abs(Mth.sin(beat * 0.31F));

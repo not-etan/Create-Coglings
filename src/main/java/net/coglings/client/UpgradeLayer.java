@@ -47,7 +47,7 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
 
         // the speedometer: worn like a watch, above the right wrist
         boolean pincers = look.ordinal() >= Look.SCUTTLER.ordinal();
-        float wrist = pincers ? 1.55F : switch (look) { case UNICOG -> 3.1F; case KETTLE -> 1.8F; default -> 2.5F; }, thick = look == Look.KETTLE ? 1.65F : 1.15F, wide = pincers ? 1.15F : 1.4F;
+        float wrist = pincers ? 1.55F : switch (look) { case UNICOG -> 3.1F; case KETTLE -> 1.8F; default -> 2.5F; }, thick = look == Look.KETTLE ? 1.65F : 1.15F, wide = pincers ? 1.2F : 1.4F;
         ModelPart strap = Fit.part(Fit.box(48, 24, 1, 3, 3, -1.15F, wrist - 0.5F, -thick, 1.15F, wrist + 0.5F, thick));
         ModelPart dial = Fit.part(Fit.box(0, 16, 1, 4, 4, -1.75F, -wide, -wide, -1.1F, wide, wide)), needle = Fit.part(Fit.box(20, 16, 1, 1, 1, -1.85F, -wide * 0.72F, -0.18F, -1.7F, 0.2F, 0.18F));
         dial.setPos(0, wrist, 0);
@@ -127,7 +127,7 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
         ModelPart turned = Fit.part(Fit.box(BRASS, 0, 1, 4, 1, a + 0.01F, -r, -t, b - 0.01F, r, t), Fit.box(BRASS, 0, 1, 1, 4, a + 0.01F, -t, -r, b - 0.01F, t, r));
         turned.xRot = (float) Math.PI / 4;
         turned.setInitialPose(turned.storePose());
-        return new ModelPart(List.of(Fit.box(BRASS, 0, 1, 4, 1, a, -r, -t, b, r, t), Fit.box(BRASS, 0, 1, 1, 4, a, -t, -r, b, t, r), Fit.box(COPPER, 0, 1, 3, 3, a + 0.02F, -o, -o, b - 0.02F, o, o), Fit.box(20, 22, 1, 1, 1, Math.min(a, a + hub), -r * 0.3F, -r * 0.3F, Math.max(b, b + hub), r * 0.3F, r * 0.3F)), Map.of("turned", turned));
+        return new ModelPart(List.of(Fit.box(BRASS, 0, 1, 4, 1, a, -r, -t, b, r, t), Fit.box(BRASS, 0, 1, 1, 4, a, -t, -r, b, t, r), Fit.box(COPPER, 0, 1, 3, 3, a + 0.02F, -o, -o, b - 0.02F, o, o), Fit.box(20, 22, 1, 1, 1, Math.min(a - 0.03F, a + hub), -r * 0.3F, -r * 0.3F, Math.max(b + 0.03F, b + hub), r * 0.3F, r * 0.3F)), Map.of("turned", turned));
     }
 
     @Override

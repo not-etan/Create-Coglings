@@ -100,10 +100,10 @@ final class Forester {
 
     boolean wantsAxe() { return broke && !hasAxe(); }
 
-    /** Like an angler and its rod: a new axe out of its own arms, or from where the wood goes. Null when there is none, and then the crops are all it does. */
+    /** Like an angler and its rod: a new axe or pickaxe out of its own arms, or from where the harvest goes. Null when there is none, and then the crops are all it does. */
     @Nullable
-    CoglingStatus fetchAxe() {
-        for (int i = 0; i < c.load().getContainerSize(); i++) if (c.load().getItem(i).is(ItemTags.AXES)) {
+    CoglingStatus fetch(net.minecraft.tags.TagKey<Item> kind) {
+        for (int i = 0; i < c.load().getContainerSize(); i++) if (c.load().getItem(i).is(kind)) {
             c.setTool(c.load().removeItemNoUpdate(i));
             c.loadChanged();
             return CoglingStatus.WORKING;
@@ -111,7 +111,7 @@ final class Forester {
         if (c.tickCount - axeLook < 40 && axeAt == null) return null;
         axeLook = c.tickCount;
         axeAt = null;
-        for (WorkPoint p : job.stores()) if (job.mayUse(p.pos()) && c.port(p) instanceof ItemPort port) for (int i = 0; i < port.slots(); i++) if (port.peek(i, 1).is(ItemTags.AXES)) {
+        for (WorkPoint p : job.stores()) if (job.mayUse(p.pos()) && c.port(p) instanceof ItemPort port) for (int i = 0; i < port.slots(); i++) if (port.peek(i, 1).is(kind)) {
             axeAt = p;
             switch (job.goTo(p)) {
                 case MOVING -> { return CoglingStatus.WALKING; }

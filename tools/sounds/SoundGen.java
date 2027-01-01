@@ -14,6 +14,8 @@ public class SoundGen {
     static final int TAIL = 6000;
     static Random random;
     static double[] out;
+    /** How much of a machine the voice is. 0: a plain reed. 1: it buzzes a bit and rings in a tin body. 2: more of both, and its pitch moves in little jumps of a semitone or more instead of sliding. */
+    static final int ROBOT = Integer.getInteger("robot", 0);
 
     interface Curve { double at(double x); }
 
@@ -146,15 +148,23 @@ public class SoundGen {
 
     /** The voice: a small reed. Bright 0 is nearly a whistle, 1 nearly a kazoo. */
     static void voice(double at, double seconds, Curve hertz, Curve loud, double bright) {
-        double phase = 0;
-        int n = (int) (seconds * RATE), from = (int) (at * RATE);
-        for (int i = 0; i < n && from + i < out.length; i++) {
-            double x = i / (double) n, f = hertz.at(x), s = 0;
+        double phase = 0, step = 0.028 / seconds;
+        int n = (int) (seconds * RATE), from = (int) (at * RATE), pipe = (int) (0.0011 * RATE);
+        double[] v = new double[n + (ROBOT > 0 ? RATE / 50 : 0)]; // the tin rings on a moment
+        for (int i = 0; i < n; i++) {
+            double x = i / (double) n, s = 0;
+            double f = ROBOT > 1 ? semitone(hertz.at(Math.min(1, (Math.floor(x / step) + 0.5) * step))) : hertz.at(x);
             phase += TAU * f / RATE;
-            for (int k = 1; k <= 9 && k * f < 9000; k++) s += Math.pow(bright * 0.8, k - 1) * (k % 2 == 0 ? 0.7 : 1) * Math.sin(k * phase);
-            out[from + i] += loud.at(x) * s * 0.7;
+            for (int k = 1; k <= 9 && k * f < 9000; k++) s += Math.pow(bright * 0.8 + 0.12 * ROBOT, k - 1) * (k % 2 == 1 ? 1 : ROBOT > 0 ? 0.3 : 0.7) * Math.sin(k * phase);
+            v[i] = loud.at(x) * s * 0.7;
+            if (ROBOT > 0) v[i] *= 1 - (0.2 + 0.15 * ROBOT) * (0.5 - 0.5 * Math.cos(TAU * 52 * i / RATE));
         }
+        if (ROBOT > 0) for (int i = pipe; i < v.length; i++) v[i] += (0.36 + 0.06 * ROBOT) * v[i - pipe];
+        for (int i = 0; i < v.length && from + i < out.length; i++) out[from + i] += v[i] * (i < n ? 1 : (v.length - i) / (double) (v.length - n));
     }
+
+    /** The nearest note of a piano. */
+    static double semitone(double hertz) { return 440 * Math.pow(2, Math.round(12 * Math.log(hertz / 440) / Math.log(2)) / 12.0); }
 
     /** One note of it, with a little run-up. */
     static void note(double at, double seconds, double hertz, double loud) {

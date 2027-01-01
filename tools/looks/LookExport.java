@@ -15,6 +15,7 @@ public class LookExport {
             StringBuilder o = new StringBuilder(); int n = 0;
             if (id.equals("original")) { o.append(",\n  \"overrides\": ["); for (String s : LOOKS.keySet()) { if (n > 0) o.append(n > 1 ? "," : "").append("\n    {\"predicate\": {\"create_coglings:look\": ").append(n).append("}, \"model\": \"create_coglings:item/cogling_").append(s).append("\"}"); n++; } o.append("\n  ]"); }
             ArtGen.itemModel(id.equals("original") ? "cogling" : "cogling_" + id, sheet, o.toString(), k.texH());
+            if (id.equals("original")) { ArtGen.only = Set.of("body", "collar", "left_leg", "right_leg"); ArtGen.itemModel("incomplete_cogling", sheet, "", k.texH()); ArtGen.only = null; } // on the assembly line: no head, arms or key yet
             String E = id.toUpperCase(Locale.ROOT);
             pick.append("            case ").append(E).append(" -> ").append(id).append("(root);\n");
             if (!k.motions.isEmpty()) moves.append("            case ").append(E).append(" -> List.of(").append(String.join(", ", k.motions)).append(");\n");

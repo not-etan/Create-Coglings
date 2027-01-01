@@ -224,6 +224,8 @@ Sneak-click a redstone source or gauge with the card. Haul, Crank, Harvest, Gath
 - When you log in, you are told in one line which of your Coglings are stuck or run down.
 - `/coglings crew` prints the same list into the chat.
 
+**Coglings off the line.** For a big crew, build them by Sequenced Assembly instead of by hand: a brass sheet on a belt or Depot, then Deployers with a Cogwheel, Andesite Alloy, a Golden Sheet and an Electron Tube, in that order, and a Mechanical Press at the end. That is half the brass, cogwheels and alloy of the crafting recipe, and one gold instead of the four in a clock. Every Cogling comes off the line, none is lost. They arrive wound down and with the first look; pick another on the look screen.
+
 ## Crews
 All jobs work on moving Sable craft: airships, submarines, walkers, cars. Marks are tied to the nearest Winding Dock (within 64 blocks; a Bell does not do) and follow it when the craft is assembled, taken apart or lands. Coglings are drawn at the angle of the deck. Coglings slide from about 37 degrees of tilt unless seated. They don't step between ship and shore, but Haul tosses items across: its marks may be ashore and on a ship, or on two ships. The Cogling stays on its own side and throws, or catches, up to `tossRange` (9) blocks far; while the ship is away it waits. The same goes for a ditch it can't cross. Only items fly: fluids have to be carried.
 How to crew each kind of craft, what to watch and what to avoid: [CREWS.md](CREWS.md).
@@ -308,6 +310,6 @@ All costs at 0 means they never need winding again.
 - If the only dock is taken, or someone stands in front of it, a Cogling stops working at 5% and waits with its last bit of spring. A Cogling with a Maintenance card winds it meanwhile.
 - Dock on fuel: 12 tension per burn tick. One coal gives 16 minutes of walking or 4 minutes of cranking.
 - Cranking at 32 RPM makes 512 SU, twice what a player makes (`crankOutput`). Measured in the game after paying for the dock: one Cogling averages 380 SU (a Starbuncle Wheel with gold makes 384), but its power pauses for about 37 seconds every 4 minutes. Two sharing one crank give 444 SU with the shaft turning 96% of the time. Two with a crank each and one dock give 822 SU.
-- This is net free power, like Create's water wheels. The price is the build cost: brass, an electron tube and a clock per Cogling, plus the dock.
+- This is net free power, like Create's water wheels. The price is the build cost: brass, an electron tube and a clock per Cogling, plus the dock (about half of that off an assembly line).
 - Maintenance is not free winding: a gift of 3,000 tension comes out of the mechanic's own spring, and what a Winding Pack gives comes from a dock. It fills at 108 per tick.
 

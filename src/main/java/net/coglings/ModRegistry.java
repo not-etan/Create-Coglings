@@ -76,6 +76,8 @@ public final class ModRegistry {
         BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_YELLOW).strength(1.5F, 6F).sound(SoundType.COPPER).noOcclusion().noCollission().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
 
     public static final DeferredItem<CoglingItem> COGLING_ITEM = ITEMS.registerItem("cogling", CoglingItem::new, new Item.Properties().stacksTo(1).fireResistant());
+    /** What lies on the belt between the stations of the assembly line. */
+    public static final DeferredItem<com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem> INCOMPLETE_COGLING = ITEMS.registerItem("incomplete_cogling", com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem::new, new Item.Properties().fireResistant());
     public static final DeferredItem<BlockItem> WINDING_DOCK_ITEM = ITEMS.registerSimpleBlockItem(WINDING_DOCK);
     public static final DeferredItem<BlockItem> JOB_BOARD_ITEM = ITEMS.registerSimpleBlockItem(JOB_BOARD);
     public static final DeferredItem<BlockItem> BRASS_POLE_ITEM = ITEMS.registerSimpleBlockItem(BRASS_POLE);

@@ -480,9 +480,11 @@ public class ArtGen {
 
     /** block-model version of the standing pose, so the item shows the real figure without any custom item renderer */
     private static double tall = 1;
+    /** When set, only these parts are in the item: a Cogling still on the assembly line. */
+    static Set<String> only;
     static void itemModel(String file, String sheet, String overrides, int texH) throws IOException {
         tall = texH / 64.0; StringBuilder e = new StringBuilder(); double k = 0.8;
-        for (Part p : PARTS.values()) { if (p.name.equals("fine_key") || p.name.equals("needle")) continue;
+        for (Part p : PARTS.values()) { if (p.name.equals("fine_key") || p.name.equals("needle") || only != null && !only.contains(p.name)) continue;
             double ox = 0, oy = 0, oz = 0; for (Part q = p; q != null; q = q.parent == null ? null : PARTS.get(q.parent)) { ox += q.px; oy += q.py; oz += q.pz; }
             for (Cube c : p.cubes) { if (p.ry > 90) { /* 135 degrees = a 90 degree bar turned by 45 */ }
                 double x0 = c.x - c.grow, x1 = c.x + c.w + c.grow, y0 = c.y - c.grow, y1 = c.y + c.h + c.grow, z0 = c.z - c.grow, z1 = c.z + c.d + c.grow; int w = c.w, d = c.d, h = c.h, u = c.u, v = c.v;

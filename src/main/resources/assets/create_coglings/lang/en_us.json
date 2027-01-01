@@ -884,6 +884,7 @@
   "item.create_coglings.cargo_frame.tooltip.condition1" : "When R-Clicked on a Cogling",
   "item.create_coglings.cargo_frame.tooltip.summary" : "An upgrade for _Coglings_. Lets them carry _more items_ per trip.",
   "item.create_coglings.cogling" : "Cogling",
+  "item.create_coglings.incomplete_cogling" : "Unfinished Cogling",
   "item.create_coglings.cogling.tooltip.behaviour1" : "Turns the key on its back and _winds_ it a little. _Sneak_ to make it _forget_ its job.",
   "item.create_coglings.cogling.tooltip.behaviour2" : "Starts working on that card's _job_.",
   "item.create_coglings.cogling.tooltip.behaviour3" : "_Pauses_ or _resumes_ work. _Sneak_ to pick it up, with everything it remembers.",

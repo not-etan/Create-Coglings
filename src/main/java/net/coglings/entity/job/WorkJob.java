@@ -310,8 +310,10 @@ public abstract class WorkJob {
                 if (!over.isEmpty()) c.spawnAtLocation(over);
             });
             moved |= rest.getCount() != most || !ItemStack.isSameItemSameComponents(rest, s);
-            // an empty bucket from a Blaze Burner, say: with nowhere to put it, it would block the job for good
-            if (!rest.isEmpty() && !ItemStack.isSameItem(rest, s) && findDeposit(rest, null) == null) {
+            // an empty bucket from a Blaze Burner, say: with nowhere to put it, it would block the job for good.
+            // The same for what a machine hands back in exchange, as a cannon does with its empty ammo container
+            boolean swapped = port instanceof ItemPort.Arm && !ItemStack.isSameItemSameComponents(rest, s);
+            if (!rest.isEmpty() && (swapped || !ItemStack.isSameItem(rest, s)) && findDeposit(rest, null) == null) {
                 c.spawnAtLocation(rest);
                 rest = ItemStack.EMPTY;
             }

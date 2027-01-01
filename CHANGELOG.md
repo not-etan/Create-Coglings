@@ -23,6 +23,7 @@
 - Chain Conveyor rides: on a long way a Cogling hangs on to a turning chain from wheel to wheel, which costs its spring nothing. Setting `rideChains`
 - Chores for pack makers: a `hand_fed` entry can say when a block wants its item (`property`, `when`), and such a chore is clicked the way a player clicks
 - Other mods: Coglings have map icons in Xaero's Minimap and JourneyMap, one for each look
+- Haulers put down what a machine hands back in exchange when no drop-off takes it, such as the empty ammo container of a Create Big Cannons autocannon
 - Other mods: with CC: Tweaked a Winding Dock is a peripheral that lists its crew; with Open Parties and Claims the members of your party count as friends under `ownerOnly`
 - Elevator rides: to a floor that no stairs lead to, a Cogling calls a Create elevator, rides it and steps out. Setting `rideElevators`
 - For the fun of it, each with its own switch: a paper hat on a Cogling's build day, an umbrella when it stands in the rain, a wiggle and a puff of cogs for a pat on the head, running in circles and sitting down dizzy when it is overwound, hat tips between two that meet, a wave when its owner comes back after a day away, games of catch with a cog, and a seat at a campfire at night

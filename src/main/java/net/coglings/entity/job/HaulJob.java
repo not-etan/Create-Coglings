@@ -2,6 +2,7 @@ package net.coglings.entity.job;
 
 import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.content.logistics.filter.FilterItemStack;
+import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -18,7 +19,9 @@ import net.coglings.entity.Flow;
 import net.coglings.entity.ItemPort;
 import net.coglings.entity.Toss;
 import net.coglings.entity.Travel;
+import net.coglings.order.Returns;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -54,6 +57,8 @@ public class HaulJob extends WorkJob {
         sincePoint = slot = rest = throwing = 0;
         poured = false;
         aim = null;
+        if (wish != null) Returns.release(c, wish);
+        wish = null;
         pack.interrupt();
     }
 
@@ -63,7 +68,8 @@ public class HaulJob extends WorkJob {
             throwing--;
             return CoglingStatus.WORKING;
         }
-        if (c.isCarrying()) return carriesMail() ? bringMail() : deliver();
+        if (c.isCarrying()) return sender != null ? putAway() : carriesMail() ? bringMail() : deliver();
+        sender = null;
         if (pack.isBusy()) return pack.tick();
         if (source == null && !poured) { // items and fluid take turns; what is in a pack already goes out even when the lookout says stop
             poured = true;
@@ -78,6 +84,10 @@ public class HaulJob extends WorkJob {
             return unreachableOr(CoglingStatus.WATCHING);
         }
         if (sources.isEmpty() || deposits.isEmpty() && !card.sorts()) return CoglingStatus.NOTHING;
+        if (source == null && card.sorts()) {
+            CoglingStatus s = fetchBack();
+            if (s != null) return s;
+        }
         if (source == null) {
             if (rest-- > 0) return unreachableOr(needs != null ? CoglingStatus.UNFIT : stuck ? CoglingStatus.BLOCKED : CoglingStatus.NOTHING);
             if (!search()) return c.status().isStationed() ? CoglingStatus.NOTHING : c.status();
@@ -283,11 +293,17 @@ public class HaulJob extends WorkJob {
         ItemStack box = c.load().getItem(slot);
         ServerPlayer p = reader(box, from);
         if (p == null || missed > AWAY) return bringBack(slot, box);
+        CoglingStatus s = after(p);
+        if (s != null) return s;
+        hand(p, slot, box);
+        return CoglingStatus.WORKING;
+    }
+
+    /** Goes where a player is. Null as soon as it is near enough to hand something over, or to throw it: up on a ledge, or across a ditch. */
+    @Nullable
+    private CoglingStatus after(ServerPlayer p) {
         c.setAt(p.getDisplayName());
-        if (p.distanceToSqr(c) <= HAND * HAND && c.hasLineOfSight(p)) {
-            hand(p, slot, box);
-            return CoglingStatus.WORKING;
-        }
+        if (p.distanceToSqr(c) <= HAND * HAND && c.hasLineOfSight(p)) return null;
         BlockPos at = p.blockPosition();
         for (int i = 0; i < 4 && !p.onGround() && c.level().getBlockState(at.below()).getCollisionShape(c.level(), at.below()).isEmpty(); i++) at = at.below(); // in the middle of a jump
         if (aim == null || aim.distSqr(at) > 2 * 2) aim = at;
@@ -301,9 +317,7 @@ public class HaulJob extends WorkJob {
                 missed++;
                 aim = null;
             }
-            case FAILED -> { // up on a ledge, or across a ditch: a throw will do
-                if (c.travel().across(aim, CoglingsConfig.TOSS.get()) == Travel.Result.ARRIVED) hand(p, slot, box);
-            }
+            case FAILED -> { if (c.travel().across(aim, CoglingsConfig.TOSS.get()) == Travel.Result.ARRIVED) return null; }
         }
         return CoglingStatus.WORKING;
     }
@@ -326,6 +340,98 @@ public class HaulJob extends WorkJob {
         aim = null;
         from = null;
         c.setAt(Component.empty());
+    }
+
+    // ------------------------------------------------------------------------------------------------ back to the storage
+
+    private static final int FULL = 200;
+    /** What a player would like to have put away, while it is on its way to them. */
+    @Nullable private Returns.Wish wish;
+    /** Whose things it is taking to the storage, and for how long that has had no room for them. */
+    @Nullable private String sender;
+    private int stuffed;
+
+    /** Gets what a player sends back with an Order Pad. Null when nobody has anything for it. */
+    @Nullable
+    private CoglingStatus fetchBack() {
+        if (wish == null) {
+            if (c.tickCount % 10 != 0) return null;
+            for (WorkPoint p : sources) {
+                if (wish != null || !usable(p.pos()) || !(c.level().getBlockEntity(p.pos()) instanceof PackagerBlockEntity)) continue;
+                wish = Returns.find(c, p.pos(), r -> Mail.isNear(c, r, p.pos()) && !c.travel().isAvoided(r.blockPosition()));
+                if (wish != null) from = p;
+            }
+            missed = 0;
+            if (wish == null) return null;
+        }
+        ServerPlayer p = Returns.player(c, wish);
+        if (p == null || !Mail.isNear(c, p, from.pos()) || missed > AWAY / 3 || !Returns.hold(c, wish)) {
+            Returns.release(c, wish);
+            wish = null;
+            aim = null;
+            missed = 0;
+            c.setAt(Component.empty());
+            return null;
+        }
+        CoglingStatus s = after(p);
+        if (s != null) return s;
+        ItemStack box = Returns.take(p, wish);
+        Returns.release(c, wish);
+        wish = null;
+        aim = null;
+        c.setAt(Component.empty());
+        if (box.isEmpty()) return CoglingStatus.WORKING;
+        sender = p.getGameProfile().getName();
+        stuffed = 0;
+        if (p.distanceToSqr(c) <= HAND * HAND) c.act(p.blockPosition());
+        else {
+            c.toss(p.blockPosition(), box, true);
+            throwing = Toss.TIME;
+        }
+        p.level().playSound(null, p.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.3F, 0.9F);
+        ItemStack over = c.pickUp(box);
+        if (!over.isEmpty()) c.spawnAtLocation(over);
+        return CoglingStatus.WORKING;
+    }
+
+    /** To the Packager, which unpacks it. If there is no room for it, its owner gets it back like any other package. */
+    private CoglingStatus putAway() {
+        int slot = 0;
+        while (c.load().getItem(slot).isEmpty()) slot++;
+        ItemStack box = c.load().getItem(slot);
+        Travel.Result r = from == null || !usable(from.pos()) || stuffed > FULL ? Travel.Result.FAILED : reach(from);
+        if (r == Travel.Result.MOVING) return CoglingStatus.WALKING;
+        if (r == Travel.Result.ARRIVED) {
+            if (!(c.port(from) instanceof ItemPort port) || !accepts(port, box)) { // it may only be busy with a package of its own
+                stuffed++;
+                return CoglingStatus.BLOCKED;
+            }
+            c.load().setItem(slot, port.insert(box, false));
+            c.loadChanged();
+            handle(from, box, false);
+            c.service().add(card.job(), 1);
+            sender = null;
+            from = null;
+            return CoglingStatus.WORKING;
+        }
+        PackageItem.addAddress(box, sender);
+        if (reader(box, from) instanceof ServerPlayer p) p.displayClientMessage(Component.translatable("create_coglings.order.full").withStyle(net.minecraft.ChatFormatting.GOLD), true);
+        sender = null;
+        missed = 0;
+        judged = ItemStack.EMPTY;
+        return CoglingStatus.WORKING;
+    }
+
+    @Override
+    public void save(CompoundTag t) {
+        if (sender != null) t.putString("Sender", sender);
+        if (from != null) t.putLong("From", from.pos().asLong());
+    }
+
+    @Override
+    public void load(CompoundTag t) {
+        sender = t.contains("Sender") ? t.getString("Sender") : null;
+        if (t.contains("From") && card.pointAt(BlockPos.of(t.getLong("From"))) instanceof WorkPoint p) from = p;
     }
 
     private CoglingStatus bringBack(int slot, ItemStack box) {
@@ -352,7 +458,7 @@ public class HaulJob extends WorkJob {
     }
 
     @Override
-    public boolean canDeliver() { return carriesMail() || super.canDeliver(); }
+    public boolean canDeliver() { return sender != null || carriesMail() || super.canDeliver(); }
 
     private void nextPoint() {
         point = (point + 1) % sources.size();

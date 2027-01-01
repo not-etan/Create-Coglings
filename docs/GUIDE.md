@@ -168,6 +168,8 @@ These three need only Create.
 - A marked container (twice) with a sign on it gets the packages whose address is on the sign. `*` stands for anything, as on a Packager's sign.
 - Whatever else turns up goes to a marked container without a sign, if there is one. Otherwise it stays where it is.
 
+**Sending things back.** The Order Pad's second tab, "Send back", shows what you have with you. Pick items as for an order, and press Send. They stay in your pockets until a Cogling comes for them: one with a sorting card that has the Packager of this stock network marked, no further away than for a delivery. It packs them up, takes them to the Packager, and the Packager puts them into the storage. If there is no room there, you get the package back. If nobody has come after a minute, you are told, and nothing has left your pockets.
+
 Without sorting, packages are carried like any other item.
 
 ## Lookouts

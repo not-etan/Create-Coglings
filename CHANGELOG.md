@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Order Pad: links to one of Create's stock networks, shows what is in stock from anywhere, and sends for it
+- The Order Pad also sends things back: a Cogling with a sorting card fetches them from you and takes them to the Packager
 - Delivery: a Haul Cogling that sorts brings packages to the player they are addressed to, or to the marked container with that address on a sign
 - Haul marks can have an amount: sneak and scroll over one with the card in hand. An orange mark is kept at that many of each item, a blue one keeps that many back
 - Sorting: a button on Haul and Gather cards sends each item to the container that already has some of it

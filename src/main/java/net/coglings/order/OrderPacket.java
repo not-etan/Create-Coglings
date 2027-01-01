@@ -53,6 +53,13 @@ public final class OrderPacket {
         @Override public Type<Order> type() { return TYPE; }
     }
 
+    /** Things from the player's pockets that are to go into the storage. */
+    public record Back(List<BigItemStack> items) implements CustomPacketPayload {
+        public static final Type<Back> TYPE = new Type<>(Coglings.id("order_back"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Back> STREAM_CODEC = StreamCodec.composite(BigItemStack.STREAM_CODEC.apply(ByteBufCodecs.list(KINDS)), Back::items, Back::new);
+        @Override public Type<Back> type() { return TYPE; }
+    }
+
     /** Set by the side that has a screen. */
     public static Consumer<Stock> arrived = s -> {};
     private static final Map<ServerPlayer, Long> ASKED = new WeakHashMap<>(), ORDERED = new WeakHashMap<>();
@@ -61,6 +68,7 @@ public final class OrderPacket {
         var r = e.registrar("1");
         r.playToServer(Ask.TYPE, Ask.STREAM_CODEC, OrderPacket::asked);
         r.playToServer(Order.TYPE, Order.STREAM_CODEC, OrderPacket::ordered);
+        r.playToServer(Back.TYPE, Back.STREAM_CODEC, OrderPacket::sentBack);
         r.playToClient(Stock.TYPE, Stock.STREAM_CODEC, (s, ctx) -> arrived.accept(s));
     }
 
@@ -110,6 +118,13 @@ public final class OrderPacket {
         }
         AllSoundEvents.STOCK_TICKER_REQUEST.playOnServer(p.level(), p.blockPosition());
         p.displayClientMessage(Component.translatable("create_coglings.order.sent", to).withStyle(ChatFormatting.GREEN), true);
+    }
+
+    private static void sentBack(Back b, IPayloadContext ctx) {
+        if (!(ctx.player() instanceof ServerPlayer p) || !mayAsk(ORDERED, p, 5)) return;
+        UUID id = network(p);
+        if (id == null) say(p, "locked", ChatFormatting.RED);
+        else if (Returns.wish(p, id, b.items)) say(p, "fetched", ChatFormatting.GREEN);
     }
 
     private static void say(ServerPlayer p, String what, ChatFormatting colour) { p.displayClientMessage(Component.translatable("create_coglings.order." + what).withStyle(colour), true); }

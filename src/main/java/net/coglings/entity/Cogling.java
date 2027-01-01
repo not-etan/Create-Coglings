@@ -1578,6 +1578,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private void packUp(Player player) {
         if (packed) return;
         packed = true;
+        if (job != null) job.abandon();
         halt();
         IWrenchable.playRemoveSound(level(), blockPosition());
         player.getInventory().placeItemBackInInventory(toItem());

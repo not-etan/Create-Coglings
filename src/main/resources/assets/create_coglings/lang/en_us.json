@@ -531,7 +531,7 @@
   "create_coglings.ponder.seats.header" : "Shopkeepers and conductors",
   "create_coglings.ponder.seats.text_1" : "Some work needs no card. Lead a Cogling onto a Seat with a Lead, and it stays there",
   "create_coglings.ponder.seats.text_2" : "Beside a Stock Ticker it is the Stock Keeper. Right-click it to see and order what is in stock",
-  "create_coglings.ponder.seats.text_3" : "To have it back for other work, break the Seat",
+  "create_coglings.ponder.seats.text_3" : "To have it back for other work, sneak and right-click it with a Wrench",
   "create_coglings.ponder.seats.text_4" : "On the Seat at a train's controls, it can be the conductor",
   "create_coglings.ponder.seats.text_5" : "Once the train is assembled, hand it a Schedule. It goes by that, whatever its card says",
   "create_coglings.ponder.seats.text_6" : "Neither of them uses up any winding for that",

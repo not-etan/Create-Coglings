@@ -33,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
  * Which end of the ship is the bow it sees by itself, from where the ship goes when it goes ahead.
  */
 final class PilotJob extends RouteJob {
-    private static final int LOOK = 5, STILL = 200, LONG_STOP = 100;
+    private static final int LOOK = 5, STILL = 200, LONG_STOP = 100, NOTCHES = 32;
     private static final double SLOW = 0.7;
 
     private final List<Order.Way> ways;
@@ -165,6 +165,25 @@ final class PilotJob extends RouteJob {
     /** Someone else with this card who could steer. */
     private boolean hasRelief(UUID ship) {
         return !level().getEntitiesOfClass(Cogling.class, c.getBoundingBox().inflate(48), o -> o != c && o.status() == CoglingStatus.STANDBY && o.workCard().marks() == card.marks() && ship.equals(Ships.under(o)) && o.tension() > o.maxTension() / 2).isEmpty();
+    }
+
+    /** Nobody can bring the ship to a halt after this, so every control goes back to rest at once, or it would fly on by itself. */
+    @Override
+    public void abandon() {
+        if (isAtRest()) return;
+        Order[] rest = { Order.STOP, Order.STRAIGHT, Order.LEVEL };
+        for (int axis = 0; axis < Order.AXES; axis++) for (Map.Entry<Knob, Setting> e : targets(rest, axis).entrySet()) {
+            BlockPos pos = e.getKey().pos;
+            Setting to = e.getValue();
+            net.minecraft.core.Direction side = sideOf(pos);
+            Dial dial = Dials.of(level(), pos, to);
+            if (dial == null || !ticking(pos) || dial.isHeld(level(), pos)) continue;
+            for (int i = 0; i < NOTCHES && !dial.isAt(level(), pos, side, to); i++) {
+                Setting now = dial.read(level(), pos, side, to), step = to;
+                if (dial.notch() > 0 && now != null && now.row() == to.row()) step = to.withValue(now.value() + Integer.signum(to.value() - now.value()));
+                if (!dial.write(level(), pos, side, step, c.hands())) break;
+            }
+        }
     }
 
     private boolean isAboard() { return work.get(0).ship().isPresent() && work.get(0).isHere(level()) && work.get(0).ship().get().equals(Ships.under(c)); }

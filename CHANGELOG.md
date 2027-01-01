@@ -8,6 +8,11 @@
 - The Battery Pack is now the Winding Pack and holds winding instead of FE: a Maintenance Cogling fills it at a Winding Dock and winds the others where they work. Energy can no longer be hauled; what is left in a pack becomes winding. The settings `batterySize` and `windingEnergy` are replaced by `packWinding`
 - It has two springs instead of lamps, in the world and as an item: the tighter they are, the more is in it
 - New settings for each player: `noiseVolume` and `ticking`
+- Three new Ponder scenes: jobs that are done in an area, feeding Blaze Burners, and Coglings as Stock Keepers and train conductors. The guide covers them too
+- Tank Pack, Winding Pack and Duty Roster have information pages of their own in JEI
+- A Cogling without Brass Plating says so when you offer it a weapon
+- One with a Duty Roster no longer clicks each time it has a look at its other card
+- The settings for the whistle's range and for swimming show their names
 
 ## 1.0.0
 First release, for Minecraft 1.21.1, NeoForge and Create 6.0.10 or a newer 6.0.x.

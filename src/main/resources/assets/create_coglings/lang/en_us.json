@@ -221,6 +221,7 @@
   "create_coglings.configuration.platingHealth" : "Plating: extra health",
   "create_coglings.configuration.power" : "Power from cranking",
   "create_coglings.configuration.putOutFires" : "Put out fires",
+  "create_coglings.configuration.questChapter" : "Chapter in FTB Quests",
   "create_coglings.configuration.range" : "Range and cards",
   "create_coglings.configuration.rebuild" : "Rebuild what was destroyed",
   "create_coglings.configuration.rebuildDays" : "Forget damage after (days)",

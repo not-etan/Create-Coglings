@@ -2,7 +2,7 @@
 
 Small wind-up brass workers for Create (Minecraft 1.21.1, NeoForge, Create 6.0.10 or a newer 6.0.x).
 Works on its own with Create. Needed on the server and by every player.
-Extra support when present: Jade, JEI, Sable with Create: Aeronautics/Simulated (moving ships), Deep Seas (submarines), High Seas (boat engines), Let It Walk (walkers), Dash Panels, Automobility, TFMG, Create: New Age, Steam 'n' Rails. Other mods' machines work through their levers, buttons, number boxes and block states without special support.
+Extra support when present: Jade, JEI, Sable with Create: Aeronautics/Simulated (moving ships), Deep Seas (submarines), High Seas (boat engines), Let It Walk (walkers), Dash Panels, Automobility, TFMG, Create: New Age, Steam 'n' Rails, FTB Quests. Other mods' machines work through their levers, buttons, number boxes and block states without special support.
 
 ## How it works
 1. Craft a **Cogling** and place it. It starts wound down.
@@ -194,6 +194,15 @@ Coglings use the interfaces that mods share: item storage, block states, Create'
 - Coglings far from players only work in loaded chunks. ServerCore: leave `create_coglings:cogling` out of its activation range.
 - Pack makers: Mindful Darkness needs `!create_coglings:textures/gui/punch_card.png`, `!create_coglings:textures/gui/player_inventory.png` and font blacklist `item.create_coglings.punch_card` and `create_coglings.screen.records`. Mob Plaques: `create_coglings:cogling` in `no_plaque_mobs`. Better Combat: `"create_coglings:cogling": "NEUTRAL"` in `player_relations`.
 
+## The chapter in FTB Quests
+With FTB Quests installed, its quest book gets a chapter "Create: Coglings": the first Cogling, each job, the upgrades and a few things to do with a crew. Most quests notice by themselves that something has been done. The two about crews on ships are only there with Sable. Without FTB Quests nothing changes.
+
+For pack makers:
+- The chapter comes from the mod's jar and is not written into `config/ftbquests`, so it grows with the mod. It stands behind your own chapters.
+- Edit it in the game like any other (`/ftbquests editing_mode`). From then on your book has its own copy, `chapters/create_coglings.snbt`, and that is the one that counts. Delete the file to get the mod's chapter back.
+- To do without it, turn off `questChapter`, and delete that file if there is one. The setting is in `config/create_coglings-server.toml` and goes for every world of the pack.
+- For quests of your own there is an advancement for each job, given when one of a player's Coglings has done something in it: `create_coglings:job/haul`, `crank`, `harvest`, `gather`, `operate`, `maintain`, `guard`, `herd`, `route` and `fish`. Players don't see them.
+
 ## For other mods and data packs
 - Block capabilities `create_coglings:control` (`CoglingControl`) and `create_coglings:gauge` (`CoglingGauge`) in `net.coglings.api`: a machine offers its own settings or a value to watch.
 - Data maps for blocks: `create_coglings:controls` (which state properties a click changes, and whether it takes a sneaking click), `create_coglings:hand_fed`, `create_coglings:harvest` (which property shows that a plant is ripe, from which value, what it goes back to, and whether it is picked with a click).
@@ -228,7 +237,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | `jobs` | Each of the ten jobs on or off |
 | `trades` | Guards' damage (4) and its cost, how often an animal is milked (300 s), how long a bite takes (20 s) and how often it is landed (35%), rebuilding (on) and how long damage is remembered (7 days), putting out fires (on), how far they toss (9) |
 | `routes` | Longest route (20,000 blocks), cars (8) and ships (2) per player under way, cars travel unseen (on), going on while the owner is away (as the card says) |
-| `behavior` | Open doors and gates (on), drive vehicles (on), climb back aboard (on), owners only (off), Coglings per player (0 = no limit), work songs (on) |
+| `behavior` | Open doors and gates (on), drive vehicles (on), climb back aboard (on), owners only (off), Coglings per player (0 = no limit), work songs (on), a chapter in FTB Quests `questChapter` (on) |
 | Display (client) | Goggle information, outlines and hints of the card, idle poses, service pins on the chest (on), how loud Coglings are `noiseVolume` (100%), ticking of low springs `ticking` (on), things worn on the head `wornItems`, holiday hats `holidayHats` and cardboard boxes `duckAndCover` (all on) |
 
 All costs at 0 means they never need winding again.

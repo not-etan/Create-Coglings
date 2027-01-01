@@ -28,6 +28,7 @@ import net.coglings.Hat;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.Handcar;
 import net.coglings.entity.Idle;
+import net.coglings.entity.Rungs;
 import net.coglings.ships.Ships;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -178,6 +179,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     private float climb, climbSlide, climbLeft, climbAhead;
     private double climbAt;
     private boolean onPole;
+    @Nullable private Quaternionf upright;
 
     /** Long and low, or on tracks: it goes up a wall with its nose first, as it goes along the ground. The others hold on upright. */
     public boolean climbsFlat() { return flat; }
@@ -189,16 +191,24 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         climb = c.isAlive() ? c.rungs.on(partialTick) : 0;
         double px = CoglingRenderer.SCALE * c.getScale() / 16;
         rolled += (float) (c.rungs.rolled(partialTick) / px / ARC);
+        upright = null;
         if (climb == 0) return;
-        Vec3 feet = c.getPosition(partialTick);
-        double[] away = c.rungs.away(feet);
-        climbLeft = (float) (away[0] / px);
-        climbAhead = (float) (away[1] / px);
-        climbAt = feet.y;
+        Rungs.Grip grip = c.rungs.grip(c, c.getPosition(partialTick), partialTick);
+        if (grip == null) {
+            climb = 0;
+            return;
+        }
+        climbLeft = (float) (grip.left() / px);
+        climbAhead = (float) (grip.ahead() / px);
+        climbAt = grip.height();
+        upright = new Quaternionf().slerp(grip.upright(), climb);
         climbSlide = c.rungs.slide(partialTick);
         onPole = c.rungs.isPole();
-        aside += climb * Mth.wrapDegrees(c.rungs.yaw() - Mth.rotLerp(partialTick, c.yBodyRotO, c.yBodyRot));
+        aside += climb * Mth.wrapDegrees(grip.yaw() - Mth.rotLerp(partialTick, c.yBodyRotO, c.yBodyRot));
     }
+
+    /** How far it leans with the ladder of a ship; null on the ground. */
+    @Nullable public Quaternionf upright() { return upright; }
 
     /** Where one of its hands, feet or hooks is in its stroke, half a stroke apart for odd ones. First from 1, as far up as it reaches, to -1, holding on while the body goes up; then back up. Second how far it is off the rungs. */
     public float[] stroke(int which) {

@@ -189,6 +189,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
 
     @Override
     protected void setupRotations(Cogling c, PoseStack ms, float bob, float yaw, float pt, float scale) {
+        if (model.upright() != null) ms.mulPose(model.upright());
         super.setupRotations(c, ms, bob, yaw + model.aside(), pt, scale);
     }
 

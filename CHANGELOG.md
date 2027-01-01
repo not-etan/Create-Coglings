@@ -32,7 +32,7 @@
 - Where a building or rebuilding Cogling can't reach, it puts up Scaffolding from its chests beside the spot and takes it down again when the work is done
 - New settings: `buildSchematics`, `buildScaffolds`
 - Coglings climb ladders and scaffolding, up and down, wherever their way leads over one
-- All thirteen looks have a climbing animation: those with legs go hand over hand, those on wheels and tracks fold out hooks, and on a Brass Pole they hold tight and slide
+- All thirteen looks have a climbing animation: those with legs go hand over hand, those on wheels and tracks fold out hooks, and on a Brass Pole they hold tight and slide. Aboard a ship (Sable) they turn and lean with its ladders
 - Brass Pole: a pole through a hole in a floor that Coglings climb and slide down. Players climb it like a ladder
 - New setting: `boardRange`
 - Fixed: a Punch Card could not be pinned to a Job Board by hand

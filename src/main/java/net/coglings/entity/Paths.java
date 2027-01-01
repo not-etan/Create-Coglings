@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CactusBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -31,18 +32,78 @@ final class Paths extends WalkNodeEvaluator {
 
     static boolean isShutGate(BlockState s) { return s.getBlock() instanceof FenceGateBlock && !s.getValue(FenceGateBlock.OPEN) && !s.is(SHUT); }
 
+    /**
+     * What stands in each block, remembered for the length of one search. Every step is tried against the blocks around it, and neighbouring steps ask about
+     * the same blocks over and over: asking the world each time was a third of the whole search. One table per thread, since a search never starts inside another.
+     */
+    private static final class Seen {
+        static final int SIZE = 1 << 14;
+        final long[] keys = new long[SIZE];
+        final int[] stamps = new int[SIZE];
+        final VoxelShape[] shapes = new VoxelShape[SIZE];
+        int stamp;
+
+        /** Whatever is in the table from earlier searches no longer counts. */
+        void begin() {
+            if (++stamp == 0) {
+                java.util.Arrays.fill(stamps, 0);
+                stamp = 1;
+            }
+        }
+    }
+
+    private static final ThreadLocal<Seen> SEEN = ThreadLocal.withInitial(Seen::new);
+    @Nullable private Seen seen;
+    private int stamp;
+    @Nullable private Thread searcher;
+    @Nullable private CollisionContext collision;
+    private final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+
     @Override
     public void prepare(net.minecraft.world.level.PathNavigationRegion region, net.minecraft.world.entity.Mob mob) {
         super.prepare(region, mob);
         setCanOpenDoors(net.coglings.CoglingsConfig.OPEN_GATES.get());
+        seen = SEEN.get();
+        seen.begin();
+        stamp = seen.stamp;
+        searcher = Thread.currentThread();
+        collision = CollisionContext.of(mob);
+    }
+
+    @Override
+    public void done() {
+        seen = null;
+        searcher = null;
+        collision = null;
+        super.done();
+    }
+
+    /** The shape that the body can bump into in this block; the empty shape for air. */
+    private VoxelShape shape(int x, int y, int z) {
+        Seen s = seen;
+        // Should another mod ever run searches side by side or on other threads, the table is not this search's own: then the world is asked, as before.
+        if (s == null || s.stamp != stamp || Thread.currentThread() != searcher) return look(x, y, z, collision != null ? collision : CollisionContext.of(mob));
+        long key = BlockPos.asLong(x, y, z);
+        int i = (int) it.unimi.dsi.fastutil.HashCommon.mix(key) & (Seen.SIZE - 1);
+        if (s.stamps[i] == s.stamp && s.keys[i] == key) return s.shapes[i];
+        VoxelShape v = look(x, y, z, collision);
+        s.keys[i] = key;
+        s.stamps[i] = s.stamp;
+        s.shapes[i] = v;
+        return v;
+    }
+
+    private VoxelShape look(int x, int y, int z, CollisionContext how) {
+        BlockState state = currentContext.getBlockState(at.set(x, y, z));
+        return state.isAir() ? Shapes.empty() : state.getCollisionShape(currentContext.level(), at, how);
     }
 
     @Override
     public PathType getPathType(PathfindingContext ctx, int x, int y, int z) {
         PathType t = super.getPathType(ctx, x, y, z);
-        if ((t == PathType.OPEN || t == PathType.WALKABLE) && ctx.getBlockState(new BlockPos(x, y, z)).getBlock() instanceof net.minecraft.world.level.block.Portal) return PathType.BLOCKED; // one step, and it would stand in another world without its work
+        if ((t == PathType.OPEN || t == PathType.WALKABLE) && ctx.getBlockState(at.set(x, y, z)).getBlock() instanceof net.minecraft.world.level.block.Portal) return PathType.BLOCKED; // one step, and it would stand in another world without its work
         if (t == PathType.DAMAGE_OTHER || t == PathType.FENCE) {
-            BlockState s = ctx.getBlockState(new BlockPos(x, y, z));
+            BlockState s = ctx.getBlockState(at.set(x, y, z));
             if (s.getBlock() instanceof CactusBlock) return PathType.BLOCKED; // the game files cactus and berry bushes under one type, but only bushes can be walked through
             if (isShutGate(s)) return PathType.DOOR_WOOD_CLOSED;
         }
@@ -87,7 +148,7 @@ final class Paths extends WalkNodeEvaluator {
     /** At the height of the floor, or stepping onto what stands there: a slab, a tent, a chair. */
     private boolean fits(Node a, Node b) {
         if (swims() && b.type == PathType.WATER) { // shafts and pipes stand in the water, too
-            if (a.type == PathType.WATER ? swept(a, b) : !hits(body(b.x + 0.5, b.y + 0.02, b.z + 0.5))) return true;
+            if (a.type == PathType.WATER ? swept(a, b) : !hitsBody(b.x + 0.5, b.y + 0.02, b.z + 0.5)) return true;
             return false;
         }
         if (isSpecial(a) || isSpecial(b)) return true;
@@ -97,17 +158,17 @@ final class Paths extends WalkNodeEvaluator {
     }
 
     private double top(Node n) {
-        BlockPos p = n.asBlockPos();
-        VoxelShape v = currentContext.getBlockState(p).getCollisionShape(currentContext.level(), p, CollisionContext.of(mob));
+        VoxelShape v = shape(n.x, n.y, n.z);
         return v.isEmpty() ? n.y : n.y + v.max(Direction.Axis.Y);
     }
 
-    private static AABB body(double x, double y, double z) { return new AABB(x - HALF, y, z - HALF, x + HALF, y + HEIGHT, z + HALF); }
+    /** Whether a body with its feet at this point bumps into something. */
+    private boolean hitsBody(double x, double y, double z) { return hits(x - HALF, y, z - HALF, x + HALF, y + HEIGHT, z + HALF); }
 
     private boolean swept(Node a, Node b) {
         for (int i = 1; i <= PARTS; i++) {
             double t = i / (double) PARTS;
-            if (hits(body(a.x + 0.5 + (b.x - a.x) * t, a.y + 0.02 + (b.y - a.y) * t, a.z + 0.5 + (b.z - a.z) * t))) return false;
+            if (hitsBody(a.x + 0.5 + (b.x - a.x) * t, a.y + 0.02 + (b.y - a.y) * t, a.z + 0.5 + (b.z - a.z) * t)) return false;
         }
         return true;
     }
@@ -116,25 +177,25 @@ final class Paths extends WalkNodeEvaluator {
         floor += 0.01;
         for (int i = 1; i <= PARTS; i++) {
             double t = i / (double) PARTS, x = a.x + 0.5 + (b.x - a.x) * t, z = a.z + 0.5 + (b.z - a.z) * t;
-            if (hits(new AABB(x - HALF, floor, z - HALF, x + HALF, floor + HEIGHT, z + HALF))) return false;
+            if (hits(x - HALF, floor, z - HALF, x + HALF, floor + HEIGHT, z + HALF)) return false;
         }
         return true;
     }
 
-    private boolean hits(AABB box) {
+    private boolean hits(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
         // half a block lower: fences and walls are taller than their block
-        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY - 0.5, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
-            BlockState s = currentContext.getBlockState(p);
-            if (s.isAir()) continue;
-            VoxelShape v = s.getCollisionShape(currentContext.level(), p, CollisionContext.of(mob));
-            if (v.isEmpty()) continue;
-            if (v == Shapes.block()) { // most blocks
-                if (p.getY() + 1 > box.minY) return true;
-                continue;
-            }
-            AABB in = box.move(-p.getX(), -p.getY(), -p.getZ());
-            for (AABB part : v.toAabbs()) if (part.intersects(in)) return true;
-        }
+        int x0 = Mth.floor(minX), y0 = Mth.floor(minY - 0.5), z0 = Mth.floor(minZ), x1 = Mth.floor(maxX), y1 = Mth.floor(maxY), z1 = Mth.floor(maxZ);
+        for (int z = z0; z <= z1; z++)
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++) {
+                    VoxelShape v = shape(x, y, z);
+                    if (v.isEmpty()) continue;
+                    if (v == Shapes.block()) { // most blocks
+                        if (y + 1 > minY) return true;
+                        continue;
+                    }
+                    for (AABB part : v.toAabbs()) if (part.intersects(minX - x, minY - y, minZ - z, maxX - x, maxY - y, maxZ - z)) return true;
+                }
         return false;
     }
 }

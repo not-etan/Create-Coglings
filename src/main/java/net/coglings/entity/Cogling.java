@@ -262,8 +262,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         goalSelector.addGoal(1, new OpenDoorGoal(this, true) { @Override public boolean canUse() { return CoglingsConfig.OPEN_GATES.get() && super.canUse() && !isOpen(); } });
         goalSelector.addGoal(1, gates = new GateGoal(this));
         goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6F) {
-            @Override public boolean canUse() { return isLoitering() && super.canUse(); }
-            @Override public boolean canContinueToUse() { return isLoitering() && super.canContinueToUse(); }
+            @Override public boolean canUse() { return isLoitering() && game == 0 && super.canUse(); } // not in the middle of a game of catch
+            @Override public boolean canContinueToUse() { return isLoitering() && game == 0 && super.canContinueToUse(); }
         });
     }
 
@@ -1521,6 +1521,13 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         return switch (status()) { case IDLE, NOTHING, RESTING, STANDBY, AT_EASE -> !paused && onGround() && !isPassenger() && shownItem().isEmpty(); default -> false; };
     }
 
+    /** Head and body both, or the body stays as it was and the head follows whoever walks by. */
+    private void faceMate(Cogling o) {
+        lookAt(o, 60, 30);
+        setYBodyRot(getYRot());
+        setYHeadRot(getYRot());
+    }
+
     /** Two with nothing to do throw a cog back and forth. The one that asked keeps count for both. */
     private void play() {
         if (game > 0) {
@@ -1532,8 +1539,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 return;
             }
             if (game % 10 == 0) {
-                lookAt(pal, 60, 30);
-                pal.lookAt(this, 60, 30);
+                faceMate(pal);
+                pal.faceMate(this);
             }
             if (game % THROW == THROW / 2) charmed(game / THROW % 2 == 0 ? this : pal, Charm.TOSS);
             if (game == 0) pal = null;

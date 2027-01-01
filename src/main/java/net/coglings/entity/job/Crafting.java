@@ -20,9 +20,12 @@ import net.coglings.card.WorkPoint;
 import net.coglings.entity.Claims;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
+import net.coglings.entity.ItemPort;
 import net.coglings.entity.Travel;
+import net.coglings.machine.Hatch;
 import net.coglings.order.Cookbook;
 import net.coglings.order.Cookbook.Bench;
+import net.coglings.order.Dishes;
 import net.coglings.order.Plan;
 import net.coglings.order.Returns;
 import net.minecraft.ChatFormatting;
@@ -51,7 +54,8 @@ public final class Crafting {
     /** Everyone who has the tools for it, and when they were last seen at work. */
     private static final Map<Cogling, Crafting> SHOPS = new WeakHashMap<>();
 
-    private record Wanted(UUID network, UUID player, String name, String address, ItemStack what, int count, int[] made) {}
+    /** An order from a pad has a network, one from a steward only the place in the pantry where it is to be put. */
+    private record Wanted(UUID id, @Nullable UUID network, UUID player, String name, String address, int shelf, ItemStack what, int count, int[] made) {}
     private enum Phase { IDLE, FETCH, BRING, MAKE, WAIT }
 
     private final HaulJob job;
@@ -75,22 +79,24 @@ public final class Crafting {
         this.job = job;
         this.c = c;
         packagers = job.card.points(PointMode.TAKE);
-        benches = job.card.points(PointMode.WORK);
+        benches = job.card.points(PointMode.WORK); // and tables, which are for a steward
     }
 
     // ------------------------------------------------------------------------------------------------ orders
 
+    boolean isFitted() { return c.has(Upgrade.KIT) && job.card.sorts() && !packagers.isEmpty() && benches.stream().anyMatch(p -> c.level().isLoaded(p.pos()) && Bench.at(c.level(), p.pos()) != null); }
+
     void isHere() {
-        if (c.tickCount % 20 != 0 || !c.has(Upgrade.KIT) || !job.card.sorts() || benches.isEmpty()) return;
+        if (c.tickCount % 20 != 0 || !isFitted()) return;
         seen = c.level().getGameTime();
         SHOPS.put(c, this);
     }
 
-    private static List<Crafting> shops(Level level, UUID network) {
+    private static List<Crafting> shops(Level level, @Nullable UUID network) {
         List<Crafting> l = new ArrayList<>();
         for (var e : SHOPS.entrySet()) {
             Crafting s = e.getValue();
-            if (!e.getKey().isRemoved() && e.getKey().level().getServer() == level.getServer() && Math.abs(s.c.level().getGameTime() - s.seen) < 600 && s.c.workJob() == s.job && s.packagers.stream().anyMatch(p -> s.serves(p, network))) l.add(s);
+            if (!e.getKey().isRemoved() && e.getKey().level().getServer() == level.getServer() && Math.abs(s.c.level().getGameTime() - s.seen) < 600 && s.c.workJob() == s.job && s.packagers.stream().anyMatch(p -> store(s.job, p, network) != null)) l.add(s);
         }
         return l;
     }
@@ -116,12 +122,12 @@ public final class Crafting {
         for (Crafting s : shops(p.level(), network)) {
             full |= s.orders.size() >= MOST_ORDERS;
             if (s.orders.size() >= MOST_ORDERS || best != null && best.orders.size() <= s.orders.size()) continue;
-            Plan plan = new Plan(Cookbook.of(s.c.level()), s.stock(network), s.benches(), what, count);
+            Plan plan = new Plan(Cookbook.of(s.c.level()), stock(s.job, network), s.benches(), what, count);
             if (plan.isGood()) best = s;
             else missing = plan.missing;
         }
         if (best == null) return (!missing.isEmpty() ? Component.translatable("create_coglings.craft.missing", names(missing)) : Component.translatable(full ? "create_coglings.craft.queue" : "create_coglings.craft.nobody")).withStyle(ChatFormatting.GOLD);
-        best.orders.add(new Wanted(network, p.getUUID(), p.getGameProfile().getName(), address, what.copyWithCount(1), count, new int[1]));
+        best.orders.add(new Wanted(UUID.randomUUID(), network, p.getUUID(), p.getGameProfile().getName(), address, -1, what.copyWithCount(1), count, new int[1]));
         return Component.translatable("create_coglings.craft.taken", best.c.getDisplayName(), count, what.getHoverName()).withStyle(ChatFormatting.GREEN);
     }
 
@@ -133,7 +139,7 @@ public final class Crafting {
 
     private void drop(Component why) {
         Wanted w = orders.poll();
-        if (w == null) return;
+        if (w == null || w.network == null) return; // the steward sees that nobody is at it any more, and tells the guest
         ServerPlayer p = c.level().getServer() == null ? null : c.level().getServer().getPlayerList().getPlayer(w.player);
         if (p != null) p.displayClientMessage(Component.translatable("create_coglings.craft.stopped", w.made[0], w.count, w.what.getHoverName(), why).withStyle(ChatFormatting.GOLD), false);
     }
@@ -143,21 +149,84 @@ public final class Crafting {
 
     // ------------------------------------------------------------------------------------------------ the storage
 
-    private boolean serves(WorkPoint p, UUID network) { return job.usable(p.pos()) && c.level().getBlockEntity(p.pos()) instanceof PackagerBlockEntity && Returns.belongs(c.level(), p.pos(), network); }
-
+    /** What is behind a mark: for a network only behind its Packagers, for a kitchen in any container as well. */
     @Nullable
-    private IItemHandler store(WorkPoint p, UUID network) { return serves(p, network) && c.level().getBlockEntity(p.pos()) instanceof PackagerBlockEntity b && b.targetInventory != null ? b.targetInventory.getInventory() : null; }
+    static IItemHandler store(HaulJob job, WorkPoint p, @Nullable UUID network) {
+        Level level = job.c.level();
+        if (!job.usable(p.pos())) return null;
+        if (level.getBlockEntity(p.pos()) instanceof PackagerBlockEntity b) return (network == null || Returns.belongs(level, p.pos(), network)) && b.targetInventory != null ? b.targetInventory.getInventory() : null;
+        return network == null ? ItemPort.handler(level, p.pos(), p.side()) : null;
+    }
 
-    private List<BigItemStack> stock(UUID network) {
+    /** One and the same place for two Packagers on one chest, or a Packager and the chest itself. */
+    private static BlockPos place(Level level, WorkPoint p) { return Hatch.place(level, level.getBlockEntity(p.pos()) instanceof PackagerBlockEntity b && b.targetInventory != null ? b.targetInventory.getTarget().getConnectedPos() : p.pos()); }
+
+    static List<BigItemStack> stock(HaulJob job, @Nullable UUID network) {
         var all = new com.simibubi.create.content.logistics.packager.InventorySummary();
-        List<BlockPos> done = new ArrayList<>(); // two Packagers on one chest
-        for (WorkPoint p : packagers) if (store(p, network) instanceof IItemHandler h) {
-            BlockPos at = ((PackagerBlockEntity) c.level().getBlockEntity(p.pos())).targetInventory.getTarget().getConnectedPos();
+        List<BlockPos> done = new ArrayList<>();
+        for (WorkPoint p : job.card.points(PointMode.TAKE)) if (store(job, p, network) instanceof IItemHandler h) {
+            BlockPos at = place(job.c.level(), p);
             if (done.contains(at)) continue;
             done.add(at);
             for (int i = 0; i < h.getSlots(); i++) if (!h.getStackInSlot(i).isEmpty()) all.add(h.extractItem(i, h.getStackInSlot(i).getCount(), true)); // what can't be taken out is not in stock
         }
         return all.getStacks();
+    }
+
+    /** Puts what is in a package into a container that can't unpack by itself. False if there is no room for all of it: the rest stays in the package. */
+    boolean unpack(WorkPoint at, int slot) {
+        IItemHandler h = store(job, at, null);
+        if (h == null) return false;
+        ItemStack box = c.load().getItem(slot);
+        List<ItemStack> over = new ArrayList<>();
+        for (ItemStack s : com.simibubi.create.foundation.item.ItemHelper.getNonEmptyStacks(PackageItem.getContents(box))) {
+            ItemStack rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(h, s.copy(), false);
+            if (!rest.isEmpty()) over.add(rest);
+        }
+        if (over.isEmpty()) {
+            c.load().setItem(slot, ItemStack.EMPTY);
+            c.loadChanged();
+        } else pack(over);
+        return over.isEmpty();
+    }
+
+    // ------------------------------------------------------------------------------------------------ for a steward
+
+    /** Cooks who have a place in common with this steward's pantry. */
+    private static List<Crafting> cooks(HaulJob steward) {
+        List<Crafting> l = new ArrayList<>();
+        for (Crafting s : shops(steward.c.level(), null)) if (s.c.level() == steward.c.level() && s.shelf(steward) >= 0) l.add(s);
+        return l;
+    }
+
+    /** The first mark of the cook's that leads to the steward's pantry, by its place on the card, or -1. */
+    private int shelf(HaulJob steward) {
+        List<BlockPos> theirs = new ArrayList<>();
+        for (WorkPoint p : steward.card.points(PointMode.TAKE)) if (store(steward, p, null) != null) theirs.add(place(c.level(), p));
+        for (WorkPoint p : packagers) if (store(job, p, null) != null && theirs.contains(place(c.level(), p))) return job.card.points().indexOf(p);
+        return -1;
+    }
+
+    static List<ItemStack> fresh(HaulJob steward) {
+        List<ItemStack> l = new ArrayList<>();
+        for (Crafting s : cooks(steward)) if (s.orders.size() < MOST_ORDERS) l.addAll(Dishes.fresh(s.c.level(), stock(s.job, null), s.benches()));
+        return l;
+    }
+
+    /** Has it made by whoever has the least to do. Null if nobody can. */
+    @Nullable
+    static UUID cook(HaulJob steward, ServerPlayer guest, ItemStack what, int count) {
+        Crafting best = null;
+        for (Crafting s : cooks(steward)) if (s.orders.size() < MOST_ORDERS && (best == null || s.orders.size() < best.orders.size()) && new Plan(Cookbook.of(s.c.level()), stock(s.job, null), s.benches(), what, count).isGood()) best = s;
+        if (best == null) return null;
+        UUID id = UUID.randomUUID();
+        best.orders.add(new Wanted(id, null, guest.getUUID(), guest.getGameProfile().getName(), "", best.shelf(steward), what.copyWithCount(1), count, new int[1]));
+        return id;
+    }
+
+    static boolean isCooking(UUID id) {
+        for (var e : SHOPS.entrySet()) if (!e.getKey().isRemoved() && e.getKey().workJob() == e.getValue().job) for (Wanted w : e.getValue().orders) if (w.id.equals(id)) return true;
+        return false;
     }
 
     // ------------------------------------------------------------------------------------------------ work
@@ -168,7 +237,7 @@ public final class Crafting {
     /** At work on something that it can't leave lying there. */
     boolean isBusy() { return phase != Phase.IDLE; }
 
-    String owner() { return orders.isEmpty() ? c.getName().getString() : orders.peek().name; }
+    String owner() { return orders.isEmpty() ? "" : orders.peek().network == null ? "" : orders.peek().name; }
 
     /** Null when there is nothing to make. */
     @Nullable
@@ -189,11 +258,12 @@ public final class Crafting {
         Wanted w = orders.peek();
         rest = 20;
         if (w.made[0] >= w.count) {
-            if (LogisticsManager.broadcastPackageRequest(w.network, LogisticallyLinkedBehaviour.RequestType.PLAYER, PackageOrderWithCrafts.simple(List.of(new BigItemStack(w.what, w.count))), null, w.address)) orders.poll();
+            if (w.network == null) orders.poll(); // it stands in the pantry, and the steward gets it from there
+            else if (LogisticsManager.broadcastPackageRequest(w.network, LogisticallyLinkedBehaviour.RequestType.PLAYER, PackageOrderWithCrafts.simple(List.of(new BigItemStack(w.what, w.count))), null, w.address)) orders.poll();
             return CoglingStatus.WORKING;
         }
-        if (packagers.stream().noneMatch(p -> serves(p, w.network))) return null; // out of reach, or not loaded
-        Plan plan = new Plan(Cookbook.of(c.level()), stock(w.network), benches(), w.what, w.count - w.made[0]);
+        if (packagers.stream().noneMatch(p -> store(job, p, w.network) != null)) return null; // out of reach, or not loaded
+        Plan plan = new Plan(Cookbook.of(c.level()), stock(job, w.network), benches(), w.what, w.count - w.made[0]);
         if (!plan.isGood()) {
             drop(Component.translatable("create_coglings.craft.ran_out", names(plan.missing)));
             return CoglingStatus.WORKING;
@@ -219,7 +289,7 @@ public final class Crafting {
 
     /** Everything for it is there already, without the steps before it. */
     private boolean isReady(Plan.Step s, UUID network) {
-        List<BigItemStack> all = new ArrayList<>(s.fuel()), stock = stock(network);
+        List<BigItemStack> all = new ArrayList<>(s.fuel()), stock = stock(job, network);
         for (List<BigItemStack> l : s.picks()) for (BigItemStack b : l) add(all, b.stack, b.count);
         for (BigItemStack b : all) if (stock.stream().noneMatch(t -> ItemStack.isSameItemSameComponents(t.stack, b.stack) && t.count >= b.count)) return false;
         return true;
@@ -293,14 +363,14 @@ public final class Crafting {
     private CoglingStatus fetch() {
         Wanted w = orders.peek();
         WorkPoint at = null;
-        if (w != null) for (WorkPoint p : packagers) if (at == null && store(p, w.network) instanceof IItemHandler h && has(h)) at = p;
+        if (w != null) for (WorkPoint p : packagers) if (at == null && store(job, p, w.network) instanceof IItemHandler h && has(h)) at = p;
         if (at == null) return needs.isEmpty() ? carryOn() : giveUp();
         switch (c.travel().to(at.pos())) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> { return giveUp(); }
             case ARRIVED -> { }
         }
-        IItemHandler h = store(at, w.network);
+        IItemHandler h = store(job, at, w.network);
         for (int i = needs.size() - 1; i >= 0; i--) {
             BigItemStack b = needs.get(i);
             int want = b.count;
@@ -468,6 +538,7 @@ public final class Crafting {
     private CoglingStatus done(List<ItemStack> out) {
         c.act(bench.pos());
         Wanted w = orders.peek();
+        String owner = owner();
         boolean right = entry == null;
         for (ItemStack s : out) {
             right |= entry != null && s.is(entry.out().getItem());
@@ -476,7 +547,8 @@ public final class Crafting {
         if (!right) drop(Component.translatable("create_coglings.craft.odd", entry.out().getHoverName()));
         if (!out.isEmpty()) {
             pack(out);
-            job.sendBack(w == null ? owner() : w.name);
+            if (w != null && w.shelf >= 0 && w.shelf < job.card.points().size() && w.made[0] > 0) job.from = job.card.points().get(w.shelf);
+            job.sendBack(owner);
         }
         end();
         rest = w != null && w.made[0] >= w.count ? 25 : 5; // the network looks at its stock once a second
@@ -489,7 +561,9 @@ public final class Crafting {
         ListTag l = new ListTag();
         for (Wanted w : orders) {
             CompoundTag o = new CompoundTag();
-            o.putUUID("Network", w.network);
+            o.putUUID("Id", w.id);
+            if (w.network != null) o.putUUID("Network", w.network);
+            o.putInt("Shelf", w.shelf);
             o.putUUID("Player", w.player);
             o.putString("Name", w.name);
             o.putString("Address", w.address);
@@ -506,7 +580,7 @@ public final class Crafting {
         orders.clear();
         for (Tag x : t.getList("Orders", Tag.TAG_COMPOUND)) {
             CompoundTag o = (CompoundTag) x;
-            ItemStack.parse(c.registryAccess(), o.getCompound("Item")).ifPresent(s -> orders.add(new Wanted(o.getUUID("Network"), o.getUUID("Player"), o.getString("Name"), o.getString("Address"), s, o.getInt("Count"), new int[] {o.getInt("Made")})));
+            ItemStack.parse(c.registryAccess(), o.getCompound("Item")).ifPresent(s -> orders.add(new Wanted(o.hasUUID("Id") ? o.getUUID("Id") : UUID.randomUUID(), o.hasUUID("Network") ? o.getUUID("Network") : null, o.getUUID("Player"), o.getString("Name"), o.getString("Address"), o.contains("Shelf") ? o.getInt("Shelf") : -1, s, o.getInt("Count"), new int[] {o.getInt("Made")})));
         }
         int b = t.contains("Bench") ? t.getInt("Bench") : -1;
         if (b < 0 || b >= job.card.points().size()) return;

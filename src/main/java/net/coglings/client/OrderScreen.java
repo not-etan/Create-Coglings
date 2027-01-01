@@ -216,7 +216,7 @@ public class OrderScreen extends Screen {
         click(n > 0);
     }
 
-    private static void click(boolean more) {
+    static void click(boolean more) {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), more ? 1.4F : 1.1F, 0.12F));
     }
 
@@ -419,10 +419,11 @@ public class OrderScreen extends Screen {
         } else if (!back && to.isMouseOver(mx, my) && !to.isFocused()) g.renderTooltip(font, font.split(Component.translatable("create_coglings.order.address_tip"), 190), mx, my);
     }
 
-    private void cell(GuiGraphics g, BigItemStack s, int x, int y, boolean over, boolean chosen) {
+    static void cell(GuiGraphics g, BigItemStack s, int x, int y, boolean over, boolean chosen) {
         if (chosen) g.fill(x, y, x + CELL, y + CELL, 0x50FBCC68);
         if (over) g.fill(x, y, x + CELL, y + CELL, 0x30FFFFFF);
         g.renderItem(s.stack, x + 2, y + 1);
+        var font = Minecraft.getInstance().font;
         g.renderItemDecorations(font, s.stack, x + 2, y + 1, "");
         if (s.count == 0) return;
         String n = brief(s.count);

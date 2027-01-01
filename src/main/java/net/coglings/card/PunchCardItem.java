@@ -149,6 +149,10 @@ public class PunchCardItem extends Item {
                     break;
                 }
                 boolean goods = old != null || holdsItems(level, pos, state, side) || Flow.isAt(level, pos, side), fed = !goods && (HandFed.of(state) != null || HighSeas.fuelSlot(level, pos) != null); // there is nothing to take out of those
+                if (!goods && !fed && card.sorts() && Hatch.at(level, pos, state) == null) { // nothing in it and nothing to work with: a table, for a steward
+                    next = PointMode.WORK;
+                    break;
+                }
                 if (!goods && !fed) return deny(level, pos, Hatch.at(level, pos, state) != null ? "create_coglings.card.hatch_bare" : "create_coglings.card.needs_inventory");
                 next = fed ? PointMode.DEPOSIT : old == null ? PointMode.TAKE : old.mode() == PointMode.TAKE ? PointMode.DEPOSIT : null;
             }

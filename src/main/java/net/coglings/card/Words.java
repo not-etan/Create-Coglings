@@ -42,6 +42,7 @@ public final class Words {
             }
             return all;
         }
+        if (p.mode() == PointMode.WORK && card.sorts() && level != null && level.isLoaded(p.pos()) && net.coglings.order.Cookbook.Bench.at(level, p.pos()) == null) return Component.translatable("create_coglings.card.marked.table", name);
         if (p.amount() > 0) return Component.translatable("create_coglings.card.amount." + p.mode().getSerializedName(), name, p.amount());
         if (p.mode() != PointMode.WORK || card.job() != Job.OPERATE) return Component.translatable("create_coglings.card.marked." + p.mode().getSerializedName(), name);
         List<Setting> s = p.settings();

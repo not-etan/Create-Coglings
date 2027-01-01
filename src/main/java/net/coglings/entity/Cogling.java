@@ -108,6 +108,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Component> AT = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.COMPONENT);
     private static final EntityDataAccessor<Component> SEES = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.COMPONENT);
     private static final EntityDataAccessor<Component> SHIP = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.COMPONENT);
+    /** Clients have to know that a click may open a menu. */
+    private static final EntityDataAccessor<Boolean> STEWARD = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DUTY = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     /** What is in its Tank Pack (one drop of it, as saved), and how full tank and battery are, both per mille in one number. */
     private static final EntityDataAccessor<CompoundTag> FLUID = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.COMPOUND_TAG);
@@ -147,6 +149,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private ItemStack card = ItemStack.EMPTY;
     private WorkJob job;
     @Nullable public WorkJob workJob() { return job; }
+    /** Takes orders at tables. Server only. */
+    @Nullable public net.coglings.entity.job.Serving steward() { return job instanceof net.coglings.entity.job.HaulJob h && h.isSteward() && !paused ? h.serving() : null; }
     private int tension;
     private boolean paused, packed, calledOff;
     /** The Job Board whose card it took by itself, and how long it keeps away from boards after its owner took that card off it. */
@@ -219,7 +223,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(HAT, Hat.USUAL.ordinal()).define(UPGRADES, 0)
-            .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(DUTY, -1).define(OWNER, Optional.empty())
+            .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(DUTY, -1).define(STEWARD, false).define(OWNER, Optional.empty())
             .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0).define(ON_HEAD, ItemStack.EMPTY);
     }
 
@@ -691,6 +695,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         UUID ship = Ships.under(this);
         String name = ship == null ? null : Ships.name(level(), ship);
         entityData.set(SHIP, name == null || name.isBlank() ? Component.empty() : Component.literal(name));
+        entityData.set(STEWARD, steward() != null);
         entityData.set(DUTY, ship == null || job == null ? -1 : Duty.of(workCard()).ordinal());
         entityData.set(SEES, job == null || !inJobDimension() ? Component.empty() : job.sees());
         if (ship != null && tickCount % 100 == 0 && isBusy()
@@ -1405,9 +1410,23 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** Before anything else, also before leads and name tags. */
     public static void askOwner(PlayerInteractEvent.EntityInteract e) {
         if (!(e.getTarget() instanceof Cogling c) || c.obeys(e.getEntity()) || e.getEntity().isSpectator()) return;
+        if (e.getHand() == InteractionHand.MAIN_HAND && c.asksGuest(e.getEntity())) { // guests are welcome, whoever owns the place
+            e.setCancellationResult(InteractionResult.SUCCESS);
+            e.setCanceled(true);
+            return;
+        }
         if (!e.getLevel().isClientSide && e.getHand() == InteractionHand.MAIN_HAND) c.tell(e.getEntity(), "not_yours");
         e.setCancellationResult(InteractionResult.FAIL);
         e.setCanceled(true);
+    }
+
+    /** Shows the menu to a guest at one of its tables. On the client it can only be guessed that they are one. */
+    private boolean asksGuest(Player p) {
+        if (p.isShiftKeyDown() || p.isFakePlayer() || !entityData.get(STEWARD)) return false;
+        if (level().isClientSide) return true;
+        if (!(p instanceof net.minecraft.server.level.ServerPlayer s) || steward() == null || tension <= 0 || !steward().isGuest(p)) return false; // one that has run down is wound first
+        steward().showMenu(s);
+        return true;
     }
 
     @Override
@@ -1489,6 +1508,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             if (!client) build(player, held, part);
             return InteractionResult.sidedSuccess(client);
         }
+        if (!held.is(Tags.Items.TOOLS_SHEAR) && asksGuest(player)) return InteractionResult.sidedSuccess(client);
         if (net.coglings.record.Records.isRecord(held)) {
             if (!client) jukebox.put(player, held);
             return InteractionResult.sidedSuccess(client);

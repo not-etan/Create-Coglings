@@ -119,6 +119,10 @@ public class MaintainJob extends WorkJob {
         hull.entrySet().removeIf(e -> now - e.getValue().seen > REMEMBER || now - e.getValue().seen > 40 && c.level().getBlockState(e.getKey()) == e.getValue().state);
     }
 
+    @Override @Nullable public net.minecraft.world.item.ItemStack checklist() { return rebuild.checklist((ServerLevel) c.level()); }
+    @Override public void save(net.minecraft.nbt.CompoundTag t) { rebuild.save(t); }
+    @Override public void load(net.minecraft.nbt.CompoundTag t) { rebuild.load(t); }
+
     @Override
     public CoglingStatus tick() {
         if (work.isEmpty()) return CoglingStatus.NOTHING;

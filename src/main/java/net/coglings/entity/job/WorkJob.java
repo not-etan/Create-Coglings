@@ -96,6 +96,8 @@ public abstract class WorkJob {
     public boolean wantsPack() { return false; }
 
     /** What it has to know after a restart, or after its card was only brought up to date. */
+    /** For a Clipboard held out to it: what its work still takes, as the list a Schematicannon writes. Null when it has no such list. */
+    @javax.annotation.Nullable public net.minecraft.world.item.ItemStack checklist() { return null; }
     public void save(CompoundTag t) {}
     public void load(CompoundTag t) {}
 

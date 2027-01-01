@@ -129,6 +129,15 @@ A Route card holds a way through the world and its stops. Choose the Route job o
 
 **Rebuilding.** A Maintenance Cogling remembers what explosions, fire, the Wither, zombies at doors, Ravagers and Endermen destroy within twice the area on its card, for `rebuildDays` (7), and puts it back block by block from marked chests: doors, beds, stairs, signs with their text, Create machines with their settings. Every block has to be paid for. Containers come back empty, because what was in them lies on the ground. Grass comes back as dirt and rock as rubble when there is nothing better; wild plants and trees are left to grow back. Belts and the curves of train tracks have to be laid again by hand. What your own TNT breaks stays broken. It only knows of damage done while it was there.
 
+**Building from a Schematic.** Hand a Maintenance Cogling a Schematic that you have put in its place (the same one you would put into a Schematicannon; right-click the Cogling with it). It builds what the Schematic shows, block by block from the bottom up, with material from the chests marked "take from" on its card, and says in the goggles what it is placing, how much is left and what it is missing. It needs no gunpowder, and it is slower than a Schematicannon.
+- It only fills in. Where something else stands already, that stays, and it says at the end how many blocks it left out.
+- The building site has to be within its work range. Belts, fluids and entities are left out, as with rebuilding.
+- Hold a Clipboard out to it (right-click) and it writes down what the plan still takes, as a Schematicannon does. What its chests already hold is ticked off.
+- A finished plan earns the advancement "To the Letter". Hand it another tool or Schematic to get the old one back.
+- Setting: `buildSchematics`.
+
+**Scaffolding.** A Cogling tosses blocks about nine blocks far. Where it builds or rebuilds higher than that, it takes Scaffolding from its chests, puts up a column beside the spot, climbs it and goes on from the top. The column is in nobody's plan and never stands where the plan wants a block. When all the work is done it takes every piece down again and carries it back. Without Scaffolding in its chests it tells you that the rest is too high up. It only builds columns upwards, so a spot far out over nothing stays out of reach; give it a floor to start from. Setting: `buildScaffolds`.
+
 All of them ask land claims in their owner's name, as harvesting does.
 
 ## Stokers, conductors and shopkeepers

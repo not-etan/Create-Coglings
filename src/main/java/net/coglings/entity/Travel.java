@@ -60,6 +60,12 @@ public final class Travel {
         avoided.put(pos.immutable(), c.level().getGameTime() + Math.min(2400, AVOID_TICKS << Math.min(n - 1, 4)));
     }
 
+    /** There is a new way to it now. */
+    public void forgive(BlockPos pos) {
+        avoided.remove(pos);
+        failures.remove(pos);
+    }
+
     private final Map<BlockPos, Integer> failures = new HashMap<>();
     private BlockPos settled, settledFeet;
     private long settledUntil;

@@ -444,6 +444,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** An axe is a weapon in a guard's hand and a tool in a forester's. */
     private static boolean suits(ItemStack s, Job j) { return !s.isEmpty() && (j == Job.HARVEST ? isAxe(s) : kind(s) == kind(j) && (kind(j) > 0 || j == Job.GUARD)); }
     private static boolean isAxe(ItemStack s) { return s.is(net.minecraft.tags.ItemTags.AXES); }
+    /** A Schematic that has its place in the world: a builder's tool. */
+    private static boolean isPlan(ItemStack s) { return CoglingsConfig.PLANS.get() && com.simibubi.create.AllItems.SCHEMATIC.isIn(s) && s.getOrDefault(com.simibubi.create.AllDataComponents.SCHEMATIC_DEPLOYED, false); }
 
     private void swapTools() {
         ItemStack t = tool();
@@ -1470,7 +1472,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         }
         if (has(Upgrade.TANK) && Packs.holdsFluid(level(), held)) return client || packs.byHand(player, hand) ? InteractionResult.sidedSuccess(client) : InteractionResult.PASS;
         boolean fishes = shownJob() == Job.FISH || otherJob() == Job.FISH, harvests = shownJob() == Job.HARVEST || otherJob() == Job.HARVEST;
-        if (held.is(WEAPONS) && has(Upgrade.PLATING) || held.is(Tags.Items.TOOLS_SHEAR) && herds || net.coglings.entity.job.FishJob.isRod(held) && fishes || isAxe(held) && harvests) {
+        if (held.is(WEAPONS) && has(Upgrade.PLATING) || held.is(Tags.Items.TOOLS_SHEAR) && herds || net.coglings.entity.job.FishJob.isRod(held) && fishes || isAxe(held) && harvests || isPlan(held) && isMechanic()) {
             if (!client) {
                 boolean later = hasTwoTools() && !suits(held, workCard().job()) && suits(held, PunchCardItem.read(other).job()); // for the job that has no turn right now
                 ItemStack old = later ? otherTool : tool(), given = held.split(1);
@@ -1479,6 +1481,21 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 if (!old.isEmpty()) player.getInventory().placeItemBackInInventory(old);
                 playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8F, 1.2F);
                 player.displayClientMessage(Component.translatable("create_coglings.cogling.armed", getDisplayName(), given.getHoverName()).withStyle(ChatFormatting.GREEN), true);
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (com.simibubi.create.AllBlocks.CLIPBOARD.isIn(held) && isMechanic() && isPlan(tool())) {
+            // what a Schematicannon writes on a Clipboard put into it: the builder's list of what is still missing
+            if (!client) {
+                ItemStack list = job != null ? job.checklist() : null;
+                if (list == null && otherJob != null) list = otherJob.checklist();
+                if (list != null) {
+                    held.shrink(1);
+                    if (held.isEmpty()) player.setItemInHand(hand, list);
+                    else player.getInventory().placeItemBackInInventory(list);
+                    playSound(SoundEvents.BOOK_PAGE_TURN, 0.8F, 1.1F);
+                    player.displayClientMessage(Component.translatable("create_coglings.cogling.list_written", getDisplayName()).withStyle(ChatFormatting.GREEN), true);
+                }
             }
             return InteractionResult.sidedSuccess(client);
         }

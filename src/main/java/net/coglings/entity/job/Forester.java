@@ -51,7 +51,9 @@ final class Forester {
     @Nullable private Stump planting;
     /** Where the rest of a tree lies. */
     @Nullable private BlockPos pile;
-    private int blows, looked;
+    private int blows, looked, felling, axeLook;
+    /** Its axe broke at work: it looks for another where the wood goes. One that never had an axe is left to its crops. */
+    private boolean broke, asked;
 
     Forester(HarvestJob job) {
         this.job = job;
@@ -64,6 +66,7 @@ final class Forester {
     }
 
     void save(CompoundTag t) {
+        if (broke) t.putBoolean("Broke", true);
         if (pile != null) t.putLong("Pile", pile.asLong());
         if (bare.isEmpty()) return;
         ListTag l = new ListTag();
@@ -77,6 +80,7 @@ final class Forester {
     }
 
     void load(CompoundTag t) {
+        broke = t.getBoolean("Broke");
         pile = t.contains("Pile") ? BlockPos.of(t.getLong("Pile")) : null;
         bare.clear();
         for (Tag x : t.getList("Bare", Tag.TAG_COMPOUND)) if (x instanceof CompoundTag s && bare.size() < MOST_STUMPS) {
@@ -85,7 +89,46 @@ final class Forester {
         }
     }
 
-    private boolean hasAxe() { return c.tool().is(ItemTags.AXES); }
+    private boolean hasAxe() {
+        boolean has = c.tool().is(ItemTags.AXES);
+        if (has && (asked || broke)) {
+            if (asked) c.setAt(Component.empty()); // it has one now: no more asking
+            asked = broke = false;
+        }
+        return has;
+    }
+
+    boolean wantsAxe() { return broke && !hasAxe(); }
+
+    /** Like an angler and its rod: a new axe out of its own arms, or from where the wood goes. Null when there is none, and then the crops are all it does. */
+    @Nullable
+    CoglingStatus fetchAxe() {
+        for (int i = 0; i < c.load().getContainerSize(); i++) if (c.load().getItem(i).is(ItemTags.AXES)) {
+            c.setTool(c.load().removeItemNoUpdate(i));
+            c.loadChanged();
+            return CoglingStatus.WORKING;
+        }
+        if (c.tickCount - axeLook < 40 && axeAt == null) return null;
+        axeLook = c.tickCount;
+        axeAt = null;
+        for (WorkPoint p : job.stores()) if (job.mayUse(p.pos()) && c.port(p) instanceof ItemPort port) for (int i = 0; i < port.slots(); i++) if (port.peek(i, 1).is(ItemTags.AXES)) {
+            axeAt = p;
+            switch (job.goTo(p)) {
+                case MOVING -> { return CoglingStatus.WALKING; }
+                case FAILED -> { axeAt = null; return CoglingStatus.UNREACHABLE; }
+                case ARRIVED -> { }
+            }
+            ItemStack got = port.take(i, 1);
+            if (got.isEmpty()) continue;
+            c.setTool(got);
+            job.took(p, got);
+            axeAt = null;
+            return CoglingStatus.WORKING;
+        }
+        return null;
+    }
+
+    @Nullable private WorkPoint axeAt;
 
     /** A log that stands on soil, with no log below it. Cheap enough to ask of every block. */
     private static boolean standsOnSoil(Level level, BlockPos pos, BlockState state) {
@@ -137,6 +180,7 @@ final class Forester {
         if (hasAxe()) return logsAbove(level, pos, state) >= 0;
         if (c.tickCount - looked > 100 && logsAbove(level, pos, state) >= 0) {
             looked = c.tickCount;
+            asked = true;
             c.setAt(Component.translatable("create_coglings.goggles.needs_axe"));
         }
         return false;
@@ -145,7 +189,8 @@ final class Forester {
     /** One tick at the foot of the tree. True when that is the end of it. */
     boolean chop(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        int logs = Math.max(0, logsAbove(level, pos, state));
+        if (blows == 0) felling = Math.max(0, logsAbove(level, pos, state)); // counted once for the tree, not with every tick
+        int logs = felling;
         if (blows % BLOW_EVERY == 0) {
             c.face(pos);
             c.swing(pos);
@@ -153,7 +198,7 @@ final class Forester {
         }
         if (++blows < Math.min(LONGEST, FIRST + PER_LOG * logs)) return false;
         blows = 0;
-        fell(level, pos, state, logs);
+        if (isFoot(level, pos, state)) fell(level, pos, state, logs); // somebody else may have been faster
         return true;
     }
 
@@ -167,6 +212,7 @@ final class Forester {
         }
         TreeCutter.findTree(level, pos, state).destroyBlocks(level, swung, c.hands(), (p, drop) -> fallen.add(drop));
         axe.hurtAndBreak(logs + 1, c, EquipmentSlot.MAINHAND);
+        broke = c.tool().isEmpty();
         c.act(pos);
         c.spend(CoglingsConfig.ACTION_COST.get() * logs / 4.0);
         c.service().add(Job.HARVEST, 1);
@@ -288,7 +334,7 @@ final class Forester {
     /** Back to where the rest lies, for another load. Null when there is nothing left to get. */
     @Nullable
     CoglingStatus gather(ServerLevel level) {
-        List<ItemEntity> lying = !job.brings() || !job.mayUse(pile) ? List.of() : level.getEntitiesOfClass(ItemEntity.class, new AABB(pile).inflate(2.5, 1.5, 2.5), e -> e.isAlive() && !e.getItem().isEmpty());
+        List<ItemEntity> lying = !job.brings() || !job.mayUse(pile) ? List.of() : level.getEntitiesOfClass(ItemEntity.class, new AABB(pile).inflate(2.5, 1.5, 2.5), e -> e.isAlive() && !e.getItem().isEmpty() && !e.hasPickUpDelay()); // what somebody has just thrown down is theirs for the moment
         if (lying.isEmpty() || c.isFull()) {
             if (lying.isEmpty()) pile = null;
             return null;

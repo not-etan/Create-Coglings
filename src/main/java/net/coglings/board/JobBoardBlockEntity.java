@@ -5,6 +5,7 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,7 +43,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * nearby without a card takes one. It keeps a copy and the card stays pinned, so the next one can take over when it is sent elsewhere or breaks.
  * The board knows who works for it, and each of them asks now and then whether it still does: take the card down, and they are free again.
  */
-public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvider, IHaveGoggleInformation {
+public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvider, IHaveGoggleInformation, net.minecraft.world.Clearable {
     public static final int SLOTS = 6, MOST = 8;
     /** One that nobody has seen for this long has gone to sleep with its chunk, or is lost: someone else may have its place. */
     private static final int UNSEEN = 6000;
@@ -61,6 +62,10 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
     /** What the other side knows of the above: only how many. */
     private final int[] taken = new int[SLOTS];
     @Nullable private UUID owner;
+    /** Who turned out not to be up to a card, and until when that is held against it. Not saved: after a restart it may try again. */
+    private final List<Map<UUID, Long>> misfits = new ArrayList<>();
+    private final Map<UUID, Integer> strikes = new HashMap<>();
+    private static final int MISFIT = 6000;
 
     final ContainerData data = new ContainerData() {
         @Override public int get(int i) { return i < SLOTS ? wanted[i] : hands.get(i - SLOTS).size(); }
@@ -73,6 +78,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         for (int i = 0; i < SLOTS; i++) {
             wanted[i] = 1;
             hands.add(new LinkedHashMap<>());
+            misfits.add(new HashMap<>());
         }
         setLazyTickRate(40);
     }
@@ -93,6 +99,12 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
 
     public void setOwner(@Nullable UUID id) { owner = id; }
     @Nullable public UUID owner() { return owner; }
+    /** A board that nobody placed, from a Schematicannon or a command, belongs to whoever uses it first. */
+    public void adopt(Player p) {
+        if (owner != null) return;
+        owner = p.getUUID();
+        setChanged();
+    }
 
     public boolean mayUse(Player p) { return !CoglingsConfig.get(CoglingsConfig.OWNER_ONLY) || owner == null || owner.equals(p.getUUID()) || p.hasPermissions(2); }
 
@@ -167,7 +179,14 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
             for (Iterator<Map.Entry<UUID, Long>> it = m.entrySet().iterator(); it.hasNext(); ) {
                 Map.Entry<UUID, Long> e = it.next();
                 if (s.getEntity(e.getKey()) instanceof Cogling c) {
-                    if (c.isAlive() && worldPosition.equals(c.board())) e.setValue(now);
+                    boolean unfit = c.status() == net.coglings.entity.CoglingStatus.UNFIT; // the card asks for something it hasn't got, and that shows only at work
+                    if (!unfit) strikes.remove(e.getKey());
+                    if (unfit && strikes.merge(e.getKey(), 1, Integer::sum) >= 3) {
+                        strikes.remove(e.getKey());
+                        misfits.get(i).put(e.getKey(), now + MISFIT); // somebody else gets the place; it may ask again later, with an upgrade perhaps
+                        it.remove();
+                        any = true;
+                    } else if (c.isAlive() && worldPosition.equals(c.board())) e.setValue(now);
                     else {
                         it.remove();
                         any = true;
@@ -187,31 +206,50 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         return any;
     }
 
-    /** Hands a card to whoever of the owner's stands around nearby with nothing to do, the nearest first. */
+    /**
+     * Hands a card to whoever of the owner's stands around nearby with nothing to do, the nearest first. Every card gets one hand before any gets a second,
+     * so a small crew is spread over all of the cards. A board that nobody placed takes only Coglings that are nobody's.
+     */
     private boolean recruit() {
         if (!(level instanceof ServerLevel s)) return false;
         boolean open = false;
         for (int i = 0; i < SLOTS; i++) open |= !cards.getStackInSlot(i).isEmpty() && hands.get(i).size() < wanted[i];
         if (!open) return false;
         int r = CoglingsConfig.get(CoglingsConfig.BOARD_RANGE);
-        List<Cogling> free = s.getEntitiesOfClass(Cogling.class, new AABB(worldPosition).inflate(r, Math.min(r, 12), r), c -> c.isFree() && (owner == null || owner.equals(c.getOwnerUUID())));
+        List<Cogling> free = s.getEntitiesOfClass(Cogling.class, new AABB(worldPosition).inflate(r, Math.min(r, 12), r), c -> c.isFree() && java.util.Objects.equals(owner, c.getOwnerUUID()));
         if (free.isEmpty()) return false;
         free.sort(Comparator.comparingDouble(c -> c.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5)));
-        boolean any = false;
-        for (int i = 0; i < SLOTS && !free.isEmpty(); i++) {
-            ItemStack card = cards.getStackInSlot(i);
-            if (card.isEmpty()) continue;
-            WorkCard w = PunchCardItem.read(card);
-            for (Iterator<Cogling> it = free.iterator(); it.hasNext() && hands.get(i).size() < wanted[i]; ) {
-                Cogling c = it.next();
-                if (!c.fits(w)) continue;
-                it.remove();
-                c.hire(worldPosition, card);
-                hands.get(i).put(c.getUUID(), s.getGameTime());
-                any = true;
+        long now = s.getGameTime();
+        for (Map<UUID, Long> m : misfits) m.values().removeIf(until -> until <= now || until > now + MISFIT);
+        WorkCard[] read = new WorkCard[SLOTS];
+        boolean any = false, round = true;
+        while (round && !free.isEmpty()) {
+            round = false;
+            for (int i = 0; i < SLOTS && !free.isEmpty(); i++) {
+                ItemStack card = cards.getStackInSlot(i);
+                if (card.isEmpty() || hands.get(i).size() >= wanted[i]) continue;
+                if (read[i] == null) read[i] = PunchCardItem.read(card);
+                for (Iterator<Cogling> it = free.iterator(); it.hasNext(); ) {
+                    Cogling c = it.next();
+                    if (misfits.get(i).containsKey(c.getUUID()) || !c.fits(read[i])) continue;
+                    it.remove();
+                    c.hire(worldPosition, card);
+                    hands.get(i).put(c.getUUID(), now);
+                    any = round = true;
+                    break;
+                }
             }
         }
         return any;
+    }
+
+    /** Moved with a ship or by a command: the copy has the cards, so nothing falls out of this one. */
+    @Override
+    public void clearContent() {
+        for (int i = 0; i < SLOTS; i++) {
+            cards.setStackInSlot(i, ItemStack.EMPTY);
+            hands.get(i).clear();
+        }
     }
 
     /** Broken: the cards fall out, and nobody works for it any more. */

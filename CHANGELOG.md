@@ -7,12 +7,16 @@
 - On a few days in December and October, Coglings without a hat of their own turn up in season
 - Duck and cover: a cardboard box while a creeper is close. Only a picture
 - Job Board: pin up to six Punch Cards to it, and your Coglings without a job nearby take one by themselves. Each card asks for one to eight hands. The card stays pinned, so the next free Cogling takes over when one is sent elsewhere
-- Crew Ledger: a book with one line for each Cogling you own, also those where the world is not loaded. Those that need you come first, and a click makes one glow through walls
+- Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
 - `/coglings crew` prints the crew list into the chat
 - Coglings climb ladders and scaffolding, up and down, wherever their way leads over one
 - Brass Pole: a pole through a hole in a floor that Coglings climb and slide down. Players climb it like a ladder
 - New setting: `boardRange`
+- Fixed: a Punch Card could not be pinned to a Job Board by hand
+- Fixed: a Job Board on a ship dropped copies of its cards when the ship was assembled
+- A Job Board gives every card one hand before any card gets a second, takes only Coglings that are up to the card, and a board without an owner no longer hires other players' Coglings
+- A forester whose axe breaks takes another from the chests its wood goes to
 - Saplings are no longer cut as if they were ripe crops
 - New display settings: `wornItems`, `holidayHats`, `duckAndCover`
 - Coglings can be named without a name tag, at the top of the screen where you choose a look

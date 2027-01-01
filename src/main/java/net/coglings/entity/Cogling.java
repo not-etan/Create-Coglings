@@ -1180,7 +1180,18 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     /** Whether it has what the job takes, and the job is allowed at all. */
-    public boolean fits(WorkCard w) { return CoglingsConfig.allows(w.job()) && (w.job() != Job.GUARD || has(Upgrade.PLATING)); }
+    public boolean fits(WorkCard w) {
+        if (!CoglingsConfig.allows(w.job()) || w.job() == Job.GUARD && !has(Upgrade.PLATING)) return false;
+        boolean fluid = false, items = false;
+        for (net.coglings.card.WorkPoint p : w.points()) {
+            if (p.mode() == net.coglings.card.PointMode.WATCH) continue;
+            if (w.job() != Job.ROUTE && !inWorkRange(p.pos())) return false; // it would stand there with a card it can do nothing with
+            if (w.job() != Job.HAUL || p.mode() != net.coglings.card.PointMode.TAKE || !level().isLoaded(p.pos())) continue;
+            if (port(p) != null) items = true;
+            else fluid |= Flow.fluids(level(), p.pos(), p.side()) != null;
+        }
+        return items || !fluid || has(Upgrade.TANK); // nothing but tanks to take from
+    }
 
     /** Takes a copy of a card from a Job Board. The card stays pinned there. */
     public void hire(BlockPos from, ItemStack pinned) {
@@ -1201,8 +1212,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private void askBoard() {
         if (board == null || !level().isLoaded(board)) return;
         if (level().getBlockEntity(board) instanceof net.coglings.board.JobBoardBlockEntity b && b.employs(getUUID())) return;
+        if (isAtHelm()) return; // not in the middle of steering: it asks again once it has let go
         board = null;
-        if (!other.isEmpty() || card.isEmpty() || isAtHelm()) return; // its owner has given it more to do since: that stays
+        if (!other.isEmpty() || card.isEmpty()) return; // its owner has given it more to do since: that stays
         setCard(ItemStack.EMPTY);
         for (ItemStack s : load.removeAllItems()) spawnAtLocation(s); // what it had in its arms for that job
         loadChanged();
@@ -1564,6 +1576,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         ItemStack stack = new ItemStack(ModRegistry.COGLING_ITEM.get());
         CompoundTag t = new CompoundTag();
         writeSelf(t);
+        if (board != null && other.isEmpty()) t.remove("Card"); // the board's card stays with the board
         boolean swapped = spareTime && hasTwoTools(); // the item starts with its first job again
         ItemStack first = swapped ? otherTool : tool(), second = swapped ? tool() : otherTool;
         if (!first.isEmpty()) t.put("Tool", first.save(registryAccess()));

@@ -73,6 +73,7 @@ public class JobBoardBlock extends HorizontalDirectionalBlock implements IBE<Job
         JobBoardBlockEntity be = getBlockEntity(level, pos);
         if (be == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (level.isClientSide) return ItemInteractionResult.SUCCESS;
+        be.adopt(player);
         String no = !be.mayUse(player) ? "board_not_yours" : JobBoardBlockEntity.refusal(stack);
         int slot = no != null ? -1 : be.pin(stack);
         if (no == null && slot < 0) no = "board_full";
@@ -92,6 +93,7 @@ public class JobBoardBlock extends HorizontalDirectionalBlock implements IBE<Job
         if (level.isClientSide) return InteractionResult.SUCCESS;
         JobBoardBlockEntity be = getBlockEntity(level, pos);
         if (be == null || !(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
+        be.adopt(player);
         if (!be.mayUse(player)) {
             player.displayClientMessage(Component.translatable("create_coglings.cogling.board_not_yours").withStyle(ChatFormatting.RED), true);
             return InteractionResult.CONSUME;

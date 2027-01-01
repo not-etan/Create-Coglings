@@ -170,13 +170,26 @@ public final class Roster extends SavedData {
     }
 
     /** Where it is awake, as it is now; otherwise as it was last seen. Those that need someone come first. */
+    /** Lost in a crash or removed by a command: the place where it was last seen is awake all around, for a good while already, and it is not there. */
+    private static boolean isGone(ServerLevel level, Line l) {
+        if (level.getGameTime() - l.seen < 1200) return false;
+        for (int dx = -48; dx <= 48; dx += 48) for (int dz = -48; dz <= 48; dz += 48) if (!level.isPositionEntityTicking(l.pos.offset(dx, 0, dz))) return false;
+        return true;
+    }
+
     public static List<Line> crew(MinecraftServer server, @Nullable UUID owner) {
         Roster all = of(server);
         List<Line> lines = new ArrayList<>();
+        List<UUID> gone = new ArrayList<>();
         for (Map.Entry<UUID, Map<UUID, Line>> crew : all.crews.entrySet()) if (owner == null || owner.equals(crew.getKey())) for (Line l : crew.getValue().values()) {
             ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, l.dim));
             Entity e = level == null ? null : level.getEntity(l.id);
-            lines.add(e instanceof Cogling c && c.isAlive() ? Line.of(c, true) : l);
+            if (e == null && level != null && isGone(level, l)) gone.add(l.id);
+            else lines.add(e instanceof Cogling c && c.isAlive() ? Line.of(c, true) : l);
+        }
+        if (!gone.isEmpty()) {
+            for (Map<UUID, Line> crew : all.crews.values()) crew.keySet().removeAll(gone);
+            all.setDirty();
         }
         lines.sort(Comparator.comparing((Line l) -> !l.needsHelp()).thenComparing(l -> l.name.getString(), String.CASE_INSENSITIVE_ORDER).thenComparing(Line::id));
         return lines;

@@ -5,7 +5,6 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
 import net.coglings.card.WorkCard;
-import net.coglings.card.WorkPoint;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
 import net.minecraft.core.BlockPos;
@@ -28,18 +27,16 @@ final class Hives {
     private static final int CELLS_PER_TICK = 64, UP = 4, SWING = 20;
     private final Cogling c;
     private final WorkJob job;
-    private final WorkCard card;
-    private final List<WorkPoint> work;
+    private final List<WorkCard.Area> areas;
     private final Supply supply;
     @Nullable private BlockPos hive;
-    private int cursor, swing;
+    private int area, cursor, swing;
     private boolean bottles;
 
-    Hives(Cogling c, WorkJob job, WorkCard card, List<WorkPoint> work, Supply supply) {
+    Hives(Cogling c, WorkJob job, List<WorkCard.Area> areas, Supply supply) {
         this.c = c;
         this.job = job;
-        this.card = card;
-        this.work = work;
+        this.areas = areas;
         this.supply = supply;
     }
 
@@ -55,14 +52,18 @@ final class Hives {
     /** A few cells of its area per tick, in turn. */
     @Nullable
     private BlockPos search(ServerLevel level) {
-        int r = card.radius(), side = 2 * r + 1, high = 2 * UP + 1, perPoint = side * side * high, total = perPoint * work.size();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int n = 0; n < CELLS_PER_TICK; n++) {
-            if (cursor >= total) cursor = 0;
-            int i = cursor % perPoint;
-            BlockPos centre = work.get(cursor / perPoint).pos();
+            if (area >= areas.size()) area = 0;
+            WorkCard.Area a = areas.get(area);
+            int wide = a.wide(), floor = wide * a.deep();
+            if (cursor >= floor * (a.max().getY() - a.min().getY() + 2 * UP + 1)) {
+                cursor = 0;
+                area++;
+                continue;
+            }
+            p.set(a.min().getX() + cursor % wide, a.min().getY() - UP + cursor / floor, a.min().getZ() + cursor % floor / wide);
             cursor++;
-            p.set(centre.getX() + i % side - r, centre.getY() - UP + i / (side * side), centre.getZ() + i / side % side - r);
             if (level.isLoaded(p) && isFull(level.getBlockState(p)) && job.usable(p) && level.mayInteract(c.hands(), p)) return p.immutable();
         }
         return null;
@@ -71,7 +72,7 @@ final class Hives {
     /** Null when no hive is full, or it has neither bottles nor shears for it. */
     @Nullable
     CoglingStatus tick(ServerLevel level) {
-        if (!CoglingsConfig.HIVES.get() || work.isEmpty()) return null;
+        if (!CoglingsConfig.HIVES.get() || areas.isEmpty()) return null;
         if (hive == null) {
             hive = search(level);
             if (hive == null) return null;

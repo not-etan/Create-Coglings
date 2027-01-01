@@ -23,7 +23,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
     private Component hint;
     private static final ResourceLocation CARD = Coglings.id("textures/gui/punch_card.png"), INVENTORY = Coglings.id("textures/gui/player_inventory.png");
     private static final int INK = 0x4A3426, FAINT = 0x8D6F45;
-    private Small less, more, clear, less2, more2, order, record, here, drop, spare, foot;
+    private Small less, more, clear, less2, more2, order, record, here, drop, spare, foot, corners;
     private SpeedSlider speed;
 
     public PunchCardScreen(PunchCardMenu menu, Inventory inv, Component title) {
@@ -55,7 +55,8 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         speed.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen.speed_hint", CoglingsConfig.fastestCrank(false))));
         spare = addRenderableWidget(new Small(leftPos + 161, topPos + 94, 14, PunchCardMenu.BUTTON_SPARE, "spare"));
         foot = addRenderableWidget(new Small(leftPos + 161, topPos + 82, 16, PunchCardMenu.BUTTON_FOOT, "on_foot"));
-        shownOrder = shownSpare = shownFoot = null;
+        corners = addRenderableWidget(new Small(leftPos + 173, topPos + 70, 20, PunchCardMenu.BUTTON_CORNERS, "corners"));
+        shownOrder = shownSpare = shownFoot = shownCorners = null;
         shownClear = null;
         refresh();
     }
@@ -77,14 +78,14 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
 
     private void refresh() {
         WorkCard c = menu.card();
-        less.visible = more.visible = c.job().setting != Job.Setting.NONE;
+        less.visible = more.visible = c.job().setting != Job.Setting.NONE && !c.hasCorners();
         clear.visible = !c.isBlank();
         String wipes = c.route().isEmpty() ? "clear" : c.keepsRoute() ? "clear_marks" : "clear_route";
         if (!wipes.equals(shownClear)) clear.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + wipes)));
         shownClear = wipes;
-        order.visible = c.job() == Job.OPERATE && c.lookout() != null || c.job() == Job.HERD || c.job() == Job.MAINTAIN || c.job() == Job.ROUTE && PunchCardMenu.mayRunAway();
+        order.visible = c.canSort() || c.job() == Job.OPERATE && c.lookout() != null || c.job() == Job.HERD || c.job() == Job.MAINTAIN || c.job() == Job.ROUTE && PunchCardMenu.mayRunAway();
         boolean recording = menu.recorded() >= 0;
-        String say = c.job() == Job.HERD ? c.ordered() ? "culls" : "culls_not" : c.job() == Job.MAINTAIN ? c.ordered() ? "rebuilds_not" : "rebuilds" : c.job() == Job.ROUTE ? c.ordered() ? "runs_away" : "runs_away_not" : "in_order";
+        String say = c.canSort() ? c.ordered() ? "sorts" : "sorts_not" : c.job() == Job.HERD ? c.ordered() ? "culls" : "culls_not" : c.job() == Job.MAINTAIN ? c.ordered() ? "rebuilds_not" : "rebuilds" : c.job() == Job.ROUTE ? c.ordered() ? "runs_away" : "runs_away_not" : "in_order";
         if (!say.equals(shownOrder)) order.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + say)));
         shownOrder = say;
         spare.visible = c.job() != Job.ROUTE;
@@ -92,6 +93,10 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         String time = c.isSpare() ? "spare" : "spare_not";
         if (!time.equals(shownSpare)) spare.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + time)));
         shownSpare = time;
+        corners.visible = c.canHaveCorners();
+        String area = c.hasCorners() ? "corners" : "corners_not";
+        if (!area.equals(shownCorners)) corners.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + area)));
+        shownCorners = area;
         foot.visible = PunchCardMenu.mayChooseFoot(c);
         String way = c.onFoot() ? "on_foot" : "by_car";
         if (!way.equals(shownFoot)) foot.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + way)));
@@ -107,7 +112,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
     /** Another job would throw the route away: that takes a second click. */
     private JobButton asked;
     private int askedFor;
-    private String shownOrder, shownClear, shownSpare, shownFoot;
+    private String shownOrder, shownClear, shownSpare, shownFoot, shownCorners;
     private boolean shownRecording;
 
     /** What the route on this card is like, or what to do for one. */
@@ -182,14 +187,14 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
             y += 9;
         }
         Component setting = switch (c.job().setting) {
-            case RADIUS -> Component.translatable("create_coglings.screen.radius", 2 * c.radius() + 1, 2 * c.radius() + 1);
+            case RADIUS -> c.hasCorners() ? corners(c) : Component.translatable("create_coglings.screen.radius", 2 * c.radius() + 1, 2 * c.radius() + 1);
             case INTERVAL -> c.job() == Job.ROUTE ? Component.translatable("create_coglings.screen.wait", c.interval()) : c.lookout() == null ? Component.translatable("create_coglings.screen.interval", c.interval())
                 : c.followsSignal() ? Component.translatable("create_coglings.screen.signal_follow")
                 : signal(c);
             case DIRECTION -> Component.translatable(c.reverse() ? "create_coglings.screen.backward" : "create_coglings.screen.forward");
             case NONE -> null;
         };
-        if (setting != null) g.drawString(font, setting, 36, 83, INK, false);
+        if (setting != null) g.drawString(font, setting, c.hasCorners() ? 10 : 36, 83, INK, false);
         if (second) g.drawString(font, c.inOrder() ? Component.translatable("create_coglings.screen.pause", c.interval()) : c.job() == Job.HERD ? Component.translatable("create_coglings.screen.herd", c.herd()) : signal(c), 36, 71, INK, false);
         int x = 10;
         hint = null;
@@ -203,6 +208,11 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
             if (isLegendShort(c) && isHovering(x, 94, 11 + font.width(t), 10, mx, my)) hint = m.title();
             x += 18 + font.width(t);
         }
+    }
+
+    private static Component corners(WorkCard c) {
+        List<WorkCard.Area> l = c.areas();
+        return l.isEmpty() ? Component.translatable("create_coglings.screen.corners_none") : l.size() > 1 ? Component.translatable("create_coglings.screen.corners_many", l.size()) : Component.translatable("create_coglings.screen.radius", l.get(0).wide(), l.get(0).deep());
     }
 
     private static Component legend(WorkCard c, PointMode m) {
@@ -277,12 +287,13 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
             WorkCard c = menu.card();
             if (icon == 5) return menu.recorded() >= 0 ? 6 : 5;
             if (icon == 14) return c.isSpare() ? 15 : 14;
+            if (icon == 20) return c.hasCorners() ? 21 : 20;
             if (icon == 16) return c.onFoot() ? 17 : 16;
             if (icon != 3) return icon;
-            return switch (c.job()) { case HERD -> c.ordered() ? 9 : 8; case MAINTAIN -> c.ordered() ? 11 : 10; case ROUTE -> c.ordered() ? 13 : 12; default -> c.ordered() ? 4 : 3; };
+            return switch (c.job()) { case HERD -> c.ordered() ? 9 : 8; case MAINTAIN -> c.ordered() ? 11 : 10; case ROUTE -> c.ordered() ? 13 : 12; case HAUL, GATHER -> c.ordered() ? 19 : 18; default -> c.ordered() ? 4 : 3; };
         }
 
-        @Override protected void renderWidget(GuiGraphics g, int mx, int my, float pt) { g.blit(CARD, getX(), getY(), 60 + icon() * 10, isHoveredOrFocused() ? 130 : 120, 10, 10); }
+        @Override protected void renderWidget(GuiGraphics g, int mx, int my, float pt) { int i = icon(), row = i > 17 ? 1 : 0; g.blit(CARD, getX(), getY(), 60 + (i - 18 * row) * 10, 120 + 40 * row + (isHoveredOrFocused() ? 10 : 0), 10, 10); } // eighteen to a row
         @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
     }
 }

@@ -84,12 +84,14 @@ public class HaulJob extends WorkJob {
         }
         ItemPort port = c.port(source);
         boolean took = false;
+        int most = port == null ? 0 : spare(source, port, wanted);
         // leave behind what no deposit has room for, so nothing gets stuck in the Cogling's arms
-        if (port != null && findDeposit(wanted, source.pos()) != null) for (int i = 0; i < port.slots() && c.roomFor(wanted) > 0; i++) {
-            ItemStack seen = port.peek(i, c.roomFor(wanted));
+        if (port != null && findDeposit(wanted, source.pos()) != null) for (int i = 0; i < port.slots() && Math.min(most, c.roomFor(wanted)) > 0; i++) {
+            ItemStack seen = port.peek(i, Math.min(most, c.roomFor(wanted)));
             if (seen.isEmpty() || !ItemStack.isSameItemSameComponents(seen, wanted)) continue;
-            ItemStack got = port.take(i, c.roomFor(wanted));
+            ItemStack got = port.take(i, Math.min(most, c.roomFor(wanted)));
             if (got.isEmpty()) continue;
+            most -= got.getCount();
             ItemStack over = c.pickUp(got);
             if (!over.isEmpty()) c.spawnAtLocation(over);
             took = true;
@@ -192,6 +194,10 @@ public class HaulJob extends WorkJob {
             if (seen.isEmpty() || !filter.test(c.level(), seen)) continue;
             ItemKey key = new ItemKey(seen);
             if (refused.contains(key)) continue;
+            if (p.amount() > 0) {
+                budget -= 7;
+                if (count(port, seen, p.amount() + 1) <= p.amount()) continue; // only from this place: another may have more of it
+            }
             if (findDeposit(seen, p.pos()) == null) {
                 refused.add(key);
                 budget -= 7; // asking every deposit is the expensive part
@@ -215,6 +221,23 @@ public class HaulJob extends WorkJob {
     private boolean isNoRoom(List<ItemKey> kept) {
         for (ItemKey k : kept.subList(0, Math.min(4, kept.size()))) if (filled(k.stack())) return true;
         return isAllFull();
+    }
+
+    /** It doesn't go for every single piece that is used up, only when a quarter is gone. */
+    @Override
+    protected boolean wants(WorkPoint p, ItemPort port, ItemStack stack) { return p.amount() == 0 || 4 * (long) missing(p, port, stack) >= p.amount(); }
+
+    /** How many it may take with it: what the place can do without, and no more than is missing where it goes. */
+    private int spare(WorkPoint from, ItemPort port, ItemStack what) {
+        int most = c.roomFor(what), there = from.amount();
+        if (there > 0) most = Math.min(most, count(port, what, there + most) - there);
+        long room = 0;
+        for (WorkPoint p : deposits) {
+            if (!usable(p.pos()) || !(c.port(p) instanceof ItemPort to) || !accepts(to, what)) continue;
+            if (p.amount() == 0) return most;
+            room += missing(p, to, what);
+        }
+        return (int) Math.min(most, room);
     }
 
     private void nextPoint() {

@@ -59,7 +59,7 @@ public class HarvestJob extends WorkJob {
     private static final HarvesterMovementBehaviour RIPENESS = new HarvesterMovementBehaviour();
     private static final int BLOCKS_PER_TICK = 48;
     private BlockPos crop;
-    private int cursor, rest, fails;
+    private int field, cursor, rest, fails;
     /** The most that one plant has given so far. */
     private int bounty;
     private boolean foundThisRound, delivering;
@@ -165,10 +165,10 @@ public class HarvestJob extends WorkJob {
     }
 
     private boolean search(ServerLevel level) {
-        int r = card.radius(), side = 2 * r + 1, perPoint = side * side * 5, total = perPoint * work.size();
         for (int n = 0; n < BLOCKS_PER_TICK; n++) {
-            if (cursor >= total) {
-                cursor = 0;
+            if (areas.isEmpty()) return false;
+            if (field >= areas.size()) {
+                field = cursor = 0;
                 if (!foundThisRound) {
                     if (c.isCarrying() && !deposits.isEmpty()) delivering = true;
                     else if (hungry != null && meal() != null) feeding = hungry;
@@ -178,10 +178,14 @@ public class HarvestJob extends WorkJob {
                 hungry = null;
                 return false;
             }
-            int i = cursor % perPoint;
-            BlockPos centre = work.get(cursor / perPoint).pos();
-            cursor++;
-            BlockPos pos = centre.offset(i % side - r, i / (side * side) - 1, i / side % side - r);
+            // from one block under the lowest mark to three above the highest
+            WorkCard.Area a = areas.get(field);
+            int i = cursor++, wide = a.wide(), floor = wide * a.deep();
+            BlockPos pos = a.min().offset(i % wide, i / floor - 1, i / wide % a.deep());
+            if (cursor >= floor * (a.max().getY() - a.min().getY() + 5)) {
+                cursor = 0;
+                field++;
+            }
             if (hungry == null && isHungry(level, pos) && usable(pos) && level.mayInteract(c.hands(), pos)) hungry = pos;
             if (usable(pos) && (isRipe(level, pos, level.getBlockState(pos)) || forester.fells(level, pos, level.getBlockState(pos))) && level.mayInteract(c.hands(), pos)) {
                 crop = pos;

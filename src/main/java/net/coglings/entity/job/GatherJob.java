@@ -103,11 +103,13 @@ public class GatherJob extends WorkJob {
         Entity best = null;
         double dist = Double.MAX_VALUE;
         Map<ItemKey, Boolean> storable = new HashMap<>(); // asking every deposit is slow, so ask once per kind of item
-        for (WorkPoint p : work) {
+        for (WorkCard.Area a : areas) {
+            WorkPoint p = a.at();
             if (!usable(p.pos())) continue;
-            AABB area = new AABB(p.pos()).inflate(card.radius(), 2, card.radius());
+            AABB area = a.box(2, 2);
+            double reach = 3 * Math.max(area.getYsize(), Math.max(area.getXsize(), area.getZsize()));
             boolean moving = p.ship().isPresent(); // a leaning ship: look in a cube in the world, then measure on the ship
-            AABB search = moving ? AABB.ofSize(Ships.centre(c.level(), p.pos()), 3 * area.getXsize(), 3 * area.getXsize(), 3 * area.getXsize()) : area;
+            AABB search = moving ? AABB.ofSize(Ships.centre(c.level(), a.middle()), reach, reach, reach) : area;
             List<Entity> found = c.level().getEntities(c, search, this::wanted);
             for (Entity e : found) {
                 if (moving && !area.contains(Ships.toLocal(c.level(), p.pos(), e.position().add(0, 0.1, 0)))) continue;

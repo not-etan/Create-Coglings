@@ -119,6 +119,21 @@ public record WorkPoint(BlockPos pos, Direction side, PointMode mode, Optional<U
     public boolean isInverted() { return mode == PointMode.WATCH && !settings.isEmpty(); }
     public WorkPoint inverted() { return with(List.of(Setting.OFF)); }
 
+    /** The steps in which an amount is set, from none at all. */
+    private static final int[] AMOUNTS = {0, 1, 2, 4, 8, 16, 32, 48, 64, 128, 192, 256, 512, 1024, 2048, 4096};
+
+    /** On a Haul card: how many of each item stay in the place things are taken from, or are kept in the place they are brought to. 0 when nobody counts. */
+    public int amount() { return (mode == PointMode.TAKE || mode == PointMode.DEPOSIT) && !settings.isEmpty() ? Math.max(0, settings.get(0).value()) : 0; }
+    public WorkPoint withAmount(int n) { return with(n <= 0 ? List.of() : List.of(Setting.of(n))); }
+
+    /** One step more or less. */
+    public WorkPoint stepped(boolean up) {
+        int now = amount(), to = now;
+        if (up) { for (int i = AMOUNTS.length - 1; i >= 0; i--) if (AMOUNTS[i] > now) to = AMOUNTS[i]; }
+        else for (int n : AMOUNTS) if (n < now) to = n;
+        return withAmount(to);
+    }
+
     /** False when the ship this was marked on is not there, or another one took its place. */
     public boolean isHere(Level level) {
         UUID now = Ships.of(level, pos);

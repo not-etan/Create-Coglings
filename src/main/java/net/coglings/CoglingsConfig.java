@@ -38,7 +38,7 @@ public final class CoglingsConfig {
 
     /** What only the player at this computer sees. */
     public static final ModConfigSpec CLIENT;
-    public static final ModConfigSpec.BooleanValue GOGGLE_INFO, CARD_OUTLINES, CARD_HINTS, IDLE_POSES, SERVICE_PINS, TICKING, BATCHES;
+    public static final ModConfigSpec.BooleanValue GOGGLE_INFO, GOGGLE_MARKS, CARD_OUTLINES, CARD_HINTS, IDLE_POSES, SERVICE_PINS, TICKING, BATCHES;
     public static final ModConfigSpec.IntValue NOISES;
 
     static {
@@ -147,13 +147,14 @@ public final class CoglingsConfig {
         OPEN_GATES = b.comment("Coglings open doors and fence gates in their way, and close them again.").define("openGates", true);
         DRIVE = b.comment("Coglings can drive vehicles of other mods that let mobs drive them, and pump handcars.").define("driveVehicles", true);
         CLIMB_BACK = b.comment("Coglings that fall off a moving ship climb back aboard.").define("climbBackAboard", true);
-        OWNER_ONLY = b.comment("Only the player who placed a Cogling can give it work, change it, pick it up or hurt it. Operators always can.").define("ownerOnly", false);
+        OWNER_ONLY = b.comment("Only the player who placed a Cogling, and whoever is on the same scoreboard team, can give it work, change it, pick it up or hurt it. Operators always can.").define("ownerOnly", false);
         MOST_EACH = b.comment("How many Coglings each player can have in the loaded part of the world. 0 = no limit. Those that are there already stay.").defineInRange("mostPerPlayer", 0, 0, 10_000);
         b.pop();
         SPEC = b.build();
 
         b = new ModConfigSpec.Builder();
         GOGGLE_INFO = b.comment("Show a Cogling's job, spring and load when you look at it with Engineer's Goggles.").define("goggleInfo", true);
+        GOGGLE_MARKS = b.comment("Light up the places a Cogling works at when you look at it with Engineer's Goggles.").define("goggleMarks", true);
         CARD_OUTLINES = b.comment("Outline the marked blocks while you hold a Punch Card.").define("cardOutlines", true);
         CARD_HINTS = b.comment("Show what the card says about a machine when you look at it with a Punch Card in hand.").define("cardHints", true);
         IDLE_POSES = b.comment("Coglings with nothing to do sit down, look around, stretch, nod off, or dance to a jukebox. Only a picture: it changes nothing about their work.").define("idlePoses", true);

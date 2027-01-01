@@ -1385,7 +1385,21 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     /** Whether this player may use it. Everyone may, unless the config keeps Coglings for their owners. */
-    public boolean obeys(Player p) { return !CoglingsConfig.get(CoglingsConfig.OWNER_ONLY) || getOwnerUUID() == null || getOwnerUUID().equals(p.getUUID()) || p.hasPermissions(2); }
+    public boolean obeys(Player p) { return !CoglingsConfig.get(CoglingsConfig.OWNER_ONLY) || isFriend(level(), getOwnerUUID(), p); }
+
+    /** Its owner, whoever is on the owner's team, and operators. */
+    public static boolean isFriend(Level level, @Nullable UUID owner, Player p) {
+        if (owner == null || owner.equals(p.getUUID()) || p.hasPermissions(2)) return true;
+        net.minecraft.world.scores.PlayerTeam team = p.getTeam();
+        if (team == null) return false;
+        Player there = level.getPlayerByUUID(owner);
+        if (there != null) return there.getTeam() == team;
+        if (level.getServer() == null) return true; // a player's own game doesn't know who is far away: the server decides
+        net.minecraft.server.level.ServerPlayer on = level.getServer().getPlayerList().getPlayer(owner);
+        if (on != null) return on.getTeam() == team;
+        var names = level.getServer().getProfileCache();
+        return names != null && names.get(owner).map(g -> level.getScoreboard().getPlayersTeam(g.getName()) == team).orElse(false);
+    }
 
     /** Before anything else, also before leads and name tags. */
     public static void askOwner(PlayerInteractEvent.EntityInteract e) {

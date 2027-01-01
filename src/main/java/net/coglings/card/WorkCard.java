@@ -28,7 +28,7 @@ public final class WorkCard {
     public static final int SPEED_STEP = 8, USUAL_SPEED = 32, MAX_SPEED = 256;
     /** Animals of each kind that a herder breeds up to. */
     public static final int USUAL_HERD = 8, MAX_HERD = 64;
-    public static final WorkCard BLANK = new WorkCard(Job.HAUL, List.of(), Optional.empty(), ItemStack.EMPTY, 4, 5, false, 1, false, List.of(), USUAL_SPEED, USUAL_HERD, Route.NONE, false);
+    public static final WorkCard BLANK = new WorkCard(Job.HAUL, List.of(), Optional.empty(), ItemStack.EMPTY, 4, 5, false, 1, false, List.of(), USUAL_SPEED, USUAL_HERD, Route.NONE, false, false);
 
     public static final Codec<WorkCard> CODEC = RecordCodecBuilder.create(i -> i.group(
         Job.CODEC.optionalFieldOf("job", Job.HAUL).forGetter(WorkCard::job),
@@ -44,7 +44,8 @@ public final class WorkCard {
         Codec.intRange(1, MAX_SPEED).optionalFieldOf("speed", USUAL_SPEED).forGetter(c -> c.speed),
         Codec.intRange(2, MAX_HERD).optionalFieldOf("herd", USUAL_HERD).forGetter(WorkCard::herd),
         Route.CODEC.optionalFieldOf("route", Route.NONE).forGetter(WorkCard::route),
-        Codec.BOOL.optionalFieldOf("spare", false).forGetter(WorkCard::isSpare)).apply(i, WorkCard::new));
+        Codec.BOOL.optionalFieldOf("spare", false).forGetter(WorkCard::isSpare),
+        Codec.BOOL.optionalFieldOf("corners", false).forGetter(c -> c.corners)).apply(i, WorkCard::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, WorkCard> STREAM_CODEC = StreamCodec.of((buf, c) -> {
         Job.STREAM_CODEC.encode(buf, c.job);
@@ -61,9 +62,10 @@ public final class WorkCard {
         buf.writeVarInt(c.herd);
         Route.STREAM_CODEC.encode(buf, c.route);
         buf.writeBoolean(c.spare);
+        buf.writeBoolean(c.corners);
     }, buf -> new WorkCard(Job.STREAM_CODEC.decode(buf), buf.readCollection(atMost(MAX_POINTS), b -> WorkPoint.STREAM_CODEC.decode(buf)),
         buf.readOptional(ResourceKey.streamCodec(Registries.DIMENSION)), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(),
-        buf.readVarInt(), buf.readBoolean(), buf.readCollection(atMost(MAX_ANCHORS), Anchor.STREAM_CODEC), buf.readVarInt(), buf.readVarInt(), Route.STREAM_CODEC.decode(buf), buf.readBoolean()));
+        buf.readVarInt(), buf.readBoolean(), buf.readCollection(atMost(MAX_ANCHORS), Anchor.STREAM_CODEC), buf.readVarInt(), buf.readVarInt(), Route.STREAM_CODEC.decode(buf), buf.readBoolean(), buf.readBoolean()));
 
     private static <T> IntFunction<List<T>> atMost(int max) {
         return n -> {
@@ -77,11 +79,11 @@ public final class WorkCard {
     private final Optional<ResourceKey<Level>> dimension;
     private final ItemStack filter;
     private final int radius, interval, signal, speed, herd;
-    private final boolean reverse, ordered, spare;
+    private final boolean reverse, ordered, spare, corners;
     private final List<Anchor> anchors;
     private final Route route;
 
-    private WorkCard(Job job, List<WorkPoint> points, Optional<ResourceKey<Level>> dimension, ItemStack filter, int radius, int interval, boolean reverse, int signal, boolean ordered, List<Anchor> anchors, int speed, int herd, Route route, boolean spare) {
+    private WorkCard(Job job, List<WorkPoint> points, Optional<ResourceKey<Level>> dimension, ItemStack filter, int radius, int interval, boolean reverse, int signal, boolean ordered, List<Anchor> anchors, int speed, int herd, Route route, boolean spare, boolean corners) {
         this.job = job;
         this.points = List.copyOf(points);
         this.dimension = points.isEmpty() && route.path().isEmpty() ? Optional.empty() : dimension;
@@ -95,20 +97,21 @@ public final class WorkCard {
         this.anchors = points.isEmpty() ? List.of() : List.copyOf(anchors);
         this.herd = Math.clamp(herd, 2, MAX_HERD);
         this.route = route;
+        this.corners = corners;
         this.spare = spare && job != Job.ROUTE;
     }
 
     /** A card that is being written: everything on it can be changed until it is done. */
     private static final class Draft {
-        Job job; List<WorkPoint> points; Optional<ResourceKey<Level>> dimension; ItemStack filter; int radius, interval, signal, speed, herd; boolean reverse, ordered, spare; List<Anchor> anchors; Route route;
+        Job job; List<WorkPoint> points; Optional<ResourceKey<Level>> dimension; ItemStack filter; int radius, interval, signal, speed, herd; boolean reverse, ordered, spare, corners; List<Anchor> anchors; Route route;
     }
 
     private WorkCard edit(java.util.function.Consumer<Draft> change) {
         Draft d = new Draft();
         d.job = job; d.points = points; d.dimension = dimension; d.filter = filter; d.radius = radius; d.interval = interval; d.signal = signal; d.speed = speed; d.herd = herd;
-        d.reverse = reverse; d.ordered = ordered; d.anchors = anchors; d.route = route; d.spare = spare;
+        d.reverse = reverse; d.ordered = ordered; d.anchors = anchors; d.route = route; d.spare = spare; d.corners = corners;
         change.accept(d);
-        return new WorkCard(d.job, d.points, d.dimension, d.filter, d.radius, d.interval, d.reverse, d.signal, d.ordered, d.anchors, d.speed, d.herd, d.route, d.spare);
+        return new WorkCard(d.job, d.points, d.dimension, d.filter, d.radius, d.interval, d.reverse, d.signal, d.ordered, d.anchors, d.speed, d.herd, d.route, d.spare, d.corners);
     }
 
     public Job job() { return job; }
@@ -124,6 +127,41 @@ public final class WorkCard {
     public Route route() { return route; }
     /** A herder that also slaughters what is over the number on the card. */
     public boolean culls() { return ordered && job == Job.HERD; }
+    /** Puts each thing first where there is some of it already. */
+    public boolean sorts() { return ordered && canSort(); }
+    public boolean canSort() { return job == Job.HAUL || job == Job.GATHER; }
+    /** Jobs whose area can also lie between two marks, where a square round the middle would take in too much. */
+    public boolean canHaveCorners() { return job == Job.HARVEST || job == Job.GATHER || job == Job.HERD; }
+    /** Each two marks are the corners of an area. */
+    public boolean hasCorners() { return corners && canHaveCorners(); }
+    public WorkCard withCorners(boolean c) { return edit(d -> d.corners = c); }
+
+    /** A piece of ground to look after. "at" is the mark it belongs to; both ends are inside. */
+    public record Area(WorkPoint at, BlockPos min, BlockPos max) {
+        public int wide() { return max.getX() - min.getX() + 1; }
+        public int deep() { return max.getZ() - min.getZ() + 1; }
+        public net.minecraft.world.phys.AABB box(double below, double above) { return new net.minecraft.world.phys.AABB(min.getX(), min.getY() - below, min.getZ(), max.getX() + 1, max.getY() + 1 + above, max.getZ() + 1); }
+        public BlockPos middle() { return BlockPos.containing((min.getX() + max.getX()) / 2.0, (min.getY() + max.getY()) / 2.0, (min.getZ() + max.getZ()) / 2.0); }
+    }
+
+    /** How far two corners may be apart: no area gets larger than the largest square. */
+    public static int widest() { return 2 * CoglingsConfig.get(CoglingsConfig.CARD_RADIUS); }
+    public static final int TALLEST = 8;
+    public static boolean isTooLarge(BlockPos a, BlockPos b) { return Math.abs(a.getX() - b.getX()) > widest() || Math.abs(a.getZ() - b.getZ()) > widest() || Math.abs(a.getY() - b.getY()) > TALLEST; }
+
+    /** The areas of a job that has any. A corner without a second one counts for nothing yet. */
+    public List<Area> areas() {
+        List<WorkPoint> marks = points(PointMode.WORK);
+        List<Area> l = new ArrayList<>();
+        int r = radius();
+        if (!hasCorners()) for (WorkPoint p : marks) l.add(new Area(p, p.pos().offset(-r, 0, -r), p.pos().offset(r, 0, r)));
+        else for (int i = 0; i + 1 < marks.size(); i += 2) {
+            BlockPos a = marks.get(i).pos(), b = marks.get(i + 1).pos();
+            if (!isTooLarge(a, b)) l.add(new Area(marks.get(i), BlockPos.min(a, b), BlockPos.max(a, b)));
+        }
+        return l;
+    }
+
     /** Maintenance cards put back what was destroyed, unless they are told not to. */
     public boolean rebuilds() { return !ordered && job == Job.MAINTAIN; }
     /** A vehicle that goes on while its owner is not on the server, if the server lets it. */
@@ -172,7 +210,7 @@ public final class WorkCard {
             case ROUTE -> List.<PointMode>of();
             case GATHER -> List.of(PointMode.WORK, PointMode.DEPOSIT);
             default -> List.of(PointMode.WORK);
-        }) if (points(m).isEmpty()) return m;
+        }) if (points(m).isEmpty() || m == PointMode.WORK && hasCorners() && areas().isEmpty()) return m;
         return null;
     }
 
@@ -205,8 +243,8 @@ public final class WorkCard {
     /** Points mean different things in each job, so changing the job clears those that no longer fit. */
     public WorkCard withJob(Job j) {
         if (j == job) return this;
-        List<WorkPoint> kept = points.stream().filter(p -> p.mode() == PointMode.DEPOSIT && j.delivers() || p.mode() == PointMode.POST && j.usesSeat()).toList();
-        return edit(d -> { d.job = j; d.points = kept; d.ordered = false; d.route = Route.NONE; if (j == Job.HERD) d.signal = 1; if (j == Job.ROUTE || job == Job.ROUTE) d.reverse = false; }); // a herder's card shows no strength to set
+        List<WorkPoint> kept = points.stream().filter(p -> p.mode() == PointMode.DEPOSIT && j.delivers() || p.mode() == PointMode.POST && j.usesSeat()).map(p -> p.with(List.of())).toList(); // amounts are for haulers
+        return edit(d -> { d.job = j; d.points = kept; d.ordered = false; d.route = Route.NONE; if (j == Job.HERD) d.signal = 1; d.corners = false; if (j == Job.ROUTE || job == Job.ROUTE) d.reverse = false; }); // a herder's card shows no strength to set
     }
 
     /** Adds a mark or changes the one on the same block, which keeps its place in the round. */
@@ -312,12 +350,12 @@ public final class WorkCard {
 
     @Override
     public boolean equals(Object o) {
-        return this == o || o instanceof WorkCard c && job == c.job && radius == c.radius && interval == c.interval && reverse == c.reverse && signal == c.signal && speed == c.speed && ordered == c.ordered && spare == c.spare && herd == c.herd && route.equals(c.route)
+        return this == o || o instanceof WorkCard c && job == c.job && radius == c.radius && interval == c.interval && reverse == c.reverse && signal == c.signal && speed == c.speed && ordered == c.ordered && spare == c.spare && corners == c.corners && herd == c.herd && route.equals(c.route)
             && points.equals(c.points) && dimension.equals(c.dimension) && anchors.equals(c.anchors) && ItemStack.matches(filter, c.filter);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(job, points, dimension, radius, interval, reverse, signal, speed, ordered, spare, herd, route, anchors, ItemStack.hashItemAndComponents(filter));
+        return Objects.hash(job, points, dimension, radius, interval, reverse, signal, speed, ordered, spare, corners, herd, route, anchors, ItemStack.hashItemAndComponents(filter));
     }
 }

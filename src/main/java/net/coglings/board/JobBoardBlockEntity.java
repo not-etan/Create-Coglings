@@ -106,7 +106,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         setChanged();
     }
 
-    public boolean mayUse(Player p) { return !CoglingsConfig.get(CoglingsConfig.OWNER_ONLY) || owner == null || owner.equals(p.getUUID()) || p.hasPermissions(2); }
+    public boolean mayUse(Player p) { return !CoglingsConfig.get(CoglingsConfig.OWNER_ONLY) || net.coglings.entity.Cogling.isFriend(p.level(), owner, p); }
 
     /** The first free place, or -1. */
     public int pin(ItemStack card) {

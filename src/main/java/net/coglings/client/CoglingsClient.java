@@ -53,6 +53,7 @@ public class CoglingsClient {
         bus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(CoglingsClient::setup));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> { CardOutlines.tick(); TossView.tick(); noises.tick(); });
         NeoForge.EVENT_BUS.addListener(TossView::render);
+        NeoForge.EVENT_BUS.addListener(CardOutlines::scroll);
         bus.addListener(CoglingRenderer::batch);
         NeoForge.EVENT_BUS.addListener(CoglingRenderer::step);
         NeoForge.EVENT_BUS.addListener(CoglingRenderer::beforeAnother);
@@ -71,6 +72,7 @@ public class CoglingsClient {
         ItemProperties.register(ModRegistry.COGLING_ITEM.get(), Coglings.id("look"), (s, l, e, n) -> s.getOrDefault(ModRegistry.LOOK.get(), Look.ORIGINAL).ordinal());
         PonderIndex.addPlugin(new CoglingsPonder());
         net.coglings.entity.Toss.shown = TossView::add;
+        net.coglings.entity.MarksPacket.arrived = CardOutlines::arrived;
         net.coglings.entity.LedgerPacket.arrived = LedgerScreen::arrived;
         net.coglings.entity.CrewLedgerItem.open = LedgerScreen::open;
     }

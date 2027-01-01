@@ -33,25 +33,76 @@ final class CardOutlines {
         }
     }
 
+    /** The card in either hand, or an empty stack. */
+    private static ItemStack card(Minecraft mc) {
+        ItemStack held = mc.player.getMainHandItem();
+        return held.getItem() instanceof PunchCardItem ? held : mc.player.getOffhandItem().getItem() instanceof PunchCardItem ? mc.player.getOffhandItem() : ItemStack.EMPTY;
+    }
+
+    /** Sneaking, the mouse wheel sets how many things stay at the mark under the crosshair. */
+    static void scroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || mc.screen != null || !mc.player.isShiftKeyDown() || e.getScrollDeltaY() == 0 || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
+        ItemStack held = card(mc);
+        if (held.getCount() != 1 || !PunchCardItem.countsAt(mc.level, PunchCardItem.read(held), hit.getBlockPos())) return;
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.coglings.card.AmountPacket(hit.getBlockPos(), e.getScrollDeltaY() > 0));
+        e.setCanceled(true);
+    }
+
     static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
-        ItemStack held = mc.player.getMainHandItem();
-        if (!(held.getItem() instanceof PunchCardItem)) held = mc.player.getOffhandItem();
-        if (!(held.getItem() instanceof PunchCardItem)) return;
+        ItemStack held = card(mc);
+        if (held.isEmpty()) {
+            look(mc);
+            return;
+        }
         WorkCard card = PunchCardItem.read(held);
         if (card.dimension().isEmpty() || card.dimension().get() != mc.level.dimension()) return;
         if (CoglingsConfig.CARD_HINTS.get() && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && (card.job() == Job.OPERATE || card.job() == Job.ROUTE) && card.pointAt(hit.getBlockPos()) instanceof WorkPoint seen && seen.isHere(mc.level))
             mc.player.displayClientMessage(Words.about(mc.level, card, seen).withColor(seen.mode().color), true);
-        if (!CoglingsConfig.CARD_OUTLINES.get()) return;
+        if (CoglingsConfig.CARD_HINTS.get() && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && held.getCount() == 1 && PunchCardItem.countsAt(mc.level, card, hit.getBlockPos())) {
+            WorkPoint seen = card.pointAt(hit.getBlockPos());
+            mc.player.displayClientMessage((seen.amount() > 0 ? Words.about(mc.level, card, seen) : net.minecraft.network.chat.Component.translatable("create_coglings.card.amount_hint." + seen.mode().getSerializedName())).withColor(seen.mode().color), true);
+        }
+        if (CoglingsConfig.CARD_OUTLINES.get()) draw(mc, card);
+    }
+
+    private static void draw(Minecraft mc, WorkCard card) {
         if (card.job() == Job.ROUTE) route(mc, card.route());
         for (WorkPoint p : card.points()) {
             if (!p.isHere(mc.level)) continue;
             VoxelShape shape = mc.level.getBlockState(p.pos()).getShape(mc.level, p.pos());
             AABB box = (shape.isEmpty() ? new AABB(0, 0, 0, 1, 1, 1) : shape.bounds()).move(p.pos());
             Outliner.getInstance().showAABB(Pair.of("cogling_point", p.pos()), box).colored(p.mode().color).lineWidth(1 / 16F);
-            if (p.mode() == PointMode.WORK && card.job().hasArea())
-                Outliner.getInstance().chaseAABB(Pair.of("cogling_area", p.pos()), new AABB(p.pos()).inflate(card.radius(), 0, card.radius())).colored(p.mode().color).lineWidth(1 / 32F);
         }
+        if (card.job().hasArea()) for (WorkCard.Area a : card.areas()) if (a.at().isHere(mc.level))
+            Outliner.getInstance().chaseAABB(Pair.of("cogling_area", a.at().pos()), a.box(0, 0)).colored(PointMode.WORK.color).lineWidth(1 / 32F);
     }
+
+    // ------------------------------------------------------------------------------------------------ the marks of a Cogling
+
+    private static int asked = -1, askAgain;
+    private static WorkCard theirs;
+
+    /** Through goggles, a Cogling's marks light up as if its card were in the hand. Only the server knows them, so it is asked, now and then. */
+    private static void look(Minecraft mc) {
+        boolean sees = CoglingsConfig.GOGGLE_MARKS.get() && mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit && hit.getEntity() instanceof net.coglings.entity.Cogling c && c.shownJob() != null
+            && com.simibubi.create.content.equipment.goggles.GogglesItem.isWearingGoggles(mc.player);
+        if (!sees) {
+            asked = -1;
+            theirs = null;
+            return;
+        }
+        int id = ((net.minecraft.world.phys.EntityHitResult) mc.hitResult).getEntity().getId();
+        if (id != asked) theirs = null;
+        if (id != asked || --askAgain <= 0) {
+            asked = id;
+            askAgain = 30;
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.coglings.entity.MarksPacket.Ask(id));
+        }
+        if (theirs != null && theirs.dimension().isPresent() && theirs.dimension().get() == mc.level.dimension()) draw(mc, theirs);
+    }
+
+    static void arrived(net.coglings.entity.MarksPacket.Marks m) { if (m.id() == asked) theirs = m.card(); }
 }

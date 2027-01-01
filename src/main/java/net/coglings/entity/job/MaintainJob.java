@@ -77,6 +77,7 @@ public class MaintainJob extends WorkJob {
         supplies = card.points(PointMode.TAKE);
         rebuild = new Rebuild(c, this, card);
         lamps = new Lamps(c, this, card);
+        rebuild.keeps = lamps::needs;
     }
 
     @Override

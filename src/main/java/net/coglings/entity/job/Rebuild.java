@@ -50,7 +50,7 @@ import net.neoforged.neoforge.event.EventHooks;
 
 /** The part of maintaining that has to do with buildings: puts out fires, and puts back what was destroyed, block by block from the bottom up, with material from the marked inventories. */
 final class Rebuild {
-    private static final int LOOK_EVERY = 40, UP = 10, FLIGHT = 10, PAUSE = 4, WITHOUT = 200;
+    private static final int LOOK_EVERY = 40, UP = 10, HIGH = 22, FLIGHT = 10, PAUSE = 4, WITHOUT = 200;
     private final Cogling c;
     private final WorkJob job;
     private final List<WorkPoint> work;
@@ -69,6 +69,8 @@ final class Rebuild {
     /** What is left to do is in the hands of others. */
     private boolean shared;
     private boolean leftovers;
+    /** What is in its arms for something else, such as the torches of a lamplighter on its way. */
+    Predicate<ItemStack> keeps = s -> false;
     /** Until when it says that it can't get up there without scaffolding. */
     private long tooHigh;
 
@@ -113,7 +115,7 @@ final class Rebuild {
     private List<AABB> places() {
         List<AABB> l = new ArrayList<>();
         int r = 2 * card.radius();
-        for (WorkPoint p : work) if (job.ticking(p.pos()) && p.isHere(c.level())) l.add(new AABB(p.pos()).inflate(r, UP, r));
+        for (WorkPoint p : work) if (job.ticking(p.pos()) && p.isHere(c.level())) l.add(new AABB(p.pos()).inflate(r, UP, r).expandTowards(0, HIGH, 0)); // with scaffolding a wall can be mended all the way up
         return l;
     }
 
@@ -140,7 +142,7 @@ final class Rebuild {
                     leftovers = c.isCarrying();
                 }
                 if (leftovers) {
-                    CoglingStatus s = supply.giveBack(i -> true);
+                    CoglingStatus s = supply.giveBack(i -> !keeps.test(i));
                     if (s != null) return s;
                     leftovers = false;
                 }
@@ -270,6 +272,16 @@ final class Rebuild {
             pause--;
             return CoglingStatus.WORKING;
         }
+        if (scaffold.isRaising()) {
+            CoglingStatus s = scaffold.raise(level);
+            if (s != null) return s;
+            if (scaffold.hasGivenUp()) {
+                if (scaffold.wasLacking()) tooHigh = level.getGameTime() + 2400; // as long as it keeps away from a spot at the most
+                c.travel().avoid(p);
+                again();
+                return CoglingStatus.UNREACHABLE;
+            }
+        }
         Predicate<ItemStack> any = s -> l.cost().stream().anyMatch(n -> is(n).test(s));
         for (ItemStack need : l.cost()) {
             // for a whole wall it brings an armful at once
@@ -281,16 +293,6 @@ final class Rebuild {
                 again();
             }
             return s;
-        }
-        if (scaffold.isRaising()) {
-            CoglingStatus s = scaffold.raise(level);
-            if (s != null) return s;
-            if (scaffold.hasGivenUp()) {
-                if (scaffold.wasLacking()) tooHigh = level.getGameTime() + 2400; // as long as it keeps away from a spot at the most
-                c.travel().avoid(p);
-                again();
-                return CoglingStatus.UNREACHABLE;
-            }
         }
         switch (c.travel().near(p, CoglingsConfig.TOSS.get())) {
             case MOVING -> { return CoglingStatus.WALKING; }

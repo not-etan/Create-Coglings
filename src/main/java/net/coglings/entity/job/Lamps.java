@@ -53,6 +53,9 @@ final class Lamps {
         supply = new Supply(c, job, card.points(PointMode.TAKE));
     }
 
+    /** A light that it is taking somewhere. */
+    boolean needs(ItemStack s) { return spot != null && IS.test(s); }
+
     void interrupt() {
         spot = null;
         supply.forget();

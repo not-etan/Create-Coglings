@@ -1,5 +1,6 @@
 package net.coglings.entity.job;
 
+import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.content.logistics.filter.FilterItemStack;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -19,6 +20,9 @@ import net.coglings.entity.Toss;
 import net.coglings.entity.Travel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import javax.annotation.Nullable;
 
@@ -49,6 +53,7 @@ public class HaulJob extends WorkJob {
         refused.clear();
         sincePoint = slot = rest = throwing = 0;
         poured = false;
+        aim = null;
         pack.interrupt();
     }
 
@@ -58,7 +63,7 @@ public class HaulJob extends WorkJob {
             throwing--;
             return CoglingStatus.WORKING;
         }
-        if (c.isCarrying()) return deliver();
+        if (c.isCarrying()) return carriesMail() ? bringMail() : deliver();
         if (pack.isBusy()) return pack.tick();
         if (source == null && !poured) { // items and fluid take turns; what is in a pack already goes out even when the lookout says stop
             poured = true;
@@ -72,7 +77,7 @@ public class HaulJob extends WorkJob {
             if (rest-- <= 0) pause(20);
             return unreachableOr(CoglingStatus.WATCHING);
         }
-        if (sources.isEmpty() || deposits.isEmpty()) return CoglingStatus.NOTHING;
+        if (sources.isEmpty() || deposits.isEmpty() && !card.sorts()) return CoglingStatus.NOTHING;
         if (source == null) {
             if (rest-- > 0) return unreachableOr(needs != null ? CoglingStatus.UNFIT : stuck ? CoglingStatus.BLOCKED : CoglingStatus.NOTHING);
             if (!search()) return c.status().isStationed() ? CoglingStatus.NOTHING : c.status();
@@ -86,7 +91,7 @@ public class HaulJob extends WorkJob {
         boolean took = false;
         int most = port == null ? 0 : spare(source, port, wanted);
         // leave behind what no deposit has room for, so nothing gets stuck in the Cogling's arms
-        if (port != null && findDeposit(wanted, source.pos()) != null) for (int i = 0; i < port.slots() && Math.min(most, c.roomFor(wanted)) > 0; i++) {
+        if (port != null && (findDeposit(wanted, source.pos()) != null || reader(wanted, source) != null)) for (int i = 0; i < port.slots() && Math.min(most, c.roomFor(wanted)) > 0; i++) {
             ItemStack seen = port.peek(i, Math.min(most, c.roomFor(wanted)));
             if (seen.isEmpty() || !ItemStack.isSameItemSameComponents(seen, wanted)) continue;
             ItemStack got = port.take(i, Math.min(most, c.roomFor(wanted)));
@@ -95,6 +100,7 @@ public class HaulJob extends WorkJob {
             ItemStack over = c.pickUp(got);
             if (!over.isEmpty()) c.spawnAtLocation(over);
             took = true;
+            from = source;
         }
         if (took) {
             noRoom = false;
@@ -198,7 +204,7 @@ public class HaulJob extends WorkJob {
                 budget -= 7;
                 if (count(port, seen, p.amount() + 1) <= p.amount()) continue; // only from this place: another may have more of it
             }
-            if (findDeposit(seen, p.pos()) == null) {
+            if (findDeposit(seen, p.pos()) == null && reader(seen, p) == null) {
                 refused.add(key);
                 budget -= 7; // asking every deposit is the expensive part
                 continue;
@@ -231,6 +237,7 @@ public class HaulJob extends WorkJob {
     private int spare(WorkPoint from, ItemPort port, ItemStack what) {
         int most = c.roomFor(what), there = from.amount();
         if (there > 0) most = Math.min(most, count(port, what, there + most) - there);
+        if (reader(what, from) != null) return most;
         long room = 0;
         for (WorkPoint p : deposits) {
             if (!usable(p.pos()) || !(c.port(p) instanceof ItemPort to) || !accepts(to, what)) continue;
@@ -239,6 +246,113 @@ public class HaulJob extends WorkJob {
         }
         return (int) Math.min(most, room);
     }
+
+    // ------------------------------------------------------------------------------------------------ packages
+
+    private static final int AWAY = 20 * 30;
+    private static final double HAND = 2.6;
+    /** Where the package in its arms was taken, and where its reader was when it set out for them. */
+    @Nullable private WorkPoint from;
+    @Nullable private BlockPos aim;
+    private int missed;
+
+    /** Whoever a package is for, unless a marked container has that address. They come before any container without one. */
+    @Nullable
+    private ServerPlayer reader(ItemStack box, @Nullable WorkPoint from) { return card.sorts() ? Mail.reader(c, box, from == null ? null : from.pos()) : null; }
+
+    @Override protected boolean isForSomeone(ItemStack box) { return reader(box, from != null ? from : source) != null; }
+
+    /** What it carries is a package that none of the marked containers wants. */
+    private boolean carriesMail() {
+        if (!card.sorts()) return false;
+        ItemStack first = ItemStack.EMPTY;
+        for (ItemStack s : c.load().getItems()) if (first.isEmpty()) first = s;
+        if (!PackageItem.isPackage(first)) return false;
+        if (first != judged || c.tickCount % 10 == 0) isMail = choose(first, false) == null; // reading all the signs takes a while
+        judged = first;
+        return isMail;
+    }
+
+    private ItemStack judged = ItemStack.EMPTY;
+    private boolean isMail;
+
+    /** After its reader, wherever they go. If they are away for good, or can't be got at, the package goes back to where it was. */
+    private CoglingStatus bringMail() {
+        int slot = 0;
+        while (c.load().getItem(slot).isEmpty()) slot++;
+        ItemStack box = c.load().getItem(slot);
+        ServerPlayer p = reader(box, from);
+        if (p == null || missed > AWAY) return bringBack(slot, box);
+        c.setAt(p.getDisplayName());
+        if (p.distanceToSqr(c) <= HAND * HAND && c.hasLineOfSight(p)) {
+            hand(p, slot, box);
+            return CoglingStatus.WORKING;
+        }
+        BlockPos at = p.blockPosition();
+        for (int i = 0; i < 4 && !p.onGround() && c.level().getBlockState(at.below()).getCollisionShape(c.level(), at.below()).isEmpty(); i++) at = at.below(); // in the middle of a jump
+        if (aim == null || aim.distSqr(at) > 2 * 2) aim = at;
+        if (c.travel().isAvoided(aim)) {
+            missed++;
+            return CoglingStatus.UNREACHABLE;
+        }
+        switch (c.travel().to(aim)) {
+            case MOVING -> { return CoglingStatus.WALKING; }
+            case ARRIVED -> { // near, and yet not near enough
+                missed++;
+                aim = null;
+            }
+            case FAILED -> { // up on a ledge, or across a ditch: a throw will do
+                if (c.travel().across(aim, CoglingsConfig.TOSS.get()) == Travel.Result.ARRIVED) hand(p, slot, box);
+            }
+        }
+        return CoglingStatus.WORKING;
+    }
+
+    private void hand(ServerPlayer p, int slot, ItemStack box) {
+        ItemStack shown = box.copy();
+        c.load().setItem(slot, ItemStack.EMPTY);
+        c.loadChanged();
+        if (p.distanceToSqr(c) <= HAND * HAND) c.act(p.blockPosition());
+        else {
+            c.toss(p.blockPosition(), shown, false);
+            throwing = Toss.TIME;
+        }
+        if (!p.getInventory().add(box)) p.drop(box, false);
+        p.displayClientMessage(Component.translatable("create_coglings.mail.here", c.getDisplayName()), true);
+        p.level().playSound(null, p.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.3F, 1.2F);
+        c.service().add(card.job(), 1);
+        c.award("postman");
+        missed = 0;
+        aim = null;
+        from = null;
+        c.setAt(Component.empty());
+    }
+
+    private CoglingStatus bringBack(int slot, ItemStack box) {
+        aim = null;
+        c.setAt(Component.empty());
+        for (WorkPoint p : sources) {
+            if (!usable(p.pos()) || from != null && !p.equals(from) && usable(from.pos()) && c.port(from) instanceof ItemPort old && accepts(old, box)) continue;
+            if (!(c.port(p) instanceof ItemPort port) || !accepts(port, box)) continue;
+            switch (reach(p)) {
+                case MOVING -> { return CoglingStatus.WALKING; }
+                case FAILED -> { continue; }
+                case ARRIVED -> { }
+            }
+            c.load().setItem(slot, port.insert(box, false));
+            c.loadChanged();
+            handle(p, box, false);
+            missed = 0;
+            from = null;
+            pause(100); // or it would be off again at once, after someone it can't get to
+            return CoglingStatus.WORKING;
+        }
+        if (missed > AWAY) missed = AWAY / 2; // nowhere to put it: then it may as well try again
+        return CoglingStatus.BLOCKED;
+    }
+
+    @Override
+    public boolean canDeliver() { return carriesMail() || super.canDeliver(); }
 
     private void nextPoint() {
         point = (point + 1) % sources.size();

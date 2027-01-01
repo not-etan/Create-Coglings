@@ -180,7 +180,7 @@ public abstract class WorkJob {
             WorkPoint p = deposits.get((nextDeposit + i) % deposits.size());
             if (p.pos().equals(except) || !usable(p.pos()) || Hatch.place(c.level(), p.pos()).equals(place)) continue;
             ItemPort port = c.port(p);
-            if (port != null && (from == null || !port.store().equals(from.store())) && accepts(port, stack) && wants(p, port, stack)) return p;
+            if (port != null && (from == null || !port.store().equals(from.store())) && accepts(port, stack) && wants(p, port, stack) && mail(p, stack) >= 0) return p;
         }
         return null;
     }
@@ -198,25 +198,40 @@ public abstract class WorkJob {
         return Math.min(n, enough);
     }
 
+    /** On a card that sorts, packages go by their address: 1 where it is this one, -1 where it is not, 0 where there is none. */
+    private int mail(WorkPoint p, ItemStack stack) {
+        if (!card.sorts() || !com.simibubi.create.content.logistics.box.PackageItem.isPackage(stack)) return 0;
+        int fits = Mail.fits(c.level(), p.pos(), stack);
+        return fits == 0 && isForSomeone(stack) ? -1 : fits;
+    }
+
+    /** A package for a player who is here, and whom it can bring it to. */
+    protected boolean isForSomeone(ItemStack box) { return false; }
+
     /** Where to bring what it carries. On a card that sorts: where there is some of it, then into something empty, then wherever there is room. */
     @Nullable
-    private WorkPoint choose(ItemStack stack, boolean counts) {
-        WorkPoint empty = null, other = null;
+    protected WorkPoint choose(ItemStack stack, boolean counts) {
+        WorkPoint same = null, empty = null, other = null;
+        boolean box = com.simibubi.create.content.logistics.box.PackageItem.isPackage(stack); // the right address may be on the last of them
         for (int i = 0; i < deposits.size(); i++) {
             WorkPoint p = deposits.get((nextDeposit + i) % deposits.size());
             ItemPort port = usable(p.pos()) ? c.port(p) : null;
             if (port == null || !accepts(port, stack) || counts && missing(p, port, stack) == 0) continue;
             if (!card.sorts()) return p;
+            int mail = mail(p, stack);
+            if (mail > 0) return p;
+            if (mail < 0) continue;
             boolean bare = true;
             for (int k = 0; k < port.slots(); k++) {
                 ItemStack s = port.look(k);
-                if (s.is(stack.getItem())) return p;
+                if (s.is(stack.getItem()) && same == null) same = p;
                 bare &= s.isEmpty();
             }
+            if (same != null && !box) return same;
             if (bare && empty == null) empty = p;
             if (other == null) other = p;
         }
-        return empty != null ? empty : other;
+        return same != null ? same : empty != null ? empty : other;
     }
 
     protected static boolean accepts(ItemPort port, ItemStack stack) {

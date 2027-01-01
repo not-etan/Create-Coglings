@@ -160,6 +160,16 @@ These three need only Create.
 
 **Stock Keeper.** Lead a Cogling onto a seat right next to a Stock Ticker, and right-click it to see and order what is in stock. It stays there and needs no winding for it. Your wrench, a brush and Punch Cards still work on it as on any other Cogling, and every other click opens the stock. Sneak + wrench picks it up, so the seat can stay.
 
+## Orders and packages
+**Order Pad** (Punch Card, Transmitter, paper, brass nugget). Right-click a Stock Link, Stock Ticker or Redstone Requester with it, and it is linked to that stock network. From then on a right-click in the air shows what is in stock, wherever you are, as long as the storage is in a loaded place. Click for one item, hold Ctrl for ten or Shift for a stack; right-click takes back, and the wheel over your order counts up and down. `@create` in the search finds the items of one mod. An order holds up to nine kinds of items. The address is your own name, unless you write another. Locked networks stay closed to others.
+
+**Having it brought.** Give a Cogling a Haul card, turn on sorting, and mark the Packager once (or the chest or port where the packages arrive). That is all for a postman:
+- A package with a player's name as its address is brought to that player, on foot, or with a throw if they stand on a ledge or across a ditch. They have to be within the Cogling's work range (`workRange`, 48 blocks, twice that with a Farsight Lens) of the place it comes from. If they leave, it takes the package back.
+- A marked container (twice) with a sign on it gets the packages whose address is on the sign. `*` stands for anything, as on a Packager's sign.
+- Whatever else turns up goes to a marked container without a sign, if there is one. Otherwise it stays where it is.
+
+Without sorting, packages are carried like any other item.
+
 ## Lookouts
 Sneak-click a redstone source or gauge with the card. Haul, Crank, Harvest, Gather, Guard, Herd, Fish: they only work while it is on. Sneak-click it again for "while it is off", a third time removes it. Operate: on is the first setting, off the second. The card's -/+ sets how strong the signal must be (a Herd card takes any signal), or "follow" slides between both settings. A short signal still gives one full round on and one off (not on a card that works one machine at a time: there the pauses stop with the signal).
 

@@ -48,6 +48,9 @@ public final class ModRegistry {
 
     public static final Supplier<DataComponentType<WorkCard>> WORK_CARD = COMPONENTS.register("work_card", () ->
         DataComponentType.<WorkCard>builder().persistent(WorkCard.CODEC).networkSynchronized(WorkCard.STREAM_CODEC).cacheEncoding().build());
+    /** The stock network that an Order Pad orders from. */
+    public static final Supplier<DataComponentType<java.util.UUID>> NETWORK = COMPONENTS.register("network", () ->
+        DataComponentType.<java.util.UUID>builder().persistent(net.minecraft.core.UUIDUtil.CODEC).networkSynchronized(net.minecraft.core.UUIDUtil.STREAM_CODEC).build());
     /** Everything a picked-up Cogling remembers: tension, upgrades, paint and its card. */
     public static final Supplier<DataComponentType<CustomData>> COGLING_DATA = COMPONENTS.register("cogling", () ->
         DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
@@ -77,6 +80,7 @@ public final class ModRegistry {
     public static final DeferredItem<BlockItem> JOB_BOARD_ITEM = ITEMS.registerSimpleBlockItem(JOB_BOARD);
     public static final DeferredItem<BlockItem> BRASS_POLE_ITEM = ITEMS.registerSimpleBlockItem(BRASS_POLE);
     public static final DeferredItem<net.coglings.entity.CrewLedgerItem> CREW_LEDGER = ITEMS.registerItem("crew_ledger", net.coglings.entity.CrewLedgerItem::new, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<net.coglings.order.OrderPadItem> ORDER_PAD = ITEMS.registerItem("order_pad", net.coglings.order.OrderPadItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<PunchCardItem> PUNCH_CARD = ITEMS.registerItem("punch_card", PunchCardItem::new, new Item.Properties().stacksTo(16));
     public static final Map<Upgrade, DeferredItem<PartItem>> UPGRADES = new EnumMap<>(Upgrade.class);
     static { for (Upgrade u : Upgrade.values()) UPGRADES.put(u, ITEMS.register(u.id, () -> new PartItem(u))); }
@@ -102,6 +106,7 @@ public final class ModRegistry {
             out.accept(JOB_BOARD_ITEM.get());
             out.accept(BRASS_POLE_ITEM.get());
             out.accept(CREW_LEDGER.get());
+            out.accept(ORDER_PAD.get());
             for (Upgrade u : Upgrade.values()) out.accept(u.item());
             net.coglings.record.Records.show(out::accept);
         }).build());

@@ -63,7 +63,7 @@ public class CoglingsClient {
     public static net.minecraft.world.entity.player.Player player() { return net.minecraft.client.Minecraft.getInstance().player; }
 
     private static void setup() {
-        java.util.List<Item> items = new java.util.ArrayList<>(java.util.List.of(ModRegistry.COGLING_ITEM.get(), ModRegistry.WINDING_DOCK_ITEM.get(), ModRegistry.PUNCH_CARD.get(), ModRegistry.JOB_BOARD_ITEM.get(), ModRegistry.CREW_LEDGER.get(), ModRegistry.BRASS_POLE_ITEM.get()));
+        java.util.List<Item> items = new java.util.ArrayList<>(java.util.List.of(ModRegistry.COGLING_ITEM.get(), ModRegistry.WINDING_DOCK_ITEM.get(), ModRegistry.PUNCH_CARD.get(), ModRegistry.JOB_BOARD_ITEM.get(), ModRegistry.CREW_LEDGER.get(), ModRegistry.ORDER_PAD.get(), ModRegistry.BRASS_POLE_ITEM.get()));
         for (net.coglings.Upgrade u : net.coglings.Upgrade.values()) items.add(u.item());
         items.addAll(java.util.List.of(net.coglings.record.Records.BLANK.get(), net.coglings.record.Records.RECORD.get()));
         for (Item i : items)
@@ -75,5 +75,7 @@ public class CoglingsClient {
         net.coglings.entity.MarksPacket.arrived = CardOutlines::arrived;
         net.coglings.entity.LedgerPacket.arrived = LedgerScreen::arrived;
         net.coglings.entity.CrewLedgerItem.open = LedgerScreen::open;
+        net.coglings.order.OrderPacket.arrived = OrderScreen::arrived;
+        net.coglings.order.OrderPadItem.open = OrderScreen::open;
     }
 }

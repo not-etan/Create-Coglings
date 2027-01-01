@@ -26,7 +26,7 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
         WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
-    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS;
+    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
     public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
@@ -126,6 +126,11 @@ public final class CoglingsConfig {
         FISH_SECONDS = b.comment("How long a Cogling waits for a bite, on average, in seconds. Lure and rain make it shorter.").defineInRange("fishSeconds", 20, 3, 3600);
         REBUILD = b.comment("Coglings with the Maintenance job rebuild what explosions, monsters and fire destroy around their marks, for the same material a player would need. Turning this off also forgets the damage that is still to be repaired.").define("rebuild", true);
         REBUILD_DAYS = b.comment("After this many days in the game, damage nobody has repaired is forgotten.").defineInRange("rebuildDays", 7, 1, 10_000);
+        PLANS = b.comment("A Cogling with the Maintenance job that is handed a Schematic which has been put in its place builds it, block by block, from the inventories marked on its card.").define("buildSchematics", true);
+        SCAFFOLDS = b.comment("Where a Cogling can't reach a spot it is building at, it puts up scaffolding from the marked inventories beside it and takes it down again when all the work is done.").define("buildScaffolds", true);
+        LAMPS = b.comment("A Cogling with the Maintenance job puts torches from its marked inventories wherever the floor of its area is dark enough for monsters.").define("lightUp", true);
+        DIG = b.comment("A Cogling with the Harvest job and a pickaxe digs out the blocks that were marked whenever they have grown back: cobblestone, basalt, obsidian, ice, and crystals on a marked block. Which blocks is in the block tags dug and dug_beside.").define("digMarks", true);
+        HIVES = b.comment("A Cogling with the Herd job takes the honey from full hives in its area: into glass bottles from its marked inventories, or as combs with its shears.").define("tendHives", true);
         DOUSE = b.comment("Coglings with the Maintenance job put out fires around their marks.").define("putOutFires", true);
         TOSS = b.comment("How many blocks far a Cogling can toss items: from the shore onto a ship, from a ship ashore, over a ditch it can't cross, and to where it is building.").defineInRange("tossRange", 9, 2, 32);
 

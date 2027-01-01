@@ -67,6 +67,12 @@ public final class Travel {
         avoided.put(pos.immutable(), c.level().getGameTime() + wait - wait / 8 + c.getRandom().nextInt(wait / 4 + 1));
     }
 
+    /** There is a new way to it now. */
+    public void forgive(BlockPos pos) {
+        avoided.remove(pos);
+        failures.remove(pos);
+    }
+
     private final Map<BlockPos, Integer> failures = new HashMap<>();
     private BlockPos settled, settledFeet;
     private long settledUntil;

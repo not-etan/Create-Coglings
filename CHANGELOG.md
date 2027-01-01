@@ -10,6 +10,14 @@
 - Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
 - `/coglings crew` prints the crew list into the chat
+- Lamplighter: a Maintenance Cogling with torches in its marked chests lights up the dark floor of its area
+- Digger: a Harvest Cogling with a pickaxe digs out marked blocks whenever they grow back, for cobblestone and basalt generators, ice, obsidian and amethyst
+- Beekeeper: a Herd Cogling bottles the honey of full hives, or cuts the combs with its shears, without upsetting the bees
+- New settings: `lightUp`, `digMarks`, `tendHives`
+- Builder: a Maintenance Cogling that is handed a placed Schematic builds it block by block from its marked chests
+- A builder writes the list of what it still needs onto a Clipboard held out to it
+- Where a building or rebuilding Cogling can't reach, it puts up Scaffolding from its chests beside the spot and takes it down again when the work is done
+- New settings: `buildSchematics`, `buildScaffolds`
 - Coglings climb ladders and scaffolding, up and down, wherever their way leads over one
 - Brass Pole: a pole through a hole in a floor that Coglings climb and slide down. Players climb it like a ladder
 - New setting: `boardRange`

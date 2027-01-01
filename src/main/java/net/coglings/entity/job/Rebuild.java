@@ -56,6 +56,11 @@ final class Rebuild {
     private final List<WorkPoint> work;
     private final WorkCard card;
     private final Supply supply;
+    /** What the Schematic in its hand asks for, if it holds one. */
+    private final Plan plan;
+    private final Scaffold scaffold;
+    /** Where something is still to go, as of the last look: no scaffolding there. */
+    private final java.util.Set<BlockPos> sites = new java.util.HashSet<>();
     /** What none of the inventories had, and until when it doesn't ask again. */
     private final Map<Item, Long> missing = new HashMap<>();
     @Nullable private Lost next;
@@ -64,6 +69,8 @@ final class Rebuild {
     /** What is left to do is in the hands of others. */
     private boolean shared;
     private boolean leftovers;
+    /** Until when it says that it can't get up there without scaffolding. */
+    private long tooHigh;
 
     Rebuild(Cogling c, WorkJob job, WorkCard card) {
         this.c = c;
@@ -71,6 +78,8 @@ final class Rebuild {
         this.card = card;
         work = card.points(PointMode.WORK);
         supply = new Supply(c, job, card.points(PointMode.TAKE));
+        plan = new Plan(c);
+        scaffold = new Scaffold(c, supply);
         look = c.getId() % LOOK_EVERY;
     }
 
@@ -81,7 +90,22 @@ final class Rebuild {
         flight = pause = 0;
         leftovers = false;
         supply.forget();
+        scaffold.interrupt();
     }
+
+    /** What the plan in its hand still takes, ticked off where the marked inventories and its arms already hold enough. Null without a plan. */
+    @Nullable
+    ItemStack checklist(ServerLevel level) {
+        plan.pending(level);
+        if (!plan.exists()) return null;
+        com.simibubi.create.content.schematics.cannon.MaterialChecklist list = new com.simibubi.create.content.schematics.cannon.MaterialChecklist();
+        plan.require(level, list.required);
+        supply.count(list.gathered);
+        return list.createWrittenClipboard();
+    }
+
+    void save(net.minecraft.nbt.CompoundTag t) { scaffold.save(t); }
+    void load(net.minecraft.nbt.CompoundTag t) { scaffold.load(t); }
 
     private boolean isOn() { return card.rebuilds() && CoglingsConfig.REBUILD.get(); }
 
@@ -110,6 +134,11 @@ final class Rebuild {
                 leftovers = fire == null && next == null && c.isCarrying();
             }
             if (fire == null && next == null) {
+                if (left == 0 && scaffold.has()) { // all done: what it put up to get there comes down again
+                    CoglingStatus s = scaffold.strike(level);
+                    if (s != null) return s;
+                    leftovers = c.isCarrying();
+                }
                 if (leftovers) {
                     CoglingStatus s = supply.giveBack(i -> true);
                     if (s != null) return s;
@@ -128,10 +157,25 @@ final class Rebuild {
         fire = CoglingsConfig.DOUSE.get() ? fire(level, places) : null;
         if (fire != null) return;
         List<Lost> all = card.rebuilds() ? Wreckage.in(level, places) : List.of();
-        if (left > 0 && all.isEmpty()) c.setAt(Component.empty());
-        left = all.size();
-        if (left == 0) return;
+        int wrecked = all.size();
+        List<Lost> planned = plan.pending(level);
+        if (!planned.isEmpty()) {
+            all = new ArrayList<>(all);
+            all.addAll(planned);
+        }
+        sites.clear();
+        for (Lost l : all) sites.add(l.pos());
+        if (plan.isJustDone()) {
+            c.award("architect");
+            c.setAt(Component.translatable(plan.inTheWay() + plan.skipped() > 0 ? "create_coglings.goggles.plan_done_but" : "create_coglings.goggles.plan_done", plan.all(), plan.inTheWay() + plan.skipped()));
+        } else if (plan.isBroken()) c.setAt(Component.translatable("create_coglings.goggles.plan_broken"));
+        else if (left > 0 && all.isEmpty()) c.setAt(Component.empty());
+        left = wrecked + plan.left();
         long now = level.getGameTime();
+        if (all.isEmpty()) {
+            if (left > 0 && tooHigh > now) c.setAt(Component.translatable("create_coglings.goggles.needs_scaffolding", left));
+            return;
+        }
         missing.values().removeIf(t -> t < now);
         Map<Item, Boolean> there = new HashMap<>();
         Item lacks = null;
@@ -162,6 +206,7 @@ final class Rebuild {
         if (next != null && !Claims.claim(level, next.pos(), c.getUUID())) next = null;
         c.setAt(next != null ? Component.translatable("create_coglings.goggles.rebuild", next.state().getBlock().getName(), left)
             : lacks != null ? Component.translatable("create_coglings.goggles.rebuild_needs", new ItemStack(lacks).getHoverName(), left)
+            : tooHigh > now ? Component.translatable("create_coglings.goggles.needs_scaffolding", left)
             : shared ? Component.empty() : Component.translatable("create_coglings.goggles.rebuild_waits", left));
     }
 
@@ -237,9 +282,29 @@ final class Rebuild {
             }
             return s;
         }
+        if (scaffold.isRaising()) {
+            CoglingStatus s = scaffold.raise(level);
+            if (s != null) return s;
+            if (scaffold.hasGivenUp()) {
+                if (scaffold.wasLacking()) tooHigh = level.getGameTime() + 2400; // as long as it keeps away from a spot at the most
+                c.travel().avoid(p);
+                again();
+                return CoglingStatus.UNREACHABLE;
+            }
+        }
         switch (c.travel().near(p, CoglingsConfig.TOSS.get())) {
             case MOVING -> { return CoglingStatus.WALKING; }
-            case FAILED -> { again(); return CoglingStatus.UNREACHABLE; }
+            case FAILED -> {
+                // too high up: a column of scaffolding beside it, which is in nobody's plan, and from its top it goes on
+                if (CoglingsConfig.SCAFFOLDS.get() && scaffold.begin(level, p, q -> sites.contains(q) || plan.wants(q))) {
+                    c.travel().forgive(p);
+                    tooHigh = 0;
+                    return CoglingStatus.WORKING;
+                }
+                if (scaffold.wasLacking()) tooHigh = level.getGameTime() + 2400; // as long as it keeps away from a spot at the most
+                again();
+                return CoglingStatus.UNREACHABLE;
+            }
             case ARRIVED -> { }
         }
         if (isInTheWay(level, l) && !c.isPassenger()) {

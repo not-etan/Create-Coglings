@@ -1258,6 +1258,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     private void putCard(ItemStack stack) {
+        if (job instanceof net.coglings.entity.job.HaulJob h) h.abandon();
         halt();
         card = stack;
         job = card.isEmpty() ? null : WorkJob.create(this, workCard());

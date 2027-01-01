@@ -106,6 +106,22 @@ public final class OrderPacket {
 
     private static void ordered(Order o, IPayloadContext ctx) {
         if (!(ctx.player() instanceof ServerPlayer p) || !mayAsk(ORDERED, p, 5)) return;
+        fill(p, o, true);
+    }
+
+    /** Orders that came right after another one, when the network hadn't counted anew yet. They get a second look. */
+    private record Late(ServerPlayer player, Order order, long until) {}
+    private static final List<Late> LATE = new ArrayList<>();
+
+    static void tick() {
+        if (LATE.isEmpty()) return;
+        for (Late l : List.copyOf(LATE)) if (l.player.level().getGameTime() >= l.until) {
+            LATE.remove(l);
+            if (!l.player.hasDisconnected()) fill(l.player, l.order, false);
+        }
+    }
+
+    private static void fill(ServerPlayer p, Order o, boolean mayWait) {
         UUID id = network(p);
         if (id == null) {
             say(p, "locked", ChatFormatting.RED);
@@ -116,6 +132,10 @@ public final class OrderPacket {
         for (BigItemStack s : o.items) {
             int n = s.stack.isEmpty() ? 0 : Math.min(s.count, there.getCountOf(s.stack));
             if (n > 0 && items.stream().noneMatch(i -> net.minecraft.world.item.ItemStack.isSameItemSameComponents(i.stack, s.stack))) items.add(new BigItemStack(s.stack.copyWithCount(1), n));
+        }
+        if (mayWait && LATE.size() < 100 && o.items.stream().anyMatch(s -> !s.stack.isEmpty() && s.count > 0 && there.getCountOf(s.stack) <= 0)) {
+            LATE.add(new Late(p, o, p.level().getGameTime() + 25));
+            return;
         }
         if (items.isEmpty()) {
             say(p, "gone", ChatFormatting.GOLD);

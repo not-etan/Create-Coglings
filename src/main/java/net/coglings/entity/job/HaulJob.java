@@ -7,7 +7,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import net.coglings.CoglingsConfig;
 import net.coglings.Upgrade;
 import net.coglings.card.PointMode;
@@ -19,6 +21,7 @@ import net.coglings.entity.Flow;
 import net.coglings.entity.ItemPort;
 import net.coglings.entity.Toss;
 import net.coglings.entity.Travel;
+import net.coglings.ships.Ships;
 import net.coglings.order.Returns;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -271,6 +274,8 @@ public class HaulJob extends WorkJob {
     /** Where the package in its arms was taken, and where its reader was when it set out for them. */
     @Nullable WorkPoint from;
     @Nullable private BlockPos aim;
+    /** The ship its reader stands on. */
+    @Nullable private UUID deck;
     private int missed;
 
     /** Whoever a package is for, unless a marked container has that address. They come before any container without one. */
@@ -311,6 +316,19 @@ public class HaulJob extends WorkJob {
     private CoglingStatus after(ServerPlayer p) {
         c.setAt(p.getDisplayName());
         if (p.distanceToSqr(c) <= HAND * HAND && c.hasLineOfSight(p)) return null;
+        if (p.onGround() || p.isInWater()) deck = Ships.under(p);
+        if (!Objects.equals(deck, c.travel().side())) { // one of them is on a ship, and the other isn't
+            if (p.onGround() || aim == null) aim = Ships.blockAt(p);
+            if (c.travel().isAvoided(aim)) {
+                missed++;
+                return CoglingStatus.UNREACHABLE;
+            }
+            return switch (c.travel().across(aim, CoglingsConfig.TOSS.get())) {
+                case MOVING -> CoglingStatus.WALKING;
+                case ARRIVED -> null;
+                case FAILED -> { missed++; yield CoglingStatus.WORKING; }
+            };
+        }
         BlockPos at = p.blockPosition();
         for (int i = 0; i < 4 && !p.onGround() && c.level().getBlockState(at.below()).getCollisionShape(c.level(), at.below()).isEmpty(); i++) at = at.below(); // in the middle of a jump
         if (aim == null || aim.distSqr(at) > 2 * 2) aim = at;
@@ -356,7 +374,10 @@ public class HaulJob extends WorkJob {
     @Nullable private Returns.Wish wish;
     /** Whose things it is taking to the storage, and for how long that has had no room for them. */
     @Nullable private String sender;
-    private int stuffed;
+    private int stuffed, waited;
+
+    /** A Packager with a package in it that nobody has fetched yet takes nothing in. */
+    boolean holdsBox(WorkPoint p) { return c.level().getBlockEntity(p.pos()) instanceof PackagerBlockEntity b && (!b.heldBox.isEmpty() || b.animationTicks > 0); }
 
     /** Gets what a player sends back with an Order Pad. Null when nobody has anything for it. */
     @Nullable
@@ -389,7 +410,7 @@ public class HaulJob extends WorkJob {
         c.setAt(Component.empty());
         if (box.isEmpty()) return CoglingStatus.WORKING;
         sender = p.getGameProfile().getName();
-        stuffed = 0;
+        stuffed = waited = 0;
         if (p.distanceToSqr(c) <= HAND * HAND) c.act(p.blockPosition());
         else {
             c.toss(p.blockPosition(), box, true);
@@ -403,6 +424,7 @@ public class HaulJob extends WorkJob {
 
     /** What it has in its arms goes back to the storage. */
     void sendBack(String owner) {
+        waited = 0;
         sender = owner;
         stuffed = 0;
     }
@@ -416,7 +438,7 @@ public class HaulJob extends WorkJob {
         if (r == Travel.Result.MOVING) return CoglingStatus.WALKING;
         if (r == Travel.Result.ARRIVED) {
             if (!(c.port(from) instanceof ItemPort port) || !accepts(port, box)) { // it may only be busy with a package of its own
-                stuffed++;
+                if (!holdsBox(from) || ++waited > 1200) stuffed++; // one that is on its way out is not for it to wait out
                 return CoglingStatus.BLOCKED;
             }
             c.load().setItem(slot, port.insert(box, false));
@@ -451,6 +473,9 @@ public class HaulJob extends WorkJob {
         from = i >= 0 && i < card.points().size() ? card.points().get(i) : null;
         kit.load(t);
     }
+
+    /** Somebody picks it up, or has other work for it. */
+    @Override public void abandon() { kit.abandon(); }
 
     private CoglingStatus bringBack(int slot, ItemStack box) {
         aim = null;

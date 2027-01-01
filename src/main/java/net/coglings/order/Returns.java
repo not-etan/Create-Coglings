@@ -132,6 +132,7 @@ public final class Returns {
     }
 
     public static void tick(ServerTickEvent.Post e) {
+        OrderPacket.tick();
         if (WISHES.isEmpty()) return;
         for (Iterator<Wish> i = WISHES.values().iterator(); i.hasNext(); ) {
             Wish w = i.next();

@@ -472,7 +472,7 @@ public final class Fleet extends SavedData {
             if (!level.isPositionEntityTicking(BlockPos.containing(p))) continue;
             for (double y = 2; y >= -6; y -= 0.5) {
                 AABB box = AABB.ofSize(p.add(0, y + 0.8, 0), 1.6, 1.4, 1.6);
-                if (level.noCollision(box) && !level.noCollision(box.move(0, -0.55, 0))) {
+                if (level.noCollision(box) && (!level.noCollision(box.move(0, -0.55, 0)) || level.containsAnyLiquid(box.move(0, -0.55, 0)))) { // a boat's ground is water
                     if (!level.getEntities((Entity) null, box, Cars::isCar).isEmpty()) break;
                     return new Vec3(p.x, p.y + y + 0.05, p.z);
                 }

@@ -15,6 +15,8 @@
 - Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
 - `/coglings crew` prints the crew list into the chat
+- Ferry: a Cogling with a Route recorded in a boat rows a boat along it, and loads and unloads a Boat with Chest at its stops. The Route job now has two ways to be useful with only Create: on foot and by boat
+- New setting: `rowBoats`
 - Fixed: a builder with its arms full of blocks found no room for Scaffolding and stopped below high spots
 - Fixed: the blank Clipboard opened when it was held out to a builder, and closing it wiped the list
 - Fixed: a lamplighter carried its torches back to the chest before it reached a dark spot further off

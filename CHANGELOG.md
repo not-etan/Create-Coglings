@@ -33,6 +33,7 @@
 - New settings: `buildSchematics`, `buildScaffolds`
 - Coglings climb ladders and scaffolding, up and down, wherever their way leads over one
 - All thirteen looks have a climbing animation: those with legs go hand over hand, those on wheels and tracks fold out hooks, and on a Brass Pole they hold tight and slide. Aboard a ship (Sable) they turn and lean with its ladders
+- Aboard a leaning ship (Sable), Coglings stand, walk and work at the angle of the deck instead of upright. Only the picture leans, not the hitbox. Works with and without Aeronautics Player Tilt
 - Brass Pole: a pole through a hole in a floor that Coglings climb and slide down. Players climb it like a ladder
 - New setting: `boardRange`
 - Fixed: a Punch Card could not be pinned to a Job Board by hand

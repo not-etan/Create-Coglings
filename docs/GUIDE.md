@@ -189,7 +189,7 @@ Sneak-click a redstone source or gauge with the card. Haul, Crank, Harvest, Gath
 - `/coglings crew` prints the same list into the chat.
 
 ## Crews
-All jobs work on moving Sable craft: airships, submarines, walkers, cars. Marks are tied to the nearest Winding Dock (within 64 blocks; a Bell does not do) and follow it when the craft is assembled, taken apart or lands. Coglings slide from about 37 degrees of tilt unless seated. They don't step between ship and shore, but Haul tosses items across: its marks may be ashore and on a ship, or on two ships. The Cogling stays on its own side and throws, or catches, up to `tossRange` (9) blocks far; while the ship is away it waits. The same goes for a ditch it can't cross. Only items fly: fluids have to be carried.
+All jobs work on moving Sable craft: airships, submarines, walkers, cars. Marks are tied to the nearest Winding Dock (within 64 blocks; a Bell does not do) and follow it when the craft is assembled, taken apart or lands. Coglings are drawn at the angle of the deck. Coglings slide from about 37 degrees of tilt unless seated. They don't step between ship and shore, but Haul tosses items across: its marks may be ashore and on a ship, or on two ships. The Cogling stays on its own side and throws, or catches, up to `tossRange` (9) blocks far; while the ship is away it waits. The same goes for a ditch it can't cross. Only items fly: fluids have to be carried.
 How to crew each kind of craft, what to watch and what to avoid: [CREWS.md](CREWS.md).
 
 ## What works with other mods, and what doesn't

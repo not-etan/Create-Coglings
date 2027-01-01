@@ -33,8 +33,8 @@ public final class Rungs {
     private double height;
     @Nullable private UUID ship;
 
-    /** What a picture needs to know: how far it is from where it is drawn to the rungs, to its left and ahead, in blocks; how high it is; which way it faces, in degrees; and which way is up for it. */
-    public record Grip(float left, float ahead, double height, float yaw, Quaternionf upright) {}
+    /** What a picture needs to know: how far it is from where it is drawn to the rungs, to its left and ahead, in blocks; how high it is; and which way it faces, in degrees, before it leans with its ship. */
+    public record Grip(float left, float ahead, double height, float yaw) {}
 
     void tick(Cogling c) {
         before = now;
@@ -107,6 +107,6 @@ public final class Rungs {
         Vec3 to = foot.subtract(feet), left = up.cross(ahead);
         Quaternionf upright = new Quaternionf().rotationTo(0, 1, 0, (float) up.x, (float) up.y, (float) up.z);
         Vector3f level = upright.invert(new Quaternionf()).transform(ahead.toVector3f());
-        return new Grip((float) Mth.clamp(to.dot(left), -SLACK, SLACK), (float) (plane + Mth.clamp(to.dot(ahead), -SLACK, SLACK)), at.getY() - to.dot(up), (float) Mth.atan2(level.z, level.x) * Mth.RAD_TO_DEG - 90, upright);
+        return new Grip((float) Mth.clamp(to.dot(left), -SLACK, SLACK), (float) (plane + Mth.clamp(to.dot(ahead), -SLACK, SLACK)), at.getY() - to.dot(up), (float) Mth.atan2(level.z, level.x) * Mth.RAD_TO_DEG - 90);
     }
 }

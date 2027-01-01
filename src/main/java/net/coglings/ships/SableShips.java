@@ -7,6 +7,8 @@ import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
+import dev.ryanhcode.sable.mixinhelpers.camera.camera_rotation.EntitySubLevelRotationHelper;
+import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.UUID;
 import net.coglings.Coglings;
@@ -16,12 +18,14 @@ import net.minecraft.util.Unit;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniond;
+import org.joml.Quaternionf;
 import org.joml.Vector3d;
 
 /** Only loaded when Sable is there. Mostly its small public library; Sable itself is asked for one thing, ships by their id. */
 final class SableShips implements Ships.Bridge {
     private static final SableCompanion SABLE = SableCompanion.INSTANCE;
-    private boolean containers = true;
+    private boolean containers = true, turns = true;
 
     static Ships.Bridge create() {
         SableShips s = new SableShips();
@@ -114,6 +118,29 @@ final class SableShips implements Ships.Bridge {
     @Override public double tilt(Level level, UUID ship) {
         Pose3dc p = pose(level, ship);
         return p == null ? 0 : Math.toDegrees(Math.acos(Math.clamp(p.transformNormal(new Vector3d(0, 1, 0), new Vector3d()).y, -1, 1)));
+    }
+
+    @Override public Quaternionf drawnAs(Level level, UUID ship, float pt) {
+        SubLevelAccess s = find(level, ship);
+        return s == null ? null : new Quaternionf((s instanceof ClientSubLevelAccess c ? c.renderPose(pt) : s.logicalPose()).orientation());
+    }
+
+    /** Apart, because there is no such class on a server. */
+    private static final class Drawn {
+        static Quaterniond turn(Entity e, float pt) {
+            return EntitySubLevelRotationHelper.getEntityOrientation(e, s -> ((ClientSubLevel) s).renderPose(), pt, EntitySubLevelRotationHelper.Type.ENTITY);
+        }
+    }
+
+    @Override public Quaternionf turnedBySable(Entity e, float pt) {
+        if (turns) try {
+            Quaterniond q = Drawn.turn(e, pt);
+            return q == null ? null : new Quaternionf(q);
+        } catch (LinkageError x) {
+            turns = false;
+            Coglings.LOG.warn("This version of Sable doesn't say how it turns who is aboard: hands may miss what they hold on a leaning ship", x);
+        }
+        return null;
     }
 
     @Override public boolean isAway(ServerLevel level, UUID ship) {

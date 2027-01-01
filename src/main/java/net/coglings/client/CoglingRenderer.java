@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.coglings.Coglings;
 import net.coglings.CoglingsConfig;
 import net.coglings.Look;
@@ -17,6 +18,7 @@ import net.coglings.client.model.Patches;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
 import net.coglings.entity.Idle;
+import net.coglings.ships.Ships;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -29,6 +31,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -37,11 +40,15 @@ import net.neoforged.neoforge.client.event.RegisterRenderBuffersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
     private static final Map<Look, Outfit> OUTFITS = new EnumMap<>(Look.class);
     static { for (Look l : Look.values()) OUTFITS.put(l, new Outfit(sheet(l, ""), sheet(l, "_paint"), sheet(l, "_eyes"))); }
     public static final float SCALE = 0.85F;
+    private static final Matrix4f STRAIGHT = new Matrix4f();
     private final Map<Look, CoglingModel> models = new EnumMap<>(Look.class);
     /** For each look, the few boxes that its paint and its eyes are on. */
     private final Map<Look, Patches> painted = new EnumMap<>(Look.class), lit = new EnumMap<>(Look.class);
@@ -164,18 +171,63 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
         }
     }
 
+    /** How far the one being drawn is turned from upright, by Sable and by us; null off ships. */
+    @Nullable private Quaternionf turn;
+    /** Our part of that. */
+    @Nullable private Quaternionf added;
+
+    /**
+     * Puts it at the angle of the deck it is on and returns where its feet are drawn. Sable has turned it already when it sits, and so has a mod like
+     * Aeronautics Player Tilt: then only what is missing is added, so that it never leans twice.
+     */
+    private Vec3 stand(Cogling c, float pt, PoseStack ms) {
+        Vec3 feet = c.getPosition(pt);
+        turn = added = null;
+        Quaternionf lean = c.isAddedToLevel() ? c.lean.upright(c, pt) : null;
+        if (lean != null) {
+            Quaternionf done = Ships.turnedBySable(c, pt);
+            Matrix4f here = ms.last().pose();
+            if (done != null && here.mul(new Matrix4f().rotation(done.invert(new Quaternionf())), new Matrix4f()).setTranslation(0, 0, 0).equals(STRAIGHT, 1e-3F)) { // it may have been moved as well
+                Vector3f at = here.getTranslation(new Vector3f());
+                feet = entityRenderDispatcher.camera.getPosition().add(at.x, at.y, at.z);
+            }
+            if (c.isPassenger()) turn = done;
+            else {
+                if (done == null) {
+                    Vec3 down = c.lean.settle(pt);
+                    ms.translate(down.x, down.y, down.z);
+                    feet = feet.add(down);
+                    added = lean;
+                } else added = done.invert(new Quaternionf()).mul(lean);
+                ms.mulPose(added);
+                turn = lean;
+            }
+        }
+        model.stand(feet, turn);
+        return feet;
+    }
+
+    private void straighten(PoseStack ms) {
+        ms.pushPose();
+        if (turn != null) ms.mulPose(turn.invert(new Quaternionf()));
+    }
+
     /** Every look has its own model; the layers ask for whichever is set here. */
     @Override
     public void render(Cogling c, float yaw, float pt, PoseStack ms, MultiBufferSource buf, int light) {
         model = models.get(c.look());
         ms.pushPose();
-        Vec3 off = model.besideCrank(c, pt);
+        Vec3 feet = stand(c, pt, ms), off = model.besideCrank(c, pt);
         model.onRungs(c, pt);
         ms.translate(off.x, off.y, off.z);
+        straighten(ms);
         LineView.begin(ms);
+        ms.popPose();
         waiting = true;
         super.render(c, yaw, pt, ms, buf, light);
-        LineView.draw(c, pt, ms, buf, off);
+        straighten(ms);
+        LineView.draw(c, pt, ms, buf, feet.add(turn == null ? off : new Vec3(turn.transform(off.toVector3f()))));
+        ms.popPose();
         ms.popPose();
         if (!crew || !CoglingsConfig.BATCHES.get()) drawBatched();
     }
@@ -184,12 +236,21 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
     @Override
     protected void renderNameTag(Cogling c, Component name, PoseStack ms, MultiBufferSource buf, int light, float pt) {
         drawBatched();
+        Vec3 at = added == null ? null : c.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, c.getViewYRot(pt));
+        if (at == null) {
+            super.renderNameTag(c, name, ms, buf, light, pt);
+            return;
+        }
+        ms.pushPose(); // over its head, wherever that is, but level. Sable undoes its own part
+        ms.translate(at.x, at.y, at.z);
+        ms.mulPose(added.invert(new Quaternionf()));
+        ms.translate(-at.x, -at.y, -at.z);
         super.renderNameTag(c, name, ms, buf, light, pt);
+        ms.popPose();
     }
 
     @Override
     protected void setupRotations(Cogling c, PoseStack ms, float bob, float yaw, float pt, float scale) {
-        if (model.upright() != null) ms.mulPose(model.upright());
         super.setupRotations(c, ms, bob, yaw + model.aside(), pt, scale);
     }
 

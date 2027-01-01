@@ -166,6 +166,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public final Headroom headroom = new Headroom();
     public final Siding siding = new Siding();
     public final Rungs rungs = new Rungs();
+    public final Lean lean = new Lean();
     public float key, keyO, slump, slumpO, crankPose, crankPoseO, carryPose, carryPoseO, act, actO, salute, saluteO;
     /** How far it is into each pose of a crew member, 0 to 1. */
     public static final int SIT = 0, STEER = 1, PULL = 2, WATCH = 3, BRACE = 4, READY = 5, PUMP = 6, SWIM = 7, FISH = 8;
@@ -1852,6 +1853,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             headroom.tick(this);
             siding.tick(this);
             rungs.tick(this);
+            lean.tick(this);
             murmur.tick(this);
             swim.animate();
         }

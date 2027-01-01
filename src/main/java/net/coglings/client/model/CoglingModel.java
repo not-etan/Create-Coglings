@@ -66,6 +66,9 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     /** Beside a crank: how far it stands askew, and how far its upper body turns to the crank on top of that, in degrees. */
     private final float skew, twist;
     private Vec3 shift = Vec3.ZERO;
+    /** Where its feet are drawn, and how far it is turned there from upright: null on the ground, where nothing leans. */
+    private Vec3 stands = Vec3.ZERO;
+    @Nullable private Quaternionf turn;
     private float aside, rolled, lean;
     private final float crouch, tuck;
     /** How far it leans over and hangs its head: those with a low head far out in front would put it into the floor. */
@@ -179,21 +182,31 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     private float climb, climbSlide, climbLeft, climbAhead;
     private double climbAt;
     private boolean onPole;
-    @Nullable private Quaternionf upright;
 
     /** Long and low, or on tracks: it goes up a wall with its nose first, as it goes along the ground. The others hold on upright. */
     public boolean climbsFlat() { return flat; }
     /** From 0 to 1: how far it has left the ground for the rungs. */
     public float climb() { return climb; }
 
+    /** Has to be called before each picture, before anything that reaches for the world. */
+    public void stand(Vec3 stands, @Nullable Quaternionf turn) {
+        this.stands = stands;
+        this.turn = turn;
+    }
+
+    /** A place in the world as seen from its feet, if they were on level ground. */
+    private Vec3 fromFeet(Vec3 world) {
+        Vec3 d = world.subtract(stands);
+        return turn == null ? d : new Vec3(turn.transformInverse(d.toVector3f()));
+    }
+
     /** Turns it to what it climbs. Has to be called before each picture, after besideCrank. */
     public void onRungs(Cogling c, float partialTick) {
         climb = c.isAlive() ? c.rungs.on(partialTick) : 0;
         double px = CoglingRenderer.SCALE * c.getScale() / 16;
         rolled += (float) (c.rungs.rolled(partialTick) / px / ARC);
-        upright = null;
         if (climb == 0) return;
-        Rungs.Grip grip = c.rungs.grip(c, c.getPosition(partialTick), partialTick);
+        Rungs.Grip grip = c.rungs.grip(c, stands, partialTick);
         if (grip == null) {
             climb = 0;
             return;
@@ -201,14 +214,10 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         climbLeft = (float) (grip.left() / px);
         climbAhead = (float) (grip.ahead() / px);
         climbAt = grip.height();
-        upright = new Quaternionf().slerp(grip.upright(), climb);
         climbSlide = c.rungs.slide(partialTick);
         onPole = c.rungs.isPole();
         aside += climb * Mth.wrapDegrees(grip.yaw() - Mth.rotLerp(partialTick, c.yBodyRotO, c.yBodyRot));
     }
-
-    /** How far it leans with the ladder of a ship; null on the ground. */
-    @Nullable public Quaternionf upright() { return upright; }
 
     /** Where one of its hands, feet or hooks is in its stroke, half a stroke apart for odd ones. First from 1, as far up as it reaches, to -1, holding on while the body goes up; then back up. Second how far it is off the rungs. */
     public float[] stroke(int which) {
@@ -299,15 +308,15 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         BlockPos at = be.getBlockPos();
         double px = CoglingRenderer.SCALE * c.getScale() / 16;
         float yaw = Mth.rotLerp(partialTick, c.yBodyRotO, c.yBodyRot), to = -90 * c.siding.side(), all = (skew + twist) * Mth.DEG_TO_RAD, sin = Mth.sin(all), cos = Mth.cos(all);
-        Vec3 crank = Ships.drawn(c.level(), at, Vec3.atCenterOf(at), partialTick), grip = Ships.drawn(c.level(), at, CrankPose.grip(at, out, be.getIndependentAngle(partialTick), turn), partialTick), feet = c.getPosition(partialTick);
+        Vec3 crank = fromFeet(Ships.drawn(c.level(), at, Vec3.atCenterOf(at), partialTick)), grip = fromFeet(Ships.drawn(c.level(), at, CrankPose.grip(at, out, be.getIndependentAngle(partialTick), turn), partialTick));
         Vec3 there = Vec3.directionFromRotation(0, yaw), ahead = Vec3.directionFromRotation(0, yaw + to);
         // in pixels of the model, u towards the crank and a along it: the near shoulder stays just clear of the bar, and the knob ahead of shoulder and head, so that both hands reach it
         PartPose arm = leftArm.getInitialPose();
         float u = (arm.x + 1.5F) * cos + (1.5F - arm.z) * sin + 0.4F, a = -arm.x * sin - arm.z * cos + 5.5F, wide = look == Look.TRUNDLER || look == Look.UNICOG ? 4.8F : 3.4F, front = switch (look) { case UNICOG -> 4.6F; case TRUNDLER -> 3.3F; case PADDLER -> 10.6F; case COILER -> 10; default -> 10.9F; };
         float tip = u - 7.4F; // as far as the knob comes out: whatever of the face is that close to the crank has to stay behind it
         if (front * sin + wide * cos > tip) a = Math.max(a, Mth.clamp((front * sin - tip) / cos, -wide, wide) * sin + front * cos + 4);
-        double swing = grip.subtract(crank).dot(ahead), along = crank.subtract(feet).dot(ahead) + FOLLOW * swing - a * px;
-        double near = crank.subtract(feet).dot(there) + 1 / 16D - u * px;
+        double swing = grip.subtract(crank).dot(ahead), along = crank.dot(ahead) + FOLLOW * swing - a * px;
+        double near = crank.dot(there) + 1 / 16D - u * px;
         shift = ahead.scale(along * turn).add(there.scale(near * turn));
         aside = to * turn * (1 - skew / 90);
         rolled = (float) (along * turn / px / ARC);
@@ -424,7 +433,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
                 c.grip = CrankPose.grip(be.getBlockPos(), be.getBlockState().getValue(HandCrankBlock.FACING), be.getIndependentAngle(pt), c.siding.turn(pt));
             }
             if (c.grip != null) {
-                Vector3f grip = CrankPose.toModel(c.gripIn == null ? c.grip : Ships.drawn(c.level(), c.gripIn, c.grip, pt), c.getPosition(pt).add(shift), Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot) + aside, CoglingRenderer.SCALE * c.getScale());
+                Vector3f grip = CrankPose.toModel(fromFeet(c.gripIn == null ? c.grip : Ships.drawn(c.level(), c.gripIn, c.grip, pt)).subtract(shift), Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot) + aside, CoglingRenderer.SCALE * c.getScale());
                 float beside = c.siding.turn(pt);
                 if (beside < 0.99F) CrankPose.apply(body, head, rightArm, leftArm, armLength, grip, crank * (1 - beside));
                 if (beside > 0.01F) CrankPose.beside(body, head, rightArm, leftArm, armLength, grip, c.siding.side(), skew * Mth.DEG_TO_RAD, twist * Mth.DEG_TO_RAD, lean, crank * beside);
@@ -610,7 +619,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
             } else CrankPose.apply(body, head, rightArm, leftArm, armLength, toModel(c, at, hands != null ? hands[0] : handle(c, at)), Math.max(steer, pull));
         }
         float pump = pose(c, Cogling.PUMP) * free;
-        if (pump > 0.01F && Handcar.grip(c, pt) instanceof Vec3 grip) CrankPose.apply(body, head, rightArm, leftArm, armLength, CrankPose.toModel(grip, c.getPosition(pt), Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot), CoglingRenderer.SCALE * c.getScale()), pump);
+        if (pump > 0.01F && Handcar.grip(c, pt) instanceof Vec3 grip) CrankPose.apply(body, head, rightArm, leftArm, armLength, CrankPose.toModel(fromFeet(grip), Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot), CoglingRenderer.SCALE * c.getScale()), pump);
         if (watch > 0.01F) { // hands on the spyglass
             float sway = watch * 0.25F * Mth.sin((c.tickCount + pt) * 0.03F);
             head.yRot += sway;
@@ -686,7 +695,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     }
 
     private Vector3f toModel(Cogling c, BlockPos frame, Vec3 at) {
-        return CrankPose.toModel(Ships.drawn(c.level(), frame, at, pt), c.getPosition(pt), Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot), CoglingRenderer.SCALE * c.getScale());
+        return CrankPose.toModel(fromFeet(Ships.drawn(c.level(), frame, at, pt)), Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot), CoglingRenderer.SCALE * c.getScale());
     }
 
     /** The upper part of whatever it is: levers and the like. */

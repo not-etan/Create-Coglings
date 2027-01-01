@@ -9,6 +9,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
+import org.joml.Quaternionf;
 
 /**
  * Moving ships (Sable, which Create: Aeronautics is built on). A ship's blocks sit in a far-away corner of the same level and are only shown at the ship's
@@ -28,6 +29,8 @@ public final class Ships {
         @Nullable default Vec3 aboard(Level level, UUID ship, Vec3 world) { return null; }
         @Nullable default Vec3 ashore(Level level, UUID ship, Vec3 local) { return null; }
         default double tilt(Level level, UUID ship) { return 0; }
+        @Nullable default Quaternionf drawnAs(Level level, UUID ship, float partialTick) { return null; }
+        @Nullable default Quaternionf turnedBySable(Entity e, float partialTick) { return null; }
         @Nullable default String name(Level level, UUID ship) { return null; }
         default boolean isAway(ServerLevel level, UUID ship) { return false; }
         @Nullable default Vec3 place(Level level, UUID ship) { return null; }
@@ -70,6 +73,10 @@ public final class Ships {
     @Nullable public static Vec3 ashore(Level level, UUID ship, Vec3 local) { return BRIDGE.ashore(level, ship, local); }
     /** How far the deck leans, in degrees. */
     public static double tilt(Level level, UUID ship) { return BRIDGE.tilt(level, ship); }
+    /** Client only: how a ship is turned where it is drawn between two ticks. Null while it is not loaded. */
+    @Nullable public static Quaternionf drawnAs(Level level, UUID ship, float partialTick) { return BRIDGE.drawnAs(level, ship, partialTick); }
+    /** Client only: how far Sable, or a mod that asks it to, turns someone before they are drawn. Null if they are left upright. */
+    @Nullable public static Quaternionf turnedBySable(Entity e, float partialTick) { return BRIDGE.turnedBySable(e, partialTick); }
     /** The name its crew painted on it, if any. */
     @Nullable public static String name(Level level, UUID ship) { return BRIDGE.name(level, ship); }
     /** True for a ship that still exists but is not loaded right now. */

@@ -66,6 +66,19 @@ public class PunchCardItem extends Item {
         if (!now.points().equals(old.points()) && selected && holder instanceof Player p) p.displayClientMessage(Component.translatable("create_coglings.card.moved").withStyle(ChatFormatting.GRAY), true);
     }
 
+    /** What a card is called where cards are listed: the name it got on an anvil, with its job behind it, or just the job. */
+    public static net.minecraft.network.chat.MutableComponent label(ItemStack card) {
+        net.minecraft.network.chat.MutableComponent job = read(card).job().title();
+        Component name = card.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+        return name == null ? job : Component.empty().append(name).append(Component.literal(" (").append(job).append(")").withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
+
+    /** The short form, for where there is room for one word. */
+    public static Component shortLabel(ItemStack card) {
+        Component name = card.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+        return name == null ? read(card).job().title() : name;
+    }
+
     public static WorkCard read(ItemStack stack) {
         return stack.getOrDefault(ModRegistry.WORK_CARD.get(), WorkCard.BLANK);
     }

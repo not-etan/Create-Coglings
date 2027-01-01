@@ -356,7 +356,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
             if (cards.getStackInSlot(i).isEmpty()) continue;
             any = true;
             int have = taken(i);
-            Lang.builder(Coglings.ID).add(PunchCardItem.read(cards.getStackInSlot(i)).job().title().withStyle(ChatFormatting.GRAY)).space()
+            Lang.builder(Coglings.ID).add(PunchCardItem.label(cards.getStackInSlot(i)).withStyle(ChatFormatting.GRAY)).space()
                 .add(Component.translatable("create_coglings.board.hands", have, wanted[i]).withStyle(have >= wanted[i] ? ChatFormatting.GREEN : ChatFormatting.GOLD)).forGoggles(tip, 1);
         }
         if (!any) Lang.builder(Coglings.ID).translate("board.empty").style(ChatFormatting.GRAY).forGoggles(tip, 1);

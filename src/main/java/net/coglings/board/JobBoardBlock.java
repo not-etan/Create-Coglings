@@ -99,7 +99,7 @@ public class JobBoardBlock extends HorizontalDirectionalBlock implements IBE<Job
         }
         if (!player.hasInfiniteMaterials()) stack.shrink(1);
         level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.8F, 1F);
-        player.displayClientMessage(Component.translatable("create_coglings.board.pinned", PunchCardItem.read(be.card(slot)).job().title()).withStyle(ChatFormatting.GREEN), true);
+        player.displayClientMessage(Component.translatable("create_coglings.board.pinned", PunchCardItem.shortLabel(be.card(slot))).withStyle(ChatFormatting.GREEN), true);
         return ItemInteractionResult.CONSUME;
     }
 

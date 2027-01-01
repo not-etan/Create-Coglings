@@ -66,8 +66,10 @@ public class Coglings {
         });
         net.coglings.machine.Lessons.listen(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(ModRegistry.COGLING.get(), Cogling.attributes().build()));
-        modBus.addListener((RegisterCapabilitiesEvent e) ->
-            e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModRegistry.WINDING_DOCK_BE.get(), WindingDockBlockEntity::fuelAccess));
+        modBus.addListener((RegisterCapabilitiesEvent e) -> {
+            e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModRegistry.WINDING_DOCK_BE.get(), WindingDockBlockEntity::fuelAccess);
+            e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModRegistry.CARD_RACK_BE.get(), (rack, side) -> rack.items());
+        });
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
             BlockStressValues.IMPACTS.register(ModRegistry.WINDING_DOCK.get(), () -> CoglingsConfig.get(CoglingsConfig.DOCK_IMPACT));
             DisplaySource.BY_BLOCK.add(ModRegistry.WINDING_DOCK.get(), ModRegistry.DOCK_DISPLAY.get());

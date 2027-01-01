@@ -25,6 +25,7 @@
 - Digger: a Harvest Cogling with a pickaxe digs out marked blocks whenever they grow back, for cobblestone and basalt generators, ice, obsidian and amethyst
 - A digger whose pickaxe breaks takes another from the chests its stone goes to
 - Fixed: digging, placing a torch and emptying a hive each used the winding of two actions
+- Fixed: a swimming Cogling could hang on the edge of a block under water for good, pushing against it until it ran down
 - Beekeeper: a Herd Cogling bottles the honey of full hives, or cuts the combs with its shears, without upsetting the bees
 - New settings: `lightUp`, `digMarks`, `tendHives`
 - Builder: a Maintenance Cogling that is handed a placed Schematic builds it block by block from its marked chests

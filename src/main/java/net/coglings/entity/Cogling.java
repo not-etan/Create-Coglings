@@ -472,7 +472,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         halt();
         trade();
         tellCard(false); // where there was no way a moment ago there is none now
-        say(Noise.SHIFT);
+        chatter.shift();
     }
 
     /** The two cards change places, with all that belongs to them. */
@@ -1495,6 +1495,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             }
             return InteractionResult.sidedSuccess(client);
         }
+        if (held.is(WEAPONS) && !client && !has(Upgrade.PLATING)) player.displayClientMessage(Component.translatable("create_coglings.cogling.needs_plating", getDisplayName(), Upgrade.PLATING.item().getDescription()).withStyle(ChatFormatting.RED), true);
         if (!held.isEmpty()) return InteractionResult.PASS;
         if (player.isShiftKeyDown()) {
             if (!client) {

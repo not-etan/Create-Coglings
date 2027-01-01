@@ -13,11 +13,12 @@ final class Chatter {
     private static final int AGAIN = 600, SELDOM = 6000, CALM = 1200;
     /** A happy noise only for a stretch of work this long, once there has been nothing to do for so long, and not again for a while. */
     private static final int STRETCH = 600, QUIET = 200, NEXT_CHEER = 2400;
+    private static final int NEXT_SHIFT = 2400;
 
     private final Cogling c;
     private int stumped, pause = AGAIN, nextAsk, trouble = -CALM;
     private boolean asked;
-    private int began = -1, worked, quiet, nextCheer;
+    private int began = -1, worked, quiet, nextCheer, nextShift;
     private boolean renamed;
     @Nullable private Component oldName;
 
@@ -32,6 +33,13 @@ final class Chatter {
         nextAsk = c.tickCount + STUMPED;
         asked = false;
         began = -1;
+    }
+
+    /** It turns to its other card. Most of the time it only has a quick look at the first one, every half a minute, and that is not worth a noise each time. */
+    void shift() {
+        if (c.tickCount < nextShift) return;
+        c.say(Noise.SHIFT);
+        nextShift = c.tickCount + NEXT_SHIFT;
     }
 
     /** It is told when whoever types the name is done with it. */

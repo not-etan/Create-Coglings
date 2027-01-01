@@ -86,14 +86,14 @@ final class DockVisit {
         }
         c.setPos(Ships.toWorld(c.level(), dock, here.lerp(spot, 0.3)));
         c.faceYaw(Ships.yaw(c.level(), dock, Vec3.atLowerCornerOf(out.getNormal())));
-        int given = be.wind(c.maxTension() - c.tension());
+        int given = be.wind(c.maxTension() - c.tension(), c.windingRate());
         c.setTension(c.tension() + given);
         if (c.tension() >= c.maxTension()) {
             if (fill(be)) return CoglingStatus.DOCKED;
             c.say(Noise.WOUND);
             leave();
             wait = 40;
-        } else if (given < CoglingsConfig.windingRate() && (c.hasJob() && share() >= 0.7 || be.isAsked() && share() >= 0.4)) {
+        } else if (given < c.windingRate() && (c.hasJob() && share() >= 0.7 || be.isAsked() && share() >= 0.4)) {
             // the dock has run dry: go back to work while it fills up, or let someone else have a turn
             leave();
             wait = 40;

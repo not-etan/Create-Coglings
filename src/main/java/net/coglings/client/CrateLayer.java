@@ -83,7 +83,7 @@ public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
 
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
-        if (c.isInvisible() || !c.hasFrame()) return;
+        if (c.isInvisible() || !c.hasFrame() || getParentModel().covered) return;
         float carry = Mth.lerp(pt, c.carryPoseO, c.carryPose);
         if (!c.wearsCrate() && carry < 0.05F) return;
         CoglingModel m = getParentModel();

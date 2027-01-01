@@ -24,9 +24,11 @@ public final class CoglingsConfig {
     /** Rules of the world, the same for everyone on a server. */
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
-        WORK_RANGE, DOCK_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
+        WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
-    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, REBUILD, DOUSE, AS_DATA, SONGS;
+    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS;
+    /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
+    public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
     public enum Away { NEVER, CARD, ALWAYS }
     public static final ModConfigSpec.EnumValue<Away> AWAY;
@@ -48,7 +50,7 @@ public final class CoglingsConfig {
         CRANK_HASTE = b.comment("How quickly the cost of cranking grows with the speed. 1 = twice the speed costs twice the tension, so the power per winding stays the same. 2 = it costs four times as much.").defineInRange("costOfSpeed", 1.0, 0.0, 4.0);
 
         b.pop().comment("The Winding Dock.").push("windingDock");
-        DOCK_SECONDS = b.comment("Seconds a Winding Dock needs to wind an ordinary Cogling from empty to full. With a Precision Mainspring there is more to wind, so that takes longer.").defineInRange("windingTime", 45.0, 0.05, 86_400.0);
+        DOCK_SECONDS = b.comment("Seconds a Winding Dock needs to wind a Cogling from empty to full, also one with a Precision Mainspring: it takes its winding faster.").defineInRange("windingTime", 45.0, 0.05, 86_400.0);
         DOCK_IMPACT = b.comment("Stress the dock puts on its shaft, in SU per RPM. 2 means 64 SU at 32 RPM.").defineInRange("stressImpact", 2.0, 0.0, 1024.0);
         DOCK_PER_RPM = b.comment("Tension the dock's own spring gains per tick for each RPM. With less, the dock needs longer until it can wind the next Cogling.").defineInRange("tensionPerRpm", 0.25, 0.0, 1000.0);
         DOCK_FUEL = b.comment("Tension the dock's own spring gains per tick while it burns fuel. One coal burns for 1600 ticks. 0 = docks don't use fuel.").defineInRange("tensionPerFuelTick", 12.0, 0.0, 100_000.0);
@@ -95,6 +97,7 @@ public final class CoglingsConfig {
         b.pop().comment("How far their work reaches.").push("range");
         WORK_RANGE = b.comment("Coglings ignore work further away than this many blocks.").defineInRange("workRange", 48, 8, 96);
         DOCK_RANGE = b.comment("How far a Cogling looks for a Winding Dock.").defineInRange("dockRange", 32, 4, 96);
+        BOARD_RANGE = b.comment("A Job Board hands its cards to Coglings without a job that stand within this many blocks of it.").defineInRange("boardRange", 24, 4, 64);
         BELL_RANGE = b.comment("A ringing Bell on the ground calls the ringer's Coglings within this many blocks off their work, and back again. 0 = never. On a ship it always reaches the whole crew.").defineInRange("bellRange", 32, 0, 96);
         ROLL_CALL = b.comment("Whoever sneaks while ringing a Bell has the Coglings line up and report. They stay in line for this many seconds, or until the Bell rings again.").defineInRange("rollCallSeconds", 15, 5, 120);
         CARD_MARKS = b.comment("Blocks that can be marked on one Punch Card.").defineInRange("marksPerCard", 16, 2, 64);
@@ -135,6 +138,7 @@ public final class CoglingsConfig {
 
         b.pop().comment("Rules for how Coglings behave in the world.").push("behavior");
         SONGS = b.comment("Three or more Coglings that work close together sometimes hum a tune. Everyone can turn it down with the volume of Note Blocks.").define("workSongs", true);
+        QUESTS = b.comment("With FTB Quests installed, its book gets a chapter about Coglings. Takes effect when the world is opened the next time, or with /ftbquests reload quests. If the chapter has been edited in the game, the quest book has its own copy of it, which stays until it is deleted there.").define("questChapter", true);
         OPEN_GATES = b.comment("Coglings open doors and fence gates in their way, and close them again.").define("openGates", true);
         DRIVE = b.comment("Coglings can drive vehicles of other mods that let mobs drive them, and pump handcars.").define("driveVehicles", true);
         CLIMB_BACK = b.comment("Coglings that fall off a moving ship climb back aboard.").define("climbBackAboard", true);
@@ -152,6 +156,9 @@ public final class CoglingsConfig {
         NOISES = b.comment("How loud Coglings are, in percent: winding, clicks at work, and what they say for themselves. 0 = silent. Work songs and records go by the volume of Jukebox/Note Blocks instead.").defineInRange("noiseVolume", 100, 0, 100);
         TICKING = b.comment("Coglings tick quietly while the last fifth of their spring runs out. Only the nearest three can be heard, from a few blocks away.").define("ticking", true);
         BATCHES = b.comment("Coglings that stand together are sent to the graphics card together, which is a good deal faster with a large crew. The picture is the same. Turn it off if Coglings ever look wrong with shaders or another graphics mod.").define("drawInBatches", true);
+        WORN_ITEMS = b.comment("Show the flower, pumpkin or flower pot that a Cogling was handed to wear on its head.").define("wornItems", true);
+        HOLIDAY_HATS = b.comment("On a few days of the year Coglings without a hat of their own turn up in season: red caps from 24 to 26 December, pumpkins from 29 to 31 October. It goes by the date of your computer.").define("holidayHats", true);
+        DUCK_AND_COVER = b.comment("A Cogling that is no guard pulls a cardboard box over itself while a creeper is close. Only a picture: it goes on working underneath, and the box protects it from nothing.").define("duckAndCover", true);
         CLIENT = b.build();
     }
 
@@ -198,5 +205,8 @@ public final class CoglingsConfig {
     public static int packRate() { return 4 * windingRate(); }
 
     /** Tension that a dock hands over per tick, so that an ordinary Cogling is full after the time set. */
-    public static int windingRate() { return (int) Math.max(1, Math.ceil(get(MAX_TENSION) / (get(DOCK_SECONDS) * 20))); }
+    public static int windingRate() { return windingRate(false); }
+
+    /** A Precision Mainspring holds more and takes it faster, so that it is full after the same time. */
+    public static int windingRate(boolean precise) { return (int) Math.max(1, Math.ceil(spring(precise) / (get(DOCK_SECONDS) * 20))); }
 }

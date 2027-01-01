@@ -47,7 +47,10 @@ import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.TriState;
 
-/** Cuts ripe crops in a square around each marked block and replants them, using Create's own idea of what a ripe crop is. */
+/**
+ * Cuts ripe crops in a square around each marked block and replants them, using Create's own idea of what a ripe crop is.
+ * With an axe in its hand it is a forester as well: it fells the trees that have grown there, whole, as Create's Mechanical Saw does, and puts a sapling back.
+ */
 public class HarvestJob extends WorkJob {
     /** Looks ripe, but there is nothing in it. */
     private static final TagKey<Block> IGNORED = TagKey.create(Registries.BLOCK, Coglings.id("not_harvestable"));
@@ -62,9 +65,11 @@ public class HarvestJob extends WorkJob {
     private boolean foundThisRound, delivering;
     /** A lonely sea pickle that bone meal would do good, and one that is getting some. */
     private BlockPos hungry, feeding;
+    private final Forester forester;
 
     public HarvestJob(Cogling c, WorkCard card) {
         super(c, card);
+        forester = new Forester(this);
     }
 
     @Override
@@ -73,10 +78,26 @@ public class HarvestJob extends WorkJob {
         crop = null;
         feeding = null;
         rest = 0;
+        forester.interrupt();
     }
+
+    @Override public void save(net.minecraft.nbt.CompoundTag t) { forester.save(t); }
+    @Override public void load(net.minecraft.nbt.CompoundTag t) { forester.load(t); }
+
+    Cogling who() { return c; }
+    boolean brings() { return !deposits.isEmpty(); }
+    java.util.List<net.coglings.card.WorkPoint> stores() { return deposits; }
+    boolean mayUse(BlockPos pos) { return usable(pos); }
+    net.coglings.entity.Travel.Result goTo(net.coglings.card.WorkPoint p) { return reach(p); }
+    void took(net.coglings.card.WorkPoint p, ItemStack what) { handle(p, what, true); }
+
+    @javax.annotation.Nullable private BlockPos treeAt;
+    private boolean treeIs;
+    private int treeAsked;
 
     @Override
     public CoglingStatus tick() {
+        if (forester.isPlanting()) return forester.plant((ServerLevel) c.level());
         if (delivering && c.isCarrying()) return deliver();
         delivering = false;
         if (work.isEmpty()) return CoglingStatus.NOTHING;
@@ -87,11 +108,27 @@ public class HarvestJob extends WorkJob {
         }
         ServerLevel level = (ServerLevel) c.level();
         if (feeding != null) return feed(level);
+        if (crop == null && forester.wantsAxe()) {
+            CoglingStatus s = forester.fetchAxe();
+            if (s != null) return s;
+        }
+        if (crop == null && forester.hasPile()) {
+            CoglingStatus s = forester.gather(level);
+            if (s == CoglingStatus.WORKING) delivering = true;
+            if (s != null) return s;
+        }
         if (crop == null) {
             if (rest-- > 0) return unreachableOr(CoglingStatus.NOTHING);
             if (!search(level)) return c.status().isStationed() ? CoglingStatus.NOTHING : c.status();
         }
-        if (!isRipe(level, crop, level.getBlockState(crop))) {
+        // whether something is a tree means following all of its wood: asked twice a second, not with every step towards it
+        if (!crop.equals(treeAt) || c.tickCount - treeAsked >= 10) {
+            treeAt = crop;
+            treeAsked = c.tickCount;
+            treeIs = forester.isFoot(level, crop, level.getBlockState(crop));
+        }
+        boolean tree = treeIs;
+        if (!tree && !isRipe(level, crop, level.getBlockState(crop))) {
             crop = null;
             return c.status();
         }
@@ -100,6 +137,12 @@ public class HarvestJob extends WorkJob {
             // a whole field behind a fence would otherwise mean one hopeless search for a path after another
             case FAILED -> { crop = null; rest = Math.min(200, 20 * ++fails); return CoglingStatus.UNREACHABLE; }
             case ARRIVED -> fails = 0;
+        }
+        if (tree) {
+            if (!forester.chop(level, crop)) return CoglingStatus.WORKING; // a tree takes more than one blow
+            crop = null;
+            if (!deposits.isEmpty() && c.isCarrying()) delivering = true; // a tree is a load and more
+            return CoglingStatus.WORKING;
         }
         int before = c.carried();
         cut(level, crop);
@@ -119,7 +162,7 @@ public class HarvestJob extends WorkJob {
                 if (!foundThisRound) {
                     if (c.isCarrying() && !deposits.isEmpty()) delivering = true;
                     else if (hungry != null && meal() != null) feeding = hungry;
-                    else rest = 100; // nothing ripe anywhere: look again in five seconds
+                    else if (!forester.replant(level)) rest = 100; // nothing ripe anywhere: look again in five seconds
                 }
                 foundThisRound = false;
                 hungry = null;
@@ -130,7 +173,7 @@ public class HarvestJob extends WorkJob {
             cursor++;
             BlockPos pos = centre.offset(i % side - r, i / (side * side) - 1, i / side % side - r);
             if (hungry == null && isHungry(level, pos) && usable(pos) && level.mayInteract(c.hands(), pos)) hungry = pos;
-            if (usable(pos) && isRipe(level, pos, level.getBlockState(pos)) && level.mayInteract(c.hands(), pos)) {
+            if (usable(pos) && (isRipe(level, pos, level.getBlockState(pos)) || forester.fells(level, pos, level.getBlockState(pos))) && level.mayInteract(c.hands(), pos)) {
                 crop = pos;
                 foundThisRound = true;
                 return true;
@@ -146,7 +189,7 @@ public class HarvestJob extends WorkJob {
         if (state.is(CLICKED)) return isLaden(state);
         if (isKelp(state)) return isKelp(level.getBlockState(pos.above())) && isKelp(level.getBlockState(pos.below())) && !isKelp(level.getBlockState(pos.below(2))); // right above the root, once it is worth it
         if (b instanceof SeaPickleBlock) return state.getValue(SeaPickleBlock.PICKLES) > 1; // one stays
-        if (state.isAir() || state.is(IGNORED) || isUpperHalf(level, pos, state) || b instanceof GrowingPlantHeadBlock || b instanceof LiquidBlock || b instanceof BaseFireBlock) return false; // these only count how far they have spread
+        if (state.isAir() || state.is(IGNORED) || state.is(net.minecraft.tags.BlockTags.SAPLINGS) || isUpperHalf(level, pos, state) || b instanceof GrowingPlantHeadBlock || b instanceof LiquidBlock || b instanceof BaseFireBlock) return false; // these only count how far they have spread
         if (AllTags.AllBlockTags.NON_HARVESTABLE.matches(state) || b instanceof StemBlock || b instanceof AttachedStemBlock || b instanceof PitcherCropBlock) return false; // pitcher plants give no pod to replant with
         if (b instanceof BushBlock && isPartOf(level.getBlockState(pos.below()), state)) return false; // the foot is the place to cut a tall plant
         if (b instanceof SugarCaneBlock || b instanceof CactusBlock) return level.getBlockState(pos.below()).is(b) && !level.getBlockState(pos.above()).is(b); // from the top down, never the root
@@ -336,7 +379,7 @@ public class HarvestJob extends WorkJob {
         }
     }
 
-    private void store(ServerLevel level, BlockPos pos, ItemStack drop) {
+    void store(ServerLevel level, BlockPos pos, ItemStack drop) {
         if (drop.isEmpty()) return;
         ItemStack left = deposits.isEmpty() ? drop : c.pickUp(drop);
         if (!left.isEmpty()) Block.popResource(level, pos, left);

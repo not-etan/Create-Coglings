@@ -122,10 +122,10 @@ public record Fit(Pack pack, Spot strap, Spot pins, float pinSize, Spot pocket, 
 
     /** The Farsight Lens in front of the right eye, from the origin of the head, and how large it is. */
     static Spot lens(Look look) {
-        return switch (look) { case FOREMAN -> new Spot(-2, -2.9, -4.25); case KETTLE -> new Spot(0, -2.9, -4.9); case MANTEL -> new Spot(-2.1, -4.7, -4); case UNICOG -> new Spot(-2.5, -2.2, -4.6); case SCUTTLER -> new Spot(-2.1, -3.2, -2.8); case TRUNDLER -> new Spot(-2.7, -1.6, -3.6); case DIVER -> new Spot(0, -3, -5.2); case PADDLER -> new Spot(-1.8, -3.1, -4.4); case COILER -> new Spot(-1.9, -4.7, -2.4); case CRAWLER -> new Spot(-1.9, -1.1, -2.9); default -> new Spot(-2, -3, -4.25); };
+        return switch (look) { case FOREMAN -> new Spot(-2, -2.9, -4.25); case KETTLE -> new Spot(0, -2.9, -4.9); case MANTEL -> new Spot(-2.1, -4.7, -4); case UNICOG -> new Spot(-2.5, -2.25, -4.6); case SCUTTLER -> new Spot(-2.1, -3.2, -2.8); case TRUNDLER -> new Spot(-2.7, -1.6, -3.6); case DIVER -> new Spot(0, -3, -5.2); case PADDLER -> new Spot(-1.8, -3.1, -4.4); case COILER -> new Spot(-1.9, -4.7, -2.4); case CRAWLER -> new Spot(-1.9, -1.1, -2.9); default -> new Spot(-2, -3, -4.25); };
     }
 
-    static float lensSize(Look look) { return switch (look) { case KETTLE, UNICOG, TRUNDLER -> 2; case DIVER -> 2.2F; case SCUTTLER, MANTEL, PADDLER, COILER, CRAWLER -> 1.6F; default -> 1.8F; }; }
+    static float lensSize(Look look) { return switch (look) { case KETTLE, UNICOG, TRUNDLER -> 2; case DIVER -> 2.2F; case SCUTTLER -> 1.65F; case MANTEL, PADDLER, COILER, CRAWLER -> 1.6F; default -> 1.8F; }; }
 
     static Fit of(Look look) {
         return switch (look) {

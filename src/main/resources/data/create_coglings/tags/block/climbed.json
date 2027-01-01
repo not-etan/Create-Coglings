@@ -1,0 +1,8 @@
+{"values": [
+  "minecraft:ladder",
+  "minecraft:scaffolding",
+  "create_coglings:brass_pole",
+  {"id": "create:andesite_ladder", "required": false},
+  {"id": "create:brass_ladder", "required": false},
+  {"id": "create:copper_ladder", "required": false}
+]}

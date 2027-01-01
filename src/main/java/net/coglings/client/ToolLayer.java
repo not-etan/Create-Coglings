@@ -26,7 +26,7 @@ class ToolLayer extends RenderLayer<Cogling, CoglingModel> {
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
         ItemStack tool = c.tool();
-        if (tool.isEmpty() || c.isInvisible()) return;
+        if (tool.isEmpty() || c.isInvisible() || getParentModel().covered) return;
         CoglingModel m = getParentModel();
         ms.pushPose();
         boolean rod = tool.is(net.neoforged.neoforge.common.Tags.Items.TOOLS_FISHING_ROD);

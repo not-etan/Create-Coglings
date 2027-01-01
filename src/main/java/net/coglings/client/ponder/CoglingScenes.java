@@ -1,5 +1,7 @@
 package net.coglings.client.ponder;
 
+import com.simibubi.create.AllItems;
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.coglings.Upgrade;
 import net.coglings.ModRegistry;
@@ -153,7 +155,7 @@ final class CoglingScenes {
         walk(scene, bot, 1.5, 2.5, 3.4, 2.5);
         change(scene, bot, c -> { c.handleEntityEvent((byte) 71); c.showItem(ItemStack.EMPTY); });
         scene.idle(12);
-        scene.overlay().showText(80).attachKeyFrame().text("Right-click the air with the card to choose other jobs: cranking, harvesting, gathering and running machines").pointAt(new Vec3(3.4, 1.6, 2.5)).placeNearTarget();
+        scene.overlay().showText(80).attachKeyFrame().text("Right-click the air with the card to choose another job. There are ten, from cranking and farming to fishing and standing guard").pointAt(new Vec3(3.4, 1.6, 2.5)).placeNearTarget();
         scene.idle(90);
         scene.markAsFinished();
     }
@@ -541,6 +543,129 @@ final class CoglingScenes {
         change(scene, bot, c -> c.showPacks(FluidStack.EMPTY, 0, 0));
         scene.idle(60);
         scene.markAsFinished();
+    }
+
+    static void fields(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("fields", "Working in an area");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        BlockPos middle = util.grid().at(2, 1, 2), barrel = util.grid().at(4, 1, 2);
+        scene.world().showSection(util.select().fromTo(1, 1, 1, 3, 1, 3), Direction.DOWN);
+        scene.idle(15);
+        ItemStack card = new ItemStack(ModRegistry.PUNCH_CARD.get());
+        scene.overlay().showControls(util.vector().topOf(middle), Pointing.DOWN, 40).rightClick().withItem(card);
+        scene.overlay().showOutline(PonderPalette.GREEN, "middle", util.select().position(middle), 80);
+        scene.overlay().showText(80).attachKeyFrame().text("Some jobs are done all around a block. For the Harvest job, mark one in the middle of your field").colored(PonderPalette.GREEN).pointAt(util.vector().centerOf(middle)).placeNearTarget();
+        scene.idle(90);
+        scene.overlay().showOutline(PonderPalette.GREEN, "area", util.select().fromTo(1, 1, 1, 3, 1, 3), 80);
+        scene.overlay().showText(70).text("How large the area is, you choose on the card").colored(PonderPalette.GREEN).pointAt(util.vector().centerOf(util.grid().at(1, 1, 1))).placeNearTarget();
+        scene.idle(80);
+        scene.world().showSection(util.select().position(barrel), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(util.vector().topOf(barrel), Pointing.DOWN, 40).rightClick().withItem(card);
+        scene.overlay().showOutline(PonderPalette.OUTPUT, "goods", util.select().position(barrel), 70);
+        scene.overlay().showText(70).attachKeyFrame().text("Then mark a container for what it brings in").colored(PonderPalette.OUTPUT).pointAt(util.vector().centerOf(barrel)).placeNearTarget();
+        scene.idle(80);
+        ElementLink<EntityElement> bot = spawn(scene, .5, .5, 180, CoglingStatus.IDLE, 1);
+        scene.idle(15);
+        double x = .5, z = .5;
+        for (BlockPos crop : java.util.List.of(util.grid().at(1, 1, 1), util.grid().at(2, 1, 1), util.grid().at(3, 1, 1))) {
+            walk(scene, bot, x, z, x = crop.getX() + .5, z = .5);
+            change(scene, bot, c -> { c.faceYaw(0); c.handleEntityEvent((byte) 71); c.showItem(new ItemStack(Items.WHEAT)); });
+            scene.world().modifyBlock(crop, s -> s.setValue(BlockStateProperties.AGE_7, 0), true);
+            scene.idle(12);
+        }
+        scene.overlay().showText(70).attachKeyFrame().text("It cuts what is ripe and plants it again").pointAt(util.vector().centerOf(util.grid().at(3, 1, 1))).placeNearTarget();
+        walk(scene, bot, x, z, 4.5, .5);
+        walk(scene, bot, 4.5, .5, 4.5, 1.5);
+        change(scene, bot, c -> { c.faceYaw(0); c.handleEntityEvent((byte) 71); c.showItem(ItemStack.EMPTY); });
+        scene.idle(60);
+        scene.overlay().showText(90).attachKeyFrame().text("Cards for Gather, Fish, Herd, Guard and Maintenance are written the same way: what they look after, and a container").pointAt(new Vec3(4.5, 1.8, 1.5)).placeNearTarget();
+        scene.idle(100);
+        scene.markAsFinished();
+    }
+
+    static void stoking(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("stoking", "Keeping the fires burning");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        BlockPos fuel = util.grid().at(0, 1, 2), burner = util.grid().at(4, 1, 2);
+        scene.world().showSection(util.select().layersFrom(1), Direction.DOWN);
+        ElementLink<EntityElement> bot = spawn(scene, 2.5, 2.5, 180, CoglingStatus.IDLE, 1);
+        scene.idle(20);
+        scene.overlay().showText(70).attachKeyFrame().text("With a Haul card, a Cogling can keep Blaze Burners fed").pointAt(util.vector().centerOf(burner)).placeNearTarget();
+        scene.idle(80);
+        ItemStack card = new ItemStack(ModRegistry.PUNCH_CARD.get());
+        scene.overlay().showControls(util.vector().topOf(fuel), Pointing.DOWN, 40).rightClick().withItem(card);
+        scene.overlay().showOutline(PonderPalette.INPUT, "from", util.select().position(fuel), 150);
+        scene.overlay().showText(60).attachKeyFrame().text("Mark the container with the fuel once...").colored(PonderPalette.INPUT).pointAt(util.vector().centerOf(fuel)).placeNearTarget();
+        scene.idle(70);
+        scene.overlay().showControls(util.vector().of(4.5, 1.5, 3), Pointing.RIGHT, 40).rightClick().withItem(card);
+        scene.overlay().showOutline(PonderPalette.OUTPUT, "to", util.select().position(burner), 80);
+        scene.overlay().showText(70).text("...and the Blaze Burner twice, so that it is delivered there").colored(PonderPalette.OUTPUT).pointAt(util.vector().centerOf(burner)).placeNearTarget();
+        scene.idle(80);
+        walk(scene, bot, 2.5, 2.5, 1.5, 2.5);
+        change(scene, bot, c -> { c.faceYaw(90); c.handleEntityEvent((byte) 71); c.showItem(new ItemStack(Items.COAL)); });
+        scene.idle(12);
+        walk(scene, bot, 1.5, 2.5, 3.4, 2.5);
+        change(scene, bot, c -> { c.handleEntityEvent((byte) 71); c.showItem(ItemStack.EMPTY); });
+        scene.world().modifyBlock(burner, s -> s.setValue(BlazeBurnerBlock.HEAT_LEVEL, BlazeBurnerBlock.HeatLevel.KINDLED), false);
+        scene.idle(12);
+        scene.overlay().showText(70).attachKeyFrame().text("It brings more whenever the burner has room for it").colored(PonderPalette.GREEN).pointAt(util.vector().centerOf(burner)).placeNearTarget();
+        scene.idle(80);
+        scene.overlay().showText(70).text("Winding Docks can be given fuel the same way").pointAt(new Vec3(3.4, 1.8, 2.5)).placeNearTarget();
+        scene.idle(80);
+        scene.markAsFinished();
+    }
+
+    static void seats(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("seats", "Shopkeepers and conductors");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        BlockPos ticker = util.grid().at(1, 1, 1), seat = util.grid().at(1, 1, 2);
+        scene.world().showSection(util.select().position(seat), Direction.DOWN);
+        ElementLink<EntityElement> keeper = spawn(scene, 2.5, 1.5, 90, CoglingStatus.IDLE, 1);
+        scene.idle(20);
+        scene.overlay().showControls(util.vector().of(1.5, 1.6, 2.5), Pointing.DOWN, 50).withItem(new ItemStack(Items.LEAD));
+        scene.overlay().showText(80).attachKeyFrame().text("Some work needs no card. Lead a Cogling onto a Seat with a Lead, and it stays there").pointAt(util.vector().of(1.5, 1.5, 2.5)).placeNearTarget();
+        scene.idle(30);
+        walk(scene, keeper, 2.5, 1.5, 2.1, 2.5);
+        sit(scene, keeper, 1.5, 1.41, 2.5);
+        scene.idle(40);
+        scene.world().showSection(util.select().position(ticker), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(new Vec3(1.5, 2.5, 2.5), Pointing.DOWN, 50).rightClick();
+        scene.overlay().showText(90).attachKeyFrame().text("Beside a Stock Ticker it is the Stock Keeper. Right-click it to see and order what is in stock").colored(PonderPalette.GREEN).pointAt(new Vec3(1.5, 2, 2.5)).placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showText(70).text("To have it back for other work, break the Seat").pointAt(util.vector().of(1.5, 1.3, 2.5)).placeNearTarget();
+        scene.idle(80);
+
+        scene.world().showSection(util.select().fromTo(3, 1, 0, 3, 4, 4), Direction.DOWN);
+        scene.idle(20);
+        ElementLink<EntityElement> conductor = spawn(scene, 2.5, 3.5, -90, CoglingStatus.IDLE, 1);
+        change(scene, conductor, c -> c.setLook(Look.FOREMAN));
+        scene.idle(10);
+        sit(scene, conductor, 3.5, 3.41, 3.5);
+        scene.overlay().showText(80).attachKeyFrame().text("On the Seat at a train's controls, it can be the conductor").pointAt(new Vec3(3.5, 4, 3.5)).placeNearTarget();
+        scene.idle(90);
+        scene.overlay().showControls(new Vec3(3.5, 4.6, 3.5), Pointing.DOWN, 50).rightClick().withItem(AllItems.SCHEDULE.asStack());
+        scene.idle(10);
+        change(scene, conductor, c -> c.getPersistentData().putBoolean("TrainHat", true)); // as in Create's own scenes
+        scene.overlay().showText(80).text("Once the train is assembled, hand it a Schedule. It goes by that, whatever its card says").colored(PonderPalette.GREEN).pointAt(new Vec3(3.5, 4, 3.5)).placeNearTarget();
+        scene.idle(90);
+        scene.overlay().showText(70).attachKeyFrame().text("Neither of them uses up any winding for that").colored(PonderPalette.BLUE).pointAt(new Vec3(1.5, 2, 2.5)).placeNearTarget();
+        scene.idle(80);
+        scene.markAsFinished();
+    }
+
+    private static void sit(CreateSceneBuilder scene, ElementLink<EntityElement> bot, double x, double y, double z) {
+        change(scene, bot, c -> { c.setPos(x, y, z); c.setOldPosAndRot(); c.showSeated(true); c.faceYaw(180); });
     }
 
     /** Arms on the machine, or off it. */

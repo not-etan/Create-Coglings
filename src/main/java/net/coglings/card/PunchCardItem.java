@@ -93,6 +93,8 @@ public class PunchCardItem extends Item {
         Player player = ctx.getPlayer();
         Level level = ctx.getLevel();
         if (player == null || !player.mayBuild()) return InteractionResult.PASS;
+        // a Job Board is not marked but pinned to, and that is the board's business. Sneaking still marks it, as a signal like any block
+        if (!player.isShiftKeyDown() && level.getBlockState(ctx.getClickedPos()).getBlock() instanceof net.coglings.board.JobBoardBlock) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (HighSeas.tillerOf(player) instanceof BlockPos tiller) mark(stack, level, tiller, Direction.UP, null, player, ctx.getHand()); // whatever they are looking at
         else mark(stack, level, ctx.getClickedPos(), ctx.getClickedFace(), ctx.getClickLocation(), player, ctx.getHand());
@@ -340,6 +342,7 @@ public class PunchCardItem extends Item {
         }
         if (card.job() == Job.ROUTE && !card.points(PointMode.WORK).isEmpty() && !Order.isEnough(card)) tip.add(Component.literal(" ").append(Order.next(card).ask()).withStyle(ChatFormatting.YELLOW));
         if (card.job() == Job.ROUTE) tip.add(Component.literal(" ").append(card.route().isEmpty() ? Component.translatable("create_coglings.route.none") : card.route().summary()).withStyle(ChatFormatting.GRAY));
+        if (card.isWalked() && !card.route().isEmpty()) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.on_foot")).withStyle(ChatFormatting.GRAY));
         if (card.job() == Job.HERD) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.screen.herd", card.herd())).withStyle(ChatFormatting.GRAY));
         if (card.job() == Job.CRANK) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.speed", card.speed())).withStyle(ChatFormatting.GRAY));
         if (card.job().usesFilter && !card.filter().isEmpty())

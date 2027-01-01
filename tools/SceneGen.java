@@ -8,6 +8,8 @@ public class SceneGen {
     static void plate() { palette.clear(); blocks.clear(); for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) put(x, 0, z, (x + z) % 2 == 0 ? "minecraft:snow_block" : "minecraft:white_concrete", null); }
     /** state: name[key=value,...]; be: block entity id or null */
     static void put(int x, int y, int z, String state, String be) { if (!palette.contains(state)) palette.add(state); blocks.add(new Object[]{x, y, z, palette.indexOf(state), be}); }
+    /** Something else in place of a block that is there already. */
+    static void swap(int x, int y, int z, String state) { blocks.removeIf(b -> (int) b[0] == x && (int) b[1] == y && (int) b[2] == z); put(x, y, z, state, null); }
     static void tag(DataOutputStream o, int type, String name) throws IOException { o.writeByte(type); o.writeUTF(name); }
     static void ints(DataOutputStream o, String name, int... v) throws IOException { tag(o, 9, name); o.writeByte(3); o.writeInt(v.length); for (int i : v) o.writeInt(i); }
     static void save(String f, int height) throws IOException {
@@ -31,5 +33,9 @@ public class SceneGen {
         plate(); put(4, 1, 2, "minecraft:barrel[facing=up,open=false]", "minecraft:barrel"); save(dir + "maintain.nbt", 3);
         plate(); put(1, 3, 2, "create:spout", "create:spout"); put(4, 1, 2, "create:fluid_tank[bottom=true,light_level=0,shape=window,top=true]", "create:fluid_tank"); save(dir + "fluids.nbt", 4);
         plate(); put(0, 1, 3, "minecraft:barrel[facing=up,open=false]", "minecraft:barrel"); put(4, 1, 3, "minecraft:chest[facing=north,type=single,waterlogged=false]", "minecraft:chest"); save(dir + "trades.nbt", 3);
+        plate(); for (int x = 1; x < 4; x++) for (int z = 1; z < 4; z++) { swap(x, 0, z, "minecraft:farmland[moisture=7]"); put(x, 1, z, "minecraft:wheat[age=7]", null); } put(4, 1, 2, "minecraft:barrel[facing=up,open=false]", "minecraft:barrel"); save(dir + "fields.nbt", 3);
+        plate(); put(0, 1, 2, "minecraft:barrel[facing=up,open=false]", "minecraft:barrel"); put(4, 1, 2, "create:blaze_burner[blaze=smouldering]", "create:blaze_heater"); put(4, 2, 2, "create:basin[facing=down]", "create:basin"); save(dir + "stoking.nbt", 3);
+        plate(); put(1, 1, 1, "create:stock_ticker[facing=north]", "create:stock_ticker"); put(1, 1, 2, "create:red_seat[waterlogged=false]", null); for (int z = 0; z < 5; z++) put(3, 1, z, "create:track[shape=zo,turn=false,waterlogged=false]", null);
+        put(3, 2, 2, "create:small_bogey[axis=z,waterlogged=false]", "create:bogey"); put(3, 2, 3, "create:railway_casing", null); put(3, 3, 2, "create:controls[facing=south,open=false,virtual=false,waterlogged=false]", null); put(3, 3, 3, "create:red_seat[waterlogged=false]", null); save(dir + "seats.nbt", 5);
         System.out.println("scenes written"); }
 }

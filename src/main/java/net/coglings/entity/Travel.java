@@ -348,15 +348,16 @@ public final class Travel {
             if (!first && ++retries > 6) return fail(pos);
             if (still >= 2) still = 0;
             Set<BlockPos> spots = only != null ? only : standingSpots(pos);
+            boolean adrift = !c.isSteady() && !c.isInWater() && !Climb.isOn(c); // on a ladder it knows where it is
             Path path = null;
-            if (!spots.isEmpty() && (c.isSteady() || c.isInWater())) {
+            if (!spots.isEmpty() && !adrift) {
                 long began = System.nanoTime();
                 path = c.getNavigation().createPath(spots, about);
                 turn.nanos += System.nanoTime() - began;
                 turn.again |= again;
             }
             if (path == null || !path.canReach() && !endsWithin(path, pos)) {
-                if (!c.isSteady() && !c.isInWater()) return Result.MOVING; // falling: try again after landing
+                if (adrift) return Result.MOVING; // falling: try again after landing
                 return fail(pos);
             }
             c.getNavigation().moveTo(path, 1.0);

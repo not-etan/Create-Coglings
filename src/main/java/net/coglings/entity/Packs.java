@@ -16,7 +16,7 @@ import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
-/** What a Cogling carries besides items: the fluid in its Tank Pack and the winding in its Battery Pack. Server side; clients are told how full they are. */
+/** What a Cogling carries besides items: the fluid in its Tank Pack and the winding in its Winding Pack. Server side; clients are told how full they are. */
 public final class Packs {
     private final Cogling c;
     private final FluidTank tank = new FluidTank(0) {

@@ -16,7 +16,7 @@ Extra support when present: Jade, JEI, Sable with Create: Aeronautics/Simulated 
 | Harvest | Cuts and replants ripe crops around a mark, picks berries and leaves the plant, cuts kelp and sea pickles |
 | Gather | Collects dropped items and packages around a mark |
 | Operate | Puts machines at the settings you showed it, or presses them, on a timer, on a signal, or step by step |
-| Maintenance | Winds Coglings that ran down, with a Battery Pack also those at work before they run down, repairs damaged ones with andesite alloy, mends a submarine's hull, rebuilds what explosions, monsters and fire destroyed, puts out fires |
+| Maintenance | Winds Coglings that ran down, with a Winding Pack also those at work before they run down, repairs damaged ones with andesite alloy, mends a submarine's hull, rebuilds what explosions, monsters and fire destroyed, puts out fires |
 | Guard | Fights monsters around a mark with the weapon you hand it (right-click) or its fists, patches itself up with andesite alloy from a marked chest. Needs Brass Plating |
 | Herd | Feeds, breeds, shears and milks animals around a mark, keeps as many of each kind as you set |
 | Fish | Fishes with a rod you hand it, from a bank, a dock or a seat. About one bite in three is landed |
@@ -60,17 +60,17 @@ Right-click a Cogling with an upgrade to build it in. It has three slots (`slots
 | Quickstep Gears | walks 50% faster, for 25% more winding per second, so 17% less per block | cogwheel, large cogwheel, copper sheet, brass sheet |
 | Brass Plating | +6 hearts, +5 armor; needed for guards | 7 brass sheets, iron sheet |
 | Tank Pack | carries fluids on Haul jobs: 12 buckets of one kind | Fluid Tank, 2 copper sheets, 2 leather |
-| Battery Pack | for the Maintenance job: holds 48,000 winding from a dock and winds others with it where they work, about four of them from half to full | copper ingot, zinc ingot, 4 brass sheets, block of redstone, electron tube |
+| Winding Pack | for the Maintenance job: holds 48,000 winding from a dock and winds others with it where they work, about four of them from half to full | copper ingot, zinc ingot, 4 brass sheets, block of redstone, electron tube |
 | Grip Soles | holds on to a deck tilted up to 70 degrees and works what it reaches from there; no knockback | 2 leather, 2 slimeballs, copper sheet |
 | Sealed Joints | swims, up and down as well, as fast as it walks; works at marks in open water; no current moves it | 4 dried kelp, 2 copper sheets, slimeball |
 | Signal Whistle | calls guards and mechanics from up to 32 blocks away; in your hand it works like a bell | 3 brass sheets, copper sheet, string |
 | Duty Roster | holds a second card, for when there is nothing to do on the first | 2 Punch Cards, Clipboard, brass sheet |
 
-There is only room for one pack: Tank or Battery.
+There is only room for one pack: Tank or Winding.
 
 Good pairs: Speedometer + Mainspring for a cranker (fewer trips, same average power), Frame + Gears for a carrier, Lens + Gears for a big farm, Soles + Plating for a deckhand.
 
-**Battery Pack.** It makes a Maintenance Cogling the one who keeps a crew running. When there is nothing else to do it goes to a Winding Dock and fills the pack, then winds everyone around its mark who is down to half a spring, whoever has least left first. They go on working meanwhile; someone who is walking stops for a moment. Crankers need not leave the crank for a dock any more: measured in the game over 20 minutes, four crankers with one mechanic and a dock at 64 RPM were at work 98 to 99.9% of the time, and 86% without the pack.
+**Winding Pack.** It makes a Maintenance Cogling the one who keeps a crew running. When there is nothing else to do it goes to a Winding Dock and fills the pack, then winds everyone around its mark who is down to half a spring, whoever has least left first. They go on working meanwhile; someone who is walking stops for a moment. Crankers need not leave the crank for a dock any more: measured in the game over 20 minutes, four crankers with one mechanic and a dock at 64 RPM were at work 98 to 99.9% of the time, and 86% without the pack.
 - **What it holds:** 48,000 winding, two full springs (`packWinding`). Four crankers at 32 RPM use that up in a little over 2 minutes, so the mechanic is back at the dock regularly, and a Precision Mainspring takes twice as much to fill.
 - **Where it comes from:** all of it is paid for at the dock. A dock at 32 RPM makes enough for two crankers, at 64 RPM for four. The mechanic leaves the last quarter of the dock's spring for others, and goes away when somebody else needs the dock.
 - **For its wearer** it is only a reserve: below 10% it winds itself once with up to 3,000, enough for the way to a dock. That much always stays in the pack. On any other job a Cogling takes only this reserve along. To run longer there is the Precision Mainspring.
@@ -80,7 +80,7 @@ Good pairs: Speedometer + Mainspring for a cranker (fewer trips, same average po
 
 **Signal Whistle.** A Cogling with one blows it when a monster is within 10 blocks. Up to three of your guards within 32 blocks come, also from outside their own area, for at most 30 seconds, and then go back to their posts. A guard with a whistle only calls for help against three or more, or when it is badly hurt. It also whistles when it has run down or is below half its health: one of your Maintenance Coglings comes, and if there is none you get a short message with its position. All of them have to be on the same ship, or on the ground. In your own hand the whistle works like a bell on the wall: right-click for a break or back to work, sneak and right-click for roll call. Setting: `whistleRange`.
 
-**What you can see.** Upgrades show on the body. A pack is a pair of cylinders on its back, with the winding key between them (on top of the shell of a Scuttler): the tank shows its fluid and how full it is, the Battery Pack shows two steel springs, which are pressed together as they are wound. The Cargo Frame is an open crate on its back with the load looking out, covered with a cloth while it is empty. The Speedometer is worn on the right wrist, the Lens over the right eye. Under a low ceiling a Cogling ducks, so its hat fits through where it does. With a Duty Roster, the card that waits for its turn sticks out of a belt pocket, with a stripe in the colour of its job. A Pocket Jukebox is a little box with a brass horn, and its record turns while it plays.
+**What you can see.** Upgrades show on the body. A pack is a pair of cylinders on its back, with the winding key between them (on top of the shell of a Scuttler): the tank shows its fluid and how full it is, the Winding Pack shows two steel springs, which are pressed together as they are wound. The Cargo Frame is an open crate on its back with the load looking out, covered with a cloth while it is empty. The Speedometer is worn on the right wrist, the Lens over the right eye. Under a low ceiling a Cogling ducks, so its hat fits through where it does. With a Duty Roster, the card that waits for its turn sticks out of a belt pocket, with a stripe in the colour of its job. A Pocket Jukebox is a little box with a brass horn, and its record turns while it plays.
 
 ## Two jobs and service pins
 **Spare-time job.** Press the small card button at the bottom right of a Punch Card to make it a spare-time card, and give it to a Cogling with a Duty Roster that already has a first card. When there has been nothing to do on the first for 5 seconds, it turns to the second. It comes back when the first card's signal comes on, when a guard sees a monster, when a machine is due, and otherwise every 30 seconds to have a look. What it has in its arms is put away and taken out again with the card it belongs to, and a guard who also herds has a tool for each job. The two jobs must lie within its range of each other (48 blocks). If both cards carry fluids, it stays at one until its tank is empty, because it has only one tank. A sneaking, empty hand clears the spare-time card first. A Route can't be combined with another job.
@@ -189,7 +189,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | Group | What can be set (default) |
 | --- | --- |
 | `power` | Strength at a crank `crankOutput` (2 = 512 SU at 32 RPM, a player makes 256), cost of cranking (4), fastest speed without a Speedometer (32), how quickly the cost grows with speed `costOfSpeed` (1) |
-| `upgrades` | Slots (3), and what each upgrade does: winding (x2), items per trip (64), fastest cranking (64), range (x2), walking speed (x1.5) and its cost (x1.25), tank (12,000 mB), Battery Pack (48,000 winding), extra health (12) and armor (5), steepest deck (70) |
+| `upgrades` | Slots (3), and what each upgrade does: winding (x2), items per trip (64), fastest cranking (64), range (x2), walking speed (x1.5) and its cost (x1.25), tank (12,000 mB), Winding Pack (48,000 winding), extra health (12) and armor (5), steepest deck (70) |
 | `windingDock` | Winding time `windingTime` (45 seconds), stress `stressImpact` (2 SU per RPM), what rotation (0.25) and fuel (12, 0 = no fuel) store, the dock's own spring (48,000) |
 | `spring` | Full spring (24,000), when they look for a dock (20%), winding by hand (120 per turn, 0 = docks only) and its hunger, cost of walking (1), driving (2), steering (1) and each action (10), what Maintenance gives (3,000) |
 | `body` | Items per trip (16), walking speed (0.25), health (20), armor (8), repair per alloy (5) |
@@ -210,5 +210,5 @@ All costs at 0 means they never need winding again.
 - Dock on fuel: 12 tension per burn tick. One coal gives 16 minutes of walking or 4 minutes of cranking.
 - Cranking at 32 RPM makes 512 SU, twice what a player makes (`crankOutput`). Measured in the game after paying for the dock: one Cogling averages 380 SU (a Starbuncle Wheel with gold makes 384), but its power pauses for about 37 seconds every 4 minutes. Two sharing one crank give 444 SU with the shaft turning 96% of the time. Two with a crank each and one dock give 822 SU.
 - This is net free power, like Create's water wheels. The price is the build cost: brass, an electron tube and a clock per Cogling, plus the dock.
-- Maintenance is not free winding: a gift of 3,000 tension comes out of the mechanic's own spring, and what a Battery Pack gives comes from a dock. It fills at 108 per tick.
+- Maintenance is not free winding: a gift of 3,000 tension comes out of the mechanic's own spring, and what a Winding Pack gives comes from a dock. It fills at 108 per tick.
 

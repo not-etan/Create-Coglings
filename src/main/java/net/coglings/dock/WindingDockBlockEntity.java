@@ -80,7 +80,7 @@ public class WindingDockBlockEntity extends KineticBlockEntity implements Anchor
     /** Whether a mechanic should come for that much, or a good part of it. */
     public boolean canFill(int room) { return !isAsked() && spare() >= Math.max(1, Math.min(room, capacity() / 4)); }
 
-    /** The same as wind, for the Battery Pack of the Cogling at the dock. */
+    /** The same as wind, for the Winding Pack of the Cogling at the dock. */
     public int windPack(int room) {
         int given = Math.min(Math.min(room, spare()), CoglingsConfig.packRate());
         if (given <= 0) return 0;

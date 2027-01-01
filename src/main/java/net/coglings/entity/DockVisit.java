@@ -113,7 +113,7 @@ final class DockVisit {
     /** Off to a dock or at one. */
     boolean isBusy() { return dock != null; }
 
-    /** A mechanic with room in its Battery Pack, and time. */
+    /** A mechanic with room in its Winding Pack, and time. */
     private boolean wantsFilling() { return !c.aboard().isHeld() && !c.isPassenger() && !c.isCalledOff() && c.wantsPack() && c.packs().room() > 0; }
 
     private BlockPos store() {

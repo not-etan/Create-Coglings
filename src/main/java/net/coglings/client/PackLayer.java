@@ -23,7 +23,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.fluids.FluidStack;
 
-/** The Tank Pack and the Battery Pack: two tanks or two big springs on its back with the key between them, held by straps and a belt. Low, long ones have them on top. */
+/** The Tank Pack and the Winding Pack: two tanks or two big springs on its back with the key between them, held by straps and a belt. Low, long ones have them on top. */
 public class PackLayer extends RenderLayer<Cogling, CoglingModel> {
     static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/upgrades.png");
     private static final float CAP = 0.95F, HOOP = 0.6F;

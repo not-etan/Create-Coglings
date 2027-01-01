@@ -28,7 +28,7 @@ Ponder scenes in the game show how everything works, and Engineer's Goggles show
 
 ## Thirteen upgrades, three slots
 
-<img src="docs/images/upgrades.png" alt="The thirteen upgrades and what each does, shown on a Cogling: Precision Mainspring, Cargo Frame, Crank Speedometer, Farsight Lens, Quickstep Gears, Brass Plating, Grip Soles, Sealed Joints, Tank Pack, Battery Pack, Signal Whistle, Duty Roster and Pocket Jukebox">
+<img src="docs/images/upgrades.png" alt="The thirteen upgrades and what each does, shown on a Cogling: Precision Mainspring, Cargo Frame, Crank Speedometer, Farsight Lens, Quickstep Gears, Brass Plating, Grip Soles, Sealed Joints, Tank Pack, Winding Pack, Signal Whistle, Duty Roster and Pocket Jukebox">
 
 Recipes and exact numbers: [upgrades in the guide](docs/GUIDE.md#upgrades). The Pocket Jukebox also plays records you press yourself, with [five tunes of the Coglings' own](docs/GUIDE.md#music).
 

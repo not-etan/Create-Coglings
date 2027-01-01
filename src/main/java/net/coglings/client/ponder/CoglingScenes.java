@@ -405,7 +405,7 @@ final class CoglingScenes {
         scene.idle(40);
         build(scene, bot, new Vec3(1.5, 1.9, 2.6), Upgrade.BATTERY);
         change(scene, bot, c -> c.showPacks(FluidStack.EMPTY, 0, 1));
-        scene.overlay().showText(100).attachKeyFrame().text("With a Battery Pack it fills up at a Winding Dock and winds the others where they work, before they run down").colored(PonderPalette.GREEN).pointAt(new Vec3(1.5, 1.8, 2.6)).placeNearTarget();
+        scene.overlay().showText(100).attachKeyFrame().text("With a Winding Pack it fills up at a Winding Dock and winds the others where they work, before they run down").colored(PonderPalette.GREEN).pointAt(new Vec3(1.5, 1.8, 2.6)).placeNearTarget();
         scene.idle(30);
         for (int i = 1; i <= 10; i++) {
             float share = i / 10F;

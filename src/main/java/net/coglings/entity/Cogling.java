@@ -998,7 +998,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** Run down, or keeping its last bit of spring for a dock it can't get to. */
     public boolean needsKey() { return hasRunDown() || status() == CoglingStatus.WAITING; }
-    /** Worth a visit from a mechanic with a Battery Pack: still at work, but a good part of its spring is gone, and it isn't on its way to a dock. */
+    /** Worth a visit from a mechanic with a Winding Pack: still at work, but a good part of its spring is gone, and it isn't on its way to a dock. */
     public boolean wantsTopUp() { return tension > 0 && !paused && !calledOff && hasJob() && !isAtDock() && tension <= maxTension() * Math.clamp(CoglingsConfig.LOW_TENSION.get() + 0.2, 0.5, 0.9); }
     public boolean isAtDock() { return dockVisit.isBusy(); }
     private int held;

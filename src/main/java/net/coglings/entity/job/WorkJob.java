@@ -92,7 +92,7 @@ public abstract class WorkJob {
     /** Whether it should have all the winding it can get before it goes on. */
     public boolean wantsFull() { return false; }
 
-    /** Whether now is the time to fill its Battery Pack at a dock. */
+    /** Whether now is the time to fill its Winding Pack at a dock. */
     public boolean wantsPack() { return false; }
 
     /** What it has to know after a restart, or after its card was only brought up to date. */

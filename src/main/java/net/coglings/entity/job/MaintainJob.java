@@ -32,7 +32,7 @@ import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
- * Looks after the other Coglings around its mark, or all over the ship that the mark is on: turns the key of those that ran down, tops up those at work from its Battery Pack, and repairs damaged ones with andesite alloy.
+ * Looks after the other Coglings around its mark, or all over the ship that the mark is on: turns the key of those that ran down, tops up those at work from its Winding Pack, and repairs damaged ones with andesite alloy.
  * On a submarine it also hammers cracks out of the hull and puts lost hull blocks back. Material comes from the marked inventories.
  */
 public class MaintainJob extends WorkJob {

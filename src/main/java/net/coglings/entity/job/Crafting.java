@@ -26,6 +26,7 @@ import net.coglings.machine.Hatch;
 import net.coglings.order.Cookbook;
 import net.coglings.order.Cookbook.Bench;
 import net.coglings.order.Dishes;
+import net.coglings.order.Pots;
 import net.coglings.order.Plan;
 import net.coglings.order.Returns;
 import net.minecraft.ChatFormatting;
@@ -312,7 +313,7 @@ public final class Crafting {
     private boolean isEmpty(Bench kind, BlockPos pos) {
         if (kind == Bench.TABLE) return true;
         if (c.level().getBlockEntity(pos) instanceof AbstractFurnaceBlockEntity f) return f.getItem(0).isEmpty() && f.getItem(2).isEmpty();
-        IItemHandler h = c.level().getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+        IItemHandler h = kind == Bench.POT ? Pots.inventory(c.level().getBlockEntity(pos)) : c.level().getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
         if (h == null) return false;
         for (int i = 0; i < h.getSlots(); i++) if (!h.getStackInSlot(i).isEmpty()) return false;
         return true;
@@ -343,7 +344,7 @@ public final class Crafting {
                 add(needs, i, 1);
                 if (i.hasCraftingRemainingItem()) add(back, i.getCraftingRemainingItem(), i.getCraftingRemainingItem().getCount());
             }
-            if (entry.bench() != Bench.TABLE && needs.size() > 1) continue; // one kind at a time
+            if (entry.bench() == Bench.POT ? !isEven(rows.subList(0, times)) : entry.bench() != Bench.TABLE && needs.size() > 1) continue; // one kind at a time
             for (BigItemStack f : s.fuel()) add(needs, f.stack, Plan.fuelFor(entry, f.stack, times));
             if (stacks(needs) <= SLOTS && stacks(back) <= SLOTS - (entry.bench().burns() ? 2 : 0) && (entry.bench() == Bench.TABLE || times * entry.out().getCount() <= entry.out().getMaxStackSize() && times <= rows.get(0).get(0).getMaxStackSize())) break;
         }
@@ -351,6 +352,12 @@ public final class Crafting {
         if (times == 0) return;
         grids.addAll(rows.subList(0, times));
         input = rows.get(0).get(0);
+    }
+
+    /** For a pot, where each ingredient has to fill a place of its own. */
+    private static boolean isEven(List<List<ItemStack>> rows) {
+        for (List<ItemStack> row : rows) for (int i = 0; i < row.size(); i++) if (rows.size() > row.get(i).getMaxStackSize() || !ItemStack.isSameItemSameComponents(row.get(i), rows.get(0).get(i))) return false;
+        return true;
     }
 
     private static int stacks(List<BigItemStack> l) {
@@ -445,7 +452,13 @@ public final class Crafting {
         if (!isEmpty(entry.bench(), bench.pos())) return timer++ > PATIENCE ? giveUp() : CoglingStatus.BLOCKED; // somebody else uses it
         List<ItemStack> over = new ArrayList<>();
         for (ItemStack s : inBox) over.add(s.copy());
-        if (c.level().getBlockEntity(bench.pos()) instanceof AbstractFurnaceBlockEntity f) {
+        if (entry.bench() == Bench.POT) {
+            ItemStackHandler pot = Pots.inventory(c.level().getBlockEntity(bench.pos()));
+            List<ItemStack> row = grids.get(0);
+            int n = entry.recipe().getIngredients().size();
+            for (int i = 0; i < n; i++) pot.setStackInSlot(i, pull(over, row.get(i), times));
+            if (row.size() > n) pot.setStackInSlot(Pots.DISH, pull(over, row.get(n), times * (row.size() - n)));
+        } else if (c.level().getBlockEntity(bench.pos()) instanceof AbstractFurnaceBlockEntity f) {
             f.setItem(0, pull(over, input, times));
             ItemStack fuel = f.getItem(1);
             for (ItemStack s : over) if (!s.isEmpty()) {
@@ -523,6 +536,20 @@ public final class Crafting {
             left = f.getItem(0).getCount();
             if (left > 0 && timer < PATIENCE) return CoglingStatus.WORKING;
             for (int i : new int[] {2, 0}) if (!f.getItem(i).isEmpty()) out.add(f.removeItem(i, STACK));
+        } else if (Bench.at(c.level(), bench.pos()) == Bench.POT) {
+            ItemStackHandler pot = Pots.inventory(c.level().getBlockEntity(bench.pos()));
+            int n = 0;
+            for (int i = 0; i <= Pots.MEAL; i++) n += pot.getStackInSlot(i).getCount();
+            if (n != left) timer = 0;
+            left = n;
+            if (n > 0 && timer < PATIENCE) return CoglingStatus.WORKING;
+            for (int i = 0; i <= Pots.OUT; i++) if (i != Pots.MEAL && !pot.getStackInSlot(i).isEmpty()) out.add(pot.extractItem(i, STACK, false));
+            if (entry != null) for (var e : c.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(bench.pos()).inflate(1.5))) { // empty buckets and bottles jump out of it
+                if (e.isAlive() && grids.stream().anyMatch(r -> r.stream().anyMatch(i -> i.hasCraftingRemainingItem() && i.getCraftingRemainingItem().is(e.getItem().getItem())))) {
+                    out.add(e.getItem().copy());
+                    e.discard();
+                }
+            }
         } else if (c.level().getCapability(Capabilities.ItemHandler.BLOCK, bench.pos(), null) instanceof IItemHandler h) {
             int n = 0;
             for (int i = 0; i < h.getSlots(); i++) if (input.isEmpty() ? i == 0 : ItemStack.isSameItemSameComponents(h.getStackInSlot(i), input)) n += h.getStackInSlot(i).getCount();

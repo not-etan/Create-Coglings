@@ -224,6 +224,8 @@ Sneak-click a redstone source or gauge with the card. Haul, Crank, Harvest, Gath
 - When you log in, you are told in one line which of your Coglings are stuck or run down.
 - `/coglings crew` prints the same list into the chat.
 
+**Paint is the team.** Paint a Cogling with a dye, and that colour is its team. Rub the same dye onto a Job Board, a Bell or a Steam Whistle (right-click; the dye is not used up) and it speaks only to the Coglings painted that colour: the blue board hires the blue ones, the red bell sends the red ones on their break and leaves the others at work. The same dye once more and it speaks to everyone again. With a dye in your other hand, a Signal Whistle or a bell you ring by hand calls that colour for this one call, and the roll call lines up only that colour. A little cloud in the colour shows whom a call was for, and goggles show a board's colour. Unpainted Coglings are in no team. Setting: `paintTeams`.
+
 **Coglings off the line.** For a big crew, build them by Sequenced Assembly instead of by hand: a brass sheet on a belt or Depot, then Deployers with a Cogwheel, Andesite Alloy, a Golden Sheet and an Electron Tube, in that order, and a Mechanical Press at the end. That is half the brass, cogwheels and alloy of the crafting recipe, and one gold instead of the four in a clock. Every Cogling comes off the line, none is lost. They arrive wound down and with the first look; pick another on the look screen.
 
 ## Crews

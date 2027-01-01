@@ -97,6 +97,16 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         return null;
     }
 
+    /** Only Coglings painted this colour take cards here. Null: anyone of the owner's. */
+    @Nullable private net.minecraft.world.item.DyeColor team;
+    @Nullable public net.minecraft.world.item.DyeColor team() { return CoglingsConfig.get(CoglingsConfig.TEAMS) ? team : null; }
+
+    public void setTeam(@Nullable net.minecraft.world.item.DyeColor c) {
+        team = c;
+        setChanged();
+        sendData();
+    }
+
     public void setOwner(@Nullable UUID id) { owner = id; }
     @Nullable public UUID owner() { return owner; }
     /** A board that nobody placed, from a Schematicannon or a command, belongs to whoever uses it first. */
@@ -234,7 +244,9 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         for (int i = 0; i < SLOTS; i++) open |= !cards.getStackInSlot(i).isEmpty() && hands.get(i).size() < wanted[i];
         if (!open) return false;
         int r = CoglingsConfig.get(CoglingsConfig.BOARD_RANGE);
-        List<Cogling> free = s.getEntitiesOfClass(Cogling.class, new AABB(worldPosition).inflate(r, Math.min(r, 12), r), c -> c.isFree() && java.util.Objects.equals(owner, c.getOwnerUUID()));
+        net.minecraft.world.item.DyeColor only = team();
+        int paint = only == null ? 0 : Cogling.dyeColor(only);
+        List<Cogling> free = s.getEntitiesOfClass(Cogling.class, new AABB(worldPosition).inflate(r, Math.min(r, 12), r), c -> c.isFree() && (only == null || c.paint() == paint) && java.util.Objects.equals(owner, c.getOwnerUUID()));
         if (free.isEmpty()) return false;
         free.sort(Comparator.comparingDouble(c -> c.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5)));
         long now = s.getGameTime();
@@ -288,6 +300,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         super.write(t, reg, clientPacket);
         t.put("Cards", cards.serializeNBT(reg));
         t.putIntArray("Wanted", wanted);
+        if (team != null) t.putInt("Team", team.getId());
         if (clientPacket) {
             int[] n = new int[SLOTS];
             for (int i = 0; i < SLOTS; i++) n[i] = hands.get(i).size();
@@ -313,6 +326,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         if (cards.getSlots() != SLOTS) cards.setSize(SLOTS);
         int[] w = t.getIntArray("Wanted");
         for (int i = 0; i < SLOTS; i++) wanted[i] = i < w.length ? Math.clamp(w[i], 1, MOST) : 1;
+        team = t.contains("Team") ? net.minecraft.world.item.DyeColor.byId(t.getInt("Team")) : null;
         if (clientPacket) {
             int[] n = t.getIntArray("Taken");
             for (int i = 0; i < SLOTS; i++) taken[i] = i < n.length ? n[i] : 0;
@@ -336,6 +350,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
     @Override
     public boolean addToGoggleTooltip(List<Component> tip, boolean sneaking) {
         Lang.builder(Coglings.ID).translate("board.title").style(ChatFormatting.WHITE).forGoggles(tip);
+        if (team() != null) Lang.builder(Coglings.ID).add(Component.translatable("create_coglings.team.board_line", net.coglings.entity.CrewBell.name(team()))).style(ChatFormatting.GRAY).forGoggles(tip, 1);
         boolean any = false;
         for (int i = 0; i < SLOTS; i++) {
             if (cards.getStackInSlot(i).isEmpty()) continue;

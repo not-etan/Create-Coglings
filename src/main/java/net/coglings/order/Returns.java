@@ -71,7 +71,7 @@ public final class Returns {
     }
 
     /** Whether the Packager there puts things into this network's storage. */
-    private static boolean belongs(Level level, BlockPos packager, UUID network) {
+    public static boolean belongs(Level level, BlockPos packager, UUID network) {
         for (Direction d : Direction.values()) if (level.getBlockEntity(packager.relative(d)) instanceof PackagerLinkBlockEntity l && network.equals(l.behaviour.freqId) && l.getPackager() != null && l.getPackager().getBlockPos().equals(packager)) return true;
         return false;
     }

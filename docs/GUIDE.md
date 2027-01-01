@@ -75,6 +75,7 @@ Right-click a Cogling with an upgrade to build it in. It has three slots (`slots
 | Sealed Joints | swims, up and down as well, as fast as it walks; works at marks in open water; no current moves it | 4 dried kelp, 2 copper sheets, slimeball |
 | Signal Whistle | calls guards and mechanics from up to 32 blocks away; in your hand it works like a bell | 3 brass sheets, copper sheet, string |
 | Duty Roster | holds a second card, for when there is nothing to do on the first | 2 Punch Cards, Clipboard, brass sheet |
+| Crafting Kit | makes what you order with an [Order Pad](#orders-and-packages), at the benches marked on its card | Crafting Table, Brass Hand, 2 brass sheets, cogwheel |
 
 There is only room for one pack: Tank or Winding.
 
@@ -169,6 +170,17 @@ These three need only Create.
 - Whatever else turns up goes to a marked container without a sign, if there is one. Otherwise it stays where it is.
 
 **Sending things back.** The Order Pad's second tab, "Send back", shows what you have with you. Pick items as for an order, and press Send. They stay in your pockets until a Cogling comes for them: one with a sorting card that has the Packager of this stock network marked, no further away than for a delivery. It packs them up, takes them to the Packager, and the Packager puts them into the storage. If there is no room there, you get the package back. If nobody has come after a minute, you are told, and nothing has left your pockets.
+
+**Having something made.** Build a Crafting Kit into a Cogling and give it a sorting Haul card. Mark the Packager, and then the benches it may use, with one click each:
+- a crafting table
+- a furnace, blast furnace or smoker (further clicks mark it as a place to take from or deliver to)
+- a Depot with a turning Mechanical Press above it
+
+The Order Pad's tab "Craft" shows what can be made there from the stock behind that Packager. Click one, and the pad says in how many steps it goes and what it takes; point at it to see each step. What is missing in between is made first. For a Chute, with only raw iron and coal in stock, the Cogling smelts ingots, presses sheets and then crafts. Search for something else to see what is missing for it, in red.
+
+It carries everything as one package, and puts what comes out of each step back into the storage, so nothing is lost if you call it away. In the end it is sent to the address on the pad like any other order. It does one thing after the other, up to a stack at a time, and doesn't deliver packages while it waits at a furnace: a second Cogling for the mail helps. If something runs out halfway, you are told. Enchanted, damaged and named items are never used up.
+
+It sticks to simple work. Mixing, anything with fluids or heat, sequenced assembly, Mechanical Crafters and recipes that depend on luck stay with your machines.
 
 Without sorting, packages are carried like any other item.
 

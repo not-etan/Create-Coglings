@@ -3,11 +3,17 @@ package net.coglings.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.simibubi.create.content.logistics.BigItemStack;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import javax.annotation.Nullable;
+import net.coglings.entity.job.Crafting;
+import net.coglings.order.Cookbook;
 import net.coglings.order.OrderPacket;
 import net.coglings.order.OrderPadItem;
+import net.coglings.order.Plan;
 import net.coglings.order.Returns;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -19,16 +25,18 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The Order Pad: what a stock network has, what is to be sent, and to whom. The other tab is for the way back, out of the player's pockets. Clicks count as at Create's Stock Ticker: one, Ctrl for ten, Shift for a stack, the right button takes back.
+ * The Order Pad: what a stock network has, what is to be sent, and to whom. The other tabs are for the way back, out of the player's pockets, and for what is
+ * to be made first. Clicks count as at Create's Stock Ticker: one, Ctrl for ten, Shift for a stack, the right button takes back.
  * Drawn without a texture, like the Crew Ledger.
  */
 public class OrderScreen extends Screen {
     private static final int COLS = 9, ROWS = 6, CELL = 20, GRID_Y = 36, BAR = 6, W = COLS * CELL + 16 + BAR + 1, ORDER_Y = GRID_Y + ROWS * CELL + 16, FOOT_Y = ORDER_Y + CELL + 8, H = FOOT_Y + 22;
-    private static final int EDGE = 0xFF5B3A1E, BRASS = 0xFFD9A441, BRASS_DARK = 0xFF9A6A2B, GOLD = 0xFFFBCC68, WOOD = 0xFF4A3021, SLATE = 0xFF3B4048, SLATE_DARK = 0xFF2C3036, FRAME = 0xFF7C8580, CREAM = 0xF4E6C2, FAINT = 0xA9A08A;
+    private static final int EDGE = 0xFF5B3A1E, BRASS = 0xFFD9A441, BRASS_DARK = 0xFF9A6A2B, GOLD = 0xFFFBCC68, WOOD = 0xFF4A3021, SLATE = 0xFF3B4048, SLATE_DARK = 0xFF2C3036, FRAME = 0xFF7C8580, CREAM = 0xF4E6C2, FAINT = 0xA9A08A, RED = 0xE8796A;
 
     private static List<BigItemStack> stock = List.of();
     private static final List<BigItemStack> COMING = new ArrayList<>();
@@ -37,9 +45,17 @@ public class OrderScreen extends Screen {
     private static String address = "";
 
     private static final int TAB = 12;
-    private List<BigItemStack> order = new ArrayList<>(), others = new ArrayList<>();
-    /** Shows what the player has with them, to be sent back. */
+    private enum Tab { ORDER, BACK, CRAFT }
+    private static int benches, kinds;
+    private final List<List<BigItemStack>> orders = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+    private List<BigItemStack> order = orders.get(0);
+    private Tab tab = Tab.ORDER;
+    /** What the player has with them, to be sent back. */
     private boolean back;
+    /** For the tab on which things are made: what could come out of the stock, and how the chosen one would be made. */
+    private static List<ItemStack> ideas = List.of();
+    @Nullable private Plan plan;
+    private final List<BigItemStack> parts = new ArrayList<>();
     private List<BigItemStack> shown = List.of();
     private EditBox search, to;
     private int left, top, first, age;
@@ -63,6 +79,11 @@ public class OrderScreen extends Screen {
         if (!s.last()) return;
         stock = List.copyOf(COMING);
         known = true;
+        int kinds = s.benches();
+        for (BigItemStack b : stock) kinds += b.stack.getItem().hashCode();
+        if (kinds != OrderScreen.kinds || benches != s.benches()) ideas = null; // worked out when somebody looks
+        OrderScreen.kinds = kinds;
+        benches = s.benches();
         if (Minecraft.getInstance().screen instanceof OrderScreen o) o.sift();
     }
 
@@ -78,6 +99,7 @@ public class OrderScreen extends Screen {
         to.setMaxLength(OrderPacket.ADDRESS);
         to.setResponder(s -> address = s);
         to.visible = !back;
+        ideas = null;
         PacketDistributor.sendToServer(new OrderPacket.Ask());
         sift();
     }
@@ -95,13 +117,24 @@ public class OrderScreen extends Screen {
 
     private void sift() {
         String[] words = search.getValue().toLowerCase(Locale.ROOT).trim().split(" +");
-        shown = all().stream().filter(s -> {
+        List<BigItemStack> all = all();
+        if (tab == Tab.CRAFT && !search.getValue().isBlank()) { // those that something is missing for come last
+            all = new ArrayList<>(all);
+            for (Cookbook.Entry e : book().all) if (e.bench().isIn(benches) && (e.out().isComponentsPatchEmpty() || !isIdea(e.out()))) all.add(new BigItemStack(e.out().copyWithCount(1), 0));
+        }
+        Set<Item> twice = new HashSet<>();
+        shown = all.stream().filter(s -> {
+            if (tab == Tab.CRAFT && s.stack.isComponentsPatchEmpty() && !twice.add(s.stack.getItem())) return false;
             var id = BuiltInRegistries.ITEM.getKey(s.stack.getItem());
             String name = s.stack.getHoverName().getString().toLowerCase(Locale.ROOT);
             for (String w : words) if (!(w.startsWith("@") ? id.getNamespace().contains(w.substring(1)) : name.contains(w) || id.getPath().contains(w))) return false;
             return true;
         }).toList();
         first = Mth.clamp(first, 0, lastRow());
+        if (tab == Tab.CRAFT) {
+            think();
+            return;
+        }
         for (BigItemStack o : order) o.count = Math.min(o.count, there(o.stack)); // someone else has been quicker
         order.removeIf(o -> ready() && o.count <= 0);
     }
@@ -110,7 +143,30 @@ public class OrderScreen extends Screen {
 
     private boolean ready() { return back || known; }
 
-    private List<BigItemStack> all() { return back ? pockets() : stock; }
+    private List<BigItemStack> all() { return back ? pockets() : tab == Tab.CRAFT ? ideas() : stock; }
+
+    private static Cookbook book() { return Cookbook.of(Minecraft.getInstance().level); }
+
+    private static List<BigItemStack> ideas() {
+        if (ideas == null) ideas = known && benches != 0 ? Plan.ideas(book(), stock, benches).stream().sorted(Comparator.comparing(s -> s.getHoverName().getString())).toList() : List.of();
+        List<BigItemStack> l = new ArrayList<>();
+        for (ItemStack s : ideas) l.add(new BigItemStack(s.copyWithCount(1), inStock(s)));
+        return l;
+    }
+
+    private static boolean isIdea(ItemStack s) { return ideas != null && ideas.stream().anyMatch(i -> ItemStack.isSameItemSameComponents(i, s)); }
+
+    /** How the chosen thing would be made, as far as that can be told from here. */
+    private void think() {
+        parts.clear();
+        plan = order.isEmpty() || benches == 0 ? null : new Plan(book(), stock, benches, order.get(0).stack, order.get(0).count);
+        if (plan != null) parts.addAll(plan.isGood() ? plan.used : plan.missing);
+    }
+
+    private static int inStock(ItemStack s) {
+        for (BigItemStack b : stock) if (ItemStack.isSameItemSameComponents(b.stack, s)) return b.count;
+        return 0;
+    }
 
     private static List<BigItemStack> pockets() {
         List<BigItemStack> all = new ArrayList<>();
@@ -140,6 +196,15 @@ public class OrderScreen extends Screen {
     // ------------------------------------------------------------------------------------------------ mouse and keys
 
     private void add(ItemStack what, int n) {
+        if (tab == Tab.CRAFT) {
+            if (!order.isEmpty() && !ItemStack.isSameItemSameComponents(order.get(0).stack, what)) order.clear();
+            int now = Mth.clamp((order.isEmpty() ? 0 : order.get(0).count) + n, 0, Crafting.MOST);
+            order.clear();
+            if (now > 0) order.add(new BigItemStack(what.copyWithCount(1), now));
+            think();
+            click(n > 0);
+            return;
+        }
         BigItemStack o = null;
         for (BigItemStack b : order) if (ItemStack.isSameItemSameComponents(b.stack, what)) o = b;
         if (o == null) {
@@ -148,7 +213,11 @@ public class OrderScreen extends Screen {
         }
         o.count = Mth.clamp(o.count + n, 0, there(what));
         if (o.count == 0) order.remove(o);
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), n > 0 ? 1.4F : 1.1F, 0.12F));
+        click(n > 0);
+    }
+
+    private static void click(boolean more) {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), more ? 1.4F : 1.1F, 0.12F));
     }
 
     private static int step(ItemStack s) { return hasShiftDown() ? s.getMaxStackSize() : hasControlDown() ? 10 : 1; }
@@ -161,24 +230,32 @@ public class OrderScreen extends Screen {
             int k = (first + row) * COLS + col;
             return k < shown.size() ? shown.get(k) : null;
         }
-        return my >= top + ORDER_Y && my < top + ORDER_Y + CELL && col < order.size() ? order.get(col) : null;
+        if (my < top + ORDER_Y || my >= top + ORDER_Y + CELL) return null;
+        if (tab == Tab.CRAFT && col > 1) return col - 2 < parts.size() ? parts.get(col - 2) : null;
+        return col < order.size() ? order.get(col) : null;
     }
 
     private boolean overSend(double mx, double my) { return mx >= left + W - 60 && mx < left + W - 8 && my >= top + FOOT_Y + 1 && my < top + FOOT_Y + 15; }
 
-    /** 0 to order, 1 to send back, -1 for neither. */
-    private int tab(double mx, double my) { return my < top - TAB || my >= top || mx < left + 4 ? -1 : mx < left + 4 + tabWidth(false) ? 0 : mx < left + 6 + tabWidth(false) + tabWidth(true) ? 1 : -1; }
+    @Nullable
+    private Tab tab(double mx, double my) {
+        int x = left + 4;
+        if (my >= top - TAB && my < top) for (Tab t : Tab.values()) {
+            if (mx >= x && mx < x + tabWidth(t)) return t;
+            x += tabWidth(t) + 2;
+        }
+        return null;
+    }
 
-    private static Component tabName(boolean back) { return Component.translatable("create_coglings.order.tab." + (back ? "back" : "order")); }
+    private static Component tabName(Tab t) { return Component.translatable("create_coglings.order.tab." + t.name().toLowerCase(Locale.ROOT)); }
 
-    private int tabWidth(boolean back) { return font.width(tabName(back)) + 10; }
+    private int tabWidth(Tab t) { return font.width(tabName(t)) + 10; }
 
-    private void turn(boolean back) {
-        if (this.back == back) return;
-        this.back = back;
-        List<BigItemStack> was = order;
-        order = others;
-        others = was;
+    private void turn(Tab t) {
+        if (tab == t) return;
+        tab = t;
+        back = t == Tab.BACK;
+        order = orders.get(t.ordinal());
         to.visible = !back;
         setFocused(null);
         first = 0;
@@ -188,11 +265,12 @@ public class OrderScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (tab(mx, my) >= 0) {
-            turn(tab(mx, my) == 1);
+        if (tab(mx, my) instanceof Tab t) {
+            turn(t);
             return true;
         }
         BigItemStack b = under(mx, my);
+        if (b != null && parts.contains(b) && tab == Tab.CRAFT) return true;
         if (b != null) {
             setFocused(null);
             add(b.stack, button == InputConstants.MOUSE_BUTTON_RIGHT ? -step(b.stack) : step(b.stack));
@@ -212,9 +290,11 @@ public class OrderScreen extends Screen {
         return false;
     }
 
+    private boolean isReady() { return !order.isEmpty() && (tab != Tab.CRAFT || plan != null && plan.isGood()); }
+
     private void send() {
-        if (order.isEmpty()) return;
-        PacketDistributor.sendToServer(back ? new OrderPacket.Back(List.copyOf(order)) : new OrderPacket.Order(List.copyOf(order), address));
+        if (!isReady()) return;
+        PacketDistributor.sendToServer(tab == Tab.CRAFT ? new OrderPacket.Craft(order.get(0), address) : back ? new OrderPacket.Back(List.copyOf(order)) : new OrderPacket.Order(List.copyOf(order), address));
         onClose();
     }
 
@@ -237,7 +317,7 @@ public class OrderScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
         BigItemStack b = under(mx, my);
-        if (b != null && (order.contains(b) && my >= top + ORDER_Y || hasShiftDown() || hasControlDown())) add(b.stack, sy + sx > 0 ? step(b.stack) : -step(b.stack)); // some systems turn the wheel sideways with Shift
+        if (b != null && !(tab == Tab.CRAFT && parts.contains(b)) && (order.contains(b) && my >= top + ORDER_Y || hasShiftDown() || hasControlDown())) add(b.stack, sy + sx > 0 ? step(b.stack) : -step(b.stack)); // some systems turn the wheel sideways with Shift
         else first = Mth.clamp(first - (int) Math.signum(sy), 0, lastRow());
         return true;
     }
@@ -263,8 +343,11 @@ public class OrderScreen extends Screen {
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
         super.renderBackground(g, mx, my, pt);
         int x = left, y = top, r = x + W, b = y + H;
-        tab(g, x + 4, false);
-        tab(g, x + 6 + tabWidth(false), true);
+        int tx = x + 4;
+        for (Tab t : Tab.values()) {
+            tab(g, tx, t);
+            tx += tabWidth(t) + 2;
+        }
         g.fill(x + 1, y, r - 1, b, EDGE);
         g.fill(x, y + 1, r, b - 1, EDGE);
         g.fill(x + 1, y + 1, r - 1, b - 1, BRASS);
@@ -276,13 +359,13 @@ public class OrderScreen extends Screen {
         if (!back) well(g, x + 8, y + FOOT_Y + 1, r - 63, y + FOOT_Y + 15);
     }
 
-    private void tab(GuiGraphics g, int x, boolean back) {
-        int y = top - TAB, w = tabWidth(back);
-        boolean on = this.back == back;
+    private void tab(GuiGraphics g, int x, Tab t) {
+        int y = top - TAB, w = tabWidth(t);
+        boolean on = tab == t;
         g.fill(x, y, x + w, top, EDGE);
         g.fill(x + 1, y + 1, x + w - 1, top, on ? BRASS : BRASS_DARK);
         g.fill(x + 2, y + 2, x + w - 2, top, on ? WOOD : EDGE);
-        g.drawString(font, tabName(back), x + 5, y + 3, on ? CREAM : FAINT, false);
+        g.drawString(font, tabName(t), x + 5, y + 3, on ? CREAM : FAINT, false);
     }
 
     @Override
@@ -297,25 +380,41 @@ public class OrderScreen extends Screen {
             BigItemStack s = shown.get(first * COLS + k);
             cell(g, s, x + k % COLS * CELL, y + GRID_Y + k / COLS * CELL, s == under, order.stream().anyMatch(o -> ItemStack.isSameItemSameComponents(o.stack, s.stack)));
         }
-        if (ready() && shown.isEmpty()) g.drawCenteredString(font, Component.translatable(all().isEmpty() ? back ? "create_coglings.order.no_pockets" : "create_coglings.order.empty" : back ? "create_coglings.order.not_on_you" : "create_coglings.order.none"), x + COLS * CELL / 2, y + GRID_Y + 50, FAINT);
+        if (tab == Tab.CRAFT && known && benches == 0) {
+            int ly = y + GRID_Y + 34;
+            for (var line : font.split(Component.translatable("create_coglings.craft.nobody"), COLS * CELL - 16)) {
+                g.drawCenteredString(font, line, x + COLS * CELL / 2, ly, FAINT);
+                ly += 10;
+            }
+        } else if (ready() && shown.isEmpty()) g.drawCenteredString(font, Component.translatable(tab == Tab.CRAFT ? "create_coglings.craft.none" : all().isEmpty() ? back ? "create_coglings.order.no_pockets" : "create_coglings.order.empty" : back ? "create_coglings.order.not_on_you" : "create_coglings.order.none"), x + COLS * CELL / 2, y + GRID_Y + 50, FAINT);
         int bar = x + COLS * CELL + 2, ty = y + GRID_Y + (lastRow() == 0 ? 0 : (ROWS * CELL - thumb()) * first / lastRow());
         g.fill(bar, y + GRID_Y, bar + BAR - 1, y + GRID_Y + ROWS * CELL, SLATE_DARK);
         if (lastRow() > 0) {
             g.fill(bar, ty, bar + BAR - 1, ty + thumb(), BRASS_DARK);
             g.fill(bar, ty, bar + BAR - 2, ty + thumb() - 1, BRASS);
         }
-        g.drawString(font, Component.translatable(back ? order.isEmpty() ? "create_coglings.order.back_hint" : "create_coglings.order.back" : order.isEmpty() ? "create_coglings.order.hint" : "create_coglings.order.yours"), x + 1, y + ORDER_Y - 11, order.isEmpty() ? FAINT : CREAM, false);
+        if (tab == Tab.CRAFT) g.drawString(font, plan == null ? Component.translatable("create_coglings.craft.hint") : Component.translatable(plan.isGood() ? plan.steps.size() == 1 ? "create_coglings.craft.takes" : "create_coglings.craft.takes_steps" : "create_coglings.craft.lacks", plan.steps.size()), x + 1, y + ORDER_Y - 11, plan == null ? FAINT : plan.isGood() ? CREAM : RED, false);
+        else g.drawString(font, Component.translatable(back ? order.isEmpty() ? "create_coglings.order.back_hint" : "create_coglings.order.back" : order.isEmpty() ? "create_coglings.order.hint" : "create_coglings.order.yours"), x + 1, y + ORDER_Y - 11, order.isEmpty() ? FAINT : CREAM, false);
         for (int k = 0; k < order.size(); k++) cell(g, order.get(k), x + k * CELL, y + ORDER_Y, order.get(k) == under, false);
+        if (tab == Tab.CRAFT && plan != null) {
+            g.drawString(font, plan.isGood() ? "←" : "?", x + CELL + 6, y + ORDER_Y + 6, plan.isGood() ? CREAM : RED, false);
+            for (int k = 0; k < parts.size() && k < COLS - 2; k++) {
+                if (!plan.isGood()) g.fill(x + (k + 2) * CELL, y + ORDER_Y, x + (k + 3) * CELL, y + ORDER_Y + CELL, 0x60D05040);
+                cell(g, parts.get(k), x + (k + 2) * CELL, y + ORDER_Y, parts.get(k) == under, false);
+            }
+        }
         if (back) g.drawString(font, Component.translatable("create_coglings.order.collected"), x + 1, y + FOOT_Y + 4, FAINT, false);
         boolean on = overSend(mx, my);
         int sx = r - 60, sy = y + FOOT_Y + 1;
         g.fill(sx, sy, r - 8, sy + 14, EDGE);
-        g.fill(sx + 1, sy + 1, r - 9, sy + 13, order.isEmpty() ? FRAME : on ? GOLD : BRASS);
+        g.fill(sx + 1, sy + 1, r - 9, sy + 13, !isReady() ? FRAME : on ? GOLD : BRASS);
         Component send = Component.translatable("create_coglings.order.send");
         g.drawString(font, send, sx + (52 - font.width(send)) / 2, sy + 3, 0x3A2412, false);
         if (under != null) {
             List<Component> tip = new ArrayList<>(getTooltipFromItem(Minecraft.getInstance(), under.stack));
-            tip.add(Component.translatable(back ? "create_coglings.order.with_you" : "create_coglings.order.there", there(under.stack)).withStyle(ChatFormatting.GRAY));
+            if (tab == Tab.CRAFT && plan != null && order.contains(under)) for (Plan.Step s : plan.steps) tip.add(s.entry().bench().says(s.times() * s.entry().out().getCount(), s.entry().out().getHoverName()).copy().withStyle(ChatFormatting.GOLD));
+            if (tab == Tab.CRAFT && parts.contains(under)) tip.add(Component.translatable(plan != null && plan.isGood() ? "create_coglings.craft.used" : "create_coglings.craft.short", under.count).withStyle(plan != null && plan.isGood() ? ChatFormatting.GOLD : ChatFormatting.RED));
+            tip.add(Component.translatable(back ? "create_coglings.order.with_you" : "create_coglings.order.there", tab == Tab.CRAFT ? inStock(under.stack) : there(under.stack)).withStyle(ChatFormatting.GRAY));
             g.renderTooltip(font, tip, under.stack.getTooltipImage(), under.stack, mx, my);
         } else if (!back && to.isMouseOver(mx, my) && !to.isFocused()) g.renderTooltip(font, font.split(Component.translatable("create_coglings.order.address_tip"), 190), mx, my);
     }
@@ -325,6 +424,7 @@ public class OrderScreen extends Screen {
         if (over) g.fill(x, y, x + CELL, y + CELL, 0x30FFFFFF);
         g.renderItem(s.stack, x + 2, y + 1);
         g.renderItemDecorations(font, s.stack, x + 2, y + 1, "");
+        if (s.count == 0) return;
         String n = brief(s.count);
         float small = n.length() > 2 ? 0.7F : 0.85F;
         g.pose().pushPose();

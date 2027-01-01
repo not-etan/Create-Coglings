@@ -146,6 +146,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private ArmBlockEntity armProxy;
     private ItemStack card = ItemStack.EMPTY;
     private WorkJob job;
+    @Nullable public WorkJob workJob() { return job; }
     private int tension;
     private boolean paused, packed, calledOff;
     /** The Job Board whose card it took by itself, and how long it keeps away from boards after its owner took that card off it. */

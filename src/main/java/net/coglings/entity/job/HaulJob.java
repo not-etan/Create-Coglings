@@ -40,6 +40,8 @@ public class HaulJob extends WorkJob {
     private int point, slot, sincePoint, rest;
     /** What goes into a Tank Pack. */
     private final Pouring pack;
+    /** What is ordered from it to be made. */
+    private final Crafting kit;
 
     public HaulJob(Cogling c, WorkCard card) {
         super(c, card);
@@ -47,6 +49,7 @@ public class HaulJob extends WorkJob {
         filter = CardFilter.of(card);
         mixed = card.points().stream().map(WorkPoint::ship).distinct().count() > 1;
         pack = new Pouring(this, c, sources, deposits, filter);
+        kit = new Crafting(this, c);
     }
 
     @Override
@@ -68,8 +71,11 @@ public class HaulJob extends WorkJob {
             throwing--;
             return CoglingStatus.WORKING;
         }
-        if (c.isCarrying()) return sender != null ? putAway() : carriesMail() ? bringMail() : deliver();
+        kit.isHere();
+        if (c.isCarrying() && sender != null) return putAway();
         sender = null;
+        if (kit.isBusy()) return kit.tick();
+        if (c.isCarrying()) return carriesMail() ? bringMail() : deliver();
         if (pack.isBusy()) return pack.tick();
         if (source == null && !poured) { // items and fluid take turns; what is in a pack already goes out even when the lookout says stop
             poured = true;
@@ -86,6 +92,7 @@ public class HaulJob extends WorkJob {
         if (sources.isEmpty() || deposits.isEmpty() && !card.sorts()) return CoglingStatus.NOTHING;
         if (source == null && card.sorts()) {
             CoglingStatus s = fetchBack();
+            if (s == null) s = kit.tick();
             if (s != null) return s;
         }
         if (source == null) {
@@ -262,7 +269,7 @@ public class HaulJob extends WorkJob {
     private static final int AWAY = 20 * 30;
     private static final double HAND = 2.6;
     /** Where the package in its arms was taken, and where its reader was when it set out for them. */
-    @Nullable private WorkPoint from;
+    @Nullable WorkPoint from;
     @Nullable private BlockPos aim;
     private int missed;
 
@@ -394,6 +401,12 @@ public class HaulJob extends WorkJob {
         return CoglingStatus.WORKING;
     }
 
+    /** What it has in its arms goes back to the storage. */
+    void sendBack(String owner) {
+        sender = owner;
+        stuffed = 0;
+    }
+
     /** To the Packager, which unpacks it. If there is no room for it, its owner gets it back like any other package. */
     private CoglingStatus putAway() {
         int slot = 0;
@@ -414,6 +427,7 @@ public class HaulJob extends WorkJob {
             from = null;
             return CoglingStatus.WORKING;
         }
+        kit.noRoom();
         PackageItem.addAddress(box, sender);
         if (reader(box, from) instanceof ServerPlayer p) p.displayClientMessage(Component.translatable("create_coglings.order.full").withStyle(net.minecraft.ChatFormatting.GOLD), true);
         sender = null;
@@ -424,14 +438,18 @@ public class HaulJob extends WorkJob {
 
     @Override
     public void save(CompoundTag t) {
-        if (sender != null) t.putString("Sender", sender);
-        if (from != null) t.putLong("From", from.pos().asLong());
+        String back = kit.holds() ? kit.owner() : sender; // work that is broken off goes back where it came from
+        if (back != null) t.putString("Sender", back);
+        if (from != null) t.putInt("From", card.points().indexOf(from)); // not where it is: that may be on a ship
+        kit.save(t);
     }
 
     @Override
     public void load(CompoundTag t) {
         sender = t.contains("Sender") ? t.getString("Sender") : null;
-        if (t.contains("From") && card.pointAt(BlockPos.of(t.getLong("From"))) instanceof WorkPoint p) from = p;
+        int i = t.contains("From") ? t.getInt("From") : -1;
+        from = i >= 0 && i < card.points().size() ? card.points().get(i) : null;
+        kit.load(t);
     }
 
     private CoglingStatus bringBack(int slot, ItemStack box) {
@@ -458,7 +476,7 @@ public class HaulJob extends WorkJob {
     }
 
     @Override
-    public boolean canDeliver() { return sender != null || carriesMail() || super.canDeliver(); }
+    public boolean canDeliver() { return sender != null || kit.isBusy() || carriesMail() || super.canDeliver(); }
 
     private void nextPoint() {
         point = (point + 1) % sources.size();

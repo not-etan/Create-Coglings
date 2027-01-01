@@ -287,6 +287,10 @@ public class ArtGen {
         g = new Img(16, 16, 49); // sealed joints: two rubber rings and the copper that holds them
         disc(g, 10.4, 5.4, 2.4, 5.4, COPPER, 4, 0); disc(g, 10.4, 5.4, 2.4, 3.5, sea, 3, 0); disc(g, 5.6, 10.4, 2.3, 5.5, sea, 4, 0); disc(g, 5.6, 10.4, 2.3, 3.3, COPPER, 3, 0); g.save("item/sealed_joints");
 
+        g = new Img(16, 16, 65); g.art(0, 0, p, // crafting kit: a hammer and a file in a roll of leather, with a brass buckle
+            "....aaaa..a.....", "...aCEFCaaDa....", "...aBDECaaDa....", "...aABCBaaCa....", "....aggaaaDa....", ".....aga.aCa....", "....aagaaaaaaa..", "...afffffeeeeda.", "..afeeeeeedddca.", "..aeddddddccccb.", "..0777766665540.", "..0655555544430.", "..addddd76ccccb.", "..accccc54cbbba.", "..abbbbbaabbbba.", "...aaaaaaaaaaa..");
+        g.save("item/crafting_kit");
+
         // what of them shows on a Cogling: plain brass and copper in any size, a dial, a glass
         g = new Img(64, 64, 46); for (int y = 0; y < 16; y++) for (int x = 0; x < 64; x++) { int[] m = x < 32 ? BRASS : COPPER; int t = 4 + (y % 5 == 0 ? 2 : y % 5 == 4 ? -1 : 0) + (g.r.nextInt(6) == 0 ? g.r.nextBoolean() ? 1 : -1 : 0) - (x % 6 == 5 ? 1 : 0); g.px(x, y, m[Math.max(1, Math.min(7, t))]); }
         box(g, 0, 16, 1, 4, 4, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, BRASS, 4); if (w == 4 && h == 4) i.art(x, y, Map.of('o', BRASS[2], 'O', BRASS[6], 'w', 0xf3ead2, 'g', 0x7fae5a, 'r', 0xc9483a, 'y', 0xe2b13c), "Oyyo", "gwwr", "gwwr", "oooo"); });

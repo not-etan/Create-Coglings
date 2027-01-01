@@ -15,6 +15,7 @@
 - New setting: `boardRange`
 - Fixed: a Punch Card could not be pinned to a Job Board by hand
 - Fixed: a Job Board on a ship dropped copies of its cards when the ship was assembled
+- The cards on a Job Board follow their ship, as a Cogling's own card does
 - A Job Board gives every card one hand before any card gets a second, takes only Coglings that are up to the card, and a board without an owner no longer hires other players' Coglings
 - A forester whose axe breaks takes another from the chests its wood goes to
 - Saplings are no longer cut as if they were ripe crops

@@ -159,9 +159,27 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
     public void lazyTick() {
         super.lazyTick();
         if (!(level instanceof ServerLevel)) return;
-        boolean any = review();
+        boolean any = follow();
+        any |= review();
         any |= recruit();
         if (any) changed();
+    }
+
+    /**
+     * Keeps the pinned cards up to date when their marks have moved with a ship, as a Cogling does with its own copy.
+     * Otherwise a board aboard would go on offering places that lie where the ship used to be. Written onto the card itself: a new card in the slot would send the crew away.
+     */
+    private boolean follow() {
+        boolean any = false;
+        for (int i = 0; i < SLOTS; i++) {
+            ItemStack card = cards.getStackInSlot(i);
+            if (card.isEmpty()) continue;
+            WorkCard old = PunchCardItem.read(card), now = old.follow(level);
+            if (now == old) continue;
+            PunchCardItem.write(card, now);
+            any = true;
+        }
+        return any;
     }
 
     /** Strikes out whoever has left, and those who are too many since fewer were asked for. */

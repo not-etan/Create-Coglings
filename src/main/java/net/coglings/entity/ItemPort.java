@@ -100,7 +100,7 @@ public sealed interface ItemPort {
         @Override
         public ItemStack insert(ItemStack stack, boolean simulate) {
             if (!simulate) return insert(stack, c::spawnAtLocation);
-            boolean fits = !stack.isEmpty() && what.items().contains(stack.getItemHolder()) && refused.getOrDefault(at.pos(), 0L) <= c.level().getGameTime();
+            boolean fits = !stack.isEmpty() && what.items().contains(stack.getItemHolder()) && refused.getOrDefault(at.pos(), 0L) <= c.level().getGameTime() && what.isDue(c.level().getBlockState(at.pos()));
             return fits ? stack.copyWithCount(stack.getCount() - 1) : stack.copy();
         }
 
@@ -109,7 +109,7 @@ public sealed interface ItemPort {
             if (insert(stack, true).getCount() == stack.getCount()) return stack.copy();
             FakePlayer hands = c.hands();
             ItemStack one = stack.copyWithCount(1);
-            Touch.Used used = Touch.use((ServerLevel) c.level(), at.pos(), at.side(), one.copy(), hands);
+            Touch.Used used = Touch.use((ServerLevel) c.level(), at.pos(), at.side(), one.copy(), hands, what.property().isPresent());
             for (int i = 0; i < hands.getInventory().getContainerSize(); i++) {
                 ItemStack got = hands.getInventory().removeItemNoUpdate(i);
                 if (!got.isEmpty()) back.accept(got);

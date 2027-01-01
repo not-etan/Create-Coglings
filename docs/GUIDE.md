@@ -278,7 +278,8 @@ For pack makers:
 
 ## For other mods and data packs
 - Block capabilities `create_coglings:control` (`CoglingControl`) and `create_coglings:gauge` (`CoglingGauge`) in `net.coglings.api`: a machine offers its own settings or a value to watch.
-- Data maps for blocks: `create_coglings:controls` (which state properties a click changes, and whether it takes a sneaking click), `create_coglings:hand_fed`, `create_coglings:harvest` (which property shows that a plant is ripe, from which value, what it goes back to, and whether it is picked with a click).
+- Data maps for blocks: `create_coglings:controls` (which state properties a click changes, and whether it takes a sneaking click), `create_coglings:hand_fed` (see Chores below), `create_coglings:harvest` (which property shows that a plant is ripe, from which value, what it goes back to, and whether it is picked with a click).
+- **Chores:** a line in `data/create_coglings/data_maps/block/hand_fed.json` teaches Haul Coglings a task at a block that has no inventory: click this block with that item. `{"values": {"mymod:engine": {"items": "#mymod:oils"}}}` makes the block a place to drop off on a Haul card, and the Cogling holds out one item at a time. With `"property"` and `"when"` the chore is only done while the block looks like it needs it, and the click is a player's whole click, so the item does what it does in your hand: `{"values": {"minecraft:candle": {"items": ["minecraft:flint_and_steel"], "property": "lit", "when": ["false"]}}}` has a hauler relight candles that went out. What the click gives back (an empty bucket, a filled bottle) goes back into its load.
 - Item tag `create_coglings:worn_on_head`: what a Cogling puts on its head when handed it.
 - Block tags: `not_operable`, `press_only`, `locked_gates`, `click_harvest`, `not_harvestable`, `not_storage`, `remote_receivers`, `item_hatches`, `fluid_hatches` (blocks that face the container they fill) in `data/create_coglings/tags/block`.
 

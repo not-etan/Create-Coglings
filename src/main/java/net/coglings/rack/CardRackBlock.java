@@ -71,7 +71,7 @@ public class CardRackBlock extends HorizontalDirectionalBlock implements IBE<Car
     /** The pocket someone points at: four across, two rows, counted from the top left as the model has them. */
     static int pocket(BlockState state, BlockPos pos, Vec3 hit) {
         double x = hit.x - pos.getX(), y = hit.y - pos.getY(), z = hit.z - pos.getZ();
-        double along = switch (state.getValue(FACING)) { case EAST -> z; case SOUTH -> 1 - x; case WEST -> 1 - z; default -> x; };
+        double along = switch (state.getValue(FACING)) { case EAST -> 1 - z; case SOUTH -> x; case WEST -> z; default -> 1 - x; }; // from the left of whoever stands in front of it
         int col = Math.clamp((int) Math.floor((along * 16 - 0.625) / 3.75), 0, ACROSS - 1);
         return (y >= 0.5 ? 0 : ACROSS) + col;
     }

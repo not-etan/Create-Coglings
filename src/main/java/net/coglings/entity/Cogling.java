@@ -1648,6 +1648,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private void nap() {
         Roster.note(this);
         boolean homeless = !(level().getBlockEntity(cubby) instanceof net.coglings.cubby.CubbyBlockEntity be) || !be.holds(this);
+        if (!homeless && status() != CoglingStatus.TUCKED_IN) setStatus(CoglingStatus.TUCKED_IN); // the status is not saved: after a reload it would count as run down
         if (homeless || !card.isEmpty() || !other.isEmpty() || member != null || leader != null || isPassenger() || !CoglingsConfig.CUBBIES.get()) leaveCubby(false);
     }
 

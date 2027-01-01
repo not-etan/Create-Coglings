@@ -21,6 +21,7 @@
 - A Cogling cheers once when a long stretch of work is done, never for each delivery, and no longer has footsteps
 - The Battery Pack is now the Winding Pack and holds winding instead of FE: a Maintenance Cogling fills it at a Winding Dock and winds the others where they work. Energy can no longer be hauled; what is left in a pack becomes winding. The settings `batterySize` and `windingEnergy` are replaced by `packWinding`
 - It has two springs instead of lamps, in the world and as an item: the tighter they are, the more is in it
+- A Winding Dock fills a Precision Mainspring in the same time as an ordinary spring, so its wearer spends half as much time at the dock
 - New settings for each player: `noiseVolume` and `ticking`
 
 ## 1.0.0

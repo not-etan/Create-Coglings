@@ -53,7 +53,7 @@ Right-click a Cogling with an upgrade to build it in. It has three slots (`slots
 
 | Upgrade | Effect | Made of |
 | --- | --- | --- |
-| Precision Mainspring | twice the winding | Precision Mechanism, 4 brass sheets |
+| Precision Mainspring | twice the winding, and a dock fills it in the same time | Precision Mechanism, 4 brass sheets |
 | Cargo Frame | 64 items per trip instead of 16 | wooden barrel, 2 brass sheets, 5 andesite alloy |
 | Crank Speedometer | cranks at up to 64 RPM instead of 32 | Speedometer, 3 brass sheets, electron tube |
 | Farsight Lens | works up to 96 blocks away instead of 48, looks 64 blocks far for a dock instead of 32 | spyglass, polished rose quartz, 2 brass sheets |
@@ -68,7 +68,7 @@ Right-click a Cogling with an upgrade to build it in. It has three slots (`slots
 
 There is only room for one pack: Tank or Winding.
 
-Good pairs: Speedometer + Mainspring for a cranker (fewer trips, same average power), Frame + Gears for a carrier, Lens + Gears for a big farm, Soles + Plating for a deckhand.
+Good pairs: Speedometer + Mainspring for a cranker (half the trips to the dock, about 9% more power on average at 32 RPM and 17% at 64), Frame + Gears for a carrier, Lens + Gears for a big farm, Soles + Plating for a deckhand.
 
 **Winding Pack.** It makes a Maintenance Cogling the one who keeps a crew running. When there is nothing else to do it goes to a Winding Dock and fills the pack, then winds everyone around its mark who is down to half a spring, whoever has least left first. They go on working meanwhile; someone who is walking stops for a moment. Crankers need not leave the crank for a dock any more: measured in the game over 20 minutes, four crankers with one mechanic and a dock at 64 RPM were at work 98 to 99.9% of the time, and 86% without the pack.
 - **What it holds:** 48,000 winding, two full springs (`packWinding`). Four crankers at 32 RPM use that up in a little over 2 minutes, so the mechanic is back at the dock regularly, and a Precision Mainspring takes twice as much to fill.
@@ -223,7 +223,7 @@ All costs at 0 means they never need winding again.
 
 ## Balance of the defaults
 - Full spring: 24,000 tension (48,000 with a Precision Mainspring). Walking costs 1 per tick, cranking 4 per tick.
-- Dock on rotation: 64 SU at 32 RPM, always drawn, puts 1/4 tension per RPM per tick into the dock's own spring. It hands over 27 per tick, so a full wind takes 45 seconds.
+- Dock on rotation: 64 SU at 32 RPM, always drawn, puts 1/4 tension per RPM per tick into the dock's own spring. It hands over 27 per tick, so a full wind takes 45 seconds. A Precision Mainspring takes 54 per tick and is full after the same time.
 - Every speed on the slider keeps one Cogling and its own dock going for good.
 - If the only dock is taken, or someone stands in front of it, a Cogling stops working at 5% and waits with its last bit of spring. A Cogling with a Maintenance card winds it meanwhile.
 - Dock on fuel: 12 tension per burn tick. One coal gives 16 minutes of walking or 4 minutes of cranking.

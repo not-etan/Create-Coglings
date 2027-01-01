@@ -50,7 +50,7 @@ public final class CoglingsConfig {
         CRANK_HASTE = b.comment("How quickly the cost of cranking grows with the speed. 1 = twice the speed costs twice the tension, so the power per winding stays the same. 2 = it costs four times as much.").defineInRange("costOfSpeed", 1.0, 0.0, 4.0);
 
         b.pop().comment("The Winding Dock.").push("windingDock");
-        DOCK_SECONDS = b.comment("Seconds a Winding Dock needs to wind an ordinary Cogling from empty to full. With a Precision Mainspring there is more to wind, so that takes longer.").defineInRange("windingTime", 45.0, 0.05, 86_400.0);
+        DOCK_SECONDS = b.comment("Seconds a Winding Dock needs to wind a Cogling from empty to full, also one with a Precision Mainspring: it takes its winding faster.").defineInRange("windingTime", 45.0, 0.05, 86_400.0);
         DOCK_IMPACT = b.comment("Stress the dock puts on its shaft, in SU per RPM. 2 means 64 SU at 32 RPM.").defineInRange("stressImpact", 2.0, 0.0, 1024.0);
         DOCK_PER_RPM = b.comment("Tension the dock's own spring gains per tick for each RPM. With less, the dock needs longer until it can wind the next Cogling.").defineInRange("tensionPerRpm", 0.25, 0.0, 1000.0);
         DOCK_FUEL = b.comment("Tension the dock's own spring gains per tick while it burns fuel. One coal burns for 1600 ticks. 0 = docks don't use fuel.").defineInRange("tensionPerFuelTick", 12.0, 0.0, 100_000.0);
@@ -203,5 +203,8 @@ public final class CoglingsConfig {
     public static int packRate() { return 4 * windingRate(); }
 
     /** Tension that a dock hands over per tick, so that an ordinary Cogling is full after the time set. */
-    public static int windingRate() { return (int) Math.max(1, Math.ceil(get(MAX_TENSION) / (get(DOCK_SECONDS) * 20))); }
+    public static int windingRate() { return windingRate(false); }
+
+    /** A Precision Mainspring holds more and takes it faster, so that it is full after the same time. */
+    public static int windingRate(boolean precise) { return (int) Math.max(1, Math.ceil(spring(precise) / (get(DOCK_SECONDS) * 20))); }
 }

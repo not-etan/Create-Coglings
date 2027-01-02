@@ -39,12 +39,13 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.IntValue BANDAGE_WAIT, BANDAGE_COST;
     public static final ModConfigSpec.DoubleValue BANDAGE;
     public static final ModConfigSpec.IntValue YARD_HOLD;
+    public static final ModConfigSpec.IntValue YARD_SPEED;
     public static final ModConfigSpec.IntValue MEND_COST, MEND_TIME, MEND_RANGE, LAMP_EVERY, LONGEST_BRIDGE;
     private static final Map<Job, ModConfigSpec.BooleanValue> JOBS = new EnumMap<>(Job.class);
 
     /** What only the player at this computer sees. */
     public static final ModConfigSpec CLIENT;
-    public static final ModConfigSpec.BooleanValue GOGGLE_INFO, GOGGLE_MARKS, STUCK_MARKS, CARD_OUTLINES, CARD_HINTS, IDLE_POSES, SERVICE_PINS, TICKING, BATCHES;
+    public static final ModConfigSpec.BooleanValue GOGGLE_INFO, GOGGLE_MARKS, STUCK_MARKS, CARD_OUTLINES, CARD_HINTS, IDLE_POSES, SERVICE_PINS, TICKING, FOOTSTEPS, BATCHES;
     public static final ModConfigSpec.IntValue NOISES;
 
     static {
@@ -138,6 +139,7 @@ public final class CoglingsConfig {
         BANDAGE_WAIT = b.comment("Seconds after a bandage has done its work before the same patient can get another one, from whichever Medic.").defineInRange("bandageWait", 15, 0, 3600);
         BANDAGE_COST = b.comment("Tension used by each bandage.").defineInRange("bandageCost", 100, 0, 100_000);
         YARD_HOLD = b.comment("Seconds after which a Yardmaster lets a vehicle go even though it is still being loaded or unloaded.").defineInRange("yardHold", 300, 10, 36_000);
+        YARD_SPEED = b.comment("How much faster cargo moves at a Yardmaster's berth, in percent: what a driver tosses, and how fast a ship's haulers walk. 50 takes a third off the time.").defineInRange("yardSpeed", 50, 0, 900);
         MEND_COST = b.comment("Tension a Quartermaster uses for each material that it mends with. One material mends a quarter of a tool or a piece of armor, as at an anvil.").defineInRange("mendCost", 500, 0, 100_000);
         MEND_TIME = b.comment("Seconds a Quartermaster hammers for each material.").defineInRange("mendTime", 3, 1, 60);
         MEND_RANGE = b.comment("How many blocks around its anvil a Quartermaster looks after the tools of its crew, and how far it goes to bring a player something back.").defineInRange("mendRange", 32, 4, 96);
@@ -208,8 +210,9 @@ public final class CoglingsConfig {
         CARD_HINTS = b.comment("Show what the card says about a machine when you look at it with a Punch Card in hand, and what is built into a Cogling when you look at it with an upgrade or Shears.").define("cardHints", true);
         IDLE_POSES = b.comment("Coglings with nothing to do sit down, look around, stretch, nod off, or dance to a jukebox. Only a picture: it changes nothing about their work.").define("idlePoses", true);
         SERVICE_PINS = b.comment("Coglings wear their best three service pins on the chest.").define("servicePins", true);
-        NOISES = b.comment("How loud Coglings are, in percent: winding, clicks at work, and what they say for themselves. 0 = silent. Work songs and records go by the volume of Jukebox/Note Blocks instead.").defineInRange("noiseVolume", 100, 0, 100);
+        NOISES = b.comment("How loud Coglings are, in percent: winding, steps, whirrs at work, and what they say for themselves. 0 = silent. Work songs and records go by the volume of Jukebox/Note Blocks instead.").defineInRange("noiseVolume", 100, 0, 100);
         TICKING = b.comment("Coglings tick quietly while the last fifth of their spring runs out. Only the nearest three can be heard, from a few blocks away.").define("ticking", true);
+        FOOTSTEPS = b.comment("Coglings make a soft little whirr with each step. Only the nearest three can be heard, from a few blocks away.").define("footsteps", true);
         BATCHES = b.comment("Coglings that stand together are sent to the graphics card together, which is a good deal faster with a large crew. The picture is the same. Turn it off if Coglings ever look wrong with shaders or another graphics mod.").define("drawInBatches", true);
         CREW_GEAR = b.comment("Show what the crews of vehicles wear round the neck: a scarf on airships, a diving collar on submarines, a sailor collar on ships and a checked cloth in cars.").define("crewGear", true);
         WORN_ITEMS = b.comment("Show the flower, pumpkin or flower pot that a Cogling was handed to wear on its head.").define("wornItems", true);

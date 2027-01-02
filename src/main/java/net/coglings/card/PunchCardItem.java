@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 import net.coglings.ModRegistry;
+import net.coglings.entity.Advice;
 import net.coglings.entity.Flow;
 import net.coglings.entity.ItemPort;
 import net.minecraft.ChatFormatting;
@@ -203,7 +204,8 @@ public class PunchCardItem extends Item {
             List<WorkCard.Area> all = read(stack).areas();
             return (second && !all.isEmpty() ? Component.translatable("create_coglings.card.corner_2", all.get(all.size() - 1).wide(), all.get(all.size() - 1).deep()) : Component.translatable("create_coglings.card.corner_1")).withColor(PointMode.WORK.color);
         }
-        return put(stack, card, level, WorkPoint.at(level, pos, side, next), next != PointMode.DEPOSIT);
+        Component said = put(stack, card, level, WorkPoint.at(level, pos, side, next), next != PointMode.DEPOSIT);
+        return Advice.isNew(player) ? Component.empty().append(said).append(". ").append(nextStep(read(stack)).withStyle(ChatFormatting.GOLD)) : said;
     }
 
     /** Route cards for ships: each click shows how the next order is carried out. What goes without saying, such as keys let go, is filled in. */
@@ -235,6 +237,14 @@ public class PunchCardItem extends Item {
         Order next = Order.next(read(stack));
         said.withColor(PointMode.WORK.color).append(". ");
         return next == null ? said.append(Component.translatable("create_coglings.card.route_done")) : next == Order.UP ? said.append(Component.translatable("create_coglings.card.route_enough")) : said.append(next.ask());
+    }
+
+    /** For a first card: what to click now. */
+    private static MutableComponent nextStep(WorkCard card) {
+        PointMode lacks = card.lacks();
+        if (lacks == null) return Advice.line("next.give");
+        if (lacks == PointMode.DEPOSIT) return Advice.line(card.job() != Job.HAUL ? "next.store" : card.points(PointMode.TAKE).size() > 1 ? "next.again" : "next.deposit");
+        return Advice.line(lacks == PointMode.TAKE ? "next.take" : "next.work");
     }
 
     private static boolean holdsKeysElsewhere(WorkCard card, Level level, BlockPos pos) {

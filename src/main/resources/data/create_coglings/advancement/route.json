@@ -1,2 +1,2 @@
-{"parent": "create_coglings:taught", "display": {"icon": {"id": "minecraft:compass"}, "title": {"translate": "advancement.create_coglings.route"}, "description": {"translate": "advancement.create_coglings.route.desc"}, "frame": "goal"},
+{"parent": "create_coglings:first_job", "display": {"icon": {"id": "minecraft:compass"}, "title": {"translate": "advancement.create_coglings.route"}, "description": {"translate": "advancement.create_coglings.route.desc"}, "frame": "goal"},
  "criteria": {"done": {"trigger": "minecraft:impossible"}}}

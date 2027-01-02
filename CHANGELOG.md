@@ -23,6 +23,9 @@
 - Quartermaster, a new trade: mends worn tools and armor at an Anvil, yours too, and hands out tools to the crew around it
 - Paver, a new trade: turns a way you walked into a road, with lamps beside it and small bridges
 - Yardmaster, a new trade: gives each car, boat or ship that comes to a shared stop a free berth, waves it in, and sends it off when its cargo is done
+- Gardener, a new trade: sweeps snow off paths, mends trampled fields, replants flower beds and feeds a Composter
+- Polisher, a new trade: scrapes copper clean, or down to the age you like, and waxes it
+- Wrecker, a new trade: takes down what a Schematic shows and sorts the blocks into chests
 - A gate is shut again even if the world was closed while a Cogling was on its way through
 - The first block you click with an empty card chooses a fitting trade
 - On Herder and route cards, too, the second chest you click turns orange by itself
@@ -131,7 +134,7 @@
 - Saplings are no longer cut as if they were ripe crops
 - New display settings: `wornItems`, `holidayHats`, `duckAndCover`
 - Coglings can be named without a name tag, at the top of the screen where you choose a look
-- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 74 quests. It opens with six first steps, and the rest turns up as you go. Setting: `questChapter`
+- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 78 quests. It opens with six first steps, and the rest turns up as you go. Setting: `questChapter`
 - Coglings can be heard: the key ratchets up as the spring tightens, a low spring ticks slower and slower until it runs down, a new card is greeted, a name is celebrated, and one that can't do its job asks "mwah?"
 - Three new Ponder scenes: jobs that are done in an area, feeding Blaze Burners, and Coglings as Stock Keepers and train conductors. The guide covers them too
 - A pilot that is picked up at the helm puts the controls back to rest, so the ship no longer goes on without it
@@ -153,6 +156,7 @@
 - A thousand Coglings at cranks take about half the server time they did
 - Coglings are drawn with far less work: paint and eyes no longer draw the whole body a second and third time, and Coglings that stand together go to the graphics card together. New setting for each player: `drawInBatches`
 - Items thrown between Coglings no longer make the shine of enchantments and see-through things in hands draw too early
+- A Farmer leaves sea pickles on land that somebody else has claimed
 
 ## 1.0.0
 First release, for Minecraft 1.21.1, NeoForge and Create 6.0.10 or a newer 6.0.x.

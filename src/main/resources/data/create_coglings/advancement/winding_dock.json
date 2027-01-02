@@ -1,2 +1,2 @@
-{"parent": "create_coglings:root", "display": {"icon": {"id": "create_coglings:winding_dock"}, "title": {"translate": "advancement.create_coglings.winding_dock"}, "description": {"translate": "advancement.create_coglings.winding_dock.desc"}},
+{"parent": "create_coglings:wound", "display": {"icon": {"id": "create_coglings:winding_dock"}, "title": {"translate": "advancement.create_coglings.winding_dock"}, "description": {"translate": "advancement.create_coglings.winding_dock.desc"}},
  "criteria": {"has": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": "create_coglings:winding_dock"}]}}}}

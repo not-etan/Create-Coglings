@@ -1,2 +1,2 @@
-{"parent": "create_coglings:taught", "display": {"icon": {"id": "minecraft:iron_axe"}, "title": {"translate": "advancement.create_coglings.forester"}, "description": {"translate": "advancement.create_coglings.forester.desc"}},
+{"parent": "create_coglings:first_job", "display": {"icon": {"id": "minecraft:iron_axe"}, "title": {"translate": "advancement.create_coglings.forester"}, "description": {"translate": "advancement.create_coglings.forester.desc"}},
  "criteria": {"done": {"trigger": "minecraft:impossible"}}}

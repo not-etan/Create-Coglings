@@ -15,6 +15,7 @@ import net.coglings.CoglingsConfig;
 import net.coglings.card.Job;
 import net.coglings.card.PunchCardItem;
 import net.coglings.entity.Cogling;
+import net.coglings.entity.job.Fares;
 import net.coglings.ships.Ships;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
@@ -76,6 +77,8 @@ public final class Fleet extends SavedData {
         boolean waits, down, came;
         /** Goes on without its owner. */
         boolean away;
+        /** It has a Ticket Punch: it comes as soon as somebody waits at another stop. */
+        double calls;
         /** When it looks again, and when it became a note. */
         long wake, since;
         final Set<UUID> all = new HashSet<>();
@@ -143,6 +146,9 @@ public final class Fleet extends SavedData {
         String name = "";
         long seen, waking, wake;
         @Nullable CompoundTag log;
+        /** With a Ticket Punch: where the stops are at which somebody may be waiting for it. Not saved, it looks again by itself after a while. */
+        @Nullable Track stops;
+        double calls;
     }
 
     private final Map<UUID, Trip> trips = new HashMap<>();
@@ -320,6 +326,7 @@ public final class Fleet extends SavedData {
         t.most = who.maxTension();
         t.waits = l.driver.nap() > 0 || l.driver.isStopped();
         t.away = who.workCard().runsAway();
+        t.calls = Fares.reach(who);
         t.since = level.getGameTime();
         t.wake = t.since + l.driver.nap();
         t.name = who.hasCustomName() ? Component.Serializer.toJson(who.getCustomName(), level.registryAccess()) : "";
@@ -361,7 +368,7 @@ public final class Fleet extends SavedData {
             return;
         }
         if (t.waits) {
-            if (isTicking(level, t) ? level.getGameTime() - t.since > 60 : level.getGameTime() >= t.wake && isHere(level.getServer(), t.owner, t.away)) arrive(level, t);
+            if (isTicking(level, t) ? level.getGameTime() - t.since > 60 : (level.getGameTime() >= t.wake || t.calls > 0 && Fares.called(level, track, t.s, t.calls) >= 0) && isHere(level.getServer(), t.owner, t.away)) arrive(level, t);
             return;
         }
         if (t.down) {
@@ -525,7 +532,7 @@ public final class Fleet extends SavedData {
     public static void log(ServerLevel level, UUID ship, CompoundTag t) { if (of(level).ships.get(ship) instanceof Vessel v) v.log = t; }
 
     /** It lies at a stop, and nobody has to keep it there: it is loaded again when its owner is back. */
-    public static void rests(ServerLevel level, UUID ship, @Nullable UUID owner, boolean away, int nap) {
+    public static void rests(ServerLevel level, UUID ship, @Nullable UUID owner, boolean away, int nap, @Nullable Track stops, double calls) {
         Fleet f = of(level);
         Vessel v = f.ships.computeIfAbsent(ship, k -> new Vessel());
         Vec3 at = Ships.place(level, ship);
@@ -535,6 +542,8 @@ public final class Fleet extends SavedData {
         v.under = false;
         v.seen = level.getGameTime();
         v.wake = v.seen + nap;
+        v.stops = stops;
+        v.calls = calls;
         v.waking = v.tries = 0;
         if (Ships.name(level, ship) instanceof String name) v.name = name;
         f.setDirty();
@@ -567,7 +576,7 @@ public final class Fleet extends SavedData {
                 setDirty();
                 continue;
             }
-            if (now - v.seen <= 40 || now < v.wake || !mayGo(level, v.owner, e.getKey(), true, v.away)) continue;
+            if (now - v.seen <= 40 || now < v.wake && !(v.stops != null && Fares.called(level, v.stops, v.stops.nearest(Vec3.atCenterOf(v.place)), v.calls) >= 0) || !mayGo(level, v.owner, e.getKey(), true, v.away)) continue;
             // Its owner is back, or the world was closed while it was under way: Sable knows its own ticket again only once the ship is there.
             // With the place loaded the ship is, too, and its pilot reports.
             if (v.waking == 0) v.waking = now;
@@ -605,6 +614,7 @@ public final class Fleet extends SavedData {
             p.down = c.getBoolean("Down");
             p.came = c.getBoolean("Came");
             p.away = c.getBoolean("Away");
+            p.calls = c.getDouble("Calls");
             p.wake = c.getLong("Wake");
             p.name = c.getString("Name");
             collect(p.car, p.all);
@@ -655,6 +665,7 @@ public final class Fleet extends SavedData {
             c.putBoolean("Down", p.down);
             c.putBoolean("Came", p.came);
             c.putBoolean("Away", p.away);
+            if (p.calls > 0) c.putDouble("Calls", p.calls);
             c.putLong("Wake", p.wake);
             c.putString("Name", p.name);
             l.add(c);

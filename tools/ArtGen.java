@@ -491,6 +491,34 @@ public class ArtGen {
             boolean red = Math.abs(Math.abs(dx) - Math.abs(dy)) < 2.6, edge = d > 6.7 || d < 4; double light = (-dx - dy) / d; g.px(x, y, red ? edge ? 0x6e1916 : light > .7 ? 0xe56f5a : light < -.7 ? 0x8c211c : 0xc2392f : edge ? 0x9a958c : light > .5 ? 0xffffff : light < -.5 ? 0xc8c3b9 : 0xe7e4dd); }
         for (int[] r : new int[][] {{1, 4}, {1, 11}, {14, 4}, {14, 11}, {4, 1}, {11, 1}, {4, 14}, {11, 14}}) g.px(r[0], r[1], 0xcdb37c); // where the rope goes through
         g.save("item/life_ring");
+        vehicleSpecialties();
+    }
+
+    /** a bar between two points, lit from the top left */
+    static void bar(Img g, double x0, double y0, double x1, double y1, double r, int[] m, int mid) {
+        double lx = x1 - x0, ly = y1 - y0, l = lx * lx + ly * ly;
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double px = x + .5 - x0, py = y + .5 - y0, k = Math.max(0, Math.min(1, (px * lx + py * ly) / l)), dx = px - k * lx, dy = py - k * ly, d = Math.hypot(dx, dy);
+            if (d < r) g.px(x, y, m[d > r - .95 ? dx + dy < -.3 ? 1 : 0 : Math.max(1, Math.min(7, mid - (int) Math.round((dx + dy) / r * 1.6)))]); }
+    }
+
+    /** for cars, boats, ships, trains and yards */
+    static void vehicleSpecialties() throws IOException {
+        Map<Character, Integer> p = letters();
+        p.put('x', 0x4f4028); p.put('P', 0xf4e6c2); p.put('Q', 0xe3cf9f); p.put('R', 0xc9ae78); p.put('T', 0x7c6a48); p.put('r', 0xc2392f); p.put('q', 0x7c2a1d); p.put('!', 0x2f7a35); p.put('@', 0x4fa845); p.put('#', 0x82cf5e);
+        p.put('t', 0x6b3f08); p.put('u', 0xa86a0c); p.put('v', 0xd9981c); p.put('w', 0xf3bf3a); p.put('y', 0xffe27a); p.put('W', 0xf7f6f0); p.put('V', 0xd8d5c9);
+        Img g = new Img(16, 16, 91); // ticket punch: a pair of steel jaws on a red ticket with a hole in it
+        g.art(5, 8, p, "xxxxxxxxxx.", "xPPPPPPPPQx", "xPrrPPPPPQx", "xPPPPPPrPQx", "xPrrrPPPPQx", "xQQQQQQQQRx", ".xxxxxxxxx."); bar(g, 1.2, 4.6, 9.6, 9.2, 1.55, IRON, 5); bar(g, 4.6, 1.2, 11.6, 8.6, 1.55, IRON, 6); disc(g, 8.6, 7.4, 0, 2.1, BRASS, 5, 0); g.px(11, 10, 0x4f4028); g.px(12, 10, 0x4f4028); g.px(11, 11, 0x4f4028); g.px(12, 11, 0x4f4028); g.save("item/ticket_punch");
+        g = new Img(16, 16, 92); g.art(0, 0, p, // loading list: a board with a clip, two ticks and a crate
+            ".....000000.....", "..bbb065560bbb..", ".bhhh054450hhhb.", ".bgRR033330RRgb.", ".bgPPPPPPPPPPgb.", ".bgP@PxxxxxPPgb.", ".bg#P@PPPPPPPgb.", ".bgPPPxxxxPPQgb.", ".bgP@PPPPPPPQgb.", ".bg#P@PddddddgB.", ".bgPPPPdhgghdgb.", ".bgPPPPdgffgdgb.", ".bgPPPPdgffgdgb.", ".bgQQQQdhgghdfb.", ".bfffffddddddfb.", "..bbbbbbbbbbbb.."); g.save("item/loading_list");
+        g = new Img(16, 16, 93); // plow: two steel wings that meet in a prow, on wooden arms
+        g.art(0, 0, p, "...cc......cc...", "...cge....cge...", "...cge....cge..."); for (int x = 0; x < 16; x++) { int k = x < 8 ? x : 15 - x, top = 2 + k / 2, end = 10 + (k + 1) / 2; for (int y = top; y <= end; y++) { int t = y == top || y == end || x == 0 || x == 15 ? 0 : y == top + 1 ? 7 : y == end - 1 ? 6 : y < top + 4 ? 5 : y < top + 6 ? 3 : 4; g.px(x, y, IRON[Math.max(0, t - (x > 7 && t > 1 ? 2 : 0))]); } } for (int y = 7; y < 14; y++) g.px(7, y, IRON[7]); for (int x : new int[] {2, 5, 10, 13}) g.px(x, 6 + Math.min(x, 15 - x) / 2, BRASS[x < 8 ? 5 : 3]); g.save("item/plow");
+        g = new Img(16, 16, 94); g.art(0, 0, p, // storm boots: yellow rubber, with a rope for the deck
+            "................", ".tttttt.........", "twyyyywt.tttttt.", "tuttttut.wyyyywt", "tvwwwwvttuttttut", "tvywwvvttvwwwvvt", "tvywwvuttvywwvut", "tvywwvuttvywwvut", "tvywwvuttvywwvut", "tvwwwvuttvywwvut", "tvywwwvutvywwvut", "twyywwwvutwwwwvu", "tvwwwwwvutvwwwvu", "AAAAAAAAAAvvvvvA", "ABABABABABAAAAAA", ".A.A.A.A.ABABABA"); g.save("item/storm_boots");
+        g = new Img(16, 16, 95); // railway watch: brass, on a chain, at five to twelve
+        disc(g, 7.5, 9.5, 0, 6.4, BRASS, 5, 0); for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double d = Math.hypot(x + .5 - 7.5, y + .5 - 9.5); if (d < 4.7) g.px(x, y, d > 3.9 ? 0xd8d5c9 : 0xf7f6f0); }
+        g.art(5, 0, p, ".....1441", "....14..4", "..000....", "..050....", "..000...."); for (int[] t : new int[][] {{7, 5}, {3, 9}, {11, 9}, {7, 13}}) g.px(t[0], t[1], 0x7c6a48); for (int y = 6; y < 10; y++) g.px(7, y, 0x2b1d14); g.px(6, 8, 0x2b1d14); g.px(5, 7, 0x2b1d14); g.px(8, 10, 0xc2392f); g.px(7, 9, 0xc2392f); g.save("item/railway_watch");
+        g = new Img(16, 16, 96); // starting handle: an iron crank with a wooden grip
+        g.art(0, 0, p, "................", "........cccccccc", ".......AchhhhggC", "......AGchggggfC", "......AGchffffeC", "......AGcccccccc", "......AGEA......", "......AGEA......", "......AGEA......", "......AGEA......", "......AGEA......", "00AAAAAFEA......", "05GGGGGFDA......", "04EEEEEDCA......", "00AAAAAAA.......", "................"); g.save("item/starting_handle");
     }
 
     /** what of them shows on a Cogling, for client/Wear.java: plain materials, 16 x 8 each, in rows of four, and below them the round face of the shield */

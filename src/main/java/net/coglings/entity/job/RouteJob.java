@@ -2,6 +2,7 @@ package net.coglings.entity.job;
 
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
+import net.coglings.Specialty;
 import net.coglings.card.WorkCard;
 import net.coglings.entity.Cogling;
 import net.coglings.route.Fleet;
@@ -35,9 +36,12 @@ abstract class RouteJob extends WorkJob {
     protected boolean ready;
     /** Its owner knows why it doesn't leave. */
     protected boolean told;
+    /** Only asked with a Ticket Punch. */
+    protected final Fares fares;
 
     RouteJob(Cogling c, WorkCard card, boolean flat) {
         super(c, card);
+        fares = new Fares(c);
         track = usual = card.route().isEmpty() ? null : new Track(card.route(), flat);
     }
 
@@ -47,8 +51,22 @@ abstract class RouteJob extends WorkJob {
     /** Whether anything was loaded or unloaded at this stop, and nobody else does that for it. */
     protected boolean hasTraded() { return false; }
 
+    /** Where its vehicle is. */
+    protected Vec3 at() { return c.position(); }
+    /** Somebody rides along who isn't one of the crew. */
+    protected boolean hasPassengers() { return false; }
+    /** For one tick on the way. A yardmaster's green flag makes the first stretch easy. */
+    protected void spend(double cost) {
+        if (!Yards.isFlagged(c)) c.spend(cost);
+        else if (c.tickCount % 10 == 0) level().sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + 0.6, c.getZ(), 1, 0.4, 0.2, 0.4, 0);
+    }
+    /** Whether one more could get in. */
+    protected boolean hasRoom() { return true; }
+    /** With a Loading List: not full yet. */
+    protected boolean waitsForCargo() { return false; }
+
     /** What keeps it at this stop; null when it can go. */
-    enum Hold { BUSY, TIME, SIGNAL, WINDING, OWNER, CONTROLS, YARD }
+    enum Hold { BUSY, TIME, PASSENGER, CARGO, SIGNAL, WINDING, OWNER, CONTROLS, YARD }
 
     /** @param busy it has something to do here; @param vehicle its own id, or null on foot; @param ticks how long it takes to the next stop, as far as it knows; @param cost of each of them */
     @Nullable
@@ -56,7 +74,11 @@ abstract class RouteJob extends WorkJob {
         here++;
         idle = busy ? 0 : idle + 1;
         if (busy) return Hold.BUSY;
-        if (!ready && here < card.interval() * 20 && !(idle >= SENT && hasTraded() && vehicle != null && Yards.isDocked(vehicle))) return Hold.TIME; // a yardmaster sends it off as soon as its cargo is done
+        if (!ready && vehicle != null && fares.on()) {
+            if (fares.waits(level(), usual, place(), at(), here, ship, hasRoom())) return Hold.PASSENGER;
+        } else if (!ready && vehicle != null && c.is(Specialty.LOADING_LIST)) {
+            if (waitsForCargo()) return Hold.CARGO;
+        } else if (!ready && here < card.interval() * 20 && !(idle >= SENT && hasTraded() && vehicle != null && Yards.isDocked(vehicle))) return Hold.TIME; // a yardmaster sends it off as soon as its cargo is done
         ready = true;
         int signal = signal();
         if (signal == UNKNOWN || signal >= 0 && !says(lookout, signal)) return Hold.SIGNAL; // one out of its range is about another stop
@@ -91,7 +113,7 @@ abstract class RouteJob extends WorkJob {
             if (aside) straighten();
             return;
         }
-        Yards.Answer a = Yards.hail(level(), new Yards.Guest(vehicle, c, ship, by -> isBlocked(by.lengthSqr() < 0.01 ? usual : way(goal, by), goal, by.lengthSqr() < 0.01)), usual.at(goal), left);
+        Yards.Answer a = Yards.hail(level(), new Yards.Guest(vehicle, c, ship, by -> isBlocked(by.lengthSqr() < 0.01 ? usual : way(goal, by), goal, by.lengthSqr() < 0.01), hasPassengers()), usual.at(goal), left);
         queues = a != null && !a.go();
         if (a == null) {
             if (aside) straighten();
@@ -146,7 +168,7 @@ abstract class RouteJob extends WorkJob {
     /** At a stop, every tick, also while it is out at a dock. */
     protected void stays(java.util.UUID vehicle, boolean ship, boolean busy) {
         queues = false;
-        if (track.stopAt(place()) >= 0) Yards.stays(level(), new Yards.Guest(vehicle, c, ship, by -> false), usual.at(place()), shift, busy);
+        if (track.stopAt(place()) >= 0) Yards.stays(level(), new Yards.Guest(vehicle, c, ship, by -> false, false), usual.at(place()), shift, busy);
     }
 
     protected void saveBerth(net.minecraft.nbt.CompoundTag t) {

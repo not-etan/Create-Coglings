@@ -160,6 +160,9 @@ public final class Recorder {
         p.displayClientMessage(Component.translatable("create_coglings.route." + why).withStyle(ChatFormatting.RED), false);
     }
 
-    public static void left(PlayerEvent.PlayerLoggedOutEvent e) { ALL.remove(e.getEntity().getUUID()); }
+    public static void left(PlayerEvent.PlayerLoggedOutEvent e) {
+        ALL.remove(e.getEntity().getUUID());
+        net.coglings.entity.Passengers.forget(e.getEntity().getUUID());
+    }
     public static void ended(ServerStoppedEvent e) { ALL.clear(); }
 }

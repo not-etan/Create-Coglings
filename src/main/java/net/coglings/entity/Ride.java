@@ -24,6 +24,8 @@ public final class Ride {
     private boolean put;
     private int still, afoot;
     private Vec3 last = Vec3.ZERO;
+    /** What it was at the wheel of just now. */
+    @Nullable private Entity wheel;
 
     Ride(Cogling c) { this.c = c; }
 
@@ -43,12 +45,18 @@ public final class Ride {
             return null;
         }
         afoot = 0;
+        if (wheel != vehicle) wheel = null;
         if (vehicle instanceof AbstractContraptionEntity) {
             boolean conducting = vehicle instanceof CarriageContraptionEntity train && train.getCarriage() != null && train.getCarriage().train != null && train.getCarriage().train.runtime.getSchedule() != null;
             return c.handcar().isWinding() ? CoglingStatus.DOCKED : conducting ? CoglingStatus.CONDUCTING : CoglingStatus.RIDING;
         }
         if (vehicle instanceof SeatEntity) return !put || !c.hasJob() || c.workCard().job().usesSeat() ? null : CoglingStatus.RIDING;
-        if (isDriver() || rows(vehicle)) return null;
+        if (isDriver() || rows(vehicle)) {
+            wheel = vehicle;
+            return null;
+        }
+        if (wheel == vehicle && Passengers.seats(vehicle, c)) return null;
+        wheel = null;
         still = vehicle.position().distanceToSqr(last) < 1e-4 ? still + 1 : 0;
         last = vehicle.position();
         if (still > STOPPED && c.hasJob()) for (WorkPoint p : c.workCard().points()) if (c.inWorkRange(p.pos()) && p.isHere(c.level())) {

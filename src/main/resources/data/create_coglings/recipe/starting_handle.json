@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" H", "SI"], "key": {"H": {"item": "create:hand_crank"}, "S": {"item": "create:shaft"}, "I": {"tag": "c:plates/iron"}}, "result": {"id": "create_coglings:starting_handle", "count": 1}}

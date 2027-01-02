@@ -447,7 +447,8 @@ public final class Care {
             c.mastery().learn(Job.MAINTAIN);
             return;
         }
-        if (c.knows(Talent.SWEET_AFTERTASTE)) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, AFTERTASTE, 0), c);
+        if (c.knows(Talent.SWEET_AFTERTASTE) && e instanceof Cogling o) o.pace().spring(AFTERTASTE);
+        else if (c.knows(Talent.SWEET_AFTERTASTE)) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, AFTERTASTE, 0), c);
         c.service().add(Job.MAINTAIN, 1);
         c.award("job/medic");
     }

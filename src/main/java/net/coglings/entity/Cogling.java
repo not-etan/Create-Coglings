@@ -1281,7 +1281,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     public SimpleContainer load() { return load; }
     public boolean isCarrying() { return !load.isEmpty(); }
-    public int loadLimit() { return hasFrame() ? CoglingsConfig.LOAD_FRAME.get() : CoglingsConfig.LOAD.get(); }
+    public int loadLimit() { return hasFrame() || is(Specialty.TORCH_QUIVER) ? CoglingsConfig.LOAD_FRAME.get() : CoglingsConfig.LOAD.get(); }
 
     public int carried() {
         int n = 0;

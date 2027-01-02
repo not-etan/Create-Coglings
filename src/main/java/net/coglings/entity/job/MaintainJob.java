@@ -174,6 +174,7 @@ public class MaintainJob extends WorkJob {
     @Override
     public void observe() {
         rebuild.observe();
+        lamps.observe((ServerLevel) c.level());
         UUID ship = c.tickCount % 10 == 0 ? ship() : null;
         if (ship == null) return;
         long now = c.level().getGameTime();

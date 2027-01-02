@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.coglings.Coglings;
+import net.coglings.Specialty;
 import net.coglings.CoglingsConfig;
 import net.coglings.card.PointMode;
 import net.coglings.card.WorkCard;
@@ -38,7 +39,9 @@ final class Lamps {
     /** What it lights a place with. Each must be a block that stands on a floor. */
     static final TagKey<Item> LIGHTS = TagKey.create(Registries.ITEM, Coglings.id("lamplighter_lights")), SEA_LIGHTS = TagKey.create(Registries.ITEM, Coglings.id("lamplighter_sea_lights"));
     private static final Predicate<ItemStack> DRY = s -> s.is(LIGHTS), WET = s -> s.is(SEA_LIGHTS), ANY = DRY.or(WET);
-    private static final int CELLS_PER_TICK = 48, DOWN = 3, UP = 5, ARMFUL = 8, ASK_AGAIN = 600, PAUSE = 10;
+    static final Predicate<ItemStack> TORCHES = DRY;
+    static final int DOWN = 3, UP = 5;
+    private static final int CELLS_PER_TICK = 48, ARMFUL = 8, ASK_AGAIN = 600, PAUSE = 10;
     private final Cogling c;
     private final WorkJob job;
     private final WorkCard card;
@@ -51,50 +54,84 @@ final class Lamps {
     private boolean noDry = true, noWet = true;
     private boolean wet, clean, swept;
 
+    private final Caves caves;
+    private final Lanterns lanterns;
+
     Lamps(Cogling c, WorkJob job, WorkCard card) {
         this.c = c;
         this.job = job;
         this.card = card;
         work = card.points(PointMode.WORK);
         supply = new Supply(c, job, card.points(PointMode.TAKE));
+        caves = new Caves(c, job, work, card.radius(), supply);
+        lanterns = new Lanterns(c, job, work, card.radius(), supply);
     }
 
     /** A light that it is taking somewhere. */
-    boolean needs(ItemStack s) { return spot != null && ANY.test(s); }
+    boolean needs(ItemStack s) { return (spot != null || c.is(Specialty.TORCH_QUIVER) && caves.isSearching()) && ANY.test(s) || lanterns.needs(s); }
+
+    /** Every tick, whatever else it does. */
+    void observe(ServerLevel level) { if (c.is(Specialty.LANTERN_HOOK) && !work.isEmpty()) lanterns.watch(level); }
 
     void interrupt() {
         spot = null;
         supply.forget();
+        caves.interrupt();
+        lanterns.interrupt();
     }
 
     /** Null when there is nothing to light, or nothing to light it with. */
     @Nullable
     CoglingStatus tick(ServerLevel level) {
         if (!CoglingsConfig.LAMPS.get() || work.isEmpty()) return null;
+        boolean cave = c.is(Specialty.TORCH_QUIVER), street = c.is(Specialty.LANTERN_HOOK);
+        CoglingStatus first = cave ? caves.beware(level) : null;
+        if (first == null && cave) first = caves.cover(level);
+        if (first == null && street) first = lanterns.isBusy() ? build(level) : lanterns.candles(level);
+        if (first != null) return first;
+        if (street && !lanterns.isReady()) return null;
         if (pause > 0) {
             pause--;
-            return null;
+            return cave && caves.isSearching() ? CoglingStatus.NOTHING : null;
         }
         long now = level.getGameTime();
         if (spot == null) {
             if (now >= noneUntil) { // looking through the inventories takes a while, and whoever wants a lamplighter puts torches in once
                 noneUntil = now + ASK_AGAIN;
-                noDry = supply.held(DRY) == 0 && supply.with(DRY) == null;
+                noDry = supply.held(DRY) == 0 && supply.with(DRY) == null && !(cave && caves.canMake()) && !(street && lanterns.hasAny());
                 if (noDry) Wishes.tell(c, net.minecraft.world.item.Items.TORCH, 2 * ARMFUL);
                 noWet = !c.swims() || supply.held(WET) == 0 && supply.with(WET) == null;
             }
             if (noDry && noWet) return null;
-            spot = search(level);
+            spot = cave ? caves.search(level, p -> isDark(level, p) && level.getFluidState(p).isEmpty()) : search(level);
+            if (spot != null && cave) {
+                wet = false;
+                swept = false;
+            }
             if (spot == null) {
+                if (street && swept && supply.held(lanterns::isMine) > 0) return supply.giveBack(lanterns::isMine);
                 if (swept && supply.held(ANY) > 0) return supply.giveBack(ANY); // all of it is lit: the rest of the armful goes back
-                return null;
+                return cave && caves.isSearching() ? CoglingStatus.NOTHING : null; // it waits out there until it knows where to go on
             }
         }
         if (!isDark(level, spot)) {
             spot = null;
             return CoglingStatus.WORKING;
         }
-        CoglingStatus s = supply.fetch(wet ? WET : DRY, x -> true, 1, ARMFUL);
+        if (street && !wet && lanterns.hasAny()) {
+            lanterns.plan(level, spot);
+            if (!lanterns.isBusy()) c.travel().avoid(spot);
+            spot = null;
+            return CoglingStatus.WORKING;
+        }
+        if (cave && !wet && supply.held(DRY) == 0 && supply.with(DRY) == null && caves.canMake()) {
+            CoglingStatus made = caves.make(level);
+            if (made != null) {
+                if (made == CoglingStatus.STUCK || made == CoglingStatus.UNREACHABLE) spot = null;
+                return made;
+            }
+        }
+        CoglingStatus s = supply.fetch(wet ? WET : DRY, x -> true, 1, cave ? Caves.ARMFUL : ARMFUL);
         if (s == CoglingStatus.STUCK || s == CoglingStatus.UNREACHABLE) {
             if (wet) noWet = true;
             else noDry = true;
@@ -109,8 +146,18 @@ final class Lamps {
             case ARRIVED -> { }
         }
         place(level, spot);
+        if (cave) caves.lit(level, spot);
         spot = null;
         pause = PAUSE;
+        return CoglingStatus.WORKING;
+    }
+
+    private CoglingStatus build(ServerLevel level) {
+        CoglingStatus s = lanterns.build(level);
+        if (s != null) return s;
+        pause = PAUSE;
+        c.service().add(net.coglings.card.Job.MAINTAIN, 1);
+        c.award("lamplighter");
         return CoglingStatus.WORKING;
     }
 
@@ -145,9 +192,10 @@ final class Lamps {
         boolean water = here.is(Blocks.WATER) && here.getFluidState().isSource();
         if (water ? noWet : noDry || !here.isAir()) return false;
         if (level.getBrightness(LightLayer.BLOCK, p) > 0) return false;
+        if (lanterns.isByCandle(p)) return false;
         BlockPos under = p.below();
         BlockState floor = level.getBlockState(under);
-        return floor.isFaceSturdy(level, under, Direction.UP) && floor.isValidSpawn(level, under, water ? EntityType.DROWNED : EntityType.ZOMBIE) && job.usable(p) && !c.travel().isAvoided(p) && level.mayInteract(c.hands(), p);
+        return floor.isFaceSturdy(level, under, Direction.UP) && floor.isValidSpawn(level, under, water ? EntityType.DROWNED : EntityType.ZOMBIE) && (c.is(Specialty.TORCH_QUIVER) ? job.ticking(p) : job.usable(p)) && !c.travel().isAvoided(p) && level.mayInteract(c.hands(), p);
     }
 
     /** As if a player had placed it, so land claims have their say. */

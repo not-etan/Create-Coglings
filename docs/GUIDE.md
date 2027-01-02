@@ -207,14 +207,19 @@ Right-click a Cogling with a Brush and choose **Upgrades**. Without a specialty 
 | Crafter | Tally Board | Restocker | Keeps as many in stock as you say, without being asked |
 | Crafter | Blueprint Roll | Outfitter | Makes what your crew runs out of |
 | Hauler, Postie, Deckhand | Catcher's Mitt | Catcher, Relay Postie, Catcher | Throws its load to the next one that has a mitt |
-| Hauler, Postie, Deckhand | Sorting Satchel | Sorter, Letter Carrier, Sorter | Takes up to four different things on one trip |
+| Hauler, Postie, Deckhand, Steward, Merchant | Sorting Satchel | Sorter, Letter Carrier, Sorter, Head Waiter, Peddler | Takes up to four different things on one trip |
 | Hauler, Runner, Deckhand, Herder | Hose Reel | Tanker, Tank Runner, Tanker, Milker | Also carries fluids along a route. Counts as a Tank Pack |
 | Postie | Parcel Twine | Packer | Packs what is in a chest with a name on a sign, and delivers it |
 | Postie | Mail Glider | Air Mail Pilot | Sends your package by air when you are outdoors |
 | Porter | Tool Roll | Squire | Hands you a new tool or more blocks when yours run out |
 | Porter | Trail Compass | Pathfinder | Hold a Compass out to it, and it leads you back the way you came |
 | Porter | Camp Stove | Camp Cook | Cooks the raw food it carries while you rest |
+| Cook | Camp Stove | Field Cook | A stove of its own, so it cooks wherever it is |
 | Runner | Guide's Flag | Guide | Leads you along its route and waits for you |
+| Steward | Picnic Basket | Butler | Brings you food when you get hungry, also at work |
+| Merchant | Brass Scales | Buyer | Spends your emeralds on what its filter asks for |
+| Cook | Recipe Box | Larder Cook | Cooks ahead, so that favourites never run out |
+| Stock Keeper | Stock Slate | Stocktaker | Tells you when something in storage runs low |
 | Medic | Doctor's Bag | Field Medic | Packs two potions and eight meals from its chests and goes on treating you with them, also in a traveling party |
 | Medic | Hot Water Bottle | Nurse | Everybody who stays within 4 blocks slowly gets well, and nobody needs a bandage |
 | Medic | Flask Sling | Battle Medic | Packs three potions and throws them to whoever is hurt, up to 8 blocks away. By hand when a monster is too close |
@@ -282,6 +287,10 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 | Trail Compass | Good Pace or Safety Line | Torch Bearer or Old Camps | Watchful or Helping Hand | Glowing Trail |
 | Camp Stove | Quick Flame or Well Seasoned | Big Pan or Keeps Simmering | Pass It Round or Helping Hand | Warm Stove |
 | Guide's Flag | Good Pace or Tea Break | Patient or Storyteller | Watchful or Teacher | Tour Group |
+| Picnic Basket | Hot Service or Well Seasoned | Room Service or Second Plate | Teacher or Helping Hand | Packed Lunch |
+| Brass Scales | Knows Everyone or Regular | Bargain Hunter or Worldly | Teacher or Alarm | Two Prices |
+| Recipe Box | Nothing Wasted or Well Seasoned | Dish of the Day or Night Shift | Teacher or Tidy | Full Menu |
+| Stock Slate | Forecast or Morning Report | Rush Order or Sharp Eye | Teacher or Helping Hand | Has It Made |
 | Doctor's Bag | On the Double or Deep Pockets | Roll of Gauze or Antidote | Helping Hand or Watchful | Smelling Salts |
 | Hot Water Bottle | Hot Cocoa or Warm Gears | Warm Room or Deep Rest | Teacher or Helping Hand | Golden Glow |
 | Flask Sling | Bitter Pill or Sweet Aftertaste | Strong Arm or Two from One | Teacher or Watchful | Battle Brew |
@@ -314,6 +323,12 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 - **Tally Board.** Put what you want in stock on the card's filter, and set the number on the mark of the Packager (64 if you set none). The Crafter starts again when a quarter is missing.
 - **Blueprint Roll.** The Crafter makes what other Coglings at the same chest run out of.
 
+**Kitchens, shops and storage.**
+- **Picnic Basket.** The Steward needs its pantry and a table as before. It brings food to whoever of your crew's players gets hungry within its range, and leaves golden apples alone. What you ordered last is what you like best.
+- **Recipe Box.** The Cook remembers what guests order or take and keeps 16 of it ready. It always leaves eight of every ingredient.
+- **Brass Scales.** Put what you want to buy into the filter slot of the Merchant's card. Without a filter it buys nothing and says so.
+- **Stock Slate.** Right-click a Stock Keeper with it while it sits at its Stock Ticker. It writes to its owner when something runs low.
+
 **On the farm.** Crops in rows of different kinds grow faster. That is a rule of Minecraft, and a Sower with Straight Rows makes use of it. A Seed Drill and a Compost Drum in one field help each other.
 
 **Letters and guests.** A Parcel Twine turns a chest with a name on its sign into an outbox. Whoever stands beside a Guide when it leaves a stop is its guest. For a quarry, a Miner with an Earth Scoop needs the card's corners switched on and two marks.
@@ -321,7 +336,7 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 **What you can see.** Upgrades show on the body. A pack is a pair of cylinders on its back, with the winding key between them (on top of the shell of a Scuttler): the tank shows its fluid and how full it is, the Winding Pack shows two steel springs, which are pressed together as they are wound. The Cargo Frame is an open crate on its back with the load looking out, covered with a cloth while it is empty. The Speedometer is worn on the right wrist, the Lens over the right eye. Under a low ceiling a Cogling ducks, so its hat fits through where it does. With a Duty Roster, the card that waits for its turn sticks out of a belt pocket, with a stripe in the colour of its job. A Pocket Jukebox is a little box with a brass horn, and its record turns while it plays.
 
 ## Two jobs and service pins
-**Spare-time job.** Tick "Only in spare time" behind the three dots of a Punch Card, and give it to a Cogling with a Duty Roster that already has a first card. When there has been nothing to do on the first for 5 seconds, it turns to the second. It comes back as soon as it is called, and otherwise every 30 seconds to have a look. What calls it: the signal on its first card, a machine that is due, an order or a guest at the table, a package to deliver, a fire, a monster, a mate's whistle, or somebody who is hurt or runs out of air. Its kitchen or workshop stays on the Order Pad meanwhile. If it can't do anything about a call, it doesn't listen for 10 seconds. What it has in its arms is put away and taken out again with the card it belongs to, and a guard who also herds has a tool for each job. The two jobs must lie within its range of each other (48 blocks). If both cards carry fluids, it stays at one until its tank is empty, because it has only one tank. A sneaking, empty hand clears the spare-time card first. A Route can't be combined with another job.
+**Spare-time job.** Tick "Only in spare time" behind the three dots of a Punch Card, and give it to a Cogling with a Duty Roster that already has a first card. When there has been nothing to do on the first for 5 seconds, it turns to the second. It comes back as soon as it is called, and otherwise every 30 seconds to have a look. What calls it: the signal on its first card, a machine that is due, an order or a guest at the table, somebody hungry a Picnic Basket is for, a package to deliver, a fire, a monster, a mate's whistle, or somebody who is hurt or runs out of air. Its kitchen or workshop stays on the Order Pad meanwhile. If it can't do anything about a call, it doesn't listen for 10 seconds. What it has in its arms is put away and taken out again with the card it belongs to, and a guard who also herds has a tool for each job. The two jobs must lie within its range of each other (48 blocks). If both cards carry fluids, it stays at one until its tank is empty, because it has only one tank. A sneaking, empty hand clears the spare-time card first. A Route can't be combined with another job.
 
 **Service record.** Each Cogling counts what it has done in each job, also when you carry it around as an item. Pins on an enamel plate show it, on its chest or on the sides of a shell, in iron, gold or diamond (say 1,000, 10,000 and 100,000 items hauled); it wears its best three. Sneak while you look at it with goggles to read the record. Pins change nothing about its work.
 

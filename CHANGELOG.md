@@ -18,6 +18,7 @@
 - Specialties for building and digging: Folding Crane, Earth Scoop, Treasure Compass, Jackhammer, Wrecking Ball, Pry Bar and Mason's Chisel
 - Specialties for deliverers: Catcher's Mitt, Sorting Satchel, Hose Reel, Parcel Twine, Mail Glider, Tool Roll, Trail Compass, Camp Stove and Guide's Flag
 - Specialties for machines and workshops: Pantograph, Signal Book, Load Gauge, Racing Crank, Flywheel Hub, Fire Tongs, Thermometer, Tally Board and Blueprint Roll
+- Specialties for those who serve: Picnic Basket (brings food to whoever gets hungry at work), Brass Scales (spends your emeralds on what you ask for), Recipe Box and Stock Slate. Cooks can wear a Camp Stove, Stewards and Merchants a Sorting Satchel
 - Specialties for boats, cars, ships and trains: Ticket Punch (waits for passengers and comes when you wait at a stop), Loading List, Plow, Storm Boots, Railway Watch and Starting Handle
 - New upgrades: the Magnet Coil draws in what lies around, the Throwing Arm throws what it delivers, the Flywheel Drive gets faster on long ways, and the Hasty Spring is quick while well wound. Put in another spring or other gears, and the old ones come back to you
 - Twelve more upgrades. For the legs and hands: Spring Heels, Extendo Arms, Sorting Rack, Crew Toolbox, Ender Pouch and Lamp Belt. For winding and Redstone: Little Water Wheel, Pocket Lightning Rod, Throttle Valve and Link Antenna. The Ender Tether saves a Cogling that breaks, and the Sturdy Casing adds a slot

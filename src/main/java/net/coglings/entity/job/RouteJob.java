@@ -48,7 +48,7 @@ abstract class RouteJob extends WorkJob {
     protected boolean hasTraded() { return false; }
 
     /** What keeps it at this stop; null when it can go. */
-    enum Hold { BUSY, TIME, SIGNAL, WINDING, OWNER, CONTROLS, YARD }
+    enum Hold { BUSY, TIME, SIGNAL, WINDING, OWNER, CONTROLS, YARD, DIVERS }
 
     /** @param busy it has something to do here; @param vehicle its own id, or null on foot; @param ticks how long it takes to the next stop, as far as it knows; @param cost of each of them */
     @Nullable
@@ -185,7 +185,7 @@ abstract class RouteJob extends WorkJob {
     }
 
     /** 0, or for how long nobody has to keep this place loaded for it. */
-    protected int nap(@Nullable Hold h) { return h == null || h == Hold.BUSY || h == Hold.TIME || h == Hold.YARD || idle < AWAKE ? 0 : h == Hold.OWNER ? NAP / 6 : NAP; }
+    protected int nap(@Nullable Hold h) { return h == null || h == Hold.BUSY || h == Hold.TIME || h == Hold.YARD || h == Hold.DIVERS || idle < AWAKE ? 0 : h == Hold.OWNER ? NAP / 6 : NAP; }
 
     protected abstract double place();
 

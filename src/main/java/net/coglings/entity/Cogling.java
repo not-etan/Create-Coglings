@@ -420,6 +420,11 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             setStatus(CoglingStatus.ADRIFT);
             return;
         }
+        if (aboard.dives(status()) instanceof CoglingStatus back) {
+            if (job != null) job.interrupt();
+            setStatus(back);
+            return;
+        }
         if (party.inLine() instanceof CoglingStatus winding) {
             dockVisit.leave();
             setStatus(winding);
@@ -535,7 +540,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (!isCarrying() || hasNothing(s) || shift >= SHIFT + FINISH) changeShift(); // what it has in its arms is brought away first, if that is possible
     }
 
-    private static boolean hasNothing(CoglingStatus s) {
+    static boolean hasNothing(CoglingStatus s) {
         return switch (s) { case NOTHING, RESTING, BLOCKED, UNREACHABLE, WATCHING, STANDBY, STUCK, GONE, UNFIT, AWAY, ADRIFT, FORBIDDEN, DRY, NO_ROD -> true; default -> false; };
     }
 

@@ -42,7 +42,7 @@ public final class Swim {
 
     /** Before it moves. */
     void look() {
-        afloat = c.has(Upgrade.SEALS) && c.isInWater() && !c.isPassenger() && c.getFluidHeight(FluidTags.WATER) > (afloat ? SHALLOW : DEEP) && (c.level().isClientSide || c.aboard().ship() == null) && Ships.under(c) == null;
+        afloat = c.has(Upgrade.SEALS) && c.isInWater() && !c.isPassenger() && c.getFluidHeight(FluidTags.WATER) > (afloat ? SHALLOW : DEEP) && (c.level().isClientSide || c.aboard().ship() == null) && (Ships.under(c) == null || c.aboard().dive().isOut());
         if (!afloat) heading = Vec3.ZERO;
     }
 

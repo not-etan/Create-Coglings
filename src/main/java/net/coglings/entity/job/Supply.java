@@ -27,6 +27,8 @@ final class Supply {
 
     void forget() { store = null; }
 
+    boolean hasStores() { return !stores.isEmpty(); }
+
     int held(Predicate<ItemStack> what) {
         int n = 0;
         for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && what.test(s)) n += s.getCount();

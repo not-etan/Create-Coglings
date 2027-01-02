@@ -276,7 +276,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             /** Down on the floor, unless it swims there, or climbs: a ladder is no floor, but the way leads through each of its blocks. */
             @Override protected double getGroundY(Vec3 at) {
                 BlockPos p = BlockPos.containing(at);
-                return has(Upgrade.SEALS) && level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER) || Climb.is(level, p) || Climb.is(level, p.below()) ? at.y : super.getGroundY(at);
+                if (has(Upgrade.SEALS) && level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER)) return at.y;
+                BlockPos shaft = Climb.blockAt(Cogling.this, at); // on a ship the ladder is not where it shows
+                return Climb.is(level, shaft) || Climb.is(level, shaft.below()) ? at.y : super.getGroundY(at);
             }
             /** Half way up a ladder it still knows where it is going. */
             @Override protected boolean canUpdatePath() { return super.canUpdatePath() || Climb.isOn(Cogling.this); }
@@ -1861,6 +1863,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** Scaffolding lets through whoever means to go down. A player sneaks for that; a Cogling's way says so. */
     @Override public boolean isDescending() { return !level().isClientSide && Climb.goesDown(this); }
+    /** Sable asks this, not isDescending, before it lets anyone down through a ship's scaffolding. */
+    @Override public boolean isShiftKeyDown() { return super.isShiftKeyDown() || !level().isClientSide && travel != null && Climb.sinksAboard(this); }
     @Override public boolean removeWhenFarAway(double d) { return false; }
     @Override public boolean requiresCustomPersistence() { return true; }
     @Override protected boolean shouldDespawnInPeaceful() { return false; }
@@ -1893,10 +1897,22 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         super.tick();
     }
 
+    /**
+     * Sable checks whoever stands on a ship against the blocks around, once for every 64th of a block that they move in a tick. The weight the game gives
+     * anything at rest is five of those, and a crew at its cranks spent most of its time there. A hair's weight keeps it on deck just as well.
+     */
+    private static final double REST_WEIGHT = -0.01;
+
+    private void restOnDeck(Vec3 input) {
+        Vec3 v = getDeltaMovement();
+        if (onGround() && v.y < REST_WEIGHT && v.y > -0.1 && v.x * v.x + v.z * v.z < 1.0E-8 && input.lengthSqr() < 1.0E-8 && Ships.under(this) != null) setDeltaMovement(v.x, REST_WEIGHT, v.z);
+    }
+
     @Override
     public void travel(Vec3 input) {
         swim.look();
         if (!swim.isAfloat()) {
+            if (!level().isClientSide) restOnDeck(input);
             super.travel(input);
             if (!level().isClientSide) Climb.move(this);
             return;

@@ -148,7 +148,7 @@
 	"quest.4C06BB1905286336.quest_desc": ["Stand a Backtank in the area of a Mechanic that can swim. It brings air to players who are running out of breath, and tops up the Backtank on your back."],
 	"quest.4C06BB1905286336.quest_subtitle": "Air for divers.",
 	"quest.4C06BB1905286336.title": "A Breath of Fresh Air",
-	"quest.4C06BECC742B792A.quest_desc": ["Put two chests down, with something in one of them. Right-click both with the card. Blue is where things come from, orange is where they go, and another click switches between them.", "", "Then right-click the Cogling with the card, and it sets off. To take its job away again, sneak and right-click it with an empty hand."],
+	"quest.4C06BECC742B792A.quest_desc": ["Put two chests down. With the card, right-click the one to take from, then the one to deliver to. Blue is where things come from, orange is where they go. Another click on a mark changes it.", "", "Then right-click the Cogling with the card, and it sets off. To take its job away again, sneak and right-click it with an empty hand."],
 	"quest.4C06BECC742B792A.quest_subtitle": "Step 4: the first job.",
 	"quest.4C06BECC742B792A.title": "Fetch and Carry",
 	"quest.4C06C8B6306AD8DE.quest_desc": ["Sneak and right-click a redstone source or a gauge with the card. The Cogling then only works while it is on. Sneak-click it again for the opposite.", "", "Nearly every job can have such a lookout."],

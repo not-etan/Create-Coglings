@@ -86,7 +86,7 @@ public class QuestGen {
             "", "The card stays with you, so one card can brief a whole crew.")
             .after("wind").shown().shape("square", 1.25).have("create_coglings:punch_card").gift("create_coglings:punch_card", 2).gift("minecraft:chest", 2).xp(50).add();
         quest("haul", 0, -1.25, "Fetch and Carry", "Step 4: the first job.",
-            "Put two chests down, with something in one of them. Right-click both with the card. Blue is where things come from, orange is where they go, and another click switches between them.",
+            "Put two chests down. With the card, right-click the one to take from, then the one to deliver to. Blue is where things come from, orange is where they go. Another click on a mark changes it.",
             "", "Then right-click the Cogling with the card, and it sets off. To take its job away again, sneak and right-click it with an empty hand.")
             .after("punch_card").shown().icon("minecraft:chest").deed("first_job", "Have a Cogling do its first work").gift("minecraft:bread", 4).xp(50).add();
         quest("goggles", 1.5, -1.25, "See What They See", "Step 5: if something looks wrong.",

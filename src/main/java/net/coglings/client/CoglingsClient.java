@@ -68,7 +68,7 @@ public class CoglingsClient {
         java.util.List<Item> items = new java.util.ArrayList<>(java.util.List.of(ModRegistry.COGLING_ITEM.get(), ModRegistry.WINDING_DOCK_ITEM.get(), ModRegistry.PUNCH_CARD.get(), ModRegistry.JOB_BOARD_ITEM.get(), ModRegistry.CREW_LEDGER.get(), ModRegistry.ORDER_PAD.get(), ModRegistry.BRASS_POLE_ITEM.get()));
         for (net.coglings.Upgrade u : net.coglings.Upgrade.values()) items.add(u.item());
         items.addAll(java.util.List.of(net.coglings.record.Records.BLANK.get(), net.coglings.record.Records.RECORD.get()));
-        items.addAll(java.util.List.of(ModRegistry.CARD_RACK_ITEM.get(), ModRegistry.CUBBY_ITEM.get()));
+        items.addAll(java.util.List.of(ModRegistry.CUBBY_ITEM.get()));
         for (Item i : items)
             TooltipModifier.REGISTRY.register(i, new ItemDescription.Modifier(i, FontHelper.Palette.STANDARD_CREATE).andThen(TooltipModifier.mapNull(KineticStats.create(i))));
         ItemProperties.register(ModRegistry.PUNCH_CARD.get(), Coglings.id("written"), (s, l, e, n) -> s.has(ModRegistry.WORK_CARD.get()) ? 1F : 0F);

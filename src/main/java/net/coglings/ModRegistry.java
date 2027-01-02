@@ -75,11 +75,6 @@ public final class ModRegistry {
     public static final Supplier<BlockEntityType<net.coglings.board.JobBoardBlockEntity>> JOB_BOARD_BE = BLOCK_ENTITIES.register("job_board", () ->
         BlockEntityType.Builder.of(net.coglings.board.JobBoardBlockEntity::new, JOB_BOARD.get()).build(null));
 
-    public static final DeferredBlock<net.coglings.rack.CardRackBlock> CARD_RACK = BLOCKS.registerBlock("card_rack", net.coglings.rack.CardRackBlock::new,
-        BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5F, 3F).sound(SoundType.WOOD).noOcclusion().ignitedByLava());
-    public static final Supplier<BlockEntityType<net.coglings.rack.CardRackBlockEntity>> CARD_RACK_BE = BLOCK_ENTITIES.register("card_rack", () ->
-        BlockEntityType.Builder.of(net.coglings.rack.CardRackBlockEntity::new, CARD_RACK.get()).build(null));
-
     public static final DeferredBlock<net.coglings.cubby.CubbyBlock> CUBBY = BLOCKS.registerBlock("cubby", net.coglings.cubby.CubbyBlock::new,
         BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2F, 3F).sound(SoundType.WOOD).ignitedByLava());
     public static final Supplier<BlockEntityType<net.coglings.cubby.CubbyBlockEntity>> CUBBY_BE = BLOCK_ENTITIES.register("cubby", () ->
@@ -93,7 +88,6 @@ public final class ModRegistry {
     public static final DeferredItem<com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem> INCOMPLETE_COGLING = ITEMS.registerItem("incomplete_cogling", com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem::new, new Item.Properties().fireResistant());
     public static final DeferredItem<BlockItem> WINDING_DOCK_ITEM = ITEMS.registerSimpleBlockItem(WINDING_DOCK);
     public static final DeferredItem<BlockItem> JOB_BOARD_ITEM = ITEMS.registerSimpleBlockItem(JOB_BOARD);
-    public static final DeferredItem<BlockItem> CARD_RACK_ITEM = ITEMS.registerSimpleBlockItem(CARD_RACK);
     public static final DeferredItem<BlockItem> CUBBY_ITEM = ITEMS.registerSimpleBlockItem(CUBBY);
     public static final DeferredItem<BlockItem> BRASS_POLE_ITEM = ITEMS.registerSimpleBlockItem(BRASS_POLE);
     public static final DeferredItem<net.coglings.entity.CrewLedgerItem> CREW_LEDGER = ITEMS.registerItem("crew_ledger", net.coglings.entity.CrewLedgerItem::new, new Item.Properties().stacksTo(1));
@@ -101,6 +95,9 @@ public final class ModRegistry {
     public static final DeferredItem<PunchCardItem> PUNCH_CARD = ITEMS.registerItem("punch_card", PunchCardItem::new, new Item.Properties().stacksTo(16));
     public static final Map<Upgrade, DeferredItem<PartItem>> UPGRADES = new EnumMap<>(Upgrade.class);
     static { for (Upgrade u : Upgrade.values()) UPGRADES.put(u, ITEMS.register(u.id, () -> new PartItem(u))); }
+
+    private static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, Coglings.ID);
+    static { FEATURES.register("lost_cogling", net.coglings.entity.LostCogling::new); }
 
     public static final Supplier<MenuType<PunchCardMenu>> PUNCH_CARD_MENU = MENUS.register("punch_card", () -> IMenuTypeExtension.create(PunchCardMenu::new));
 
@@ -121,12 +118,11 @@ public final class ModRegistry {
             out.accept(WINDING_DOCK_ITEM.get());
             out.accept(PUNCH_CARD.get());
             out.accept(JOB_BOARD_ITEM.get());
-            out.accept(CARD_RACK_ITEM.get());
             out.accept(CUBBY_ITEM.get());
             out.accept(BRASS_POLE_ITEM.get());
             out.accept(CREW_LEDGER.get());
             out.accept(ORDER_PAD.get());
-            for (Upgrade u : Upgrade.values()) out.accept(u.item());
+            for (Upgrade u : Upgrade.values()) if (u.isOfUse()) out.accept(u.item());
             net.coglings.record.Records.show(out::accept);
         }).build());
 
@@ -144,6 +140,7 @@ public final class ModRegistry {
         COMPONENTS.register(bus);
         TABS.register(bus);
         DISPLAYS.register(bus);
+        FEATURES.register(bus);
         net.coglings.record.Records.register(bus);
         net.coglings.entity.Noise.register(bus);
     }

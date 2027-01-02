@@ -204,6 +204,13 @@ final class Forester {
         return false;
     }
 
+    /** Another foot of the trunk that it has just cut. */
+    @Nullable
+    BlockPos nextFoot(ServerLevel level, BlockPos pos) {
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) if (isFoot(level, p, level.getBlockState(p)) && job.mayUse(p) && level.mayInteract(c.hands(), p)) return p.immutable();
+        return null;
+    }
+
     /** One tick at the foot of the tree. True when that is the end of it. */
     boolean chop(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);

@@ -208,7 +208,7 @@ final class Garden extends Rounds {
             if (chore != null && !Claims.claim(level, chore.at, c.getUUID())) chore = null;
             hands = 0;
             if (chore == null) {
-                if (swept && leftovers) {
+                if (swept && (leftovers || c.isCarrying())) {
                     CoglingStatus s = supply.giveBack(x -> true);
                     if (s != null) return s;
                     leftovers = false;

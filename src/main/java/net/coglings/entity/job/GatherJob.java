@@ -64,8 +64,11 @@ public class GatherJob extends WorkJob {
             if (c.tickCount % 10 != 0) return c.status().isStationed() ? CoglingStatus.NOTHING : c.status();
             item = nearest();
             if (item == null) {
-                if (c.isCarrying()) delivering = true;
-                else rest = 30;
+                if (c.isCarrying()) {
+                    delivering = true;
+                    return deliver();
+                }
+                rest = 30;
                 return unreachableOr(CoglingStatus.NOTHING);
             }
         }

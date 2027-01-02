@@ -92,14 +92,17 @@ final class Roundup {
     /** Everyone near sees it, but for the animal there is none. */
     private static void rope(Animal a, @Nullable Cogling to) { if (a.level() instanceof ServerLevel l) l.getChunkSource().broadcast(a, new ClientboundSetEntityLinkPacket(a, to)); }
 
-    /** The animal comes along, whatever else it has on its mind. */
-    private void follow(Animal a, double far, @Nullable BlockPos in) {
-        double gap = 1.7 + 0.7 * line.indexOf(a);
+    /** The animal comes along, whatever else it has on its mind. In a line each walks behind the one in front of it: two abreast would get stuck in the gate. */
+    private void follow(Animal a, @Nullable BlockPos in) {
+        int i = line.indexOf(a);
+        net.minecraft.world.entity.Entity before = i == 0 ? c : line.get(i - 1);
+        double far = a.distanceTo(before), gap = i == 0 ? 1.7 : 1.3;
+        if (i > 0) in = null;
         a.goalSelector.disableControlFlag(Goal.Flag.MOVE); // it gets it back by itself soon after
         if (in != null) {
             if (c.tickCount % STEP == 0) a.getNavigation().moveTo(in.getX() + 0.5, in.getY(), in.getZ() + 0.5, 1.15);
         } else if (far < gap) a.getNavigation().stop();
-        else if (c.tickCount % STEP == 0 || a.getNavigation().isDone()) a.getNavigation().moveTo(c, far > SLACK ? 1.4 : 1.15);
+        else if (c.tickCount % STEP == 0 || a.getNavigation().isDone()) a.getNavigation().moveTo(before, far > SLACK ? 1.4 : 1.15);
         if (c.tickCount % KNOT == 0) rope(a, c); // also for those who have only just come
     }
 
@@ -259,6 +262,7 @@ final class Roundup {
                 stray = null;
                 tie(level, a);
             }
+            line.sort(Comparator.comparingDouble(c::distanceToSqr));
             bell.ring(level, line);
         } else if (line.size() < most() && caught.contains(line.get(0).getUUID())) {
             if (wild(level, line.get(0).getType(), 24) instanceof Animal a) {
@@ -280,7 +284,7 @@ final class Roundup {
         }
         if (++age > PATIENCE) return giveUp(level);
         if (stray != null) {
-            for (Animal a : line) follow(a, c.distanceTo(a), null);
+            for (Animal a : line) follow(a, null);
             switch (approach.to(stray, REACH)) {
                 case MOVING -> { return CoglingStatus.WALKING; }
                 case FAILED -> {
@@ -315,14 +319,14 @@ final class Roundup {
         if (r == Travel.Result.FAILED && c.travel().inReach(home.pos())) r = Travel.Result.ARRIVED;
         switch (r) {
             case MOVING -> {
-                for (Animal a : line) follow(a, c.distanceTo(a), null);
-                if (far > SLACK + line.size() - 1) c.getNavigation().stop(); // it waits for those that dawdle
+                for (Animal a : line) follow(a, null);
+                if (far > SLACK + 1.5 * (line.size() - 1)) c.getNavigation().stop(); // it waits for those that dawdle
                 return CoglingStatus.WALKING;
             }
             case FAILED -> { return giveUp(level); }
             case ARRIVED -> {
                 c.travel().stop();
-                for (Animal a : line) follow(a, c.distanceTo(a), BlockPos.containing(Ships.centre(level, home.pos()))); // past it, and in
+                for (Animal a : line) follow(a, BlockPos.containing(Ships.centre(level, home.pos()))); // past it, and in
             }
         }
         inside++;

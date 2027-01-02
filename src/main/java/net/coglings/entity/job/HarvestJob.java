@@ -203,8 +203,8 @@ public class HarvestJob extends WorkJob {
         }
         if (tree) {
             if (!forester.chop(level, crop)) return CoglingStatus.WORKING; // a tree takes more than one blow
-            crop = null;
-            if (!deposits.isEmpty() && c.isCarrying()) delivering = true; // a tree is a load and more
+            crop = c.isFull() ? null : forester.nextFoot(level, crop); // the rest of a thick trunk, before it goes off with a single log
+            if (crop == null && !deposits.isEmpty() && c.isCarrying()) delivering = true; // a tree is a load and more
             return CoglingStatus.WORKING;
         }
         if (coral && reef.isByHand(level) && byHand++ < BY_HAND) { // without a tool it has to be careful

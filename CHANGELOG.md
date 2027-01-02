@@ -40,6 +40,10 @@
 - Beekeeper: a Herd Cogling bottles the honey of full hives, or cuts the combs with its shears, without upsetting the bees
 - Lights under water: a Maintenance Cogling with Sealed Joints puts sea lanterns, sea pickles or lanterns from its marked chests on the dark sea floor of its area
 - Coral: a Harvest Cogling with a Silk Touch axe or pickaxe cuts living coral and always leaves some. With bone meal it slowly grows more in warm oceans
+- Flooded rooms: a Maintenance Cogling with Sealed Joints and a Sponge on its head dries out the room at its mark, as long as the water is closed in
+- Air for divers: a Maintenance Cogling with Sealed Joints brings air from a Backtank in its area to players who are running out of it
+- Ink: a Herd Cogling with Sealed Joints tickles squid, which each let go of an ink sac unhurt
+- New settings: `dryRooms`, `bringAir`, `tickleSquid`, `tickleEvery`
 - A Harvest Cogling with empty hands and a brush in its chest brushes out suspicious sand and gravel, in ocean ruins too
 - New settings: `tendReefs`, `brushRelics`
 - New settings: `lightUp`, `digMarks`, `tendHives`

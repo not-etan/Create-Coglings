@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Winding a Cogling by hand is twice as quick and half as tiring: 20 seconds for a full spring. A world or server that already has a settings file keeps its old `handWind` of 120 until you change it to 240
+- The Cogling recipe turns up in the recipe book with your first brass ingot instead of your first clock, and the Winding Dock follows with your first Cogling
 - Order Pad: links to one of Create's stock networks, shows what is in stock from anywhere, and sends for it
 - The Order Pad also sends things back: a Cogling with a sorting card fetches them from you and takes them to the Packager
 - Crafting Kit, a new upgrade: a Cogling makes what you order on the Order Pad, at a crafting table, in furnaces and under a Mechanical Press. What is missing on the way, such as iron sheets, is made first

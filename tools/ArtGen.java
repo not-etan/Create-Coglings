@@ -406,6 +406,21 @@ public class ArtGen {
 
     /** what makes a specialist at sea, on the road and beside a sickbed */
     static void transportSpecialties() throws IOException {
+        Map<Character, Integer> p = letters(); // x leather seam to v light leather, r dark red to S light red, W white, e E glass
+        p.put('x', 0x3b1d10); p.put('t', 0x6b381f); p.put('u', 0x995734); p.put('v', 0xad6840); p.put('q', 0x6e1916); p.put('r', 0x8c211c); p.put('R', 0xc2392f); p.put('S', 0xe56f5a); p.put('W', 0xf0eee9); p.put('w', 0xc8c3b9); p.put('e', 0x6f8f94); p.put('V', 0xb4d4d7); p.put('U', 0xdff3f2);
+        Img g = new Img(16, 16, 81); g.art(0, 0, p, // doctor's bag
+            "................", "......xxxx......", ".....xt..tx.....", ".....x....x.....", "..xxxxx65xxxxx..", ".xuuuuuu4uuuutx.", ".xvvvvvvvvvvutx.", ".xvvvvwWWwvvutx.", ".xvuuuWRRWuuutx.", ".xvuwWWRRWWwutx.", ".xvuWSRRRRRWutx.", ".xvuWRRRRRrWutx.", ".xvuwWWRRWWwutx.", ".xuuuuWRrWuuttx.", ".xttttwWWwttttx.", "..xxxxxxxxxxxx.."); g.save("item/doctors_bag");
+        g = new Img(16, 16, 82); g.art(0, 0, p, // hot water bottle
+            "......0000......", "......0650......", ".....q0440q.....", "......qSRq......", "......qSRq......", "....qqqSRrqq....", "...qRSSSRRRrq...", "..qRSSRRRRRRrq..", "..qSSRSRSRSRrq..", "..qSRRSRSRSrrq..", "..qSRRSRSRSrrq..", "..qRRRSRSRSrrq..", "..qRRRRRRRRrrq..", "..qRRRRRRRrrrq..", "...qrrrrrrrrq...", "....qqqqqqqq...."); g.save("item/hot_water_bottle");
+        g = new Img(16, 16, 83); g.art(0, 0, p, // flask sling: three of them on a strap
+            "................", "................", "xxxxxxxxxxxxxxxx", "xvvuvv65uvvuvvux", "xuutuu54tuutuutx", "xxhgxxxhgxxxhgxx", ".fUV...UV...UV..", "..eV...eV...eV..", ".eUVe.eUVe.eUVe.", ".eSRe.eSRe.eSRe.", ".eSRe.eSRe.eSRe.", ".eRRe.eRRe.eRRe.", ".eRre.eRre.eRre.", "..ee...ee...ee..", "................", "................"); g.save("item/flask_sling");
+        g = new Img(16, 16, 84); g.art(0, 0, p, // diving bell
+            ".......00.......", "......0650......", "......0..0......", ".....jj44jj.....", "....jnoonmlj....", "...jnoonmmmlj...", "...jnonmmmmlj...", "..jnon0550mmlj..", "..jnn5eVVe4mlj..", "..jno5VUVV4mlj..", "..jnn5eVVe3mlj..", "..jnon0430mmlj..", ".jnoonmmmmmmllj.", ".joonnmmmmmlllj.", ".jjjjjjjjjjjjjj.", "..CC........CC.."); g.save("item/diving_bell");
+        g = new Img(16, 16, 85); // life ring
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double dx = x + .5 - 8, dy = y + .5 - 8, d = Math.hypot(dx, dy); if (d > 7.6 || d < 3.2) continue;
+            boolean red = Math.abs(Math.abs(dx) - Math.abs(dy)) < 2.6, edge = d > 6.7 || d < 4; double light = (-dx - dy) / d; g.px(x, y, red ? edge ? 0x6e1916 : light > .7 ? 0xe56f5a : light < -.7 ? 0x8c211c : 0xc2392f : edge ? 0x9a958c : light > .5 ? 0xffffff : light < -.5 ? 0xc8c3b9 : 0xe7e4dd); }
+        for (int[] r : new int[][] {{1, 4}, {1, 11}, {14, 4}, {14, 11}, {4, 1}, {11, 1}, {4, 14}, {11, 14}}) g.px(r[0], r[1], 0xcdb37c); // where the rope goes through
+        g.save("item/life_ring");
     }
 
     /** what of them shows on a Cogling, for client/Wear.java: plain materials, 16 x 8 each, in rows of four, and below them the round face of the shield */

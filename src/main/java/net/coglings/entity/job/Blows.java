@@ -2,14 +2,9 @@ package net.coglings.entity.job;
 
 import com.simibubi.create.content.equipment.potatoCannon.PotatoProjectileEntity;
 import net.coglings.Coglings;
+import net.coglings.Talent;
 import net.coglings.entity.Cogling;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -23,22 +18,29 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 public final class Blows {
     private Blows() {}
 
-    static final int SHARP = 1, GLUE = 2, SKEWER = 4, SPLASH = 8, THICK = 16, EASY = 32;
-    private static final String SHOT = Coglings.ID + ":shot", STUCK = Coglings.ID + ":stuck", SOFT = Coglings.ID + ":soft";
-    private static final int HOLDS = 60, HOLDS_LONG = 100, FREE = 80;
-    private static final double SHARP_DAMAGE = 2.5, GLUE_DAMAGE = 0.5, SOFT_DAMAGE = 1.25, BEHIND = 8;
+    static final int SHARP = 1, GLUE = 2, SKEWER = 4, SPLASH = 8, THICK = 16, EASY = 32, OPENING = 64, CLEAR = 128, CLOSE = 256, GUMS = 512, GROUNDS = 1024;
+    private static final String SHOT = Coglings.ID + ":shot";
+    private static final int HOLDS = 60, HOLDS_LONG = 100;
+    private static final double SHARP_DAMAGE = 2.5, GLUE_DAMAGE = 0.5, OPENING_DAMAGE = 1.5, CLOSEST = 1.5, BEHIND = 8, GLANCES = 0.5;
 
-    static void mark(PotatoProjectileEntity shot, int bits) { if (bits != 0) shot.getPersistentData().putByte(SHOT, (byte) bits); }
+    static void mark(PotatoProjectileEntity shot, int bits) { if (bits != 0) shot.getPersistentData().putInt(SHOT, bits); }
 
     public static void hurt(LivingIncomingDamageEvent e) {
         LivingEntity v = e.getEntity();
         if (!(v.level() instanceof ServerLevel s)) return;
-        int shot = e.getSource().getDirectEntity() instanceof PotatoProjectileEntity p ? p.getPersistentData().getByte(SHOT) : 0;
-        if ((shot & GLUE) == 0 && v.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && v.getPersistentData().getLong(SOFT) > s.getGameTime()) e.setAmount((float) (e.getAmount() * SOFT_DAMAGE));
+        if (e.getSource().getEntity() instanceof LivingEntity by && e.getSource().getDirectEntity() == by && Plight.isStunned(by)) { // it can't lift a hand
+            e.setCanceled(true);
+            return;
+        }
+        if (v instanceof Cogling c && c.workJob() instanceof GuardJob g && g.isSpinning() && c.knows(Talent.HARD_TO_HIT)) e.setAmount((float) (e.getAmount() * GLANCES));
+        int shot = e.getSource().getDirectEntity() instanceof PotatoProjectileEntity p ? p.getPersistentData().getInt(SHOT) : 0;
+        if ((shot & GLUE) == 0) e.setAmount(e.getAmount() * Plight.softer(v, (shot & CLEAR) != 0));
         if (shot == 0) return;
         if ((shot & SHARP) != 0) e.setAmount((float) (e.getAmount() * SHARP_DAMAGE));
+        if ((shot & OPENING) != 0 && v.getHealth() >= v.getMaxHealth()) e.setAmount((float) (e.getAmount() * OPENING_DAMAGE));
         Cogling c = e.getSource().getEntity() instanceof Cogling o ? o : null;
         if (c == null) return;
+        if ((shot & CLOSE) != 0) e.setAmount((float) (e.getAmount() * Math.clamp(CLOSEST + 0.1 * (1.5 - c.distanceTo(v)), 1, CLOSEST)));
         if ((shot & GLUE) != 0) {
             e.setAmount((float) (e.getAmount() * GLUE_DAMAGE));
             glue(s, v, shot);
@@ -47,21 +49,7 @@ public final class Blows {
         if ((shot & SKEWER) != 0) skewer(s, c, v, (PotatoProjectileEntity) e.getSource().getDirectEntity(), shot & ~SKEWER);
     }
 
-    /** It can't take a step for a while. After that the same one can't be glued again at once, or a few pots would hold anybody for good. */
-    private static void glue(ServerLevel s, LivingEntity v, int shot) {
-        if (!canStick(v)) return;
-        int ticks = (shot & THICK) != 0 ? HOLDS_LONG : HOLDS;
-        CompoundTag t = v.getPersistentData();
-        t.putLong(STUCK, s.getGameTime() + ticks + FREE);
-        if ((shot & EASY) != 0) t.putLong(SOFT, s.getGameTime() + ticks);
-        v.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 6, false, false));
-        v.setDeltaMovement(0, Math.min(0, v.getDeltaMovement().y), 0);
-        s.sendParticles(ParticleTypes.ITEM_SLIME, v.getX(), v.getY() + 0.1, v.getZ(), 20, v.getBbWidth() / 2, 0.05, v.getBbWidth() / 2, 0.02);
-        s.playSound(null, v.blockPosition(), SoundEvents.SLIME_ATTACK, SoundSource.NEUTRAL, 0.7F, 0.8F);
-    }
-
-    /** Neither stuck already nor just come loose. */
-    static boolean canStick(LivingEntity e) { return e.getPersistentData().getLong(STUCK) <= e.level().getGameTime(); }
+    private static void glue(ServerLevel s, LivingEntity v, int shot) { Plight.glue(s, v, (shot & THICK) != 0 ? HOLDS_LONG : HOLDS, (shot & EASY) != 0, (shot & GUMS) != 0, (shot & GROUNDS) != 0); }
 
     /** Out on the other side, if another foe stands there and nobody else before it. */
     private static void skewer(ServerLevel s, Cogling c, LivingEntity v, PotatoProjectileEntity shot, int bits) {

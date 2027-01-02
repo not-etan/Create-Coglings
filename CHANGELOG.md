@@ -22,7 +22,8 @@
 - Wrangler, a new trade: leads animals that got out back into their pen
 - Quartermaster, a new trade: mends worn tools and armor at an Anvil, yours too, and hands out tools to the crew around it
 - Paver, a new trade: turns a way you walked into a road, with lamps beside it and small bridges
-- Yardmaster, a new trade: gives each car, boat or ship that comes to a shared stop a free berth, waves it in, and sends it off when its cargo is done
+- Yardmaster, a new trade: gives each car, boat or ship that comes to a shared stop a free berth, where its cargo is loaded and unloaded faster
+- A ship that leaves a quay the way it came turns round on the spot, away from the quay, and no longer gets stuck on it
 - Gardener, a new trade: sweeps snow off paths, mends trampled fields, replants flower beds and feeds a Composter
 - Polisher, a new trade: scrapes copper clean, or down to the age you like, and waxes it
 - Wrecker, a new trade: takes down what a Schematic shows and sorts the blocks into chests

@@ -574,7 +574,10 @@ public final class Crafting {
         boolean right = entry == null;
         for (ItemStack s : out) {
             right |= entry != null && s.is(entry.out().getItem());
-            if (w != null && ItemStack.isSameItem(s, w.what)) w.made[0] += s.getCount();
+            if (w != null && ItemStack.isSameItem(s, w.what)) {
+                w.made[0] += s.getCount();
+                c.award(w.shelf >= 0 ? "job/cook" : "job/craft");
+            }
         }
         if (!right) drop(Component.translatable("create_coglings.craft.odd", entry.out().getHoverName()));
         if (!out.isEmpty()) {

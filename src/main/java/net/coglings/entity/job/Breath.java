@@ -129,6 +129,7 @@ final class Breath {
         level.playSound(null, p.blockPosition(), SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.NEUTRAL, 0.6F, 1.2F);
         level.sendParticles(ParticleTypes.BUBBLE, p.getX(), p.getEyeY(), p.getZ(), 20, 0.3, 0.3, 0.3, 0.05);
         c.service().add(net.coglings.card.Job.MAINTAIN, 1);
+        c.award("job/air");
         return CoglingStatus.WORKING;
     }
 

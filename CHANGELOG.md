@@ -62,7 +62,9 @@
 - A Deployer with a Punch Card no longer resets a Cogling that has that job already, so it can brief whoever walks past
 - New settings: `steamWhistleCalls`, `dockAlarm`
 - Merchant: a Haul Cogling with an emerald in its hand sells what it carries to the villagers around its delivery chests and delivers the emeralds. With too little left for one more trade it keeps that and goes back for more
-- The party: up to four Coglings without a job come along with whoever holds a Lead out to them. They run to keep up for no more than walking costs, wind themselves at docks when you rest, tell you where they are when they lose you, and remember you when they are picked up and put down. To tie the rope on, sneak
+- The party: up to four Coglings come along with whoever holds a Lead out to them. They run to keep up for no more than walking costs, wind themselves at docks when you rest, tell you where they are when they lose you, and remember you when they are picked up and put down. To tie the rope on, sneak
+- Jobs wait while a Cogling travels with you. A Guard with Brass Plating is your bodyguard, and a mechanic winds the party from its Winding Pack and mends it with andesite alloy whenever you stand still
+- The party comes aboard ships with you, and ashore again
 - Turning the key of one in a party winds them all: they line up, each with its hands on the key of the next. Four take less than twice as long as one
 - Porter: the one in the party with a Cargo Frame carries four stacks for you, and picks up what you have no room for
 - Fixed: a Punch Card turned Hand Cranks and Valve Handles instead of marking them
@@ -112,7 +114,7 @@
 - Saplings are no longer cut as if they were ripe crops
 - New display settings: `wornItems`, `holidayHats`, `duckAndCover`
 - Coglings can be named without a name tag, at the top of the screen where you choose a look
-- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 47 quests. Setting: `questChapter`
+- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 68 quests. It opens with six first steps, and the rest turns up as you go. Setting: `questChapter`
 - Coglings can be heard: the key ratchets up as the spring tightens, a low spring ticks slower and slower until it runs down, a new card is greeted, a name is celebrated, and one that can't do its job asks "mwah?"
 - Three new Ponder scenes: jobs that are done in an area, feeding Blaze Burners, and Coglings as Stock Keepers and train conductors. The guide covers them too
 - A pilot that is picked up at the helm puts the controls back to rest, so the ship no longer goes on without it

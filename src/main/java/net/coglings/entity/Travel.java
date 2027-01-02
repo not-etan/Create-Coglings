@@ -206,7 +206,7 @@ public final class Travel {
     /** A deck has an end, but ashore it would run after a ship that sets sail, and be lost: it stays around the marks on its own side. */
     private boolean isHarbour(BlockPos there) {
         boolean any = false;
-        for (WorkPoint p : c.workCard().points()) if (p.ship().isEmpty()) {
+        if (!c.party().isIn()) for (WorkPoint p : c.workCard().points()) if (p.ship().isEmpty()) {
             any = true;
             if (p.pos().distSqr(there) <= HARBOUR * HARBOUR) return true;
         }

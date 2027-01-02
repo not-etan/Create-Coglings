@@ -9,6 +9,8 @@ import net.coglings.CoglingsConfig;
 import net.coglings.ModRegistry;
 import net.coglings.Upgrade;
 import net.coglings.route.Cars;
+import net.coglings.entity.job.GuardJob;
+import net.coglings.entity.job.Tending;
 import net.coglings.ships.Ships;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -34,7 +36,13 @@ public final class Party {
     private static final int REST = 100;
     private final Cogling c;
     @Nullable private UUID leader;
-    private boolean running, told, rests, lost;
+    private boolean running, told, rests, lost, alarmed;
+    private final Tending tending;
+    private final Footsteps steps;
+    private List<Cogling> mates = List.of();
+    /** Where the player stood still last, and since when. */
+    private Vec3 spot = Vec3.ZERO;
+    private long stood;
     /** Where the player was last time a way was looked for, and when it may look again after one that led nowhere. */
     @Nullable private BlockPos aim;
     private long again;
@@ -44,24 +52,33 @@ public final class Party {
     private long since;
     @Nullable private WindingLine line;
 
-    Party(Cogling c) { this.c = c; }
+    Party(Cogling c) {
+        this.c = c;
+        tending = new Tending(c);
+        steps = new Footsteps(c);
+    }
 
     public boolean isIn() { return leader != null; }
     public boolean isLedBy(Player p) { return p.getUUID().equals(leader); }
 
     // ------------------------------------------------------------------------------------------------ coming and going
 
-    /** A Lead held out to one of their own without a job. Sneaking ties the rope on as always. Asked on both sides. */
+    /** A Lead held out to one of their own. What it has to do waits until it stays somewhere again. Sneaking ties the rope on as always. Asked on both sides. */
     boolean isAskedAlong(Player p, InteractionHand hand) {
-        return hand == InteractionHand.MAIN_HAND && p.getItemInHand(hand).is(Items.LEAD) && !p.isShiftKeyDown() && !p.isFakePlayer() && !c.isLeashed() && Cogling.isFriend(c.level(), c.getOwnerUUID(), p)
-            && (c.level().isClientSide ? c.shownJob() == null : !c.hasJob()) && CoglingsConfig.get(CoglingsConfig.PORTER);
+        return hand == InteractionHand.MAIN_HAND && p.getItemInHand(hand).is(Items.LEAD) && !p.isShiftKeyDown() && !p.isFakePlayer() && !c.isLeashed() && Cogling.isFriend(c.level(), c.getOwnerUUID(), p) && CoglingsConfig.get(CoglingsConfig.PORTER);
     }
 
     /** True when it comes along now. */
     boolean ask(Player p) {
         if (isLedBy(p)) {
             leave();
-            c.tell(p, "stays_here");
+            if (c.hasCard() && c.isCarrying()) c.handOver(p); // its arms free for its own work
+            c.changeForTheRoad(false);
+            c.tell(p, c.hasCard() ? "back_to_work" : "stays_here");
+            return false;
+        }
+        if (c.isAtHelm()) {
+            c.tell(p, "under_way");
             return false;
         }
         int most = CoglingsConfig.PARTY_SIZE.get();
@@ -69,13 +86,22 @@ public final class Party {
             p.displayClientMessage(Component.translatable("create_coglings.cogling.party_full", most).withStyle(ChatFormatting.RED), true);
             return false;
         }
+        c.halt();
+        c.quitBoard();
+        c.changeForTheRoad(true);
         join(p.getUUID());
         c.ride().free();
         if (c.isPassenger()) c.stopRiding();
         c.salute();
-        c.tell(p, c.isPaused() ? "comes_along_paused" : "comes_along");
+        greet(p);
         return true;
     }
+
+    private void greet(Player p) {
+        c.tell(p, c.isPaused() ? "comes_along_paused" : isBodyguard() ? c.has(Upgrade.PLATING) ? "comes_along_guard" : "comes_along_unfit" : c.isMechanic() ? "comes_along_mechanic" : "comes_along");
+    }
+
+    private boolean isBodyguard() { return c.workJob() instanceof GuardJob; }
 
     private void join(UUID player) {
         leave();
@@ -85,16 +111,26 @@ public final class Party {
     }
 
     void leave() {
+        if (alarmed) c.setAt(Component.empty());
         leader = null;
         aim = null;
         camp = null;
-        running = told = rests = lost = false;
+        running = told = rests = lost = alarmed = false;
+        tending.stop();
+        steps.forget();
         failures = gone = 0;
         endLine();
     }
 
     /** Put down by the player it came along with before it was picked up: it knows them still. */
-    void comeBack(Player p) { if (leader != null && (!isLedBy(p) || size(leader) > CoglingsConfig.PARTY_SIZE.get())) leave(); }
+    void comeBack(Player p) {
+        if (leader == null) return;
+        if (!isLedBy(p) || size(leader) > CoglingsConfig.PARTY_SIZE.get() || !CoglingsConfig.get(CoglingsConfig.PORTER)) leave();
+        else {
+            c.changeForTheRoad(true);
+            greet(p);
+        }
+    }
 
     private int size(UUID player) { return ((ServerLevel) c.level()).getEntities(ModRegistry.COGLING.get(), o -> o.isAlive() && player.equals(o.party().leader)).size(); }
 
@@ -106,7 +142,7 @@ public final class Party {
 
     void load(CompoundTag t) {
         leave();
-        if (!t.hasUUID("Leader") || c.hasJob()) return;
+        if (!t.hasUUID("Leader")) return;
         leader = t.getUUID("Leader");
         told = t.getBoolean("LeaderTold");
     }
@@ -121,7 +157,13 @@ public final class Party {
 
     /** Once every tick, before anything else: whether the player stays around here for a while. */
     void look() {
-        running = false;
+        boolean fought = alarmed;
+        running = alarmed = false;
+        lookAround();
+        if (fought && !alarmed) c.setAt(Component.empty()); // the name of who it fought
+    }
+
+    private void lookAround() {
         if (leader == null) return;
         Player p = player();
         lost = p == null;
@@ -132,19 +174,27 @@ public final class Party {
             return;
         }
         gone = 0;
+        steps.watch(p);
         long now = c.level().getGameTime();
         if (camp == null || camp.distanceToSqr(p.position()) > CAMP * CAMP) {
             camp = p.position();
             since = now;
         }
         rests = now - since >= REST && p.distanceToSqr(c) < LEAVE * LEAVE;
+        if (spot.distanceToSqr(p.position()) > 1.5 * 1.5) {
+            spot = p.position();
+            stood = now;
+        }
+        if (c.tickCount % 20 == 0) mates = c.level().getEntitiesOfClass(Cogling.class, p.getBoundingBox().inflate(24), o -> o.isAlive() && o.party().isLedBy(p));
+        alarmed = c.tension() > 0 && !c.isPaused() && c.workJob() instanceof GuardJob g && g.watchOver(p, mates);
     }
 
     /** Two at a door at once would wedge each other in it for good, so they slip past each other. Once they stand, they make room. */
     boolean isHurryingWith(Cogling o) { return leader != null && leader.equals(o.party().leader) && (c.status() == CoglingStatus.WALKING || o.status() == CoglingStatus.WALKING); }
 
     /** No time for a dock: its player is on the move. */
-    boolean isOnTheMove() { return leader != null && !lost && !rests; }
+    boolean isOnTheMove() { return leader != null && !lost && (!rests || alarmed); }
+    boolean isTending() { return tending.isBusy(); }
     boolean isResting() { return leader != null && (rests || lost); }
 
     /** On top of its own speed, so that it is as fast as set, with Quickstep Gears or without. A mob's real speed goes with the square of this. */
@@ -168,6 +218,18 @@ public final class Party {
             return CoglingStatus.IDLE;
         }
         if (c.isPorter() && (c.tickCount + c.getId()) % 10 == 0) gather(p);
+        if (alarmed && c.workJob() instanceof GuardJob g) {
+            aim = null;
+            return g.defend();
+        }
+        if (!steps.isWith(p)) return changeSides(p);
+        if (c.isMechanic() && !c.isPassenger() && c.level().getGameTime() - stood >= 20 && p.distanceToSqr(c) < CAMP * CAMP && mates.stream().noneMatch(o -> o.party().alarmed)) {
+            CoglingStatus s = tending.tick(mates);
+            if (s != null) {
+                aim = null;
+                return s;
+            }
+        } else tending.stop();
         double far = Math.sqrt(p.distanceToSqr(c)), heel = 2.5 + c.getId() % 4 * 0.5; // not all in one spot
         if (c.isPassenger()) {
             if (Ride.isSeat(c.getVehicle()) && !p.isPassenger() && far > NEAR) c.stopRiding();
@@ -187,10 +249,37 @@ public final class Party {
         if (now < again) return CoglingStatus.LEFT_BEHIND;
         BlockPos at = Ships.blockAt(p);
         if (aim == null || !c.travel().lift().isBusy() && (p.onGround() || p.isInWater() || p.isPassenger()) && aim.distSqr(at) > Math.max(2, far * far / 16)) { // where a jump ends is where it goes, and far away a few steps make no difference
-            if (!Objects.equals(Ships.under(p), c.travel().side())) return CoglingStatus.LEFT_BEHIND; // there is no walking between ship and shore
+            if (!Objects.equals(Ships.under(p), c.travel().side())) return CoglingStatus.WALKING; // just stepping over
             aim = at;
         }
-        switch (c.travel().near(aim, Math.min(heel, 3) - 0.5)) {
+        return walk(Math.min(heel, 3) - 0.5, far);
+    }
+
+    /** Aboard a ship its player has left, or the other way round. */
+    private CoglingStatus changeSides(Player p) {
+        tending.stop();
+        long now = c.level().getGameTime();
+        if (c.isPassenger() && (p.isPassenger() || !Ride.isSeat(c.getVehicle()))) return CoglingStatus.FOLLOWING;
+        BlockPos edge = steps.edge();
+        boolean stuck = edge == null || now < again;
+        if ((c.tickCount + c.getId() * 3) % 10 == 0 && !c.travel().lift().isBusy() && steps.cross(p, stuck)) { // one after the other, not all in the same moment
+            aim = null;
+            failures = 0;
+            again = 0;
+            return CoglingStatus.WALKING;
+        }
+        if (stuck) {
+            c.travel().stop();
+            return CoglingStatus.LEFT_BEHIND;
+        }
+        if (c.isPassenger()) c.stopRiding();
+        aim = edge;
+        return walk(1.5, Math.sqrt(p.distanceToSqr(c)));
+    }
+
+    private CoglingStatus walk(double range, double far) {
+        long now = c.level().getGameTime();
+        switch (c.travel().near(aim, range)) {
             case FAILED -> {
                 aim = null;
                 again = now + Math.min(200, 20L << Math.min(4, failures++));
@@ -272,7 +361,7 @@ public final class Party {
     @Nullable
     CoglingStatus inLine() {
         if (line == null) return null;
-        if (line.isOver() || c.isPaused() || c.isPassenger()) {
+        if (alarmed || line.isOver() || c.isPaused() || c.isPassenger()) {
             endLine();
             return null;
         }

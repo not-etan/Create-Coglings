@@ -1678,7 +1678,7 @@
   "item.create_coglings.flywheel_drive" : "Flywheel Drive",
   "item.create_coglings.flywheel_drive.tooltip.behaviour1" : "_Builds it in_. Takes one of its slots. _Shears_ take off the last one again.",
   "item.create_coglings.flywheel_drive.tooltip.condition1" : "When R-Clicked on a Cogling",
-  "item.create_coglings.flywheel_drive.tooltip.summary" : "An upgrade for _Coglings_. They get _faster and faster_ on a long way, and start afresh whenever they stop to do something. Quicker than _Quickstep Gears_ from about 30 blocks on.",
+  "item.create_coglings.flywheel_drive.tooltip.summary" : "An upgrade for _Coglings_. They get _faster and faster_ on a long way, and start afresh whenever they stop to do something. Quicker than _Quickstep Gears_ from about 40 blocks on.",
   "item.create_coglings.throwing_arm" : "Throwing Arm",
   "item.create_coglings.throwing_arm.tooltip.behaviour1" : "_Builds it in_. Takes one of its slots. _Shears_ take off the last one again.",
   "item.create_coglings.throwing_arm.tooltip.condition1" : "When R-Clicked on a Cogling",

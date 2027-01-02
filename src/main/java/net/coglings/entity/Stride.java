@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerLevel;
  * In a party the pace is that of its player, and only the gears count there.
  */
 public final class Stride {
-    /** Each second under way makes a flywheel turn faster: it beats the gears from about 30 blocks on. A door or a mate in the way for less than a second doesn't slow it down. */
+    /** Each second under way makes a flywheel turn faster: it beats the gears from about 40 blocks on. A door or a mate in the way for less than a second doesn't slow it down. */
     private static final int STEP = 20, STOP = 20;
     private static final double EACH = 0.15, MOVES = 0.02;
     /** From this share of its winding on, a Hasty Spring is slow. */

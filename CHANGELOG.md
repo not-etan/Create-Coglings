@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Trades: a Cogling is called by what it does, such as Forester, Spudslinger, Postie or Captain, in the goggles, Jade, the Crew Ledger and the roll call. Jobs and cards work as before
+- A hat for each of the 28 trades, worn from the start. Dye colors the trim of most of them, and the Operator's lamps show whether it is at work. A hat you chose stays. "No hat" has to be chosen once more on Coglings from before this version
+- Build your own look: 30 heads, 30 torsos, 30 legs and 30 arms to mix on the Brush's screen, and 21 sets to start from. Each part takes its own dye and one of eight metals, or Sync colors keeps the whole Cogling in step
+- Six new ready-made looks: Hefter, Hoop, Night Owl, Bear, Minecart and Bearing. Apprentice, Kettle and Mantel are no longer offered, but Coglings that have one of them keep it
 - Order Pad: links to one of Create's stock networks, shows what is in stock from anywhere, and sends for it
 - The Order Pad also sends things back: a Cogling with a sorting card fetches them from you and takes them to the Packager
 - Crafting Kit, a new upgrade: a Cogling makes what you order on the Order Pad, at a crafting table, in furnaces and under a Mechanical Press. What is missing on the way, such as iron sheets, is made first
@@ -43,6 +47,7 @@
 - New settings: `steamWhistleCalls`, `dockAlarm`
 - Merchant: a Haul Cogling with an emerald in its hand sells what it carries to the villagers around its delivery chests and delivers the emeralds. With too little left for one more trade it keeps that and goes back for more
 - Porter: a Cogling with a Cargo Frame and no job comes along with whoever holds a Lead out to it, and carries four stacks for them
+- Fixed: a Punch Card turned Hand Cranks and Valve Handles instead of marking them
 - Fixed: a mechanic whose mark is higher above the ground than its area is wide said "Can't reach its work" once it had nothing to do
 - New settings: `tradeWithVillagers`, `porters`
 - Ferry: a Cogling with a Route recorded in a boat rows a boat along it, and loads and unloads a Boat with Chest at its stops. The Route job now has two ways to be useful with only Create: on foot and by boat

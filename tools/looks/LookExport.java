@@ -13,7 +13,7 @@ public class LookExport {
             String id = e.getKey(), sheet = id.equals("original") ? "cogling_skin" : "cogling_skin_" + id; LookKit k = e.getValue(); k.make();
             k.skin.save("entity/cogling/" + id); k.paint.save("entity/cogling/" + id + "_paint"); k.glow.save("entity/cogling/" + id + "_eyes"); ArtGen.itemSheet(k.skin, k.paint).save("item/" + sheet);
             StringBuilder o = new StringBuilder(); int n = 0;
-            if (id.equals("original")) { o.append(",\n  \"overrides\": ["); for (String s : LOOKS.keySet()) { if (n > 0) o.append(n > 1 ? "," : "").append("\n    {\"predicate\": {\"create_coglings:look\": ").append(n).append("}, \"model\": \"create_coglings:item/cogling_").append(s).append("\"}"); n++; } o.append("\n  ]"); }
+            if (id.equals("original")) { o.append(",\n  \"overrides\": ["); for (String s : LOOKS.keySet()) { if (n > 0) o.append(n > 1 ? "," : "").append("\n    {\"predicate\": {\"create_coglings:look\": ").append(n).append("}, \"model\": \"create_coglings:item/cogling_").append(s).append("\"}"); n++; } o.append(",\n    {\"predicate\": {\"create_coglings:look\": ").append(LOOKS.size()).append("}, \"model\": \"create_coglings:item/cogling_made\"}\n  ]"); } // the rest is drawn by client/MadeItem.java
             ArtGen.itemModel(id.equals("original") ? "cogling" : "cogling_" + id, sheet, o.toString(), k.texH());
             if (id.equals("original")) { ArtGen.only = Set.of("body", "collar", "left_leg", "right_leg"); ArtGen.itemModel("incomplete_cogling", sheet, "", k.texH()); ArtGen.only = null; } // on the assembly line: no head, arms or key yet
             String E = id.toUpperCase(Locale.ROOT);

@@ -38,7 +38,7 @@ Fourteen upgrades: three of any kind fit into one Cogling, and the equipment its
 
 <img src="docs/images/look-menu.png" alt="The look screen: a Cogling dressed as a squire beside a choice of heads, and the same Cogling beside the dyes and metals">
 
-Pick one of 16 ready-made looks or 41 sets, or mix your own from 30 heads, 30 torsos, 30 legs and 30 arms. Each part takes its own dye and metal, or Sync colors keeps them all in step.
+Pick one of 16 ready-made looks or 75 sets, or mix your own from 75 heads, 75 torsos, 75 legs and 75 arms. Each part takes its own dye and metal, or Sync colors keeps them all in step.
 
 Right-click the air with a Cogling in your hand, or a placed one with a Brush, to open the screen. Looks cost nothing, and they all work the same.
 

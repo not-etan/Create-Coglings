@@ -77,5 +77,6 @@ public class CoglingsClient {
         net.coglings.entity.CrewLedgerItem.open = LedgerScreen::open;
         net.coglings.order.OrderPacket.arrived = OrderScreen::arrived;
         net.coglings.order.OrderPadItem.open = OrderScreen::open;
+        net.coglings.order.MenuPacket.open = MenuScreen::open;
     }
 }

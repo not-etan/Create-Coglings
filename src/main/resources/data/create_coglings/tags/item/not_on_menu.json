@@ -1,0 +1,10 @@
+{"values": [
+  {"id": "#c:foods/raw_meat", "required": false},
+  {"id": "#c:foods/raw_fish", "required": false},
+  {"id": "#c:foods/food_poisoning", "required": false},
+  {"id": "#c:foods/dough", "required": false},
+  {"id": "farmersdelight:pie_crust", "required": false},
+  {"id": "farmersdelight:raw_pasta", "required": false},
+  "minecraft:ominous_bottle",
+  "minecraft:chorus_fruit"
+]}

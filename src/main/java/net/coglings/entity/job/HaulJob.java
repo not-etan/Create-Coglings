@@ -45,6 +45,7 @@ public class HaulJob extends WorkJob {
     private final Pouring pack;
     /** What is ordered from it to be made. */
     private final Crafting kit;
+    private final Serving serving;
     private final Trader trader;
     /** A merchant with too little in its arms for a trade. */
     private boolean saving;
@@ -56,6 +57,7 @@ public class HaulJob extends WorkJob {
         mixed = card.points().stream().map(WorkPoint::ship).distinct().count() > 1;
         pack = new Pouring(this, c, sources, deposits, filter);
         kit = new Crafting(this, c);
+        serving = new Serving(this, c);
         trader = new Trader(c, this, deposits);
     }
 
@@ -70,6 +72,7 @@ public class HaulJob extends WorkJob {
         if (wish != null) Returns.release(c, wish);
         wish = null;
         pack.interrupt();
+        serving.interrupt();
         trader.interrupt();
     }
 
@@ -80,6 +83,7 @@ public class HaulJob extends WorkJob {
             return CoglingStatus.WORKING;
         }
         kit.isHere();
+        if (serving.holds()) return serving.tick();
         if (c.isCarrying() && sender != null) return putAway();
         sender = null;
         if (kit.isBusy()) return kit.tick();
@@ -109,6 +113,7 @@ public class HaulJob extends WorkJob {
         if (sources.isEmpty() || deposits.isEmpty() && !card.sorts()) return CoglingStatus.NOTHING;
         if (source == null && card.sorts() && !c.isCarrying()) {
             CoglingStatus s = fetchBack();
+            if (s == null) s = serving.tick();
             if (s == null) s = kit.tick();
             if (s != null) return s;
         }
@@ -294,7 +299,7 @@ public class HaulJob extends WorkJob {
     @Nullable private BlockPos aim;
     /** The ship its reader stands on. */
     @Nullable private UUID deck;
-    private int missed;
+    int missed;
 
     /** Whoever a package is for, unless a marked container has that address. They come before any container without one. */
     @Nullable
@@ -331,7 +336,7 @@ public class HaulJob extends WorkJob {
 
     /** Goes where a player is. Null as soon as it is near enough to hand something over, or to throw it: up on a ledge, or across a ditch. */
     @Nullable
-    private CoglingStatus after(ServerPlayer p) {
+    CoglingStatus after(ServerPlayer p) {
         c.setAt(p.getDisplayName());
         if (p.distanceToSqr(c) <= HAND * HAND && c.hasLineOfSight(p)) return null;
         if (p.onGround() || p.isInWater()) deck = Ships.under(p);
@@ -365,15 +370,33 @@ public class HaulJob extends WorkJob {
         return CoglingStatus.WORKING;
     }
 
-    private void hand(ServerPlayer p, int slot, ItemStack box) {
-        ItemStack shown = box.copy();
-        c.load().setItem(slot, ItemStack.EMPTY);
-        c.loadChanged();
+    /** The movement for it. */
+    void give(ServerPlayer p, ItemStack shown) {
         if (p.distanceToSqr(c) <= HAND * HAND) c.act(p.blockPosition());
         else {
             c.toss(p.blockPosition(), shown, false);
             throwing = Toss.TIME;
         }
+    }
+
+    /** Done with whoever it was after. */
+    void leave() {
+        missed = 0;
+        aim = null;
+        c.setAt(Component.empty());
+    }
+
+    /** Takes orders at the tables on its card. */
+    public boolean isSteward() { return serving.isOn(); }
+    /** Has the tools and the benches to make things. */
+    public boolean isCook() { return kit.isFitted(); }
+    public Serving serving() { return serving; }
+
+    private void hand(ServerPlayer p, int slot, ItemStack box) {
+        ItemStack shown = box.copy();
+        c.load().setItem(slot, ItemStack.EMPTY);
+        c.loadChanged();
+        give(p, shown);
         if (!p.getInventory().add(box)) p.drop(box, false);
         p.displayClientMessage(Component.translatable("create_coglings.mail.here", c.getDisplayName()), true);
         p.level().playSound(null, p.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.3F, 1.2F);
@@ -452,8 +475,20 @@ public class HaulJob extends WorkJob {
         int slot = 0;
         while (c.load().getItem(slot).isEmpty()) slot++;
         ItemStack box = c.load().getItem(slot);
-        Travel.Result r = from == null || !usable(from.pos()) || stuffed > FULL ? Travel.Result.FAILED : reach(from);
+        boolean kitchen = sender.isEmpty(); // nobody in particular, so it waits until there is room
+        Travel.Result r = from == null || !usable(from.pos()) || stuffed > FULL && !kitchen ? Travel.Result.FAILED : reach(from);
         if (r == Travel.Result.MOVING) return CoglingStatus.WALKING;
+        if (kitchen && r == Travel.Result.FAILED) {
+            if (from == null && !sources.isEmpty()) from = sources.get(0);
+            return unreachableOr(CoglingStatus.UNREACHABLE);
+        }
+        if (r == Travel.Result.ARRIVED && kitchen && !(c.level().getBlockEntity(from.pos()) instanceof PackagerBlockEntity)) {
+            if (!kit.unpack(from, slot)) return CoglingStatus.BLOCKED;
+            handle(from, box, false);
+            sender = null;
+            from = null;
+            return CoglingStatus.WORKING;
+        }
         if (r == Travel.Result.ARRIVED) {
             if (!(c.port(from) instanceof ItemPort port) || !accepts(port, box)) { // it may only be busy with a package of its own
                 if (!holdsBox(from) || ++waited > 1200) stuffed++; // one that is on its way out is not for it to wait out
@@ -482,6 +517,7 @@ public class HaulJob extends WorkJob {
         if (back != null) t.putString("Sender", back);
         if (from != null) t.putInt("From", card.points().indexOf(from)); // not where it is: that may be on a ship
         kit.save(t);
+        serving.save(t);
     }
 
     @Override
@@ -490,6 +526,7 @@ public class HaulJob extends WorkJob {
         int i = t.contains("From") ? t.getInt("From") : -1;
         from = i >= 0 && i < card.points().size() ? card.points().get(i) : null;
         kit.load(t);
+        serving.load(t);
     }
 
     /** Somebody picks it up, or has other work for it. */
@@ -519,7 +556,7 @@ public class HaulJob extends WorkJob {
     }
 
     @Override
-    public boolean canDeliver() { return sender != null || kit.isBusy() || carriesMail() || super.canDeliver(); }
+    public boolean canDeliver() { return sender != null || kit.isBusy() || serving.holds() || carriesMail() || super.canDeliver(); }
 
     private void nextPoint() {
         point = (point + 1) % sources.size();

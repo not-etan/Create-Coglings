@@ -37,7 +37,7 @@ import net.neoforged.neoforge.common.Tags;
 public final class Cookbook {
     /** Where something is made, in the order in which they are preferred. */
     public enum Bench {
-        TABLE("craft"), PRESS("press"), BLAST("smelt"), SMOKER("cook"), FURNACE("smelt");
+        TABLE("craft"), PRESS("press"), POT("cook"), BLAST("smelt"), SMOKER("cook"), FURNACE("smelt");
 
         private final String verb;
         Bench(String verb) { this.verb = verb; }
@@ -48,7 +48,7 @@ public final class Cookbook {
         public boolean burns() { return ordinal() >= BLAST.ordinal(); }
         public Component says(int n, Component what) { return Component.translatable("create_coglings.craft." + verb, n, what); }
 
-        RecipeType<?> type() { return switch (this) { case BLAST -> RecipeType.BLASTING; case SMOKER -> RecipeType.SMOKING; case FURNACE -> RecipeType.SMELTING; case PRESS -> AllRecipeTypes.PRESSING.getType(); case TABLE -> RecipeType.CRAFTING; }; }
+        RecipeType<?> type() { return switch (this) { case BLAST -> RecipeType.BLASTING; case SMOKER -> RecipeType.SMOKING; case FURNACE -> RecipeType.SMELTING; case PRESS -> AllRecipeTypes.PRESSING.getType(); case TABLE -> RecipeType.CRAFTING; case POT -> Pots.type(); }; }
 
         @Nullable
         public static Bench at(Level level, BlockPos pos) {
@@ -56,14 +56,15 @@ public final class Cookbook {
             if (state.getBlock() instanceof CraftingTableBlock || state.is(Tags.Blocks.PLAYER_WORKSTATIONS_CRAFTING_TABLES)) return TABLE;
             BlockEntity be = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
             if (be instanceof DepotBlockEntity) return press(level, pos) == null ? null : PRESS;
+            if (Pots.is(be)) return POT;
             return !(be instanceof AbstractFurnaceBlockEntity) ? null : be instanceof BlastFurnaceBlockEntity ? BLAST : be instanceof SmokerBlockEntity ? SMOKER : FURNACE;
         }
 
         @Nullable
         private static MechanicalPressBlockEntity press(Level level, BlockPos depot) { return level.getBlockEntity(depot.above(2)) instanceof MechanicalPressBlockEntity p ? p : null; }
 
-        /** False for a press that stands still. */
-        public boolean runs(Level level, BlockPos pos) { return this != PRESS || press(level, pos) instanceof MechanicalPressBlockEntity p && p.getSpeed() != 0; }
+        /** False for a press that stands still, or a pot over no fire. */
+        public boolean runs(Level level, BlockPos pos) { return this == POT ? Pots.isHot(level.getBlockEntity(pos)) : this != PRESS || press(level, pos) instanceof MechanicalPressBlockEntity p && p.getSpeed() != 0; }
     }
 
     /** One recipe. For a table "in" has one place for each field of the grid, some of them empty. */
@@ -104,7 +105,7 @@ public final class Cookbook {
         }
         if (r instanceof AbstractCookingRecipe c) for (Bench b : Bench.values()) if (b.burns() && b.type() == c.getType()) return new Entry(b, r, List.of(c.getIngredients().get(0)), 1, c.getResultItem(reg).copy(), Math.max(1, c.getCookingTime()));
         if (r instanceof PressingRecipe p && p.getType() == AllRecipeTypes.PRESSING.getType() && !p.getRollableResults().isEmpty() && p.getRollableResults().get(0).getChance() >= 1) return new Entry(Bench.PRESS, r, List.of(p.getIngredients().get(0)), 1, p.getRollableResults().get(0).getStack().copy(), 0);
-        return null;
+        return Pots.read(r, reg);
     }
 
     public List<Entry> making(ItemStack what) {

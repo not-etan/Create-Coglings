@@ -43,11 +43,11 @@ public class NeckLayer extends RenderLayer<Cogling, CoglingModel> {
     static Neck neck(Look l) {
         return switch (l) {
             case KETTLE -> new Neck(5.4F, 5.15F, 4.6F, 1.3F, -1.75F, 1.45F, 0.35F, true, 0, true, 1, 0.6F);
-            case MANTEL -> new Neck(5.35F, 4.95F, 3.4F, 0.7F, -1.25F, 1.25F, 0.35F, true, 0, true, 1, 1);
-            case UNICOG -> new Neck(5.25F, 4.6F, 4.2F, 0.8F, -1.2F, 1.15F, 0.35F, true, 0, true, 1, 1);
+            case MANTEL -> new Neck(5.38F, 4.98F, 3.43F, 0.7F, -1.29F, 1.25F, 0.35F, true, 0, true, 1, 1);
+            case UNICOG -> new Neck(5.29F, 4.64F, 4.24F, 0.8F, -1.24F, 1.15F, 0.35F, true, 0, true, 1, 1);
             case SCUTTLER -> new Neck(3.5F, 3.5F, 0.2F, 0.8F, 0.95F, 1.3F, 0.35F, false, 0, true, 1, 0.3F);
             case TRUNDLER -> new Neck(4.3F, 3.9F, 4.7F, 1.6F, -9.2F, 1.25F, 0.5F, true, 0, false, 0.5F, 0);
-            case DIVER -> new Neck(4.5F, 5.1F, 4.5F, 1.2F, -1.6F, 1.2F, 0.35F, true, 0, true, 1, 1);
+            case DIVER -> new Neck(4.53F, 5.13F, 4.53F, 1.2F, -1.63F, 1.2F, 0.35F, true, 0, true, 1, 1);
             case PADDLER -> new Neck(3.45F, 4.95F, -1.15F, 0.8F, 0.35F, 1.45F, 0.35F, false, 0, true, 0.5F, 0.6F);
             case COILER -> new Neck(3.45F, 2.95F, 0.75F, 0.8F, -0.75F, 1.35F, 0.35F, false, 0, true, 1, 0.6F);
             case CRAWLER -> new Neck(3.75F, 3.35F, 0.6F, 0.8F, -0.3F, 1, 0.3F, false, 0, true, 1, 0.3F);
@@ -149,7 +149,7 @@ public class NeckLayer extends RenderLayer<Cogling, CoglingModel> {
 
         /** The corners of the eight sides, as far out as a layer stands. */
         private double[][] corners(double out) {
-            double g = out * n.out, x = n.side + g, f = n.front + g, k = n.back + Math.min(g, 0.35), c = n.cut;
+            double g = out * n.out, x = n.side + g, f = n.front + g, k = n.back + (g < 0.35 ? g : 0.35 + 0.3 * (g - 0.35)), c = n.cut;
             return new double[][] {{-x + c, -f}, {x - c, -f}, {x, -f + c}, {x, k - c}, {x - c, k}, {-x + c, k}, {-x, k - c}, {-x, -f + c}};
         }
 
@@ -157,7 +157,7 @@ public class NeckLayer extends RenderLayer<Cogling, CoglingModel> {
             double[][] q = corners(out);
             double deep = n.onHead ? 1.2 : 2.4;
             for (int e = 0; e < 8; e++) {
-                double dx = q[(e + 1) % 8][0] - q[e][0], dz = q[(e + 1) % 8][1] - q[e][1], len = Math.hypot(dx, dz), m = e % 2 * 0.012; // or their ends would flicker where they cross
+                double dx = q[(e + 1) % 8][0] - q[e][0], dz = q[(e + 1) % 8][1] - q[e][1], len = Math.hypot(dx, dz), m = e * 0.01; // or their ends would flicker where they cross
                 if (len < 0.05) continue;
                 int many = split ? Math.max(1, (int) Math.round(len / 1.6)) : 1;
                 for (int i = 0; i < many; i++) add(shade.of(e, i), cube(i * len / many, n.top + y * t + m, 0, len / many, h * t - 2 * m, deep), q[e][0], 0, q[e][1], Math.toDegrees(Math.atan2(-dz, dx)), 0);

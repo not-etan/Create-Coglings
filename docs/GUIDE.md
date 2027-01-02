@@ -147,6 +147,45 @@ Good pairs: Speedometer + Mainspring for a cranker (half the trips to the dock, 
 
 **Signal Whistle.** A Cogling with one blows it when a monster is within 10 blocks. Up to three of your guards within 32 blocks come, also from outside their own area, for at most 30 seconds, and then go back to their posts. A guard with a whistle only calls for help against three or more, or when it is badly hurt. It also whistles when it has run down or is below half its health: one of your Mechanics comes, and if there is none you get a short message with its position. All of them have to be on the same ship, or on the ground. In your own hand the whistle works like a bell on the wall: right-click for a break or back to work, sneak and right-click for roll call. Setting: `whistleRange`.
 
+### Specialties
+A specialty is equipment that makes a Cogling a specialist at its trade, and it gets better the longer it works. It sits in the slot for equipment and counts as the equipment it is made from: a Bulwark is Brass Plating as well.
+
+Right-click a Cogling with a Brush and choose **Upgrades**. Without a specialty you see what its trade can become, with one its talents. Built into a Cogling of another trade it is only what it was made from.
+
+| Trade | Specialty | Becomes | What it does |
+| --- | --- | --- | --- |
+| Guard | Bulwark | Shieldbearer | Monsters within 8 blocks that are after others of your crew turn to it, and it blocks blows and arrows from the front. Strikes more slowly |
+| Guard | Ram Plate | Tackler | Runs at monsters 5 to 16 blocks away, archers first. The blow at the end counts twice and throws them back |
+| Guard | Whirligig | Whirler | Spins and hits everything within 2.5 blocks, then is dizzy for a moment |
+| Spudslinger | Long Barrel | Sharpshooter | Stays at its post and hits 2.5 times as hard from up to 24 blocks away |
+| Spudslinger | Wide Barrel | Scattershot | One shot hits up to four monsters within 7 blocks, with a potato for each |
+| Spudslinger | Glue Pot | Gluethrower | Its shots do half the damage and glue a monster to the ground for three seconds |
+
+**Ranks.** Only the time at its own trade counts, short waits included (five minutes for a guard, a driver or an operator, one or two for others). Whoever stands around learns nothing. With the default of ten hours (`minutesToRankFive`, 0 = all at once):
+
+| Rank | After | Brings |
+| --- | --- | --- |
+| I | at once | what the specialty does |
+| II | 20 minutes | a talent for itself |
+| III | 1 hour 20 minutes | a talent for its specialty |
+| IV | 4 hours | a talent for its crew |
+| V | 10 hours | the best talent of the specialty, by itself |
+
+On ranks II, III and IV you choose one of two talents. A green arrow over its head shows that a choice is waiting. For one Precision Mechanism you can choose all of them again; the rank stays.
+
+| Specialty | II | III | IV | V |
+| --- | --- | --- | --- | --- |
+| Bulwark | Tough or Tinkerer | Spiked Rim or Wide Rim | Teacher or To the Rescue | Shield Slam |
+| Ram Plate | Brisk or Tough | Long Run-Up or Second Wind | To the Rescue or Watchful | Strike! |
+| Whirligig | Thrifty or Tough | Long Fins or Steady Top | Teacher or To the Rescue | Arrow Bouncer |
+| Long Barrel | Thrifty or Tinkerer | Long Scope or Spud Saver | Watchful or Teacher | Skewer |
+| Wide Barrel | Tough or Brisk | Full Load or Spud Saver | To the Rescue or Teacher | Blast Back |
+| Glue Pot | Thrifty or Brisk | Thick Glue or Easy Target | Watchful or Teacher | Splash |
+
+**What is kept.** Everything, however you move a Cogling: with a Wrench, in a chest or a package, through a portal, on a ship, and also when it is destroyed. What it leaves behind doesn't burn, blow up or vanish with time, and if it falls out of the world you get it back, or it lies where it last stood. Only taking the specialty off costs half of what it has learnt (`rankKeptWhenTakenOff`). The other half stays on the item, for this Cogling or another, and you are warned first. Changing one specialty for another does the same. A Deployer never does it.
+
+**In a fight.** A Whirler, and a Shieldbearer of a high rank, hold out against ten zombies, while a plain guard often falls to seven. A Tackler is the quickest against archers, and a Sharpshooter fells a vindicator before it arrives. Spudslingers of any kind belong behind a guard: alone, five zombies are too many for them.
+
 **What you can see.** Upgrades show on the body. A pack is a pair of cylinders on its back, with the winding key between them (on top of the shell of a Scuttler): the tank shows its fluid and how full it is, the Winding Pack shows two steel springs, which are pressed together as they are wound. The Cargo Frame is an open crate on its back with the load looking out, covered with a cloth while it is empty. The Speedometer is worn on the right wrist, the Lens over the right eye. Under a low ceiling a Cogling ducks, so its hat fits through where it does. With a Duty Roster, the card that waits for its turn sticks out of a belt pocket, with a stripe in the colour of its job. A Pocket Jukebox is a little box with a brass horn, and its record turns while it plays.
 
 ## Two jobs and service pins
@@ -421,7 +460,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | Group | What can be set (default) |
 | --- | --- |
 | `power` | Strength at a crank `crankOutput` (2 = 512 SU at 32 RPM, a player makes 256), cost of cranking (4), fastest speed without a Speedometer (32), how quickly the cost grows with speed `costOfSpeed` (1) |
-| `upgrades` | Slots (3), one more for equipment (on), and what each upgrade does: winding (x2), items per trip (64), fastest cranking (64), range (x2), walking speed (x1.5) and its cost (x1.25), tank (12,000 mB), Winding Pack (48,000 winding), extra health (12) and armor (5), steepest deck (70), how far music reaches (12) and what it does (+10% walking speed, -10% winding), how far the whistle calls (32), swimming speed (x1) |
+| `upgrades` | Slots (3), one more for equipment (on), minutes of work until rank V (600) and how much of it is kept when a specialty is taken off (0.5), and what each upgrade does: winding (x2), items per trip (64), fastest cranking (64), range (x2), walking speed (x1.5) and its cost (x1.25), tank (12,000 mB), Winding Pack (48,000 winding), extra health (12) and armor (5), steepest deck (70), how far music reaches (12) and what it does (+10% walking speed, -10% winding), how far the whistle calls (32), swimming speed (x1) |
 | `windingDock` | Winding time `windingTime` (45 seconds), stress `stressImpact` (2 SU per RPM), what rotation (0.25) and fuel (12, 0 = no fuel) store, the dock's own spring (48,000) |
 | `spring` | Full spring (24,000), when they look for a dock (20%), winding by hand (240 per turn, so 20 seconds for a full spring; 0 = docks only) and its hunger, cost of walking (1), driving (2), steering (1) and each action (10), what Maintenance gives (3,000) |
 | `body` | Items per trip (16), walking speed (0.25), health (20), armor (8), repair per alloy (5) |

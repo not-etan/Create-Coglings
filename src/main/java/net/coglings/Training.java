@@ -72,6 +72,11 @@ public record Training(int worked, int picks) {
         return before > after ? Component.translatable("create_coglings.training.falls", numeral(before), numeral(after)) : Component.translatable("create_coglings.training.forgets");
     }
 
+    /** So many seconds of work, in minutes or hours. */
+    public static Component time(int seconds) {
+        return seconds < 5400 ? Component.translatable("create_coglings.screen.upgrades.minutes", Math.max(2, Math.ceilDiv(seconds, 60))) : Component.translatable("create_coglings.screen.upgrades.hours", Math.round(seconds / 3600F));
+    }
+
     public Training untaught() { return new Training(worked, 0); }
 
     public static MutableComponent numeral(int rank) { return Component.translatable("create_coglings.rank." + Math.clamp(rank, 1, RANKS)); }

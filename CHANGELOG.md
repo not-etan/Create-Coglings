@@ -12,6 +12,9 @@
 - Upgrades: one more slot, just for equipment. Brass Plating, the Crafting Kit, Sealed Joints, both packs and Grip Soles go there first, so what a trade needs takes no slot from the other three. Coglings from older worlds keep everything they have. Setting `equipmentSlot`
 - A Cogling that lacks equipment for its trade stands still and names it, and no longer takes such a card from a Job Board. The board shows what a card asks for
 - With an upgrade or Shears in your hand, a line says what it would do to the Cogling you look at: whether it fits, what comes off first, and what has no use there. Display setting: `cardHints`
+- Specialties: crafted equipment that makes a Cogling a specialist. A Guard becomes a Shieldbearer, Tackler or Whirler, a Spudslinger a Sharpshooter, Scattershot or Gluethrower; other trades follow. Specialists rank up by working, to rank V in ten hours, and learn a talent on each rank, mostly one of two. Choose them with a Brush, under Upgrades. Settings: `minutesToRankFive`, `rankKeptWhenTakenOff`
+- The Brush's screen has a second page, Upgrades: what is built in, what the trade can become, and each upgrade comes off with a click
+- A Cogling that falls out of the world comes back to its owner, and as an item on the ground it can't burn, blow up or vanish with time
 - On the day it was built a Cogling with a job keeps its work hat. Only those without one put on the party hat
 - Neck gear for the crews of vehicles with a Winding Dock aboard: flying scarf, diving collar, sailor collar or checked cloth, by the kind of vehicle. Display setting: `crewGear`
 - Medic, a new trade: looks after hurt players, pets and villagers around its mark with potions and food from marked chests, or with a bandage that costs only winding

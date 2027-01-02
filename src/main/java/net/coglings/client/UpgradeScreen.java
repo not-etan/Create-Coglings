@@ -223,7 +223,7 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
             if (s != null && t.waiting() > 0) {
                 text = Component.translatable("create_coglings.screen.upgrades.pick", Training.numeral(t.waiting()));
                 colour = GOLD;
-            } else if (s != null) text = t.rank() == Training.RANKS ? Component.translatable("create_coglings.screen.upgrades.keep") : Component.translatable("create_coglings.screen.upgrades.learns", time(Training.until(t.rank() + 1) - t.worked()), Training.numeral(t.rank() + 1));
+            } else if (s != null) text = t.rank() == Training.RANKS ? Component.translatable("create_coglings.screen.upgrades.keep") : Component.translatable("create_coglings.screen.upgrades.learns", Training.time(Training.until(t.rank() + 1) - t.worked()), Training.numeral(t.rank() + 1));
             else if (!Specialty.of(cogling.trade()).isEmpty()) text = Component.translatable("create_coglings.screen.upgrades.craft");
         }
         if (text == null) return;
@@ -443,10 +443,5 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
         }
 
         @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
-    }
-
-    /** So many seconds of work, in minutes or hours. */
-    private static Component time(int seconds) {
-        return seconds < 5400 ? Component.translatable("create_coglings.screen.upgrades.minutes", Math.max(2, Math.ceilDiv(seconds, 60))) : Component.translatable("create_coglings.screen.upgrades.hours", Math.round(seconds / 3600F));
     }
 }

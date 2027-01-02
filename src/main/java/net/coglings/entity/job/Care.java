@@ -181,7 +181,7 @@ public final class Care {
 
     private boolean stored(ServerLevel level, Cure what, Predicate<ItemStack> is) {
         if (none.getOrDefault(what, 0L) > level.getGameTime()) return false;
-        if (supply.with(is) != null) return true;
+        if (supply.any(is)) return true;
         none.put(what, level.getGameTime() + NONE_FOR);
         return false;
     }
@@ -447,7 +447,8 @@ public final class Care {
             c.mastery().learn(Job.MAINTAIN);
             return;
         }
-        if (c.knows(Talent.SWEET_AFTERTASTE)) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, AFTERTASTE, 0), c);
+        if (c.knows(Talent.SWEET_AFTERTASTE) && e instanceof Cogling o) o.pace().spring(AFTERTASTE);
+        else if (c.knows(Talent.SWEET_AFTERTASTE)) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, AFTERTASTE, 0), c);
         c.service().add(Job.MAINTAIN, 1);
         c.award("job/medic");
     }

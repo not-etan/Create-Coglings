@@ -79,9 +79,9 @@ final class Lamps {
         if (spot == null) {
             if (now >= noneUntil) { // looking through the inventories takes a while, and whoever wants a lamplighter puts torches in once
                 noneUntil = now + ASK_AGAIN;
-                noDry = supply.held(DRY) == 0 && supply.with(DRY) == null;
+                noDry = supply.held(DRY) == 0 && !supply.any(DRY);
                 if (noDry) Wishes.tell(c, net.minecraft.world.item.Items.TORCH, 2 * ARMFUL);
-                noWet = !c.swims() || supply.held(WET) == 0 && supply.with(WET) == null;
+                noWet = !c.swims() || supply.held(WET) == 0 && !supply.any(WET);
             }
             if (noDry && noWet) return null;
             spot = search(level);

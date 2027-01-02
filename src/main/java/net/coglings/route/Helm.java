@@ -77,6 +77,21 @@ public final class Helm {
         left = ends;
     }
 
+    /** From how far off the next stop, at the speed it has, it begins to make for it. */
+    public double near = 48;
+
+    /** Straight on past the stop it was going to, to the one after it. */
+    public void passes(Track t) {
+        double more = t.toNextStop(goal, dir);
+        goal = t.wrap(goal + dir * more);
+        ends += more;
+        left = ends;
+        closing = false;
+        approaches = 0;
+        bestLeft = Double.MAX_VALUE;
+        stuckFor = 0;
+    }
+
     /** The next stop, how far it is to there along the track, and how often it has come close. */
     private double goal = -1, ends;
     private int approaches;
@@ -163,6 +178,7 @@ public final class Helm {
         double cap = Math.max((Math.abs(error) > 45 ? 0.12 : 0.25) * top, 0.7 * Math.toRadians(rate) * ahead / (2 * Math.max(0.05, Math.sin(Math.toRadians(Math.min(90, Math.abs(error)))))));
         double towards = v.x * ux + v.z * uz, needs = glide * Math.max(0, towards);
         if (rudder) cap = Double.MAX_VALUE;
+        near = (1.3 * glide + 1) * gs + arrive + 4;
         boolean go = this.ahead;
         if (gs > cap * 1.1) go = false;
         else if (gs < cap * 0.8) go = true;

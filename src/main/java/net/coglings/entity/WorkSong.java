@@ -88,7 +88,7 @@ final class WorkSong {
     /** False when it is over. Whoever stops working in the middle falls silent. */
     boolean tick(Cogling lead) {
         int t = lead.tickCount - start;
-        if (t % 40 == 0) PocketJukebox.keepTime(lead);
+        if (t % 40 == 0) PocketJukebox.keepTime(lead, net.coglings.record.Mood.LIVELY);
         if (t % tune.beat != 0) return true;
         int at = t / tune.beat;
         if (at >= tune.parts[0].length) return false;

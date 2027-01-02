@@ -1,9 +1,12 @@
 package net.coglings.entity.job;
 
 import com.simibubi.create.content.logistics.filter.FilterItemStack;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
+import net.coglings.Talent;
 import net.coglings.card.PointMode;
 import net.coglings.card.WorkCard;
 import net.coglings.card.WorkPoint;
@@ -11,8 +14,11 @@ import net.coglings.entity.Cogling;
 import net.coglings.entity.ItemPort;
 import net.coglings.ships.Ships;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
@@ -22,12 +28,18 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  */
 final class Freight {
     private static final int TOSS_EVERY = 10;
+    private static final double LONG = 24;
     private final Cogling c;
     private final FilterItemStack filter;
     private final List<WorkPoint> sources, deposits;
     private int tossIn;
     /** Everything for this stop is out, and what waits here is coming in. */
     boolean loading;
+    /** Something waits here that there is no room for any more. And something that belongs here doesn't fit in. */
+    private boolean full, over;
+    /** With how many stops this one shares what it has brought, itself as well, and what of each thing is still to come out here. */
+    private int among = 1;
+    @Nullable private Map<Item, Integer> share;
 
     Freight(Cogling c, WorkCard card) {
         this.c = c;
@@ -48,7 +60,45 @@ final class Freight {
     /** A new stop, or the same one again after some time away. */
     void reset() {
         tossIn = 0;
-        loading = false;
+        loading = full = over = false;
+        among = 1;
+        share = null;
+    }
+
+    boolean isFull() { return full; }
+    List<WorkPoint> points() { return java.util.stream.Stream.concat(sources.stream(), deposits.stream()).toList(); }
+    boolean hasLeftovers() { return over; }
+
+    /** How far it throws. */
+    double reach() { return c.knows(Talent.LONG_TOSS) ? LONG : CoglingsConfig.TOSS.get() + 2; }
+
+    boolean loadsAt(Vec3 stop) { return isAt(sources, stop); }
+    boolean unloadsAt(Vec3 stop) { return isAt(deposits, stop); }
+    private boolean isAt(List<WorkPoint> points, Vec3 stop) {
+        double r = reach();
+        for (WorkPoint p : points) if (Ships.centre(level(), p.pos()).distanceToSqr(stop) <= r * r) return true;
+        return false;
+    }
+
+    /** From here on, with this stop, it has that many to supply before it loads again. */
+    void shareAmong(int stops) { among = Math.max(1, stops); }
+
+    /** How many of these may come out at this stop. */
+    private int due(IItemHandler hold, ItemStack s, int fits) {
+        if (among <= 1) return fits;
+        if (share == null) {
+            share = new HashMap<>();
+            for (IItemHandler h : hold instanceof Arms ? List.of(hold) : List.of(hold, new Arms(c))) for (int i = 0; i < h.getSlots(); i++) if (!h.getStackInSlot(i).isEmpty()) share.merge(h.getStackInSlot(i).getItem(), h.getStackInSlot(i).getCount(), Integer::sum);
+            share.replaceAll((i, n) -> Mth.positiveCeilDiv(n, among));
+        }
+        return Math.min(fits, share.getOrDefault(s.getItem(), 0));
+    }
+
+    /** Something from the road. What is left of it. */
+    ItemStack sweep(@Nullable IItemHandler hold, ItemStack s) {
+        if (!filter.test(level(), s)) return s;
+        if (hold != null) s = fill(hold, s, false);
+        return s.isEmpty() || hold != null ? s : fill(new Arms(c), s, false);
     }
 
     /**
@@ -58,15 +108,26 @@ final class Freight {
      */
     boolean move(Entity from, @Nullable IItemHandler hold) {
         if (hold == null) hold = new Arms(c);
+        boolean moved = step(from, hold);
+        if (moved && c.knows(Talent.TWO_AT_A_TIME)) step(from, hold);
+        return moved;
+    }
+
+    private boolean step(Entity from, IItemHandler hold) {
         if (!loading) {
+            over = false;
             if (unload(from, hold) || c.isCarrying() && !(hold instanceof Arms) && unload(from, new Arms(c))) return true;
             loading = true;
         }
-        return load(from, hold);
+        full = false;
+        if (load(from, hold)) return true;
+        if (!full || hold instanceof Arms || !c.knows(Talent.FULL_ARMS)) return false;
+        full = false; // the chest is, its arms may not be
+        return load(from, new Arms(c));
     }
 
     private boolean inThrow(Entity from, WorkPoint p) {
-        double r = CoglingsConfig.TOSS.get() + 2;
+        double r = reach();
         return level().isPositionEntityTicking(p.pos()) && p.isHere(level()) && Ships.centre(level(), p.pos()).distanceToSqr(from.position()) <= r * r;
     }
 
@@ -75,10 +136,13 @@ final class Freight {
             ItemStack seen = hold.extractItem(i, c.loadLimit(), true);
             if (seen.isEmpty() || !filter.test(level(), seen)) continue;
             int fits = seen.getCount() - port.insert(seen, true).getCount();
+            if (fits <= 0) over = true;
+            else fits = due(hold, seen, fits);
             if (fits <= 0) continue;
             ItemStack got = hold.extractItem(i, fits, false);
             if (got.isEmpty()) continue;
             ItemStack shown = got.copy();
+            if (share != null) share.merge(got.getItem(), -got.getCount(), Integer::sum);
             keep(hold, port.insert(got, back -> keep(p, back)));
             tossed(p, shown, false);
             return true;
@@ -91,7 +155,10 @@ final class Freight {
             ItemStack seen = port.peek(i, c.loadLimit());
             if (seen.isEmpty() || !filter.test(level(), seen)) continue;
             int fits = seen.getCount() - fill(hold, seen.copy(), true).getCount();
-            if (fits <= 0) continue;
+            if (fits <= 0) {
+                full = true;
+                continue;
+            }
             ItemStack got = port.take(i, fits);
             if (got.isEmpty()) continue;
             ItemStack shown = got.copy();

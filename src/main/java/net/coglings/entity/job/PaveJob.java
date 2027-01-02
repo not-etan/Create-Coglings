@@ -483,7 +483,7 @@ final class PaveJob extends WorkJob {
             CoglingStatus s = toward(level, track.nearest(p.pos().getCenter()));
             return s == CoglingStatus.STUCK ? notThere(level) : s;
         }
-        CoglingStatus s = p == null ? CoglingStatus.STUCK : supply.fetch(is, i -> armful.contains(i.getItem()), perKind, perKind);
+        CoglingStatus s = p == null && !net.coglings.entity.Toolbox.has(c, is) ? CoglingStatus.STUCK : supply.fetch(is, i -> armful.contains(i.getItem()), perKind, perKind);
         if (s == CoglingStatus.WALKING) return s;
         if (s == CoglingStatus.UNREACHABLE) return notThere(level);
         stock.remove(0); // got it, or as much as there was

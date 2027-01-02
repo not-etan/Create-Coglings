@@ -8,12 +8,14 @@ import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
+import net.coglings.Talent;
 import net.coglings.card.Job;
 import net.coglings.card.WorkCard;
 import net.coglings.card.WorkPoint;
 import net.coglings.entity.Claims;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
+import net.coglings.entity.Passengers;
 import net.coglings.entity.Travel;
 import net.coglings.machine.Dial;
 import net.coglings.machine.Dials;
@@ -26,8 +28,12 @@ import net.coglings.ships.Ships;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
 
 /**
  * Takes a ship along a route, with the ship's own controls and nothing else: what it is shown on the card is all it does. Where to steer, the {@link Helm} says.
@@ -116,7 +122,7 @@ final class PilotJob extends RouteJob {
         if (charge && !under) stays(ship, true, Yards.isHandled(level(), ship, Ships.centre(level(), helmAt)));
         boolean docks = c.status() == CoglingStatus.DOCKED || c.status() == CoglingStatus.WALKING;
         int nap = docks ? 0 : under ? Math.max(aground, halted > STILL && !queues ? 6000 : 0) : nap(hold);
-        if (nap > 0) Fleet.rests(level(), ship, owner, card.runsAway(), nap);
+        if (nap > 0) Fleet.rests(level(), ship, owner, card.runsAway(), nap, fares.on() && !under ? track : null, Fares.reach(c));
         else Fleet.sails(level(), ship, owner, card.runsAway(), under, under ? track.at(helm.s + Math.clamp(8 * helm.speed, 48, 128) * helm.dir) : null);
         if (charge) log(ship);
     }
@@ -224,6 +230,7 @@ final class PilotJob extends RouteJob {
         Vec3 at = Ships.place(level(), ship);
         if (at == null) return CoglingStatus.ADRIFT;
         if (!placed && !begin(at, ship)) return CoglingStatus.STUCK;
+        if (fares.on()) passengers(ship);
         if (!under) return stop(ship);
 
         double share = c.tension() / (double) c.maxTension();
@@ -237,7 +244,7 @@ final class PilotJob extends RouteJob {
         double length = Ships.length(level(), ship);
         if (c.tickCount % 10 == 0 && (aground == 0 || queues && halting)) { // also when it got stuck while it waited
             Yards.sails(level(), ship, leg - helm.left > length + 8, !Yards.isMeeting(level(), ship, at));
-            if (helm.goal() >= 0) {
+            if (helm.goal() >= 0 && (halting || !passes())) {
                 line = length / 2 + MOST + 4 + (length + 12) * Yards.ahead(level(), c.getOwnerUUID(), ship, track.at(helm.goal()));
                 hail(ship, true, helm.goal(), helm.left, line + 46 + 8 * helm.speed);
             }
@@ -254,7 +261,7 @@ final class PilotJob extends RouteJob {
             }
         }
         if (stopped > 0) halted++;
-        else if (aground == 0) c.spend(CoglingsConfig.STEER_COST.get());
+        else if (aground == 0) spend(CoglingsConfig.STEER_COST.get());
         if (fails > 0 && c.tickCount % 20 == 0 && stuckAt - helm.left > 32) fails = 0;
         if (c.tickCount % 20 == 0 && aground == 0) tellWay(helm.left);
         if ((c.tickCount + c.getId()) % LOOK == 0) look(ship, at);
@@ -299,6 +306,57 @@ final class PilotJob extends RouteJob {
         c.setCrank(post);
         c.face(post);
         return CoglingStatus.STEERING;
+    }
+
+    // ------------------------------------------------------------------------------------------------ passengers
+
+    private static final double PULLS = 14, FAR = 160, NEXT_TO = 5;
+    @Override protected Vec3 at() { return work.get(0).ship().isPresent() && Ships.place(level(), work.get(0).ship().get()) instanceof Vec3 p ? p : c.position(); }
+
+    /** With a Ticket Punch: who is on deck, and who wants to be. */
+    private void passengers(UUID ship) {
+        if (c.tickCount % Fares.EVERY != 0) return;
+        Vec3 at = at();
+        List<Player> aboard = new ArrayList<>(), ashore = new ArrayList<>();
+        for (Player p : level().players()) if (!p.isSpectator() && p.distanceToSqr(at) < FAR * FAR) (ship.equals(Ships.under(p)) ? aboard : ashore).add(p);
+        fares.look(level(), aboard, !under);
+        if (!under || !c.knows(Talent.CATCH_A_RIDE) || ashore.isEmpty() || !(Ships.bounds(level(), ship) instanceof AABB hull)) return;
+        for (Player p : ashore) {
+            Vec3 eye = p.getEyePosition(), side = new Vec3(Math.clamp(eye.x, hull.minX, hull.maxX), Math.clamp(eye.y, hull.minY, hull.maxY), Math.clamp(eye.z, hull.minZ, hull.maxZ));
+            if (!Passengers.beckons(p, side.distanceToSqr(eye) < 1 ? hull.getCenter() : side, PULLS)) continue;
+            net.coglings.entity.Toss.show(c, p.blockPosition(), net.minecraft.world.item.Items.LEAD.getDefaultInstance(), true);
+            p.teleportTo(c.getX(), c.getY() + 0.1, c.getZ());
+            p.setDeltaMovement(Vec3.ZERO);
+            p.fallDistance = 0;
+            p.hurtMarked = true;
+            Passengers.catches(level(), p);
+            return;
+        }
+    }
+
+    @Override
+    protected boolean hasPassengers() {
+        UUID ship = work.get(0).ship().orElse(null);
+        for (Player p : level().players()) if (ship != null && !p.isSpectator() && ship.equals(Ships.under(p))) return true;
+        return false;
+    }
+
+    /** Whoever jumps next to the captain wants to get out at the next stop. */
+    public static void jumps(LivingEvent.LivingJumpEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !Ships.exist() || !(Ships.under(p) instanceof UUID ship)) return;
+        for (Cogling o : p.serverLevel().getEntitiesOfClass(Cogling.class, p.getBoundingBox().inflate(NEXT_TO), o -> o.knows(Talent.NON_STOP) && ship.equals(Ships.under(o)))) if (o.workJob() instanceof PilotJob j) j.fares.ring(p.serverLevel());
+    }
+
+    /** Nobody gets in or out at the next stop: on to the one after it, if there is winding enough. */
+    private boolean passes() {
+        if (!fares.on() || helm.goal() < 0 || !fares.passes(level(), track, helm.goal(), List.of(), 0)) return false;
+        double more = track.toNextStop(helm.goal(), helm.dir);
+        if (more < 1 || c.tension() + c.packs().turns() < 1.15 * 20 * (helm.left + more) / Math.max(2, 0.6 * helm.top()) * CoglingsConfig.STEER_COST.get()) return false;
+        if (helm.left < helm.near) {
+            helm.passes(track);
+            leg += more;
+        }
+        return true;
     }
 
     /** Where it has to stay: at keys that are to be held down, otherwise at the wheel. */
@@ -412,6 +470,7 @@ final class PilotJob extends RouteJob {
         if (helm.isAground() && !stuck) aground("ship_stuck");
         if (helm.hasArrived() && !halting) {
             under = settled = ready = told = false;
+            fares.arrives();
             here = idle = trouble = fails = 0;
             hold = null;
             AllSoundEvents.CONFIRM.playFrom(c, 0.3F, 1.2F);
@@ -460,14 +519,15 @@ final class PilotJob extends RouteJob {
         if (hold == null) {
             under = next > 0.01;
             if (!under) return CoglingStatus.NOTHING;
+            if (fares.on()) helm.dir = fares.heading(track, helm.s, helm.dir);
             go();
             helm.depart(track, quay(ship));
-            leg = next;
+            leg = track.toNextStop(helm.s, helm.dir);
             was = null;
             return CoglingStatus.STEERING;
         }
         if (here % 20 == 1) tellStop(hold);
-        return s != null ? s : hold == Hold.SIGNAL ? CoglingStatus.WATCHING : CoglingStatus.RESTING;
+        return s != null ? s : hold == Hold.SIGNAL || hold == Hold.PASSENGER ? CoglingStatus.WATCHING : CoglingStatus.RESTING;
     }
 
     /** Which way the land is that the ship lies at: where most of what it could run into is, on its own height. Null if it lies free. */

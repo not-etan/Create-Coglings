@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["WSW", "SBS", "WSW"], "key": {"W": {"tag": "minecraft:planks"}, "S": {"tag": "minecraft:wooden_slabs"}, "B": {"tag": "c:plates/brass"}}, "result": {"id": "create_coglings:little_water_wheel", "count": 1}}

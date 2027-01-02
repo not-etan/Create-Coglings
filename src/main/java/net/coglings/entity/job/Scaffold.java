@@ -107,7 +107,7 @@ final class Scaffold {
             }
         }
         if (best == null) return false;
-        if (supply.held(IS) == 0 && supply.with(IS) == null) { // a column would do it, if only there were something to make it of
+        if (supply.held(IS) == 0 && !supply.any(IS)) { // a column would do it, if only there were something to make it of
             lacking = true;
             return false;
         }

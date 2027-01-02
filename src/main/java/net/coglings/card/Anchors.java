@@ -55,6 +55,14 @@ public final class Anchors {
         return false;
     }
 
+    /** Where the dock with this id is, if it is loaded anywhere. */
+    @Nullable
+    public static BlockPos find(Level level, UUID id) {
+        Map<UUID, Set<BlockPos>> all = HOLDERS.get(level);
+        if (all != null) for (BlockPos p : all.getOrDefault(id, Set.of())) if (at(level, id, p) != null) return p;
+        return null;
+    }
+
     /** Where this anchor is now, or null while it is not loaded. */
     @Nullable
     static Anchor now(Level level, Anchor a) {

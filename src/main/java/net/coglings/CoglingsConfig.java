@@ -25,9 +25,9 @@ public final class CoglingsConfig {
     public static final ModConfigSpec SPEC;
     /** Under water, mostly. */
     public static final ModConfigSpec.BooleanValue REEF, BRUSH, SPONGES, BREATH, INK;
-    public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
-        WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE, MAGNET_RANGE, ARM_RANGE, ARM_COST;
-    public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, FLYWHEEL_SPEED, HASTY_SPEED, HASTY_SLOW, FASTEST_WALK, SWIM_SPEED, FISH_CHANCE;
+    public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, LOAD_RACK, DOCK_STORE,
+        WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE, MAGNET_RANGE, ARM_RANGE, ARM_COST, POUCH_COST, WHEEL_RAIN, WHEEL_STREAM, ROD_RANGE, ROD_CREW, TOOLBOX_RANGE, HEELS_HEIGHT, HEELS_COST, EXTENDO_RANGE;
+    public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, LIVELY_SPEED, CALM_SAVING, STIRRING_BLOWS, STIRRING_GUARD, FLYWHEEL_SPEED, HASTY_SPEED, HASTY_SLOW, FASTEST_WALK, THROTTLE_SLOW, THROTTLE_FAST, SWIM_SPEED, FISH_CHANCE;
     public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, TEA, FIRST_DAY, BRIGADE, WORK_PALS, PRESENTS, POOL_DAY, GIVE_HANDBOOK, EQUIPMENT_SLOT;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
     public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER, BUILD_DAY, UMBRELLAS, CREW_GEAR;
@@ -92,15 +92,29 @@ public final class CoglingsConfig {
         TANK_SIZE = b.comment("Tank Pack: how much fluid it holds, in mB. 1000 = one bucket.").defineInRange("tankSize", 12_000, 1, 1_000_000);
         PACK_WINDING = b.comment("Winding Pack: how much tension it holds. A Mechanic fills it at a Winding Dock and winds others with it. The default winds four Coglings from half to full.").defineInRange("packWinding", 48_000, 200, 100_000_000);
         MUSIC_RANGE = b.comment("Pocket Jukebox: how many blocks around the one who plays a record its owner's Coglings work in time with the music. 0 = the music is only for the ears.").defineInRange("musicRange", 12, 0, 48);
-        MUSIC_SPEED = b.comment("Pocket Jukebox: how many times as fast they walk. More than one jukebox doesn't add up.").defineInRange("musicSpeed", 1.1, 1.0, 3.0);
-        MUSIC_SAVING = b.comment("Pocket Jukebox: the share of the winding they save, whatever they do. 0.1 = a tenth.").defineInRange("musicSaving", 0.1, 0.0, 0.9);
+        LIVELY_SPEED = b.comment("Pocket Jukebox with a lively record: how many times as fast they walk. More than one jukebox doesn't add up. Which records are calm or stirring is set by the jukebox song tags create_coglings:calm and create_coglings:stirring, all others are lively.").defineInRange("livelySpeed", 1.2, 1.0, 3.0);
+        CALM_SAVING = b.comment("Pocket Jukebox with a calm record: the share of the winding they save, whatever they do. 0.2 = a fifth.").defineInRange("calmSaving", 0.2, 0.0, 0.9);
+        STIRRING_BLOWS = b.comment("Pocket Jukebox with a stirring record: how many times as hard their blows and shots hit.").defineInRange("stirringBlows", 1.2, 1.0, 3.0);
+        STIRRING_GUARD = b.comment("Pocket Jukebox with a stirring record: the share of the harm from mobs and players that doesn't reach them. 0.2 = a fifth.").defineInRange("stirringGuard", 0.2, 0.0, 0.9);
         WHISTLE_RANGE = b.comment("Signal Whistle: how many blocks around the one who blows it guards and mechanics come to help. 0 = nobody comes. In a player's hand it reaches as far as a Bell.").defineInRange("whistleRange", 32, 0, 96);
         MAGNET_RANGE = b.comment("Magnet Coil: how many blocks around it a Cogling draws in what lies there.").defineInRange("magnetRange", 4, 1, 8);
         ARM_RANGE = b.comment("Throwing Arm: how many blocks away a Cogling can be from the place it throws to.").defineInRange("throwingArmRange", 16, 3, 32);
         ARM_COST = b.comment("Throwing Arm: tension used by each throw of up to 16 items.").defineInRange("throwingArmCost", 40, 0, 100_000);
+        POUCH_COST = b.comment("Ender Pouch: tension used each time it sends away what it carries.").defineInRange("enderPouchCost", 120, 0, 100_000);
+        LOAD_RACK = b.comment("Sorting Rack: items carried per trip, of up to 8 kinds.").defineInRange("carryLimitWithSortingRack", 32, 1, 256);
+        HEELS_HEIGHT = b.comment("Spring Heels: how many blocks high a Cogling leaps, onto a ledge or over a fence.").defineInRange("springHeelsHeight", 3, 2, 3);
+        HEELS_COST = b.comment("Spring Heels: tension used by each leap.").defineInRange("springHeelsCost", 20, 0, 100_000);
+        EXTENDO_RANGE = b.comment("Extendo Arms: how many blocks away a Cogling can be from a lever, a plant or a block that it works on. Builders reach a little further up. Without them it is not quite 2.").defineInRange("extendoArmsRange", 4, 2, 8);
         FLYWHEEL_SPEED = b.comment("Flywheel Drive: how many times as fast it walks at most. It gets there by 0.15 each second without a stop. The cost rises with the speed.").defineInRange("flywheelSpeed", 1.8, 1.0, 4.0);
         HASTY_SPEED = b.comment("Hasty Spring: how many times as fast it walks and guards while more than half wound. The cost of walking rises with the speed.").defineInRange("hastySpeed", 1.3, 1.0, 4.0);
         HASTY_SLOW = b.comment("Hasty Spring: how many times as fast it walks and guards when half wound or less.").defineInRange("hastySlow", 0.8, 0.1, 1.0);
+        THROTTLE_SLOW = b.comment("Throttle Valve: how many times as fast it walks without any signal. Each block costs as many times as much.").defineInRange("throttleSlowest", 0.7, 0.1, 1.0);
+        THROTTLE_FAST = b.comment("Throttle Valve: how many times as fast it walks at signal 15. Each block costs as many times as much.").defineInRange("throttleFastest", 1.6, 1.0, 4.0);
+        WHEEL_RAIN = b.comment("Little Water Wheel: tension it gives each tick in the rain. Walking uses 1.").defineInRange("waterWheelRain", 1, 0, 1000);
+        WHEEL_STREAM = b.comment("Little Water Wheel: tension it gives each tick in flowing water or right beside it. Cranking at 32 RPM uses 4.").defineInRange("waterWheelStream", 4, 0, 1000);
+        ROD_RANGE = b.comment("Lightning Rod: from how many blocks around it a Cogling under the open sky draws lightning. 0 = never.").defineInRange("lightningRodRange", 48, 0, 128);
+        ROD_CREW = b.comment("Lightning Rod: how many blocks around it the strike winds its owner's Coglings.").defineInRange("lightningRodCrew", 12, 0, 48);
+        TOOLBOX_RANGE = b.comment("Crew Toolbox: from how many blocks away its mates take things out.").defineInRange("crewToolboxRange", 8, 1, 32);
         FASTEST_WALK = b.comment("How many times as fast as a plain Cogling one walks at most, whatever makes it faster. Quickstep Gears set to more than this still count in full. A party has a pace of its own.").defineInRange("fastestWalk", 2.1, 1.0, 10.0);
         SWIM_SPEED = b.comment("Sealed Joints: how many times as fast as it walks a Cogling swims.").defineInRange("swimSpeed", 1.0, 0.1, 4.0);
 

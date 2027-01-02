@@ -173,7 +173,7 @@ public final class Handbook {
     private static void write() {
         ItemLike cogling = ModRegistry.COGLING_ITEM.get(), card = ModRegistry.PUNCH_CARD.get(), dock = ModRegistry.WINDING_DOCK_ITEM.get(), goggles = AllItems.GOGGLES.get();
         add(Chapter.START, "first_cogling").icon(cogling).recipe("cogling");
-        add(Chapter.START, "wind").icon(dock).ponder("winding");
+        add(Chapter.START, "wind").icon(Items.CLOCK).ponder("winding");
         add(Chapter.START, "card").icon(card).recipe("punch_card");
         add(Chapter.START, "first_job").icon(Items.CHEST).needs(cogling, card, Items.CHEST, Items.CHEST).ponder("hauling");
         add(Chapter.START, "goggles").icon(goggles).needs(goggles).see("nothing_to_do");

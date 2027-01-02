@@ -498,12 +498,13 @@ public class ArtGen {
         Img v = new Img(256, 256, 32); v.rect(0, 0, 176, 100, ANDESITE[0]); v.rect(1, 1, 174, 98, ANDESITE[5]); v.frame(1, 1, 174, 98, ANDESITE, 7, 2); v.rect(4, 4, 168, 92, ANDESITE[4]);
         for (int r = 0; r < 4; r++) for (int c = 0; c < 9; c++) slot(v, 7 + c * 18, r == 3 ? 75 : 17 + r * 18); v.save("gui/player_inventory");
     }
-    /** the panel behind the eight looks: 4 x 2 cells of 58 x 78 */
+    /** the panel behind the looks: a stage, a tray for tiles, and a row of hats */
     static void picker() throws IOException {
         Img g = new Img(512, 256, 33); int W = 305, H = 207, B = 203; g.rect(0, 0, W, H, BRASS[0]); g.frame(1, 1, W - 2, H - 2, BRASS, 6, 2); g.rect(2, 2, W - 4, H - 4, BRASS[4]); g.rect(3, 3, W - 6, H - 6, BRASS[1]);
         g.rect(4, 4, W - 8, 13, 0x4a3426); for (int i = 0; i < W - 8; i++) { g.px(4 + i, 4, 0x5e4432); g.px(4 + i, 16, 0x2b1d14); }
-        for (int y = 17; y < H - 4; y++) for (int x = 4; x < W - 4; x++) g.px(x, y, ANDESITE[x % 59 == 5 || y == H - 5 ? 2 : 3]);
-        for (int q = 0; q < 13; q++) { int x = 6 + q % 5 * 59 + (q > 9 ? 59 : 0), y = 20 + q / 5 * 61; g.rect(x, y, 57, 59, IRON[0]); g.rect(x + 1, y + 1, 56, 58, ANDESITE[6]); g.rect(x + 1, y + 1, 55, 57, IRON[2]); for (int j = 0; j < 45; j++) g.rect(x + 1, y + 1 + j, 55, 1, j < 13 ? 0x33363b : j < 28 ? 0x3c3f45 : 0x46494f); g.rect(x + 1, y + 46, 55, 12, 0x4a3426); g.rect(x + 1, y + 46, 55, 1, 0x2b1d14); }
+        for (int y = 17; y < H - 4; y++) for (int x = 4; x < W - 4; x++) g.px(x, y, ANDESITE[y == H - 5 ? 2 : 3]);
+        // a dark stage on the left and a dark tray on the right, where the screen draws its tiles
+        for (int[] q : new int[][]{{6, 35, 86, 165}, {94, 35, 205, 165}}) { int x = q[0], y = q[1], w = q[2], h = q[3]; g.rect(x, y, w, h, IRON[0]); g.rect(x + 1, y + 1, w - 1, h - 1, ANDESITE[6]); g.rect(x + 1, y + 1, w - 2, h - 2, x == 6 ? 0x3c3f45 : 0x26282c); if (x == 6) { for (int k = 0; k < 40; k++) g.rect(x + 1, y + 1 + k, w - 2, 1, 0x33363b); for (int k = 105; k < 151; k++) g.rect(x + 1, y + 1 + k, w - 2, 1, 0x46494f); g.rect(x + 1, y + 152, w - 2, 12, 0x4a3426); g.rect(x + 1, y + 152, w - 2, 1, 0x2b1d14); } }
         for (int[] c : new int[][]{{2, 2}, {W - 3, 2}, {2, H - 3}, {W - 3, H - 3}}) g.px(c[0], c[1], BRASS[7]);
         // the row of hats: eight buttons, and what is on them at y 238
         g.rect(0, B, W, 34, 0); for (int y = B; y < B + 34; y++) for (int x = 0; x < W; x++) g.clear(x, y);

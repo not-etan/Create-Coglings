@@ -57,6 +57,9 @@ public final class ModRegistry {
 
     public static final Supplier<DataComponentType<Look>> LOOK = COMPONENTS.register("look", () ->
         DataComponentType.<Look>builder().persistent(Look.CODEC).networkSynchronized(ByteBufCodecs.VAR_INT.map(Look::byId, Look::ordinal)).build());
+    /** The parts of one whose look is MIXED. */
+    public static final Supplier<DataComponentType<Build>> BUILD = COMPONENTS.register("build", () ->
+        DataComponentType.<Build>builder().persistent(Build.CODEC).networkSynchronized(Build.STREAM_CODEC).build());
 
     public static final Supplier<EntityType<Cogling>> COGLING = ENTITIES.register("cogling", () ->
         EntityType.Builder.<Cogling>of(Cogling::new, MobCategory.MISC).sized(0.6F, 0.95F).eyeHeight(0.72F).fireImmune().clientTrackingRange(8).build("create_coglings:cogling"));
@@ -110,7 +113,7 @@ public final class ModRegistry {
         .withTabsBefore(AllCreativeModeTabs.PALETTES_CREATIVE_TAB.getKey())
         .icon(() -> new ItemStack(COGLING_ITEM.get()))
         .displayItems((p, out) -> {
-            for (Look l : Look.values()) {
+            for (Look l : Look.OFFERED) {
                 ItemStack s = new ItemStack(COGLING_ITEM.get());
                 Cogling.setLook(s, l);
                 out.accept(s);

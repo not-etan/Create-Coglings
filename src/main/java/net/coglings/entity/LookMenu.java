@@ -1,5 +1,6 @@
 package net.coglings.entity;
 
+import net.coglings.Build;
 import net.coglings.Hat;
 import net.coglings.Look;
 import net.coglings.ModRegistry;
@@ -58,6 +59,28 @@ public class LookMenu extends AbstractContainerMenu {
 
     public Look look() {
         return cogling != null ? cogling.look() : held().getOrDefault(ModRegistry.LOOK.get(), Look.ORIGINAL);
+    }
+
+    /** The parts it has, or had when it last was made of parts. */
+    public Build build() {
+        return cogling != null ? cogling.build() : held().getOrDefault(ModRegistry.BUILD.get(), Build.FIRST);
+    }
+
+    /** Puts it together from these parts. */
+    public void build(Build b) {
+        if (!stillValid(player) || look() == Look.MIXED && build().equals(b)) return;
+        if (cogling != null) {
+            cogling.setBuild(b);
+            cogling.setLook(Look.MIXED);
+        } else {
+            Cogling.setLook(held(), Look.MIXED);
+            held().set(ModRegistry.BUILD.get(), b.checked());
+        }
+        brush(player);
+    }
+
+    private static void brush(Player p) {
+        if (!p.level().isClientSide) p.level().playSound(null, p.blockPosition(), SoundEvents.BRUSH_GENERIC, SoundSource.PLAYERS, 0.8F, 1.2F);
     }
 
     /** Makes a copy for the screen wear the same paint and parts. */
@@ -143,7 +166,7 @@ public class LookMenu extends AbstractContainerMenu {
         if (id >= BADGES && id <= BADGES + Cogling.BADGES && stillValid(p)) {
             if (id - BADGES == badge()) return true;
             mark(id - BADGES);
-            if (!p.level().isClientSide) p.level().playSound(null, p.blockPosition(), SoundEvents.BRUSH_GENERIC, SoundSource.PLAYERS, 0.8F, 1.2F);
+            brush(p);
             return true;
         }
         if (id < 0 || id >= HATS + Hat.values().length || id >= Look.values().length && id < HATS || !stillValid(p)) return false;
@@ -154,10 +177,11 @@ public class LookMenu extends AbstractContainerMenu {
         } else {
             Look next = Look.byId(id);
             if (next == look()) return true;
+            if (!Look.OFFERED.contains(next)) return false;
             if (cogling != null) cogling.setLook(next);
             else Cogling.setLook(held(), next);
         }
-        if (!p.level().isClientSide) p.level().playSound(null, p.blockPosition(), SoundEvents.BRUSH_GENERIC, SoundSource.PLAYERS, 0.8F, 1.2F);
+        brush(p);
         return true;
     }
 

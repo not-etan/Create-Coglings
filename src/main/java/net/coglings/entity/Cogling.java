@@ -19,7 +19,9 @@ import java.util.UUID;
 import net.coglings.Coglings;
 import net.coglings.CoglingsConfig;
 import net.coglings.Hat;
+import net.coglings.Build;
 import net.coglings.Look;
+import net.coglings.Parts;
 import net.coglings.ModRegistry;
 import net.coglings.Upgrade;
 import net.coglings.card.HandFed;
@@ -103,6 +105,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Integer> WOUND = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PAINT = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> BUILD = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> HAT = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     /** The number plate on its chest: 0 for none, then 1 to 9, 0 and six signs. */
     private static final EntityDataAccessor<Integer> BADGE = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
@@ -231,7 +234,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(HAT, Hat.USUAL.ordinal()).define(UPGRADES, 0)
+        b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(BUILD, Build.FIRST.bits()).define(HAT, Hat.USUAL.ordinal()).define(UPGRADES, 0)
             .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(TRADE, -1).define(STEWARD, false).define(OWNER, Optional.empty())
             .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0).define(ON_HEAD, ItemStack.EMPTY);
         b.define(BADGE, 0).define(BUILT, 0);
@@ -1404,6 +1407,11 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public void setPaint(int rgb) { entityData.set(PAINT, rgb); }
     public Look look() { return Look.byId(entityData.get(LOOK)); }
     public void setLook(Look l) { entityData.set(LOOK, l.ordinal()); }
+    /** The parts it is put together from while its look is MIXED, and would be again. */
+    public Build build() { return new Build(entityData.get(BUILD)); }
+    public void setBuild(Build b) { entityData.set(BUILD, b.checked().bits()); }
+    /** How much further back its key is than that of the first look, in blocks. */
+    public double tail() { return look() == Look.MIXED ? 0.053 * (build().part(Parts.Slot.TORSO).joint("key").at()[2] - 3) : look().tail(); }
     public Hat hat() { return Hat.byId(entityData.get(HAT)); }
     public void setHat(Hat h) { entityData.set(HAT, h.ordinal()); }
     public int badge() { return entityData.get(BADGE); }
@@ -1421,6 +1429,13 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public static void setLook(ItemStack stack, Look l) {
         if (l == Look.ORIGINAL) stack.remove(ModRegistry.LOOK.get());
         else stack.set(ModRegistry.LOOK.get(), l);
+        if (l != Look.MIXED) stack.remove(ModRegistry.BUILD.get());
+    }
+
+    /** With the parts as well, if it is made of parts. */
+    private void setLookOf(ItemStack stack) {
+        setLook(stack, look());
+        if (look() == Look.MIXED) stack.set(ModRegistry.BUILD.get(), build());
     }
     @Nullable public BlockPos crank() { return entityData.get(CRANK).orElse(null); }
     public void setCrank(@Nullable BlockPos pos) { entityData.set(CRANK, Optional.ofNullable(pos)); }
@@ -2038,7 +2053,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (!second.isEmpty()) t.put("OtherTool", second.save(registryAccess()));
         if (isAlive() && getHealth() < getMaxHealth()) t.putFloat("Health", getHealth()); // picking it up doesn't mend it
         stack.set(ModRegistry.COGLING_DATA.get(), CustomData.of(t));
-        setLook(stack, look());
+        setLookOf(stack);
         if (hasCustomName()) stack.set(DataComponents.CUSTOM_NAME, getCustomName());
         return stack;
     }
@@ -2053,6 +2068,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             if (t.contains("Health")) setHealth(Math.clamp(t.getFloat("Health"), 1, getMaxHealth()));
         }
         setLook(stack.getOrDefault(ModRegistry.LOOK.get(), Look.ORIGINAL));
+        if (stack.has(ModRegistry.BUILD.get())) setBuild(stack.get(ModRegistry.BUILD.get()));
         if (stack.has(DataComponents.CUSTOM_NAME)) setCustomName(stack.get(DataComponents.CUSTOM_NAME));
     }
 
@@ -2115,6 +2131,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (ride.isPut()) t.putBoolean("Placed", true);
         if (calledOff) t.putBoolean("CalledOff", true);
         t.putString("Look", look().getSerializedName());
+        if (look() == Look.MIXED || !build().equals(Build.FIRST)) Build.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, build()).ifSuccess(b -> t.put("Build", b));
         aboard.save(t);
         if (getOwnerUUID() != null) t.putUUID("Owner", getOwnerUUID());
         t.put("Load", load.createTag(registryAccess()));
@@ -2139,6 +2156,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (t.getBoolean("Placed")) ride.put();
         calledOff = t.getBoolean("CalledOff");
         setLook(Look.byName(t.getString("Look")));
+        setBuild(t.contains("Build") ? Build.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, t.get("Build")).result().orElse(Build.FIRST) : Build.FIRST);
         setOwner(t.hasUUID("Owner") ? t.getUUID("Owner") : null);
         if (t.getBoolean("SpareTime") && otherJob != null) {
             swapCards();
@@ -2161,7 +2179,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     @Override
     public ItemStack getPickResult() {
         ItemStack stack = new ItemStack(ModRegistry.COGLING_ITEM.get());
-        setLook(stack, look());
+        setLookOf(stack);
         return stack;
     }
 

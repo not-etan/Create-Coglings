@@ -42,7 +42,7 @@ class BadgeLayer extends RenderLayer<Cogling, CoglingModel> {
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
         int n = c.badge();
         if (n <= 0 || n > Cogling.BADGES || c.isInvisible() || getParentModel().covered) return;
-        float[] at = place(c.look());
+        float[] at = getParentModel().made == null ? place(c.look()) : getParentModel().made.sizes.badge();
         ms.pushPose();
         if (at[3] == 0) {
             getParentModel().toGauge(ms);

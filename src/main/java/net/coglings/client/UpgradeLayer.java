@@ -2,7 +2,6 @@ package net.coglings.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -25,7 +24,7 @@ import net.minecraft.util.Mth;
 class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
     static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/upgrades.png");
     private static final int BRASS = 0, COPPER = 32;
-    private final Map<Look, Fitted> fitted = new EnumMap<>(Look.class);
+    private final Map<CoglingModel, Fitted> fitted = new java.util.WeakHashMap<>();
 
     UpgradeLayer(RenderLayerParent<Cogling, CoglingModel> parent) {
         super(parent);
@@ -37,27 +36,40 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
     /** Bars that go round with a belt, and the tread that is pulled over it: rubber, lugs and what holds them. */
     record Track(Fit.Track way, ModelPart bar, ModelPart rubber, ModelPart clamp) {}
 
-    static Fitted fit(CoglingModel m, Look look) {
+    static Fitted fit(CoglingModel m) {
+        Look look = m.look();
         // the lens: a short brass tube with the glass in front
-        Fit.Spot e = Fit.lens(look);
-        float r = Fit.lensSize(look), s = r * 0.68F;
+        Fit.Spot e = Fit.lens(m);
+        float r = Fit.lensSize(m), s = r * 0.68F;
         ModelPart lens = Fit.part(Fit.box(BRASS, 0, 3, 3, 1, -r, -s, -0.9F, r, s, 0.2F), Fit.box(BRASS, 0, 3, 3, 1, -s, -r, -0.88F, s, r, 0.2F), Fit.box(COPPER, 0, 3, 3, 1, -r * 0.82F, -s * 0.82F, -1.4F, r * 0.82F, s * 0.82F, -0.9F), Fit.box(COPPER, 0, 3, 3, 1, -s * 0.82F, -r * 0.82F, -1.38F, s * 0.82F, r * 0.82F, -0.9F), Fit.box(COPPER, 0, 1, 1, 1, -r - 0.45F, -0.4F, -0.7F, -r + 0.1F, 0.4F, 0));
         ModelPart glass = Fit.part(Fit.box(43, 8, 6, 6, 1, -r * 0.84F, -r * 0.84F, -1.43F, r * 0.84F, r * 0.84F, -1.4F, Direction.NORTH));
         for (ModelPart p : new ModelPart[] {lens, glass}) p.setPos(e.x(), e.y(), e.z());
 
         // the speedometer: worn like a watch, above the right wrist
-        boolean pincers = look.ordinal() >= Look.SCUTTLER.ordinal();
+        boolean pincers = look.isLow() || look == Look.DIVER;
         float wrist = pincers ? 1.55F : switch (look) { case UNICOG -> 3.1F; case KETTLE -> 1.8F; default -> 2.5F; }, thick = look == Look.KETTLE ? 1.65F : 1.15F, wide = pincers ? 1.2F : 1.4F;
         ModelPart strap = Fit.part(Fit.box(48, 24, 1, 3, 3, -1.15F, wrist - 0.5F, -thick, 1.15F, wrist + 0.5F, thick));
+        float out = 0; // how much thicker its arm is there
+        if (m.made != null) {
+            float[] a = m.slice(m.arm(true), wrist - 0.5F, wrist + 0.5F);
+            strap = Fit.part(Fit.box(48, 24, 1, 3, 3, a[0] - 0.15F, wrist - 0.5F, a[2] - 0.15F, a[3] + 0.15F, wrist + 0.5F, a[5] + 0.15F));
+            out = a[0] + 1;
+        }
         ModelPart dial = Fit.part(Fit.box(0, 16, 1, 4, 4, -1.75F, -wide, -wide, -1.1F, wide, wide)), needle = Fit.part(Fit.box(20, 16, 1, 1, 1, -1.85F, -wide * 0.72F, -0.18F, -1.7F, 0.2F, 0.18F));
-        dial.setPos(0, wrist, 0);
-        needle.setPos(0, wrist + 0.1F, 0);
+        dial.setPos(out, wrist, 0);
+        needle.setPos(out, wrist + 0.1F, 0);
 
         // plates over the shoulders; a shell gets a skirt of them along each side
         ModelPart[] pads = new ModelPart[2];
         float half = look == Look.UNICOG || pincers ? 1.5F : 1, deep = look == Look.KETTLE ? 1.5F : half;
         for (int i = 0; i < 2; i++) {
-            float up = m.bounds(m.arm(i == 0))[1], d = i == 0 ? -1 : 1, in = -d * (half + 0.1F), far = d * (half + 0.75F), mid = d * (half + 0.4F);
+            float up = m.bounds(m.arm(i == 0))[1], d = i == 0 ? -1 : 1;
+            if (m.made != null) {
+                float[] a = m.slice(m.arm(i == 0), up, up + 1.6F);
+                half = Math.max(-a[0], a[3]);
+                deep = Math.max(-a[2], a[5]);
+            }
+            float in = -d * (half + 0.1F), far = d * (half + 0.75F), mid = d * (half + 0.4F);
             pads[i] = Fit.part(Fit.box(0, 14, 4, 2, 4, Math.min(in, mid), up - 0.5F, -deep - 0.4F, Math.max(in, mid), up + 0.9F, deep + 0.4F), Fit.box(0, 14, 4, 2, 4, Math.min(d * 0.2F, far), up + 0.8F, -deep - 0.2F, Math.max(d * 0.2F, far), up + 1.8F, deep + 0.2F));
         }
         ModelPart skirts = look == Look.SCUTTLER ? Fit.part(Fit.box(16, 14, 1, 3, 11, -7.4F, -1.9F, -3.15F, -6.9F, 1.1F, 7.9F), Fit.box(16, 14, 1, 3, 11, 6.9F, -1.9F, -3.15F, 7.4F, 1.1F, 7.9F)) : null;
@@ -66,18 +78,31 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
         ModelPart[] seals = new ModelPart[2];
         for (int i = 0; i < 2; i++) {
             float[] a = m.bounds(m.arm(i == 0));
+            if (m.made != null) {
+                float up = a[1];
+                a = m.slice(m.arm(i == 0), up + 1.6F, up + 3.05F);
+                a[1] = up;
+            }
             float y = a[1] + 1.95F, g = 0.32F, h = 0.17F;
             seals[i] = Fit.part(Fit.box(42, 16, 3, 1, 4, a[0] - g, y, a[2] - g, a[3] + g, y + 0.75F, a[5] + g), Fit.box(COPPER, 0, 3, 1, 3, a[0] - h, y - 0.35F, a[2] - h, a[3] + h, y + 1.1F, a[5] + h));
         }
 
         // cogs at the ankles, on the knees of a Scuttler, on the axles of those with wheels
         boolean rolls = m.feet().isEmpty();
-        List<Fit.Gear> on = Fit.gears(look);
-        List<Fit.Tyre> tyres = Fit.tyres(look);
+        List<Fit.Gear> on = Fit.gears(m);
+        List<Fit.Tyre> tyres = Fit.tyres(m);
         ModelPart[] gears = new ModelPart[rolls ? on.size() : m.feet().size()];
         for (int i = 0; i < gears.length; i++) {
             float d = rolls ? on.get(i).side() : i % 2 == 0 ? -1 : 1, at = rolls ? on.get(i).at() : look == Look.SCUTTLER ? 3.6F : 1.5F;
             gears[i] = cog(d * at, d * (at + (rolls ? 0.3F : 0.55F)), rolls ? on.get(i).r() : 1.35F);
+            if (!rolls && m.made != null) { // just above the boot
+                float[] f = m.bounds(m.feet().get(i));
+                float y = f[4] - 1.9F;
+                f = m.slice(m.feet().get(i), y - 0.5F, y + 0.5F);
+                gears[i] = cog(d < 0 ? f[0] : f[3], d < 0 ? f[0] - 0.55F : f[3] + 0.55F, 1.35F);
+                gears[i].setPos(0, y, (f[2] + f[5]) / 2);
+                continue;
+            }
             gears[i].setPos(0, rolls ? 0 : look == Look.SCUTTLER ? -1 : 3.1F, rolls || look == Look.SCUTTLER ? 0 : -0.3F);
         }
 
@@ -102,7 +127,7 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
                 cleats[i] = Fit.part(Fit.box(COPPER, 0, 1, 1, 1, x - w - claw, low - 0.6F, f[2] - 0.75F, x - w + claw, low + 0.03F, f[2]), Fit.box(COPPER, 0, 1, 1, 1, x + w - claw, low - 0.6F, f[2] - 0.75F, x + w + claw, low + 0.03F, f[2]));
             }
         }
-        Fit.Track way = Fit.track(look);
+        Fit.Track way = Fit.track(m);
         Track track = null;
         if (way != null) {
             float w = way.half(), z = way.round() / way.bars() / 2 + 0.12F;
@@ -135,7 +160,7 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
         CoglingModel m = getParentModel();
         swing += m.rolled();
         if (c.isInvisible() || c.upgrades() == 0 && m.tracks().isEmpty()) return;
-        Fitted f = fitted.computeIfAbsent(c.look(), l -> fit(m, l));
+        Fitted f = fitted.computeIfAbsent(m, UpgradeLayer::fit);
         int over = LivingEntityRenderer.getOverlayCoords(c, 0);
         belts(ms, () -> buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), () -> buf.getBuffer(RenderType.entityCutoutNoCull(CrateLayer.SHEET)), light, over, m, f, c.has(Upgrade.SOLES), swing);
         for (Upgrade u : Upgrade.list(c.upgrades())) {

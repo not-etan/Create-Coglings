@@ -21,6 +21,9 @@ public final class Orders {
         /** How far the crew is with a card that works in order. */
         final Steps steps = new Steps();
         public Steps steps() { return steps; }
+        private final Roll roll = new Roll();
+        /** What was decided for each machine by itself. */
+        public Roll roll() { return roll; }
 
         public boolean isOn() { return on; }
         /** When it was given. What was done before that doesn't count for it. */

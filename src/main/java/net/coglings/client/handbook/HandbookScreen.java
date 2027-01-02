@@ -78,22 +78,6 @@ public class HandbookScreen extends Screen {
     /** From another screen, which comes back when the book is closed. */
     public static void open(@Nullable Screen parent, @Nullable Trade t) { Minecraft.getInstance().setScreen(new HandbookScreen(parent, page(Handbook.of(t)))); }
 
-    /** From a Punch Card: the plainest trade for its job. */
-    public static void open(Screen parent, net.coglings.card.Job j) {
-        open(parent, switch (j) {
-            case HAUL -> Trade.HAULER;
-            case CRANK -> Trade.CRANKER;
-            case HARVEST -> Trade.FARMER;
-            case GATHER -> Trade.SWEEPER;
-            case OPERATE -> Trade.OPERATOR;
-            case MAINTAIN -> Trade.MECHANIC;
-            case GUARD -> Trade.GUARD;
-            case HERD -> Trade.HERDER;
-            case ROUTE -> Trade.RUNNER;
-            case FISH -> Trade.ANGLER;
-        });
-    }
-
     /** The page this Cogling needs: for its trouble, or for its trade. */
     public static void ask(Cogling c) {
         Entry e = Handbook.of(c.status());
@@ -336,7 +320,7 @@ public class HandbookScreen extends Screen {
         y = write(say("chapter." + c.name().toLowerCase(Locale.ROOT) + ".text"), x, y, WIDE) + 6;
         if (c.isWork()) { // everybody who does this kind of work, side by side
             int py = y;
-            List<Trade> crew = c.entries.stream().map(e -> e.trade).filter(java.util.Objects::nonNull).toList();
+            List<Trade> crew = c.entries.stream().map(e -> e.trade).filter(t -> t != null && t.hasHat()).toList();
             pictures.add((g, mx, my, pt) -> {
                 panel(g, x, py, WIDE, 72);
                 int size = crew.size() > 4 ? 24 : 32;
@@ -409,7 +393,7 @@ public class HandbookScreen extends Screen {
         }
         List<String> steps = new ArrayList<>(e.all("step"));
         if (e.upgrade != null) for (int i = 1; i < 4; i++) steps.add(say("upgrade.step" + i));
-        if (e.job != null) steps.addFirst(say("choose").formatted(e.job.title().getString()));
+        if (e.choice() != null) steps.addFirst(say("choose").formatted(e.choice().group.title().getString(), e.choice().title().getString()));
         for (int i = 0; i < steps.size(); i++) {
             int sy = ry;
             String n = String.valueOf(i + 1);
@@ -649,7 +633,7 @@ public class HandbookScreen extends Screen {
         @Override
         protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
             if (isHoveredOrFocused()) g.fill(getX(), getY(), getX() + width, getY() + height, 0x60FBCC68);
-            if (entry.trade != null) stand(g, model(entry.trade), getX() + 9, getY() + 18, 12, 205, getX() - 1, getY() - 1, 21, height + 2);
+            if (entry.trade != null && entry.trade.hasHat()) stand(g, model(entry.trade), getX() + 9, getY() + 18, 12, 205, getX() - 1, getY() - 1, 21, height + 2);
             else g.renderItem(entry.icon, getX() + 1, getY() + (height - 16) / 2);
             if (height < 20) { // no room for more than the name
                 g.drawString(font, getMessage(), getX() + 21, getY() + 5, INK, false);

@@ -9,6 +9,7 @@ import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
 import net.coglings.ModRegistry;
 import net.coglings.card.PointMode;
+import net.coglings.card.Trade;
 import net.coglings.card.WorkCard;
 import net.coglings.card.WorkPoint;
 import net.coglings.entity.Claims;
@@ -46,6 +47,8 @@ public class MaintainJob extends WorkJob {
     private static final int BLOW = 40, BLOW_COST = 5, LOOK_EVERY = 10, REMEMBER = 6000, WITHOUT = 200;
 
     private final List<WorkPoint> supplies;
+    /** What it does and nothing else, or null for all of it. */
+    @Nullable private final Trade only;
     /** For the buildings around it. The crew comes first. */
     private final Rebuild rebuild;
     private final Lamps lamps;
@@ -77,6 +80,7 @@ public class MaintainJob extends WorkJob {
     public MaintainJob(Cogling c, WorkCard card) {
         super(c, card);
         supplies = card.points(PointMode.TAKE);
+        only = card.trade() != null && card.trade().isSpecialist() ? card.trade() : null;
         rebuild = new Rebuild(c, this, card);
         lamps = new Lamps(c, this, card);
         sponges = new Sponges(c, this, card);
@@ -94,6 +98,8 @@ public class MaintainJob extends WorkJob {
         breath.interrupt();
     }
 
+    private boolean does(Trade t) { return only == null || only == t; }
+
     private void drop() {
         if (task != null) {
             Claims.release(c.level(), key(task), c.getUUID());
@@ -110,7 +116,7 @@ public class MaintainJob extends WorkJob {
     @Override
     public boolean wantsPack() {
         int all = c.packs().chargeLimit();
-        return all > 0 && task == null && c.packs().charge() < all * (c.status() == CoglingStatus.NOTHING ? 0.9 : 0.25);
+        return only == null && all > 0 && task == null && c.packs().charge() < all * (c.status() == CoglingStatus.NOTHING ? 0.9 : 0.25);
     }
 
     @Nullable private UUID ship() { return work.isEmpty() ? null : Ships.of(c.level(), work.get(0).pos()); }
@@ -143,7 +149,7 @@ public class MaintainJob extends WorkJob {
     public CoglingStatus tick() {
         if (work.isEmpty()) return CoglingStatus.NOTHING;
         ServerLevel level = (ServerLevel) c.level();
-        if (breath.calls(level)) { // a diver can't wait
+        if (does(Trade.TIDE_WATCHER) && breath.calls(level)) { // a diver can't wait
             if (task != null) drop();
             return breath.hurry(level);
         }
@@ -151,17 +157,17 @@ public class MaintainJob extends WorkJob {
         if (task == null) {
             if (look-- <= 0) {
                 look = LOOK_EVERY;
-                choose(level);
+                if (only == null) choose(level);
                 if (task != null) rebuild.interrupt();
             }
             if (task == null) {
                 CoglingStatus s = rebuild.tick();
                 if (s != null) return s;
-                s = breath.prepare(level);
+                s = does(Trade.TIDE_WATCHER) ? breath.prepare(level) : null;
                 if (s != null) return s;
-                s = sponges.tick(level);
+                s = does(Trade.MOPPER) ? sponges.tick(level) : null;
                 if (s != null) return s;
-                s = lamps.tick(level); // last of all: a dark corner can wait
+                s = does(Trade.LAMPLIGHTER) ? lamps.tick(level) : null; // last of all: a dark corner can wait
                 if (s != null) return s;
                 return goHome(level) ? CoglingStatus.WALKING : unreachableOr(CoglingStatus.NOTHING);
             }

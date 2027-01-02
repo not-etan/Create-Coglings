@@ -4,9 +4,14 @@
 - Cogling Handbook: a short picture book that comes with your first Cogling. It starts with building, winding and the first job, has a page for every trade and upgrade with what you need and what to click, and can be searched. Right-click a Cogling with it, or click the question mark on a Punch Card, and the right page opens. Setting: `giveHandbook`
 - My crew, a tab in the handbook: one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, a click makes one glow through walls, and a button opens the page that says what to do
 - Trades: a Cogling is called by what it does, such as Forester, Spudslinger, Postie or Captain, in the goggles, Jade, the handbook and the roll call. Jobs and cards work as before
-- A hat for each of the 28 trades, worn from the start. Dye colors the trim of most of them, and the Operator's lamps show whether it is at work. A hat you chose stays. "No hat" has to be chosen once more on Coglings from before this version
 - Build your own look: 30 heads, 30 torsos, 30 legs and 30 arms to mix on the Brush's screen, and 21 sets to start from. Each part takes its own dye and one of eight metals, or Sync colors keeps the whole Cogling in step
 - Six new ready-made looks: Hefter, Hoop, Night Owl, Bear, Minecart and Bearing. Apprentice, Kettle and Mantel are no longer offered, but Coglings that have one of them keep it
+- A hat for each trade, worn from the start. Dye colors the trim of most of them, and the Operator's lamps show whether it is at work. A hat you chose stays. "No hat" has to be chosen once more on Coglings from before this version
+- The Punch Card shows eight groups (Farm, Build & Dig, Upkeep, Serve, Transport, Guard, Deliver, Machines) and in each a hat for every trade. The text below says what that trade does and needs. Rare choices are a list to tick behind three dots, and a kind of mark that is still missing is named in red. Cards you already have work as before
+- New on the lists: Crafter (makes what you order on an Order Pad; the Cook keeps to the kitchen), and two that need no card, Conductor and Stock Keeper, with how to get one. Driver and Captain only show when there are cars or ships
+- On the day it was built a Cogling with a job keeps its work hat. Only those without one put on the party hat
+- The first block you click with an empty card chooses a fitting trade
+- Lamplighter, Firefighter, Mopper and Tide Watcher can be chosen by themselves and then do nothing else. A Mechanic still does it all
 - Order Pad: links to one of Create's stock networks, shows what is in stock from anywhere, and sends for it
 - The Order Pad also sends things back: a Cogling with a sorting card fetches them from you and takes them to the Packager
 - Crafting Kit, a new upgrade: a Cogling makes what you order on the Order Pad, at a crafting table, in furnaces and under a Mechanical Press. What is missing on the way, such as iron sheets, is made first
@@ -18,7 +23,7 @@
 - Areas between two corners for Harvest, Gather and Herd, as a second way next to a middle and a size
 - Engineer's Goggles light up the marks of the Cogling you look at. Display setting: `goggleMarks`
 - With `ownerOnly`, players on the owner's scoreboard team may use a Cogling or a Job Board too
-- Rounds: the Route job now works with only Create installed. A Cogling walks a way you recorded on foot, stop after stop, and carries cargo between the chests marked at the stops. With Automobility a button on the card says whether such a way is walked or driven
+- Rounds: the Route job now works with only Create installed. A Cogling walks a way you recorded on foot, stop after stop, and carries cargo between the chests marked at the stops. The trade says how: Runner on foot, Rower by boat, Driver by car
 - Forester: a Harvest Cogling with an axe fells whole trees around its mark, brings in the wood and plants a sapling where each stood. Log walls and trees without grown leaves are left alone
 - A Cogling wears a flower, a flower pot, a pumpkin, a cake and other small things on its head when handed one (item tag `worn_on_head`). Small things stand on its own cap, and a bucket is worn upside down like a helmet
 - On a few days in December and October, Coglings without a hat of their own turn up in season
@@ -27,7 +32,7 @@
 - The mark for where things go is a clearer orange
 - At login you are told which of your Coglings are stuck or run down
 - Easier to start with: until one of your Coglings has done its first work, the Punch Card says what to click next. A Cogling that stands still says what would help, in the goggles, in Jade and when you right-click it with an empty hand, and when it gets a card it says at once if it has to be wound first, lacks something or is too far away. Two new advancements lead from the first winding to the first job
-- On a Haul card the second container you click is where things go, so two clicks make a complete card. Clicking a mark again still changes it
+- On a Hauler card the second container you click is where things go, so two clicks make a complete card. Clicking a mark again still changes it
 - A small sign floats over a Cogling of yours that needs you: a key when it has run down, an exclamation mark when it is stuck. Display setting: `stuckMarks`
 - Goggles on a Winding Dock say how long the winding for one Cogling takes at its speed or on fuel, and that it can be turned faster when that is slow
 - `/coglings crew` prints the crew list into the chat

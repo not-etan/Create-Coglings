@@ -7,6 +7,7 @@ import net.coglings.Coglings;
 import net.coglings.card.Job;
 import net.coglings.card.PointMode;
 import net.coglings.card.PunchCardMenu;
+import net.coglings.card.Trade;
 import net.coglings.card.WorkCard;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -22,8 +23,10 @@ import net.minecraft.world.entity.player.Inventory;
 public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
     private Component hint;
     private static final ResourceLocation CARD = Coglings.id("textures/gui/punch_card.png"), INVENTORY = Coglings.id("textures/gui/player_inventory.png");
+    private static final int ROW = PunchCardMenu.ROW;
     private static final int INK = 0x4A3426, FAINT = 0x8D6F45;
-    private Small less, more, clear, less2, more2, order, record, here, drop, spare, foot, corners;
+    private Small less, more, clear, less2, more2, rest, record, here, drop;
+    private final List<Switch> switches = new java.util.ArrayList<>();
     private SpeedSlider speed;
 
     public PunchCardScreen(PunchCardMenu menu, Inventory inv, Component title) {
@@ -39,26 +42,27 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
     @Override
     protected void init() {
         super.init();
-        for (Job j : Job.values()) addRenderableWidget(new JobButton(leftPos + 11 + j.ordinal() * 17, topPos + 21, j));
-        less = addRenderableWidget(new Small(leftPos + 10, topPos + 82, 0, PunchCardMenu.BUTTON_LESS, "less"));
-        more = addRenderableWidget(new Small(leftPos + 22, topPos + 82, 1, PunchCardMenu.BUTTON_MORE, "more"));
-        clear = addRenderableWidget(new Small(leftPos + 173, topPos + 94, 2, PunchCardMenu.BUTTON_CLEAR, "clear"));
-        less2 = addRenderableWidget(new Small(leftPos + 10, topPos + 70, 0, PunchCardMenu.BUTTON_LESS_2, "less"));
-        more2 = addRenderableWidget(new Small(leftPos + 22, topPos + 70, 1, PunchCardMenu.BUTTON_MORE_2, "more"));
-        order = addRenderableWidget(new Small(leftPos + 173, topPos + 82, 3, PunchCardMenu.BUTTON_ORDER, "in_order"));
-        record = addRenderableWidget(new Small(leftPos + 173, topPos + 70, 5, PunchCardMenu.BUTTON_RECORD, "record"));
-        here = addRenderableWidget(new Small(leftPos + 161, topPos + 70, 7, PunchCardMenu.BUTTON_STOP, "add_stop"));
-        drop = addRenderableWidget(new Small(leftPos + 149, topPos + 70, 2, PunchCardMenu.BUTTON_DROP, "drop_route"));
+        if (open == null) open = menu.card().calling().group;
+        for (Trade.Group t : Trade.Group.values()) addRenderableWidget(new GroupButton(leftPos + 9 + t.ordinal() * 22, topPos + 19, t));
+        for (Trade.Group t : Trade.Group.values()) for (int i = 0; i < t.trades().size(); i++) addRenderableWidget(new TradeButton(leftPos + 10 + i * 19, topPos + 38, t.trades().get(i)));
+        less = addRenderableWidget(new Small(leftPos + 10, topPos + ROW + 82, 0, PunchCardMenu.BUTTON_LESS, "less"));
+        more = addRenderableWidget(new Small(leftPos + 22, topPos + ROW + 82, 1, PunchCardMenu.BUTTON_MORE, "more"));
+        clear = addRenderableWidget(new Small(leftPos + 173, topPos + ROW + 94, 2, PunchCardMenu.BUTTON_CLEAR, "clear"));
+        less2 = addRenderableWidget(new Small(leftPos + 10, topPos + ROW + 70, 0, PunchCardMenu.BUTTON_LESS_2, "less"));
+        more2 = addRenderableWidget(new Small(leftPos + 22, topPos + ROW + 70, 1, PunchCardMenu.BUTTON_MORE_2, "more"));
+        record = addRenderableWidget(new Small(leftPos + 173, topPos + ROW + 70, 5, PunchCardMenu.BUTTON_RECORD, "record"));
+        here = addRenderableWidget(new Small(leftPos + 161, topPos + ROW + 70, 7, PunchCardMenu.BUTTON_STOP, "add_stop"));
+        drop = addRenderableWidget(new Small(leftPos + 149, topPos + ROW + 70, 2, PunchCardMenu.BUTTON_DROP, "drop_route"));
         here.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen.add_stop.hint")));
         drop.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen.drop_route")));
-        speed = addRenderableWidget(new SpeedSlider(leftPos + 10, topPos + 61, () -> menu.card().speed(), step -> press(PunchCardMenu.BUTTON_SPEED + step)));
+        speed = addRenderableWidget(new SpeedSlider(leftPos + 10, topPos + ROW + 61, () -> menu.card().speed(), step -> press(PunchCardMenu.BUTTON_SPEED + step)));
         speed.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen.speed_hint", CoglingsConfig.fastestCrank(false))));
-        spare = addRenderableWidget(new Small(leftPos + 161, topPos + 94, 14, PunchCardMenu.BUTTON_SPARE, "spare"));
-        foot = addRenderableWidget(new Small(leftPos + 161, topPos + 82, 16, PunchCardMenu.BUTTON_FOOT, "on_foot"));
-        corners = addRenderableWidget(new Small(leftPos + 173, topPos + 70, 20, PunchCardMenu.BUTTON_CORNERS, "corners"));
+        switches.clear();
+        for (Switch w : List.of(new Switch(PunchCardMenu.BUTTON_ORDER), new Switch(PunchCardMenu.BUTTON_CORNERS), new Switch(PunchCardMenu.BUTTON_SPARE))) switches.add(addRenderableWidget(w));
+        rest = addRenderableWidget(new Small(leftPos + 173, topPos + ROW + 82, MORE, -1, "rest"));
         addRenderableWidget(new Help(leftPos + 177, topPos + 5));
-        shownOrder = shownSpare = shownFoot = shownCorners = null;
         shownClear = null;
+        seen = null;
         refresh();
     }
 
@@ -67,7 +71,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         super.containerTick();
         speed.tick();
         if (asked != null && --askedFor <= 0) {
-            JobButton b = asked;
+            TradeButton b = asked;
             asked = null;
             b.explain();
         }
@@ -75,51 +79,63 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
     }
 
     /** Where an item can be dropped from a recipe viewer. */
-    public Rect2i filterArea() { return new Rect2i(leftPos + 164, topPos + 43, 18, 18); }
+    public Rect2i filterArea() { return new Rect2i(leftPos + 164, topPos + ROW + 43, 18, 18); }
 
     private void refresh() {
         WorkCard c = menu.card();
+        if (shown != c.calling()) { // also when a mark was made meanwhile
+            shown = c.calling();
+            if (shown.isListed()) open = shown.group;
+        }
+        for (var w : children()) if (w instanceof TradeButton t) t.show();
+        if (!c.equals(seen)) {
+            for (var w : children()) if (w instanceof TradeButton t && t != asked) t.explain();
+            explainRest(c);
+        }
+        seen = c;
+        int row = 0;
+        for (Switch w : switches) {
+            w.visible = all && w.fits(c);
+            if (w.visible) w.setY(topPos + ROW + 41 + 12 * row++);
+        }
+        rest.visible = switches.stream().anyMatch(w -> w.fits(c));
+        if (!rest.visible) all = false;
         less.visible = more.visible = c.job().setting != Job.Setting.NONE && !c.hasCorners();
         clear.visible = !c.isBlank();
         String wipes = c.route().isEmpty() ? "clear" : c.keepsRoute() ? "clear_marks" : "clear_route";
         if (!wipes.equals(shownClear)) clear.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + wipes)));
         shownClear = wipes;
-        order.visible = c.canSort() || c.job() == Job.OPERATE && c.lookout() != null || c.job() == Job.HERD || c.job() == Job.MAINTAIN || c.job() == Job.ROUTE && PunchCardMenu.mayRunAway();
         boolean recording = menu.recorded() >= 0;
-        String say = c.canSort() ? c.ordered() ? "sorts" : "sorts_not" : c.job() == Job.HERD ? c.ordered() ? "culls" : "culls_not" : c.job() == Job.MAINTAIN ? c.ordered() ? "rebuilds_not" : "rebuilds" : c.job() == Job.ROUTE ? c.ordered() ? "runs_away" : "runs_away_not" : "in_order";
-        if (!say.equals(shownOrder)) order.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + say)));
-        shownOrder = say;
-        spare.visible = c.job() != Job.ROUTE;
-        spare.setX(leftPos + (c.isBlank() ? 173 : 161)); // the line on a blank card is a long one
-        String time = c.isSpare() ? "spare" : "spare_not";
-        if (!time.equals(shownSpare)) spare.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + time)));
-        shownSpare = time;
-        corners.visible = c.canHaveCorners();
-        String area = c.hasCorners() ? "corners" : "corners_not";
-        if (!area.equals(shownCorners)) corners.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + area)));
-        shownCorners = area;
-        foot.visible = PunchCardMenu.mayChooseFoot(c);
-        String way = c.onFoot() ? "on_foot" : "by_car";
-        if (!way.equals(shownFoot)) foot.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + way)));
-        shownFoot = way;
         if (recording != shownRecording || record.getTooltip() == null) record.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + (recording ? "finish.hint" : "record.hint"))));
         shownRecording = recording;
         record.visible = c.job() == Job.ROUTE;
         here.visible = drop.visible = record.visible && recording;
-        less2.visible = more2.visible = hasSecondLine(c);
-        speed.visible = c.job() == Job.CRANK && SpeedSlider.steps() > 1;
+        less2.visible = more2.visible = !all && hasSecondLine(c);
+        speed.visible = !all && c.job() == Job.CRANK && SpeedSlider.steps() > 1;
     }
 
     /** Another job would throw the route away: that takes a second click. */
-    private JobButton asked;
+    private TradeButton asked;
+    /** The group whose hats are shown. */
+    private Trade.Group open;
+    private Trade shown;
+    private boolean all;
     private int askedFor;
-    private String shownOrder, shownClear, shownSpare, shownFoot, shownCorners;
+    private String shownClear;
+    private WorkCard seen;
+
+    /** What is switched on can be read without opening the list. */
+    private void explainRest(WorkCard c) {
+        var t = Component.translatable("create_coglings.screen.rest");
+        for (Switch w : switches) if (w.fits(c) && w.isUnusual(c)) t.append("\n").append(Component.translatable("create_coglings.switch." + w.name(c)).append(Component.literal(w.isOn(c) ? "" : " ✗")).withStyle(net.minecraft.ChatFormatting.GOLD));
+        rest.setTooltip(Tooltip.create(t));
+    }
     private boolean shownRecording;
 
     /** What the route on this card is like, or what to do for one. */
     private Component route(WorkCard c) {
         if (menu.recorded() >= 0) return Component.translatable("create_coglings.screen.recording", menu.recorded(), menu.stops());
-        if (c.route().isEmpty()) return c.job().description();
+        if (c.route().isEmpty()) return c.calling().needs();
         return !c.points(PointMode.WORK).isEmpty() && !net.coglings.route.Order.isEnough(c) ? Component.empty().append(c.route().summary()).append(". ").append(net.coglings.route.Order.next(c).ask()) : c.route().summary();
     }
 
@@ -142,9 +158,9 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
     private void renderSpeed(GuiGraphics g) {
         int rpm = speed.rpm(), s = CoglingsConfig.crankSeconds(rpm), plain = CoglingsConfig.fastestCrank(false);
         boolean full = hasSecondLine(menu.card()); // the signal is set where the warning would be
-        g.drawString(font, Component.translatable("create_coglings.screen.crank_power", rpm, CoglingsConfig.crankPower(rpm)), 10, 42, INK, false);
-        if (rpm <= plain || !full) g.drawString(font, s < 0 ? Component.translatable("create_coglings.screen.crank_forever") : Component.translatable("create_coglings.screen.crank_time", s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60), 10, 51, FAINT, false);
-        if (rpm > plain) g.drawString(font, Component.translatable("create_coglings.screen.speed_needs", plain), 10, full ? 51 : 72, 0x9A3B1F, false);
+        g.drawString(font, Component.translatable("create_coglings.screen.crank_power", rpm, CoglingsConfig.crankPower(rpm)), 10, ROW + 42, INK, false);
+        if (rpm <= plain || !full) g.drawString(font, s < 0 ? Component.translatable("create_coglings.screen.crank_forever") : Component.translatable("create_coglings.screen.crank_time", s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60), 10, ROW + 51, FAINT, false);
+        if (rpm > plain) g.drawString(font, Component.translatable("create_coglings.screen.speed_needs", plain), 10, ROW + (full ? 51 : 72), 0x9A3B1F, false);
     }
 
     private static boolean hasSecondLine(WorkCard c) { return c.inOrder() || c.job() == Job.HERD || c.job() != Job.OPERATE && c.lookout() != null; }
@@ -165,12 +181,15 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
 
     @Override
     protected void renderBg(GuiGraphics g, float pt, int mx, int my) {
-        g.blit(CARD, leftPos, topPos, 0, 0, 194, PunchCardMenu.CARD_HEIGHT);
+        // one more row than in the picture: a strip of blank card goes in between, in whatever colour it has
+        g.blit(CARD, leftPos, topPos, 0, 0, 194, 40);
+        g.blit(CARD, leftPos, topPos + 40, 0, 40 - ROW, 194, ROW);
+        g.blit(CARD, leftPos, topPos + 40 + ROW, 0, 40, 194, PunchCardMenu.CARD_HEIGHT - ROW - 40);
         g.blit(INVENTORY, leftPos + 9, topPos + PunchCardMenu.CARD_HEIGHT + 4, 0, 0, 176, 100);
         if (menu.card().job() == Job.CRANK) {
-            g.blit(CARD, leftPos + 164, topPos + 43, 140, 43, 18, 18);
-            speed.renderDial(g, leftPos + 158, topPos + 42);
-        } else if (!menu.card().job().usesFilter) g.blit(CARD, leftPos + 164, topPos + 43, 140, 43, 18, 18); // no filter in this job: a piece of blank card, in whatever colour it has
+            g.blit(CARD, leftPos + 164, topPos + ROW + 43, 140, 43, 18, 18);
+            if (!all) speed.renderDial(g, leftPos + 158, topPos + ROW + 42);
+        } else if (!menu.card().job().usesFilter) g.blit(CARD, leftPos + 164, topPos + ROW + 43, 140, 43, 18, 18); // no filter in this job: a piece of blank card, in whatever colour it has
     }
 
     @Override
@@ -178,12 +197,13 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         WorkCard c = menu.card();
         g.drawString(font, title, titleLabelX, titleLabelY, 0xF4E6C2, false);
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x2C2E33, false);
-        g.drawString(font, c.job().title(), 175 - font.width(c.job().title()), titleLabelY, 0xFFD27F, false);
-        int y = 43;
+        g.drawString(font, c.calling().title(), 175 - font.width(c.calling().title()), titleLabelY, 0xFFD27F, false);
+        int y = ROW + 43;
         boolean second = hasSecondLine(c);
-        if (c.job() == Job.CRANK) renderSpeed(g);
-        else for (FormattedCharSequence line : font.split(c.inOrder() ? Component.translatable("create_coglings.screen.in_order.description") : c.job() == Job.ROUTE ? route(c) : c.job().description(), 148)) {
-            if (y > (second ? 61 : 72)) break;
+        if (all) y = ROW + 99; // the switches are there instead
+        else if (c.job() == Job.CRANK) renderSpeed(g);
+        if (!all && c.job() != Job.CRANK) for (FormattedCharSequence line : font.split(c.inOrder() ? Component.translatable("create_coglings.screen.in_order.description") : c.job() == Job.ROUTE ? route(c) : c.calling().needs(), 148)) {
+            if (y > ROW + (second ? 61 : 72)) break;
             g.drawString(font, line, 10, y, FAINT, false);
             y += 9;
         }
@@ -195,18 +215,19 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
             case DIRECTION -> Component.translatable(c.reverse() ? "create_coglings.screen.backward" : "create_coglings.screen.forward");
             case NONE -> null;
         };
-        if (setting != null) g.drawString(font, setting, c.hasCorners() ? 10 : 36, 83, INK, false);
-        if (second) g.drawString(font, c.inOrder() ? Component.translatable("create_coglings.screen.pause", c.interval()) : c.job() == Job.HERD ? Component.translatable("create_coglings.screen.herd", c.herd()) : signal(c), 36, 71, INK, false);
+        if (setting != null) g.drawString(font, setting, c.hasCorners() ? 10 : 36, ROW + 83, INK, false);
+        if (second && !all) g.drawString(font, c.inOrder() ? Component.translatable("create_coglings.screen.pause", c.interval()) : c.job() == Job.HERD ? Component.translatable("create_coglings.screen.herd", c.herd()) : signal(c), 36, ROW + 71, INK, false);
         int x = 10;
         hint = null;
-        if (c.isBlank()) g.drawString(font, Component.translatable("create_coglings.screen.no_points"), x, 95, FAINT, false);
+        if (c.isBlank()) g.drawString(font, Component.translatable("create_coglings.screen.no_points"), x, ROW + 95, FAINT, false);
         else for (PointMode m : PointMode.values()) {
             int n = c.points(m).size();
-            if (n == 0) continue;
-            g.blit(CARD, x, 95, m.ordinal() * 8, 160, 8, 8);
+            boolean lacks = n == 0 && m == c.lacks();
+            if (n == 0 && !lacks) continue;
+            g.blit(CARD, x, ROW + 95, m.ordinal() * 8, 160, 8, 8);
             Component t = isLegendShort(c) ? Component.literal(String.valueOf(n)) : legend(c, m);
-            g.drawString(font, t, x + 11, 95, INK, false);
-            if (isLegendShort(c) && isHovering(x, 94, 11 + font.width(t), 10, mx, my)) hint = m.title();
+            g.drawString(font, t, x + 11, ROW + 95, lacks ? 0x9A3B1F : INK, false);
+            if (isLegendShort(c) && isHovering(x, ROW + 94, 11 + font.width(t), 10, mx, my)) hint = m.title();
             x += 18 + font.width(t);
         }
     }
@@ -224,32 +245,65 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
     /** Three kinds of marks don't fit in one line with their names. */
     private boolean isLegendShort(WorkCard c) {
         int sum = 0;
-        for (PointMode m : PointMode.values()) if (!c.points(m).isEmpty()) sum += 18 + font.width(legend(c, m));
-        return sum > 150;
+        for (PointMode m : PointMode.values()) if (!c.points(m).isEmpty() || m == c.lacks()) sum += 18 + font.width(legend(c, m));
+        return sum > 165;
     }
 
     private void press(int id) {
         if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
     }
 
-    private class JobButton extends AbstractButton {
-        private final Job job;
+    /** One of the departments: a click shows its hats. */
+    private class GroupButton extends AbstractButton {
+        private final Trade.Group group;
+        private final net.minecraft.world.item.ItemStack icon;
 
-        JobButton(int x, int y, Job job) {
-            super(x, y, 18, 18, job.title());
-            this.job = job;
-            active = CoglingsConfig.allows(job);
+        GroupButton(int x, int y, Trade.Group group) {
+            super(x, y, 18, 18, group.title());
+            this.group = group;
+            icon = group.icon();
+            setTooltip(Tooltip.create(group.title()));
+        }
+
+        @Override public void onPress() {
+            open = group;
+            refresh();
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+            g.blit(CARD, getX(), getY(), (open == group ? 2 : isHoveredOrFocused() ? 1 : 0) * 18, 120, 18, 18);
+            g.renderFakeItem(icon, getX() + 1, getY() + 1);
+        }
+
+        @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
+    }
+
+    /** One of the hats of the open group. */
+    private class TradeButton extends AbstractButton {
+        private final Trade trade;
+
+        TradeButton(int x, int y, Trade trade) {
+            super(x, y, 18, 18, trade.title());
+            this.trade = trade;
+            active = trade.job != null && CoglingsConfig.allows(trade.job);
             explain();
         }
 
         private void explain() {
-            setTooltip(Tooltip.create(Component.empty().append(job.title()).append("\n").append(active ? job.description().withStyle(net.minecraft.ChatFormatting.GRAY) : CoglingStatus.FORBIDDEN.text())));
+            var t = Component.empty().append(trade.title()).append("\n").append(active || trade.job == null ? trade.needs().withStyle(net.minecraft.ChatFormatting.GRAY) : CoglingStatus.FORBIDDEN.text());
+            WorkCard c = menu.card();
+            if (active && c.withTrade(trade).points().size() < c.points().size()) t.append("\n").append(Component.translatable("create_coglings.screen.wipes_marks").withStyle(net.minecraft.ChatFormatting.GOLD));
+            setTooltip(Tooltip.create(t));
         }
+
+        /** Widgets of a closed group are neither drawn nor clicked. */
+        void show() { visible = trade.group == open; }
 
         @Override
         public void onPress() {
             WorkCard c = menu.card();
-            if (!c.route().isEmpty() && c.job() != job && asked != this) {
+            if (!c.route().isEmpty() && c.job() != trade.job && asked != this) {
                 if (asked != null) asked.explain();
                 asked = this;
                 askedFor = 80;
@@ -257,31 +311,80 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
                 return;
             }
             asked = null;
+            all = false; // its description is what matters now
             explain();
-            press(job.ordinal());
+            press(PunchCardMenu.BUTTON_TRADE + trade.ordinal());
         }
 
         @Override
         protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
-            int state = menu.card().job() == job ? 2 : isHoveredOrFocused() ? 1 : 0;
-            g.blit(CARD, getX(), getY(), state * 18, 120, 18, 18);
-            if (!active) g.setColor(1F, 1F, 1F, 0.35F);
-            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-            g.blit(CARD, getX() + 1, getY() + 1, job.ordinal() * 16, 142, 16, 16);
-            g.setColor(1F, 1F, 1F, 1F);
+            if (trade.job == null) { // no key, only a picture: it is not the card that makes one
+                g.renderFakeItem((trade == Trade.CONDUCTOR ? com.simibubi.create.AllItems.SCHEDULE : com.simibubi.create.AllBlocks.STOCK_TICKER).asStack(), getX() + 1, getY() + 1);
+                return;
+            }
+            g.blit(CARD, getX(), getY(), (menu.card().calling() == trade ? 2 : isHoveredOrFocused() ? 1 : 0) * 18, 120, 18, 18);
+            TradeHat.icon(g, trade, getX() + 1, getY() + 1);
+            if (!active) g.fill(net.minecraft.client.renderer.RenderType.guiOverlay(), getX() + 1, getY() + 1, getX() + 17, getY() + 17, 0x90555A60);
         }
 
         @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
     }
 
-    /** In the title: opens the handbook where it explains the chosen job. */
+    private static final int MORE = -1;
+
+    /** What is rarely touched: a line with a box to tick, in the list behind the three dots. */
+    private class Switch extends AbstractButton {
+        private final int id;
+
+        Switch(int id) {
+            super(leftPos + 10, topPos + ROW + 41, 150, 11, Component.empty());
+            this.id = id;
+            visible = false;
+        }
+
+        boolean fits(WorkCard c) {
+            return switch (id) {
+                case PunchCardMenu.BUTTON_CORNERS -> c.canHaveCorners();
+                case PunchCardMenu.BUTTON_SPARE -> c.job() != Job.ROUTE;
+                default -> c.job() == Job.GATHER || c.job() == Job.HAUL && (c.trade() == null || c.trade() == Trade.HAULER || c.ordered() != c.trade().sorts()) || c.job() == Job.OPERATE && c.lookout() != null || c.job() == Job.HERD
+                    || c.job() == Job.MAINTAIN && !(c.trade() != null && c.trade().isSpecialist()) || c.job() == Job.ROUTE && PunchCardMenu.mayRunAway();
+            };
+        }
+        /** A mechanic's card notes that it should not rebuild. */
+        boolean isOn(WorkCard c) { return id == PunchCardMenu.BUTTON_CORNERS ? c.hasCorners() : id == PunchCardMenu.BUTTON_SPARE ? c.isSpare() : c.ordered() != (c.job() == Job.MAINTAIN); }
+        boolean isUnusual(WorkCard c) { return isOn(c) != (id == PunchCardMenu.BUTTON_ORDER && c.job() == Job.MAINTAIN); }
+        String name(WorkCard c) {
+            return id == PunchCardMenu.BUTTON_CORNERS ? "corners" : id == PunchCardMenu.BUTTON_SPARE ? "spare" : switch (c.job()) { case HERD -> "culls"; case MAINTAIN -> "rebuilds"; case ROUTE -> "runs_away"; case OPERATE -> "in_order"; default -> "sorts"; };
+        }
+
+        @Override public void onPress() { press(id); }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+            WorkCard c = menu.card();
+            Component t = Component.translatable("create_coglings.switch." + name(c));
+            if (!t.equals(getMessage())) {
+                setMessage(t);
+                setTooltip(Tooltip.create(Component.translatable("create_coglings.switch." + name(c) + ".tip")));
+            }
+            int x = getX(), y = getY() + 1;
+            g.fill(x, y, x + 9, y + 9, 0xFF2C2E33);
+            g.fill(x + 1, y + 1, x + 8, y + 8, isHoveredOrFocused() ? 0xFFF4E6C2 : 0xFFD9C08C);
+            if (isOn(c)) g.fill(x + 2, y + 2, x + 7, y + 7, 0xFFB07A22);
+            g.drawString(font, t, x + 13, y + 1, INK, false);
+        }
+
+        @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
+    }
+
+    /** In the title: opens the handbook where it explains the chosen trade. */
     private class Help extends AbstractButton {
         Help(int x, int y) {
             super(x, y, 11, 11, Component.translatable("create_coglings.screen.help"));
             setTooltip(Tooltip.create(getMessage()));
         }
 
-        @Override public void onPress() { net.coglings.client.handbook.HandbookScreen.open(PunchCardScreen.this, menu.card().job()); }
+        @Override public void onPress() { net.coglings.client.handbook.HandbookScreen.open(PunchCardScreen.this, menu.card().calling()); }
         @Override protected void renderWidget(GuiGraphics g, int mx, int my, float pt) { g.drawString(font, "?", getX() + 3, getY() + 2, isHoveredOrFocused() ? 0xFFFFFF : 0xFBCC68, false); }
         @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
     }
@@ -295,18 +398,28 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
             this.id = id;
         }
 
-        @Override public void onPress() { press(id); }
+        @Override public void onPress() {
+            if (icon != MORE) press(id);
+            else {
+                all = !all;
+                refresh();
+            }
+        }
         private int icon() {
             WorkCard c = menu.card();
             if (icon == 5) return menu.recorded() >= 0 ? 6 : 5;
-            if (icon == 14) return c.isSpare() ? 15 : 14;
-            if (icon == 20) return c.hasCorners() ? 21 : 20;
-            if (icon == 16) return c.onFoot() ? 17 : 16;
-            if (icon != 3) return icon;
-            return switch (c.job()) { case HERD -> c.ordered() ? 9 : 8; case MAINTAIN -> c.ordered() ? 11 : 10; case ROUTE -> c.ordered() ? 13 : 12; case HAUL, GATHER -> c.ordered() ? 19 : 18; default -> c.ordered() ? 4 : 3; };
+            return icon;
         }
 
-        @Override protected void renderWidget(GuiGraphics g, int mx, int my, float pt) { int i = icon(), row = i > 17 ? 1 : 0; g.blit(CARD, getX(), getY(), 60 + (i - 18 * row) * 10, 120 + 40 * row + (isHoveredOrFocused() ? 10 : 0), 10, 10); } // eighteen to a row
+        @Override protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+            if (icon == MORE) { // three dots, on a key of the same kind
+                g.fill(getX(), getY(), getX() + 10, getY() + 10, 0xFF2C2E33);
+                g.fill(getX() + 1, getY() + 1, getX() + 9, getY() + 9, all || switches.stream().anyMatch(w -> w.fits(menu.card()) && w.isUnusual(menu.card())) ? 0xFFC9973A : isHoveredOrFocused() ? 0xFF8B929B : 0xFF6F747A);
+                for (int k = 0; k < 3; k++) g.fill(getX() + 2 + 2 * k, getY() + 5, getX() + 3 + 2 * k, getY() + 6, 0xFFF4E6C2);
+                return;
+            }
+            int i = icon(), row = i > 17 ? 1 : 0; g.blit(CARD, getX(), getY(), 60 + (i - 18 * row) * 10, 120 + 40 * row + (isHoveredOrFocused() ? 10 : 0), 10, 10); // eighteen to a row
+        }
         @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
     }
 }

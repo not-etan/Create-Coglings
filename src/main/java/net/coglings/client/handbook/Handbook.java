@@ -9,7 +9,6 @@ import javax.annotation.Nullable;
 import net.coglings.Coglings;
 import net.coglings.ModRegistry;
 import net.coglings.Upgrade;
-import net.coglings.card.Job;
 import net.coglings.card.Trade;
 import net.coglings.entity.CoglingStatus;
 import net.coglings.record.Records;
@@ -45,8 +44,6 @@ public final class Handbook {
         final Chapter chapter;
         @Nullable Trade trade;
         @Nullable Upgrade upgrade;
-        /** What to choose on the card, unless a new card will do. */
-        @Nullable Job job;
         ItemStack icon = ItemStack.EMPTY;
         @Nullable Diorama scene;
         /** What to have at hand. */
@@ -61,6 +58,8 @@ public final class Handbook {
         }
 
         Entry trade(Trade t) { trade = t; return this; }
+        /** What to choose on the card. Engineers and Deckhands are Operators and Haulers that are aboard. Null for those that need no card. */
+        @Nullable Trade choice() { return trade == null || trade.job == null ? null : trade == Trade.ENGINEER ? Trade.OPERATOR : trade == Trade.DECKHAND ? Trade.HAULER : trade; }
         Entry icon(ItemLike i) { icon = new ItemStack(i); return this; }
         Entry needs(ItemLike... i) { needs = Arrays.stream(i).map(ItemStack::new).toList(); return this; }
         Entry ponder(String scene) { ponder = scene; return this; }
@@ -139,6 +138,11 @@ public final class Handbook {
             case CRANKER -> new ItemLike[] {card, AllBlocks.HAND_CRANK.get(), ModRegistry.WINDING_DOCK_ITEM.get()};
             case STOKER -> new ItemLike[] {card, Items.COAL};
             case MECHANIC -> new ItemLike[] {card, AllItems.ANDESITE_ALLOY.get()};
+            case LAMPLIGHTER -> new ItemLike[] {card, Items.TORCH};
+            case TIDE_WATCHER -> new ItemLike[] {card, seals, AllItems.COPPER_BACKTANK.get()};
+            case CRAFTER -> new ItemLike[] {card, Upgrade.KIT.item(), ModRegistry.ORDER_PAD.get(), AllBlocks.PACKAGER.get(), Items.CRAFTING_TABLE};
+            case CONDUCTOR -> new ItemLike[] {AllBlocks.TRAIN_CONTROLS.get(), AllBlocks.SEATS.get(DyeColor.RED).get(), Items.LEAD, AllItems.SCHEDULE.get()};
+            case STOCK_KEEPER -> new ItemLike[] {AllBlocks.STOCK_TICKER.get(), AllBlocks.SEATS.get(DyeColor.RED).get(), Items.LEAD};
             case MOPPER -> new ItemLike[] {card, seals, Items.SPONGE};
             case GUARD -> new ItemLike[] {card, plates, Items.IRON_SWORD};
             case SPUDSLINGER -> new ItemLike[] {card, plates, AllItems.POTATO_CANNON.get(), Items.POTATO};
@@ -150,23 +154,6 @@ public final class Handbook {
             case COOK -> new ItemLike[] {card, Upgrade.KIT.item(), Items.SMOKER};
             case MERCHANT -> new ItemLike[] {card, Items.EMERALD};
             default -> new ItemLike[] {card};
-        };
-    }
-
-    /** What to choose on the card for a trade, or null if it needs no card, or if a new card will do as it is. */
-    @Nullable
-    static Job job(@Nullable Trade t) {
-        return t == null ? null : switch (t) {
-            case FARMER, FORESTER, REEFKEEPER, MINER, RELIC_HUNTER -> Job.HARVEST;
-            case HERDER -> Job.HERD;
-            case ANGLER -> Job.FISH;
-            case SWEEPER -> Job.GATHER;
-            case MECHANIC, BUILDER, MOPPER -> Job.MAINTAIN;
-            case GUARD, SPUDSLINGER -> Job.GUARD;
-            case CRANKER -> Job.CRANK;
-            case OPERATOR, ENGINEER -> Job.OPERATE;
-            case RUNNER, ROWER, DRIVER, CAPTAIN -> Job.ROUTE;
-            default -> null;
         };
     }
 
@@ -182,19 +169,15 @@ public final class Handbook {
         trades(Chapter.DELIVER, Trade.HAULER, Trade.RUNNER, Trade.PORTER, Trade.POSTIE);
         add(Chapter.DELIVER, "order_pad").icon(ModRegistry.ORDER_PAD.get()).recipe("order_pad");
         trades(Chapter.FARM, Trade.FARMER, Trade.HERDER, Trade.ANGLER, Trade.FORESTER, Trade.REEFKEEPER);
-        trades(Chapter.MACHINES, Trade.CRANKER, Trade.STOKER, Trade.OPERATOR);
+        trades(Chapter.MACHINES, Trade.CRANKER, Trade.STOKER, Trade.OPERATOR, Trade.CRAFTER);
         add(Chapter.MACHINES, "lookout").icon(Items.LEVER).needs(card).ponder("lookout");
-        trades(Chapter.UPKEEP, Trade.MECHANIC, Trade.SWEEPER);
-        add(Chapter.UPKEEP, "lamplighter").icon(Items.TORCH).needs(card, Items.TORCH).job = Job.MAINTAIN;
-        trades(Chapter.UPKEEP, Trade.MOPPER);
-        trades(Chapter.GUARD, Trade.GUARD, Trade.SPUDSLINGER);
+        trades(Chapter.UPKEEP, Trade.MECHANIC, Trade.SWEEPER, Trade.LAMPLIGHTER, Trade.FIREFIGHTER, Trade.MOPPER);
+        trades(Chapter.GUARD, Trade.GUARD, Trade.SPUDSLINGER, Trade.TIDE_WATCHER);
         trades(Chapter.BUILD, Trade.BUILDER, Trade.MINER, Trade.RELIC_HUNTER);
-        trades(Chapter.TRANSPORT, Trade.ROWER);
-        add(Chapter.TRANSPORT, "conductor").icon(AllItems.SCHEDULE.get()).needs(AllBlocks.TRAIN_CONTROLS.get(), AllBlocks.SEATS.get(DyeColor.RED).get(), Items.LEAD, AllItems.SCHEDULE.get()).ponder("seats");
+        trades(Chapter.TRANSPORT, Trade.ROWER, Trade.CONDUCTOR);
         with("automobility", Chapter.TRANSPORT, Trade.DRIVER);
         with("sable", Chapter.TRANSPORT, Trade.CAPTAIN, Trade.ENGINEER, Trade.DECKHAND);
-        trades(Chapter.SERVE, Trade.STEWARD, Trade.COOK, Trade.MERCHANT);
-        add(Chapter.SERVE, "stock_keeper").icon(AllBlocks.STOCK_TICKER.get()).needs(AllBlocks.STOCK_TICKER.get(), AllBlocks.SEATS.get(DyeColor.RED).get(), Items.LEAD).ponder("seats");
+        trades(Chapter.SERVE, Trade.STEWARD, Trade.COOK, Trade.MERCHANT, Trade.STOCK_KEEPER);
 
         for (Upgrade u : new Upgrade[] {Upgrade.MAINSPRING, Upgrade.GEARS, Upgrade.LENS, Upgrade.SEALS, Upgrade.PLATING, Upgrade.SOLES, Upgrade.FRAME, Upgrade.SPEEDOMETER, Upgrade.TANK, Upgrade.BATTERY, Upgrade.KIT, Upgrade.ROSTER, Upgrade.WHISTLE, Upgrade.JUKEBOX}) {
             if (!u.isOfUse()) continue;
@@ -221,9 +204,9 @@ public final class Handbook {
         add(Chapter.HELP, "take_back").icon(Items.SHEARS);
         for (Entry e : ALL) {
             e.scene = Scenes.of(e.id);
-            if (e.trade != null) e.job = job(e.trade);
+            if (e.trade != null && !e.trade.hasHat()) e.icon = (e.trade == Trade.CONDUCTOR ? AllItems.SCHEDULE : AllBlocks.STOCK_TICKER).asStack(); // as on the card
             if (e.trade != null) e.ponder = switch (e.trade) {
-                case HAULER -> "hauling"; case CRANKER -> "cranking"; case STOKER -> "stoking"; case OPERATOR -> "operating"; case FARMER -> "fields"; case MECHANIC -> "maintain"; case GUARD, HERDER -> "trades"; case BUILDER -> "builder"; default -> null;
+                case HAULER -> "hauling"; case CRANKER -> "cranking"; case STOKER -> "stoking"; case OPERATOR -> "operating"; case FARMER -> "fields"; case MECHANIC -> "maintain"; case GUARD, HERDER -> "trades"; case BUILDER -> "builder"; case CONDUCTOR, STOCK_KEEPER -> "seats"; default -> null;
             };
         }
     }

@@ -67,7 +67,7 @@ public final class CoglingsConfig {
         DRIVE_COST = b.comment("Tension used per tick while driving a vehicle or pumping a handcar.").defineInRange("driveCost", 2, 0, 100_000);
         STEER_COST = b.comment("Tension used per tick while holding down the controls of a ship or walker.").defineInRange("steerCost", 1, 0, 100_000);
         ACTION_COST = b.comment("Tension used by each harvest, pickup, delivery or button press. Hull repairs use 5 times as much, climbing back aboard 10 times as much.").defineInRange("actionCost", 10, 0, 100_000);
-        GIFT = b.comment("Tension a Cogling with the Maintenance job gives to one that ran down. It comes out of its own spring, and is never more than an eighth of a full one.").defineInRange("maintainGift", 3000, 50, 10_000_000);
+        GIFT = b.comment("Tension a Mechanic gives to one that ran down. It comes out of its own spring, and is never more than an eighth of a full one.").defineInRange("maintainGift", 3000, 50, 10_000_000);
 
         b.pop().comment("What can be built into a Cogling. Each upgrade takes one slot, and Shears take the last one off again.").push("upgrades");
         SLOTS = b.comment("How many upgrades fit into one Cogling. 0 = none. Those already built in stay.").defineInRange("slots", 3, 0, 8);
@@ -82,7 +82,7 @@ public final class CoglingsConfig {
         SOLES_HOLD = b.comment("Grip Soles: up to how many degrees of tilt a Cogling holds on to a ship's deck. Without them it starts to slide at about 37.").defineInRange("solesHold", 70, 30, 89);
 
         TANK_SIZE = b.comment("Tank Pack: how much fluid it holds, in mB. 1000 = one bucket.").defineInRange("tankSize", 12_000, 1, 1_000_000);
-        PACK_WINDING = b.comment("Winding Pack: how much tension it holds. A Cogling with the Maintenance job fills it at a Winding Dock and winds others with it. The default winds four Coglings from half to full.").defineInRange("packWinding", 48_000, 200, 100_000_000);
+        PACK_WINDING = b.comment("Winding Pack: how much tension it holds. A Mechanic fills it at a Winding Dock and winds others with it. The default winds four Coglings from half to full.").defineInRange("packWinding", 48_000, 200, 100_000_000);
         MUSIC_RANGE = b.comment("Pocket Jukebox: how many blocks around the one who plays a record its owner's Coglings work in time with the music. 0 = the music is only for the ears.").defineInRange("musicRange", 12, 0, 48);
         MUSIC_SPEED = b.comment("Pocket Jukebox: how many times as fast they walk. More than one jukebox doesn't add up.").defineInRange("musicSpeed", 1.1, 1.0, 3.0);
         MUSIC_SAVING = b.comment("Pocket Jukebox: the share of the winding they save, whatever they do. 0.1 = a tenth.").defineInRange("musicSaving", 0.1, 0.0, 0.9);
@@ -127,9 +127,9 @@ public final class CoglingsConfig {
         INK_EVERY = b.comment("Seconds before the same squid can be tickled again.").defineInRange("tickleEvery", 600, 1, 1_000_000);
         FISH_CHANCE = b.comment("How often a Cogling lands what has taken its bait. 0.35 = about one bite in three.").defineInRange("fishChance", 0.35, 0.0, 1.0);
         FISH_SECONDS = b.comment("How long a Cogling waits for a bite, on average, in seconds. Lure and rain make it shorter.").defineInRange("fishSeconds", 20, 3, 3600);
-        REBUILD = b.comment("Coglings with the Maintenance job rebuild what explosions, monsters and fire destroy around their marks, for the same material a player would need. Turning this off also forgets the damage that is still to be repaired.").define("rebuild", true);
+        REBUILD = b.comment("Mechanics rebuild what explosions, monsters and fire destroy around their marks, for the same material a player would need. Turning this off also forgets the damage that is still to be repaired.").define("rebuild", true);
         REBUILD_DAYS = b.comment("After this many days in the game, damage nobody has repaired is forgotten.").defineInRange("rebuildDays", 7, 1, 10_000);
-        PLANS = b.comment("A Cogling with the Maintenance job that is handed a Schematic which has been put in its place builds it, block by block, from the inventories marked on its card.").define("buildSchematics", true);
+        PLANS = b.comment("A Mechanic that is handed a Schematic which has been put in its place builds it, block by block, from the inventories marked on its card.").define("buildSchematics", true);
         SCAFFOLDS = b.comment("Where a Cogling can't reach a spot it is building at, it puts up scaffolding from the marked inventories beside it and takes it down again when all the work is done.").define("buildScaffolds", true);
         POTATO = b.comment("A guard with Create's Potato Cannon shoots what its marked inventories hold for it. Slower than a player, and weaker than a blade.").define("potatoCannonGuards", true);
         WHISTLE_BELL = b.comment("A Steam Whistle on a heated boiler calls the Coglings of whoever placed it off their work when it starts to blow, and back with the next blast, as a Bell does. The range is bellRange.").define("steamWhistleCalls", true);
@@ -139,16 +139,16 @@ public final class CoglingsConfig {
         ALARM = b.comment("A Winding Dock powers a Redstone Lamp or a Nixie Tube on top of it while a Cogling within 24 blocks is stuck, blocked, run down or otherwise needs its owner.").define("dockAlarm", true);
         FERRY = b.comment("A Cogling with a Route that was recorded in a boat rows a boat along it, and loads and unloads a boat with a chest at its stops. Needs driveVehicles.").define("rowBoats", true);
         PORTER = b.comment("A Cogling with a Cargo Frame and no job comes along with whoever holds a Lead out to it, and carries what it is handed.").define("porters", true);
-        TRADE = b.comment("A Cogling with the Haul job and an emerald in its hand sells what it carries to the villagers around the place it delivers to, and delivers the emeralds.").define("tradeWithVillagers", true);
-        LAMPS = b.comment("A Cogling with the Maintenance job puts torches from its marked inventories wherever the floor of its area is dark enough for monsters.").define("lightUp", true);
-        REEF = b.comment("A Cogling with the Harvest job and a Silk Touch tool cuts living coral where it stands close. In warm oceans it also grows more, with bone meal from where its harvest goes.").define("tendReefs", true);
-        BRUSH = b.comment("A Cogling with the Harvest job and empty hands brushes suspicious sand and gravel, if there is a brush where its harvest goes.").define("brushRelics", true);
-        SPONGES = b.comment("A Cogling with the Maintenance job, Sealed Joints and a sponge on its head dries out the flooded room at its mark with sponges from its marked inventories.").define("dryRooms", true);
-        BREATH = b.comment("A Cogling with the Maintenance job and Sealed Joints takes air from a Backtank that stands in its area to players who are running out of it under water.").define("bringAir", true);
-        INK = b.comment("A Cogling with the Herd job and Sealed Joints tickles the squid in its area, which each let go of an ink sac.").define("tickleSquid", true);
-        DIG = b.comment("A Cogling with the Harvest job and a pickaxe digs out the blocks that were marked whenever they have grown back: cobblestone, basalt, obsidian, ice, and crystals on a marked block. Which blocks is in the block tags dug and dug_beside.").define("digMarks", true);
-        HIVES = b.comment("A Cogling with the Herd job takes the honey from full hives in its area: into glass bottles from its marked inventories, or as combs with its shears.").define("tendHives", true);
-        DOUSE = b.comment("Coglings with the Maintenance job put out fires around their marks.").define("putOutFires", true);
+        TRADE = b.comment("A Hauler and an emerald in its hand sells what it carries to the villagers around the place it delivers to, and delivers the emeralds.").define("tradeWithVillagers", true);
+        LAMPS = b.comment("A Mechanic puts torches from its marked inventories wherever the floor of its area is dark enough for monsters.").define("lightUp", true);
+        REEF = b.comment("A Farmer and a Silk Touch tool cuts living coral where it stands close. In warm oceans it also grows more, with bone meal from where its harvest goes.").define("tendReefs", true);
+        BRUSH = b.comment("A Farmer and empty hands brushes suspicious sand and gravel, if there is a brush where its harvest goes.").define("brushRelics", true);
+        SPONGES = b.comment("A Mechanic, Sealed Joints and a sponge on its head dries out the flooded room at its mark with sponges from its marked inventories.").define("dryRooms", true);
+        BREATH = b.comment("A Mechanic and Sealed Joints takes air from a Backtank that stands in its area to players who are running out of it under water.").define("bringAir", true);
+        INK = b.comment("A Herder and Sealed Joints tickles the squid in its area, which each let go of an ink sac.").define("tickleSquid", true);
+        DIG = b.comment("A Farmer and a pickaxe digs out the blocks that were marked whenever they have grown back: cobblestone, basalt, obsidian, ice, and crystals on a marked block. Which blocks is in the block tags dug and dug_beside.").define("digMarks", true);
+        HIVES = b.comment("A Herder takes the honey from full hives in its area: into glass bottles from its marked inventories, or as combs with its shears.").define("tendHives", true);
+        DOUSE = b.comment("Mechanics put out fires around their marks.").define("putOutFires", true);
         TOSS = b.comment("How many blocks far a Cogling can toss items: from the shore onto a ship, from a ship ashore, over a ditch it can't cross, and to where it is building.").defineInRange("tossRange", 9, 2, 32);
 
         b.pop().comment("Cars and ships that Coglings take along a route.").push("routes");

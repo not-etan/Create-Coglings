@@ -72,7 +72,7 @@ final class UpgradeHints {
         if (c.upgrades() == 0) return null;
         Upgrade last = last(c);
         Component name = last.item().getDescription();
-        if (!sneaks && c.shownJob() == Job.HERD && !c.tool().is(Tags.Items.TOOLS_SHEAR)) return line("herder", ChatFormatting.GRAY, name);
+        if (!sneaks && (c.shownJob() == Job.HERD || c.otherJob() == Job.HERD) && !c.tool().is(Tags.Items.TOOLS_SHEAR)) return line("herder", ChatFormatting.GRAY, name);
         if (Specialty.of(last) != null && !sneaks && loses(c)) return loss(c, last);
         boolean full = last == Upgrade.TANK && !c.shownFluid().isEmpty() || last == Upgrade.BATTERY && c.batteryShare() > 0;
         return full ? line(sneaks ? "spill" : "not_empty", ChatFormatting.GOLD, name) : line("shears", ChatFormatting.GRAY, name);

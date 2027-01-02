@@ -526,7 +526,7 @@ public class HaulJob extends WorkJob {
                 case FAILED -> { missed++; yield CoglingStatus.WORKING; }
             };
         }
-        BlockPos at = p.blockPosition();
+        BlockPos at = deck == null || p.onGround() || aim == null ? Ships.blockAt(p) : aim; // aboard, the ship's own coordinates are the ones to walk by
         for (int i = 0; i < 4 && !p.onGround() && c.level().getBlockState(at.below()).getCollisionShape(c.level(), at.below()).isEmpty(); i++) at = at.below(); // in the middle of a jump
         if (aim == null || aim.distSqr(at) > 2 * 2) aim = at;
         if (c.travel().isAvoided(aim)) {
@@ -606,7 +606,7 @@ public class HaulJob extends WorkJob {
             if (c.tickCount % 10 != 0) return null;
             for (WorkPoint p : sources) {
                 if (wish != null || !usable(p.pos()) || !(c.level().getBlockEntity(p.pos()) instanceof PackagerBlockEntity)) continue;
-                wish = Returns.find(c, p.pos(), r -> Mail.isWithin(c, r, p.pos()) && !c.travel().isAvoided(r.blockPosition()));
+                wish = Returns.find(c, p.pos(), r -> Mail.isWithin(c, r, p.pos()) && !c.travel().isAvoided(Ships.blockAt(r)));
                 if (wish != null) from = p;
             }
             missed = 0;

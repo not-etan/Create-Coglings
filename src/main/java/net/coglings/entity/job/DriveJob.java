@@ -273,7 +273,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         for (Entity e : v.getPassengers()) if (e != c && e instanceof LivingEntity p) riders.add(p);
         fares.look(level(), riders, !under);
         if (!under || !c.knows(Talent.CATCH_A_RIDE)) return;
-        for (Player p : level().players()) if (Passengers.beckons(p, v.position().add(0, 0.5, 0), PULLS) && p.startRiding(v)) {
+        for (Player p : level().players()) if (Passengers.beckons(p, v.position().add(0, 0.5, 0), PULLS) && Passengers.fits(v, p) && p.startRiding(v, true)) { // the game itself takes nobody who sneaks
             Passengers.catches(level(), p);
             net.coglings.entity.Toss.show(c, p.blockPosition(), net.minecraft.world.item.Items.LEAD.getDefaultInstance(), true);
             return;

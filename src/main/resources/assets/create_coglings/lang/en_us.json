@@ -1556,7 +1556,7 @@
   "create_coglings.talent.hop_off" : "Hop Off",
   "create_coglings.talent.hop_off.text" : "Whoever gets out at a stop is quick for 10 seconds.",
   "create_coglings.talent.non_stop" : "Non-Stop",
-  "create_coglings.talent.non_stop.text" : "Goes past stops that nobody needs. Jump if you want to get out at the next one.",
+  "create_coglings.talent.non_stop.text" : "Goes past stops that nobody needs. Jump next to it to get out at the next one.",
   "create_coglings.talent.last_call" : "Last Call",
   "create_coglings.talent.last_call.text" : "Comes when you are within 24 blocks of a stop, whistles before it leaves, and waits for whoever comes running.",
   "create_coglings.talent.catch_a_ride" : "Catch a Ride",

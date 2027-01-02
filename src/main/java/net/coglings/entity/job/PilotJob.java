@@ -244,7 +244,7 @@ final class PilotJob extends RouteJob {
         double length = Ships.length(level(), ship);
         if (c.tickCount % 10 == 0 && (aground == 0 || queues && halting)) { // also when it got stuck while it waited
             Yards.sails(level(), ship, leg - helm.left > length + 8, !Yards.isMeeting(level(), ship, at));
-            if (helm.goal() >= 0 && (halting || !passes(length))) {
+            if (helm.goal() >= 0 && (halting || !passes())) {
                 line = length / 2 + MOST + 4 + (length + 12) * Yards.ahead(level(), c.getOwnerUUID(), ship, track.at(helm.goal()));
                 hail(ship, true, helm.goal(), helm.left, line + 46 + 8 * helm.speed);
             }
@@ -310,7 +310,7 @@ final class PilotJob extends RouteJob {
 
     // ------------------------------------------------------------------------------------------------ passengers
 
-    private static final double PULLS = 14, FAR = 160, NEXT_TO = 4;
+    private static final double PULLS = 14, FAR = 160, NEXT_TO = 5;
     @Override protected Vec3 at() { return work.get(0).ship().isPresent() && Ships.place(level(), work.get(0).ship().get()) instanceof Vec3 p ? p : c.position(); }
 
     /** With a Ticket Punch: who is on deck, and who wants to be. */
@@ -348,11 +348,11 @@ final class PilotJob extends RouteJob {
     }
 
     /** Nobody gets in or out at the next stop: on to the one after it, if there is winding enough. */
-    private boolean passes(double length) {
+    private boolean passes() {
         if (!fares.on() || helm.goal() < 0 || !fares.passes(level(), track, helm.goal(), List.of(), 0)) return false;
         double more = track.toNextStop(helm.goal(), helm.dir);
         if (more < 1 || c.tension() + c.packs().turns() < 1.15 * 20 * (helm.left + more) / Math.max(2, 0.6 * helm.top()) * CoglingsConfig.STEER_COST.get()) return false;
-        if (helm.left < 48 + length + 6 * helm.speed) {
+        if (helm.left < helm.near) {
             helm.passes(track);
             leg += more;
         }

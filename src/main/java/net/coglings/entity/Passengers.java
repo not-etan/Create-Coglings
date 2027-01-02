@@ -29,9 +29,9 @@ import net.neoforged.neoforge.event.entity.EntityMountEvent;
 public final class Passengers {
     private static final int QUICK = 200;
     /** How long after the last time that it was held back a passenger counts as having let go of the key. */
-    private static final int LET_GO = 5;
+    private static final int LET_GO = 5, JUST_OUT = 60;
     /** Who has been pulled aboard with the sneak key still down, and when that last would have thrown them out again. On the server's thread only. */
-    private static final Map<UUID, Long> CAUGHT = new HashMap<>();
+    private static final Map<UUID, Long> CAUGHT = new HashMap<>(), OUT = new HashMap<>();
 
     private Passengers() {}
 
@@ -72,6 +72,10 @@ public final class Passengers {
     /** Wants to be taken along: sneaks, and looks at what comes by. */
     public static boolean beckons(Player p, Vec3 to, double within) {
         if (!isOnFoot(p) || !p.isShiftKeyDown()) return false;
+        if (OUT.get(p.getUUID()) instanceof Long out) {
+            if (Math.abs(p.level().getGameTime() - out) < JUST_OUT) return false;
+            OUT.remove(p.getUUID());
+        }
         Vec3 way = to.subtract(p.getEyePosition());
         return way.length() <= within && p.getLookAngle().dot(way.normalize()) > 0.85;
     }
@@ -83,14 +87,24 @@ public final class Passengers {
     }
 
     public static void gets(EntityMountEvent e) {
-        if (!e.isDismounting() || e.getLevel().isClientSide || CAUGHT.isEmpty() || !(e.getEntityMounting() instanceof Player p)) return;
+        if (!e.isDismounting() || e.getLevel().isClientSide || !(e.getEntityMounting() instanceof Player p)) return;
         Long last = CAUGHT.get(p.getUUID());
-        if (last == null) return;
         long now = e.getLevel().getGameTime();
-        if (p.isShiftKeyDown() && p.isAlive() && !e.getEntityBeingMounted().isRemoved() && now - last <= LET_GO && now >= last) {
+        if (last == null) {
+            if (p.isShiftKeyDown() && Cars.isCar(e.getEntityBeingMounted())) OUT.put(p.getUUID(), now);
+        } else if (p.isShiftKeyDown() && p.isAlive() && !e.getEntityBeingMounted().isRemoved() && now - last <= LET_GO && now >= last) {
             CAUGHT.put(p.getUUID(), now);
             e.setCanceled(true);
-        } else CAUGHT.remove(p.getUUID());
+        } else {
+            CAUGHT.remove(p.getUUID());
+            OUT.put(p.getUUID(), now);
+        }
+    }
+
+    /** Called when they leave the game. */
+    public static void forget(UUID who) {
+        CAUGHT.remove(who);
+        OUT.remove(who);
     }
 
     /** Who comes running for it. One of these for each vehicle. */

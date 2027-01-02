@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["BPB", " X "], "key": {"B": {"tag": "c:plates/brass"}, "P": {"item": "create:precision_mechanism"}, "X": {"item": "create_coglings:duty_roster"}}, "result": {"id": "create_coglings:precision_duty_roster", "count": 1}}

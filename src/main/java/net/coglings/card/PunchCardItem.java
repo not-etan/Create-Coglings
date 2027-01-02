@@ -445,6 +445,7 @@ public class PunchCardItem extends Item {
         }
         tip.add(card.calling().title().withStyle(ChatFormatting.GOLD));
         if (card.isSpare()) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.spare")).withStyle(ChatFormatting.AQUA));
+        if (card.isNight()) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.night")).withStyle(ChatFormatting.AQUA));
         if (card.runsAway()) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.runs_away")).withStyle(ChatFormatting.AQUA));
         if (card.job() == Job.OPERATE) {
             WorkPoint lookout = card.lookout();

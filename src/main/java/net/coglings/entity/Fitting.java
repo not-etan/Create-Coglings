@@ -67,7 +67,7 @@ public final class Fitting {
     private static ItemStack brief(ItemStack one, ItemStack held, HolderLookup.Provider all) {
         CompoundTag t = data(one);
         WorkCard w = PunchCardItem.read(held);
-        if (t.contains("Card") || !w.hasWork() || w.isSpare() || w.lacks() != null || !CoglingsConfig.allows(w.job())) return null;
+        if (t.contains("Card") || !w.hasWork() || w.isSpare() || w.isNight() || w.lacks() != null || !CoglingsConfig.allows(w.job())) return null;
         t.put("Card", held.copyWithCount(1).save(all));
         return with(one, t);
     }

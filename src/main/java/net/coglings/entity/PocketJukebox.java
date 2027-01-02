@@ -1,6 +1,8 @@
 package net.coglings.entity;
 
 import com.simibubi.create.AllSoundEvents;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import net.coglings.CoglingsConfig;
 import net.coglings.ModRegistry;
@@ -8,6 +10,9 @@ import net.coglings.Upgrade;
 import net.coglings.record.Mood;
 import net.coglings.record.Records;
 import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
@@ -35,7 +40,8 @@ final class PocketJukebox {
         if (!c.has(Upgrade.JUKEBOX) || c.record().isEmpty()) plays = false;
         else {
             boolean look = (c.tickCount + c.getId()) % LOOK == 0;
-            still = c.isBusy() || c.status() == CoglingStatus.FIGHTING ? 0 : isOff() ? BREAK : Math.min(BREAK, still + 1);
+            if (look) change();
+            still = c.isBusy() || isAlarmed() || c.status() == CoglingStatus.FIGHTING ? 0 : isOff() ? BREAK : Math.min(BREAK, still + 1);
             if (still >= BREAK) plays = false;
             else if (look && (plays || still == 0)) plays = !isDrownedOut(plays);
             if (plays && look) {
@@ -49,6 +55,69 @@ final class PocketJukebox {
         boolean inTime = c.tickCount < inTimeUntil;
         c.showMusic((plays ? PLAYING : 0) | (inTime ? IN_TIME | mood.ordinal() << MOOD : 0));
         c.stride().setMusic(inTime ? mood : null);
+    }
+
+    // ------------------------------------------------------------------------------------------------ the better one, with a record for each mood
+
+    /** What is not in the player. At most one of each mood. */
+    private final List<ItemStack> shelf = new ArrayList<>();
+    private int alarmedUntil, changedAt = -HOLDS;
+    private boolean tired;
+    private static final int HOLDS = 400, AFTER = 200, LATELY = 100;
+    private static final double LOW = 0.4, RESTED = 0.6;
+
+    private boolean isAlarmed() { return c.tickCount < alarmedUntil && !c.isPaused() && c.tension() > 0; }
+    private Mood moodOf(ItemStack s) { return Mood.of(c.registryAccess(), s); }
+
+    /** The stirring one while anybody around fights, the calm one while the crew is low on winding, and the lively one for everything else. */
+    private void change() {
+        if (!c.has(Upgrade.PRECISION_JUKEBOX) || shelf.isEmpty()) {
+            alarmedUntil = 0;
+            return;
+        }
+        int r = CoglingsConfig.MUSIC_RANGE.get();
+        double wound = 0;
+        int n = 0;
+        for (Cogling o : c.level().getEntities(ModRegistry.COGLING.get(), c.getBoundingBox().inflate(r), o -> o.isAlive() && isMate(c, o) && o.distanceToSqr(c) <= r * r)) {
+            if (o.status() == CoglingStatus.FIGHTING || o.getLastHurtMob() != null && o.tickCount - o.getLastHurtMobTimestamp() < LATELY) alarmedUntil = c.tickCount + AFTER;
+            if (!o.isBusy()) continue;
+            wound += o.wound();
+            n++;
+        }
+        if (c.getOwner() instanceof Player p && p.level() == c.level() && p.distanceToSqr(c) <= r * r && p.getLastHurtByMob() instanceof net.minecraft.world.entity.monster.Enemy && p.tickCount - p.getLastHurtByMobTimestamp() < LATELY) alarmedUntil = c.tickCount + AFTER;
+        if (n > 0) tired = wound / n < (tired ? RESTED : LOW);
+        Mood want = isAlarmed() ? Mood.STIRRING : tired ? Mood.CALM : Mood.LIVELY;
+        if (c.tickCount - changedAt < HOLDS && want != Mood.STIRRING) return; // a song is not cut off after a few bars
+        for (Mood m : new Mood[] {want, Mood.LIVELY, Mood.CALM}) {
+            if (moodOf(c.record()) == m) return;
+            for (int i = 0; i < shelf.size(); i++) if (moodOf(shelf.get(i)) == m) {
+                ItemStack next = shelf.get(i);
+                shelf.set(i, c.record());
+                set(next);
+                changedAt = c.tickCount;
+                return;
+            }
+        }
+    }
+
+    /** For when there is no more room for them. */
+    void clearShelf(Player p) {
+        for (ItemStack s : shelf) p.getInventory().placeItemBackInInventory(s);
+        shelf.clear();
+    }
+
+    void save(CompoundTag t) {
+        if (!c.record().isEmpty()) t.put("Record", c.record().save(c.registryAccess()));
+        if (shelf.isEmpty()) return;
+        ListTag l = new ListTag();
+        for (ItemStack s : shelf) l.add(s.save(c.registryAccess()));
+        t.put("Records", l);
+    }
+
+    void load(CompoundTag t) {
+        set(ItemStack.parseOptional(c.registryAccess(), t.getCompound("Record")));
+        shelf.clear();
+        for (Tag s : t.getList("Records", Tag.TAG_COMPOUND)) if (ItemStack.parseOptional(c.registryAccess(), (CompoundTag) s) instanceof ItemStack r && !r.isEmpty()) shelf.add(r);
     }
 
     /** No short break, but the end of its work for now. */
@@ -94,6 +163,12 @@ final class PocketJukebox {
         }
         ItemStack old = c.record(), next = held.copyWithCount(1);
         held.consume(1, p);
+        if (c.has(Upgrade.PRECISION_JUKEBOX) && !old.isEmpty() && moodOf(old) != moodOf(next)) { // that one stays, and only another of the same mood makes room
+            ItemStack same = shelf.stream().filter(s -> moodOf(s) == moodOf(next)).findFirst().orElse(ItemStack.EMPTY);
+            shelf.remove(same);
+            shelf.add(old);
+            old = same;
+        }
         set(next);
         if (!old.isEmpty()) p.getInventory().placeItemBackInInventory(old);
         c.playSound(SoundEvents.ITEM_FRAME_ADD_ITEM, 0.8F, 1.3F);
@@ -104,7 +179,7 @@ final class PocketJukebox {
     boolean take(Player p) {
         ItemStack s = c.record();
         if (s.isEmpty()) return false;
-        set(ItemStack.EMPTY);
+        set(shelf.isEmpty() ? ItemStack.EMPTY : shelf.remove(0));
         p.getInventory().placeItemBackInInventory(s);
         c.playSound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.8F, 1.3F);
         return true;

@@ -405,6 +405,22 @@ public class ArtGen {
             "................", ".....00iiii.....", "...0057ionm00...", "..05775ionm550..", ".057533innm3330.", ".057300iiii0330.", ".07530....05330.", ".05530....05330.", "iiiiiii..iiiiiii", "ioonnmi..ioonnmi", "iiiiiii..iiiiiii", ".05530....05330.", ".*****....*****.", ".*%$$*....*%$$*.", ".*%$$*....*$$$*.", ".*****....*****."); g.save("item/precision_magnet_coil");
         g = new Img(16, 16, 119); g.art(0, 0, p, // the better arm: with glowing coils and a cog at the shoulder
             ".........00.00..", "........065065..", ".....00.064064..", "....0650064064..", "....065006555400", ".....06555554460", ".....0555554440.", "......0555440...", ".....0000000....", "....*%%%$&*.....", "...*00000*......", "..*%%%$&*.......", ".0000000........", "0665430.........", "0554330.........", ".00000.........."); g.art(9, 9, p, "...00..", ".007500", ".06**50", "005**40", ".044430", "..00.0."); g.save("item/precision_throwing_arm");
+
+        // the better ones of five old ones: what they were, in gold, and with a cog of their own
+        p.put('n', 0x1c2440); p.put('o', 0x2c3a66); p.put('p', 0x44568f); p.put('v', 0xfff3c0); p.put('w', 0xe8cf7a);
+        g = new Img(16, 16, 120); g.art(0, 0, p,
+            "...;;......;;...", "..;:;......;:;..", ".00000000000000.", ".07766555544430.", ".00000000000000.", ".0hgghgghgghgg0.", ".0gffgffgffgff0.", ".00000000000000.", ".07766555544430.", ".00000000000000.", ".0gffgffgffgff0.", ".0ccccccccccff0.", ".0bbbbbbbbbbbb0.", ".00000000000000.", "..;;;....;;;....", "................"); cog(g, p, 10, 10); g.save("item/precision_cargo_frame");
+        g = again("ender_pouch"); g.art(1, 2, p, "...00000000...", ".007666555400.", "00000000000000"); cog(g, p, 10, 10); g.save("item/precision_ender_pouch");
+        g = again("signal_whistle"); g.art(9, 2, p, "..00...", ".0650..", "0000000", "0766430", ".0654..", ".0AA3..", ".0A43..", ".0654..", ".0654..", "0000000", ".0543..", "..00..."); cog(g, p, 10, 10); g.save("item/precision_signal_whistle");
+        g = again("duty_roster"); g.art(3, 4, p, "0000000", "0oovoo0", "0ovwoo0", "0vwooo0", "0vwoov0", "0ovwwo0", "0pppop0", "0oopoo0", "0000000"); cog(g, p, 10, 10); g.save("item/precision_duty_roster");
+        g = again("pocket_jukebox"); g.art(1, 10, p, ".0000000000000.", ".0766665555440.", ".0............0", ".0............0", ".0............0", ".0000000000000."); cog(g, p, 10, 10); g.save("item/precision_pocket_jukebox");
+    }
+
+    /** What is painted already, to go on from there. */
+    static Img again(String item) throws IOException { Img g = new Img(16, 16, 1); g.b.setData(toArgb(ImageIO.read(new File(RES + "textures/item/" + item + ".png"))).getRaster()); return g; }
+    static BufferedImage toArgb(BufferedImage b) { BufferedImage a = new BufferedImage(b.getWidth(), b.getHeight(), BufferedImage.TYPE_INT_ARGB); a.getGraphics().drawImage(b, 0, 0, null); return a; }
+    /** The cog that says: this one has a Precision Mechanism in it. */
+    static void cog(Img g, Map<Character, Integer> p, int x, int y) { g.art(x, y, p, "...00.", ".00750", "006**5", "05**40", ".04430", "..00..");
     }
 
     /** The letters for drawings of specialties: 0-7 brass, A-H iron, i-p copper, a-h wood. */

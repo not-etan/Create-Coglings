@@ -209,6 +209,7 @@ public class HaulJob extends WorkJob {
         else satchel.interrupt();
         if (took) {
             brigade.loaded();
+            c.strapUp();
             trader.lookAgain();
             noRoom = false;
             rounds = 0;

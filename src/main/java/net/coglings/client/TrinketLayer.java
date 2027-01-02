@@ -34,7 +34,7 @@ class TrinketLayer extends RenderLayer<Cogling, CoglingModel> {
     }
 
     /** Plates for one, two and three pins. A pin is an order of iron, gold or diamond. */
-    record Fitted(ModelPart pocket, ModelPart card, ModelPart stripe, ModelPart box, ModelPart horn, ModelPart record, ModelPart label, ModelPart whistle, ModelPart hammer, ModelPart[] plates, ModelPart[] orders, Fit fit) {}
+    record Fitted(ModelPart pocket, ModelPart card, ModelPart stripe, ModelPart box, ModelPart horn, ModelPart record, ModelPart label, ModelPart whistle, ModelPart hammer, ModelPart[] plates, ModelPart[] orders, Fit fit, ModelPart cap) {}
 
     static Fitted fit(CoglingModel m) {
         Fit f = Fit.of(m);
@@ -81,7 +81,8 @@ class TrinketLayer extends RenderLayer<Cogling, CoglingModel> {
         }
         // the orders: an iron cross, a gold star, a diamond star with long rays
         ModelPart[] orders = {order(24, 0.46F, 0.4F, 0), order(32, 0.5F, 0.5F, 0), order(40, 0.52F, 0.52F, 0.86F)};
-        return new Fitted(pocket, card, stripe, box, horn, record, label, whistle, hammer, plates, orders, f);
+        return new Fitted(pocket, card, stripe, box, horn, record, label, whistle, hammer, plates, orders, f,
+            hang(f.box(), Wear.box(Wear.GOLD, -1.12F, -0.2F, -0.12F, 1.12F, 0.3F, 1.92F), Wear.box(Wear.GOLD, -1.12F, h - 0.35F, -0.12F, 1.12F, h + 0.12F, 1.92F)));
     }
 
     /** Two squares, one of them on its corner, and rays through both. */
@@ -201,19 +202,36 @@ class TrinketLayer extends RenderLayer<Cogling, CoglingModel> {
         int over = LivingEntityRenderer.getOverlayCoords(c, 0);
         ms.pushPose();
         getParentModel().toBody(ms);
-        if (roster) pocket(ms, out, light, over, f, c.otherJob());
+        if (roster) {
+            if (c.has(Upgrade.PRECISION_ROSTER) && c.nightJob() != null) { // the third card looks out behind the second
+                ms.pushPose();
+                ms.translate(0.35F / 16 * f.fit.side(), -0.75F / 16, 0.1F / 16);
+                f.card.render(ms, out, light, over, 0xFF8E9BD8);
+                f.stripe.render(ms, out, light, over, color(c.nightJob()));
+                ms.popPose();
+            }
+            pocket(ms, out, light, over, f, c.otherJob());
+        }
         if (kit) f.hammer.render(ms, out, light, over);
         if (whistle) {
             ms.pushPose();
             if (c.wearsPack() || c.hasFrame()) besidePack(ms, f, -1);
             f.whistle.render(ms, out, light, over);
+            if (c.has(Upgrade.PRECISION_WHISTLE)) { // one pipe more, for a chord
+                ms.translate(f.whistle.x / 16, f.whistle.y / 16, (f.whistle.z + 1.5F) / 16);
+                ms.scale(0.75F, 0.75F, 0.75F);
+                ms.translate(-f.whistle.x / 16, (-f.whistle.y + 0.3F) / 16, -f.whistle.z / 16);
+                f.whistle.render(ms, out, light, over);
+            }
             ms.popPose();
         }
         if (music) {
             ms.pushPose();
             if (c.wearsPack() || c.hasFrame()) besidePack(ms, f);
             jukebox(ms, out, light, over, f, c.isPlaying() ? c.tickCount + pt : -1, label(c.record()));
+            if (c.has(Upgrade.PRECISION_JUKEBOX)) f.cap.render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(Wear.SHEET)), light, over);
             ms.popPose();
+            out = buf.getBuffer(RenderType.entityCutoutNoCull(PackLayer.SHEET));
         }
         if (!pins.isEmpty()) {
             VertexConsumer gear = buf.getBuffer(RenderType.entityCutoutNoCull(CrateLayer.SHEET));

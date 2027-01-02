@@ -61,7 +61,7 @@ final class UpgradeHints {
     /** Only where it is certain that it would do nothing, whatever this one is at. */
     private static MutableComponent idle(Cogling c, Upgrade u) {
         Job job = c.shownJob(), other = c.otherJob();
-        if (job == null || c.trade() == null) return null;
+        if (job == null || c.trade() == null || c.nightJob() != null) return null;
         List<Job> use = switch (u) {
             case SPEEDOMETER -> List.of(Job.CRANK);
             case KIT -> List.of(Job.HAUL);
@@ -71,6 +71,7 @@ final class UpgradeHints {
             case MAGNET, PRECISION_MAGNET -> List.of(Job.GATHER, Job.HARVEST, Job.HERD);
             case LAMPS -> List.of(Job.GUARD, Job.ROUTE);
             case POUCH -> List.of(Job.HAUL, Job.GATHER, Job.HARVEST, Job.HERD, Job.FISH, Job.MAINTAIN);
+            case PRECISION_POUCH -> List.of(Job.HAUL, Job.GATHER, Job.HARVEST, Job.HERD, Job.FISH, Job.MAINTAIN, Job.GUARD);
             case EXTENDO -> List.of(Job.OPERATE, Job.HARVEST, Job.MAINTAIN, Job.ROUTE);
             case ARM, PRECISION_ARM -> List.of(Job.HAUL, Job.GATHER, Job.HARVEST, Job.HERD, Job.FISH, Job.MAINTAIN);
             default -> List.of(job);

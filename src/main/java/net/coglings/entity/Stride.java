@@ -62,7 +62,7 @@ public final class Stride {
     private double plain() { return (c.has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1) * Math.max(c.pace().now(), c.is(Specialty.RACING_CRANK) && !c.party().isIn() ? SPRINT : 1); }
 
     /** How many times as fast as a plain one it walks. */
-    public double haste() { return light() * (c.drags() ? c.knows(Talent.EASY_LOAD) ? 0.85 : 0.6 : 1); }
+    public double haste() { return light() * (c.drags() ? c.knows(Talent.EASY_LOAD) ? 0.85 : 0.6 : 1) * (c.isHeavy() ? CoglingsConfig.BIG_SPEED.get() : 1); }
     /** The same with nothing to drag. */
     private double light() {
         return c.party().isIn() ? plain() : atMost(plain(), plain() * roll() * turns() * spring() * c.throttle().pace() * music);

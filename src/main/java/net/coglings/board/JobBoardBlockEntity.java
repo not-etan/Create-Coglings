@@ -115,7 +115,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
     public static boolean isOnlyKept(ItemStack s) {
         if (s.isEmpty()) return false;
         WorkCard w = PunchCardItem.read(s);
-        return w.isSpare() || w.job() == Job.ROUTE && !w.isWalked();
+        return w.isSpare() || w.isNight() || w.job() == Job.ROUTE && !w.isWalked();
     }
 
     /** Only Coglings painted this colour take cards here. Null: anyone of the owner's. */

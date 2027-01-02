@@ -29,7 +29,7 @@ public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
     }
 
     /** The belt is on the sheet of the packs. */
-    record Fitted(ModelPart belt, ModelPart crate, ModelPart cloth, ModelPart held, ModelPart heldCloth, ModelPart[] rack, ModelPart[] heldRack) {}
+    record Fitted(ModelPart belt, ModelPart crate, ModelPart cloth, ModelPart held, ModelPart heldCloth, ModelPart[] rack, ModelPart[] heldRack, ModelPart bands, ModelPart heldBands) {}
 
     static Fitted fit(CoglingModel m) {
         Fit.Crate c = Fit.crate(m);
@@ -40,7 +40,22 @@ public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
         for (ModelPart p : inHands) p.setPos(0, a.y(), a.z());
         for (ModelPart p : back) p.setPos(0, c.y(), c.z());
         for (ModelPart p : hands) p.setPos(0, a.y(), a.z());
-        return new Fitted(PackLayer.fit(m, true).belt(), back[0], back[1], hands[0], hands[1], rack, inHands);
+        ModelPart bands = bands(c.w(), c.h(), c.d()), heldBands = bands(a.w(), a.h(), a.d());
+        bands.setPos(0, c.y(), c.z());
+        heldBands.setPos(0, a.y(), a.z());
+        return new Fitted(PackLayer.fit(m, true).belt(), back[0], back[1], hands[0], hands[1], rack, inHands, bands, heldBands);
+    }
+
+    /** What makes a crate a Precision one: two bands of brass around it, and corners of gold. */
+    private static ModelPart bands(float w, float h, float d) {
+        List<ModelPart.Cube> l = new ArrayList<>();
+        float x = w / 2 + 0.14F, z = d / 2 + 0.14F;
+        for (float y : new float[] {-h * 0.82F, -h * 0.3F}) for (int s = -1; s <= 1; s += 2) {
+            l.add(Wear.box(Wear.BRASS, -x, y, Math.min(s * z, s * (z - 0.3F)), x, y + 0.55F, Math.max(s * z, s * (z - 0.3F))));
+            l.add(Wear.box(Wear.BRASS, Math.min(s * x, s * (x - 0.3F)), y + 0.01F, -z + 0.01F, Math.max(s * x, s * (x - 0.3F)), y + 0.54F, z - 0.01F));
+        }
+        for (int s = -1; s <= 1; s += 2) for (int t = -1; t <= 1; t += 2) l.add(Wear.box(Wear.GOLD, s * (x - 0.35F) - 0.5F, -h - 0.4F, t * (z - 0.35F) - 0.5F, s * (x - 0.35F) + 0.5F, -h + 0.5F, t * (z - 0.35F) + 0.5F));
+        return Fit.part(l);
     }
 
     /** The crate and its cloth, standing on the middle of its floor. Straps for the back, handles for the hands. */
@@ -112,7 +127,7 @@ public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
         CoglingModel m = getParentModel();
         Fitted f = fitted.computeIfAbsent(m, CrateLayer::fit);
         int over = LivingEntityRenderer.getOverlayCoords(c, 0);
-        boolean rack = c.has(net.coglings.Upgrade.RACK);
+        boolean rack = c.has(net.coglings.Upgrade.RACK), fine = c.has(net.coglings.Upgrade.PRECISION_FRAME);
         ms.pushPose();
         m.toBody(ms);
         if (!c.wearsCrate()) { // its back is taken
@@ -123,12 +138,14 @@ public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
             ms.translate(0, -a.y() / 16, -a.z() / 16);
             if (rack) for (int i = 0; i < (c.shownItem().isEmpty() ? 1 : 2); i++) f.heldRack[i].render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(Wear.SHEET)), light, over);
             else drawHeld(ms, buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), light, over, f, c.shownItem().isEmpty());
+            if (fine) f.heldBands.render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(Wear.SHEET)), light, over);
             ms.popPose();
             return;
         }
         f.belt.render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(PackLayer.SHEET)), light, over);
         if (rack) for (int i = 0; i < (c.shownItem().isEmpty() ? 1 : 2); i++) f.rack[i].render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(Wear.SHEET)), light, over);
         else draw(ms, buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), light, over, f, c.shownItem().isEmpty());
+        if (fine) f.bands.render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(Wear.SHEET)), light, over);
         ms.popPose();
     }
 }

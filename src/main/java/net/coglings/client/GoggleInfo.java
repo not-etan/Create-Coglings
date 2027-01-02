@@ -42,6 +42,7 @@ public final class GoggleInfo {
         tip.add(row("create_coglings.goggles.job").append(c.trade() == null ? Component.translatable("create_coglings.goggles.no_job").withStyle(ChatFormatting.DARK_GRAY) : c.callingAndRank().withStyle(ChatFormatting.GOLD)));
         if (c.waitsForTalent() > 0) tip.add(Component.literal("    ").append(Component.translatable("create_coglings.goggles.talent").withStyle(ChatFormatting.YELLOW)));
         if (c.otherJob() != null) tip.add(row("create_coglings.goggles.other_job").append(c.otherJob().title().withStyle(ChatFormatting.GRAY)));
+        if (c.nightJob() != null) tip.add(row(c.isNightShift() ? "create_coglings.goggles.day_job" : "create_coglings.goggles.night_job").append(c.nightJob().title().withStyle(ChatFormatting.GRAY)));
         tip.add(row("create_coglings.goggles.status").append(c.doing()));
         if (net.coglings.entity.Advice.on(c) instanceof MutableComponent advice) tip.add(Component.literal("    ").append(advice.withStyle(ChatFormatting.YELLOW)));
         if (net.coglings.CoglingsConfig.BUILD_DAY.get() && Season.isToday(c.buildDay())) tip.add(Component.literal("    ").append(Component.translatable("create_coglings.goggles.build_day").withStyle(ChatFormatting.GOLD)));

@@ -58,7 +58,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         speed = addRenderableWidget(new SpeedSlider(leftPos + 10, topPos + ROW + 61, () -> menu.card().speed(), step -> press(PunchCardMenu.BUTTON_SPEED + step)));
         speed.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen.speed_hint", CoglingsConfig.fastestCrank(false))));
         switches.clear();
-        for (Switch w : List.of(new Switch(PunchCardMenu.BUTTON_ORDER), new Switch(PunchCardMenu.BUTTON_CORNERS), new Switch(PunchCardMenu.BUTTON_SPARE))) switches.add(addRenderableWidget(w));
+        for (Switch w : List.of(new Switch(PunchCardMenu.BUTTON_ORDER), new Switch(PunchCardMenu.BUTTON_CORNERS), new Switch(PunchCardMenu.BUTTON_SPARE), new Switch(PunchCardMenu.BUTTON_NIGHT))) switches.add(addRenderableWidget(w));
         rest = addRenderableWidget(new Small(leftPos + 173, topPos + ROW + 82, MORE, -1, "rest"));
         addRenderableWidget(new Help(leftPos + 177, topPos + 5));
         shownClear = null;
@@ -345,16 +345,16 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         boolean fits(WorkCard c) {
             return switch (id) {
                 case PunchCardMenu.BUTTON_CORNERS -> c.canHaveCorners();
-                case PunchCardMenu.BUTTON_SPARE -> c.job() != Job.ROUTE;
+                case PunchCardMenu.BUTTON_SPARE, PunchCardMenu.BUTTON_NIGHT -> c.job() != Job.ROUTE;
                 default -> c.job() == Job.GATHER || c.job() == Job.HAUL && (c.trade() == null || c.trade() == Trade.HAULER || c.ordered() != c.trade().sorts()) || c.job() == Job.OPERATE && c.lookout() != null || c.job() == Job.HERD && c.trade() != Trade.WRANGLER
                     || c.job() == Job.MAINTAIN && !(c.trade() != null && c.trade().isSpecialist()) || c.job() == Job.ROUTE && c.trade() != Trade.PAVER && PunchCardMenu.mayRunAway();
             };
         }
         /** A mechanic's card notes that it should not rebuild. */
-        boolean isOn(WorkCard c) { return id == PunchCardMenu.BUTTON_CORNERS ? c.hasCorners() : id == PunchCardMenu.BUTTON_SPARE ? c.isSpare() : c.ordered() != (c.job() == Job.MAINTAIN); }
+        boolean isOn(WorkCard c) { return id == PunchCardMenu.BUTTON_CORNERS ? c.hasCorners() : id == PunchCardMenu.BUTTON_SPARE ? c.isSpare() : id == PunchCardMenu.BUTTON_NIGHT ? c.isNight() : c.ordered() != (c.job() == Job.MAINTAIN); }
         boolean isUnusual(WorkCard c) { return isOn(c) != (id == PunchCardMenu.BUTTON_ORDER && c.job() == Job.MAINTAIN); }
         String name(WorkCard c) {
-            return id == PunchCardMenu.BUTTON_CORNERS ? "corners" : id == PunchCardMenu.BUTTON_SPARE ? "spare" : switch (c.job()) { case HERD -> "culls"; case MAINTAIN -> "rebuilds"; case ROUTE -> "runs_away"; case OPERATE -> "in_order"; default -> "sorts"; };
+            return id == PunchCardMenu.BUTTON_CORNERS ? "corners" : id == PunchCardMenu.BUTTON_SPARE ? "spare" : id == PunchCardMenu.BUTTON_NIGHT ? "night" : switch (c.job()) { case HERD -> "culls"; case MAINTAIN -> "rebuilds"; case ROUTE -> "runs_away"; case OPERATE -> "in_order"; default -> "sorts"; };
         }
 
         @Override public void onPress() { press(id); }

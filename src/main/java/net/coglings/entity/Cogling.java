@@ -144,6 +144,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Integer> OTHER_JOB = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     /** Its service record: what it has done, for each job. */
     private static final EntityDataAccessor<CompoundTag> DEEDS = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.COMPOUND_TAG);
+    /** The job on the card for the other half of the day, with 64 added while it is its turn for the night; -1 for none. */
+    private static final EntityDataAccessor<Integer> NIGHT_JOB = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     /** What is in its Pocket Jukebox, and whether that plays and it works in time with some music. */
     private static final EntityDataAccessor<ItemStack> RECORD = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Integer> MUSIC = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
@@ -333,7 +335,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         super.defineSynchedData(b);
         b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(BUILD, Build.FIRST.bits()).define(HAT, Hat.USUAL.ordinal()).define(UPGRADES, 0L)
             .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(TRADE, -1).define(CRAFT, -1).define(STEWARD, false).define(OWNER, Optional.empty())
-            .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0).define(ON_HEAD, ItemStack.EMPTY);
+            .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(NIGHT_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0).define(ON_HEAD, ItemStack.EMPTY);
         b.define(BADGE, 0).define(BUILT, 0).define(AHEAD, 0).define(TRAINING, 0L).define(SENDING, false).define(LIGHTS, 0).define(FIRE, 0).define(SCRAP_LIST, ItemStack.EMPTY).define(DRAGS, false).define(THROTTLED, Throttle.NONE).define(FRESH, false).define(PAL, Component.empty()).define(IN_TOOLBOX, Component.empty());
     }
 
@@ -468,6 +470,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         }
         handcar.tick();
         party.look();
+        if (tickCount == 1) tellTrade(); // a hat that came late would be seen popping up
         if (tension <= 0) {
             halt();
             setStatus(CoglingStatus.UNWOUND);
@@ -499,7 +502,6 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         stride.tick();
         antenna.tick();
         throttle.tick();
-        if (tickCount == 1) tellTrade(); // a hat that came late would be seen popping up
         safetyLine.tick();
         railway.tick();
         if (tickCount % 20 == 0) {
@@ -508,6 +510,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             if (onGround() && Ships.under(this) == null) lastGround = blockPosition();
             followMarks();
             lookAround();
+            dusk();
             welcome();
             greet();
         }
@@ -714,6 +717,95 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         tellCard();
     }
 
+    // ------------------------------------------------------------------------------------------------ a third card, for the night
+
+    /** With a Precision Duty Roster: the first card for the other half of the day, with what belongs to it. At dusk and at dawn the two change places. */
+    private ItemStack third = ItemStack.EMPTY, thirdTool = ItemStack.EMPTY;
+    private CompoundTag thirdProgress = new CompoundTag();
+    private final SimpleContainer thirdLoad = new SimpleContainer(load.getContainerSize());
+    private boolean byNight;
+    private int late;
+    private static final int LATE = 30;
+
+    /** Available on both sides. */
+    public boolean isNightShift() { return entityData.get(NIGHT_JOB) >= 64; }
+    /** The job for the other half of the day. Available on both sides. */
+    @Nullable
+    public Job nightJob() {
+        int i = entityData.get(NIGHT_JOB);
+        return i < 0 ? null : Job.BY_ID.apply(i % 64);
+    }
+
+    /** Every second: is it time for the other card? It finishes what it is at, and brings away what it has in its arms if it can. */
+    private void dusk() {
+        if (third.isEmpty() || card.isEmpty() || !has(Upgrade.PRECISION_ROSTER) || byNight == net.coglings.board.JobBoardBlockEntity.isNight(level())) {
+            late = 0;
+            return;
+        }
+        if (paused || calledOff || tension <= 0 || party.isIn() || isAtDock() || ride.isPut() || isAtHelm() || !job.mayLeave() || !job.isAtRest() || !CoglingsConfig.allows(PunchCardItem.read(third).job())) return;
+        if (isCarrying() && late++ < LATE) return;
+        turnDay();
+        chatter.shift();
+        award("step/night_card");
+    }
+
+    private void turnDay() {
+        halt();
+        if (spareTime) swapCards();
+        ItemStack was = card, tool = tool();
+        CompoundTag progress = progress(job);
+        boolean tools = kind(workCard().job()) != kind(PunchCardItem.read(third).job());
+        byNight = !byNight;
+        ItemStack next = third;
+        third = was;
+        putCard(next);
+        if (job != null) job.load(thirdProgress);
+        thirdProgress = progress;
+        for (int i = 0; i < load.getContainerSize(); i++) {
+            ItemStack s = load.getItem(i);
+            load.setItem(i, thirdLoad.getItem(i));
+            thirdLoad.setItem(i, s);
+        }
+        if (tools) {
+            setTool(thirdTool);
+            thirdTool = tool;
+        }
+        shift = late = 0;
+        loadChanged();
+        tellTrade();
+    }
+
+    /** A card for the night. Returns the reason when it can't take it. */
+    @Nullable
+    private String takeNight(ItemStack held) {
+        if (!has(Upgrade.PRECISION_ROSTER)) return "needs_night_roster";
+        if (card.isEmpty()) return "first_card";
+        if (byNight) turnDay();
+        WorkCard w = PunchCardItem.read(held);
+        if (firstCard().job() == Job.ROUTE) return "route_alone";
+        if (areFarApart(firstCard(), w) || spareCard() != null && areFarApart(spareCard(), w)) return "too_far";
+        for (ItemStack s : thirdLoad.removeAllItems()) spawnAtLocation(s);
+        thirdProgress = new CompoundTag();
+        third = held.copyWithCount(1);
+        if (!thirdTool.isEmpty() && (kind(w.job()) == kind(firstCard().job()) || !suits(thirdTool, w.job()))) { // that was for another job
+            spawnAtLocation(thirdTool);
+            thirdTool = ItemStack.EMPTY;
+        }
+        tellCard();
+        return null;
+    }
+
+    private void dropNight(Player player) {
+        if (third.isEmpty()) return;
+        if (byNight) turnDay();
+        third = ItemStack.EMPTY;
+        thirdProgress = new CompoundTag();
+        for (ItemStack s : thirdLoad.removeAllItems()) player.getInventory().placeItemBackInInventory(s);
+        if (!thirdTool.isEmpty()) player.getInventory().placeItemBackInInventory(thirdTool);
+        thirdTool = ItemStack.EMPTY;
+        tellCard();
+    }
+
     /** What others can see of its cards. */
     private void tellCard() { tellCard(true); }
 
@@ -723,6 +815,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (fresh) travel.forget();
         entityData.set(JOB, card.isEmpty() ? -1 : workCard().job().ordinal());
         entityData.set(OTHER_JOB, other.isEmpty() ? -1 : PunchCardItem.read(other).job().ordinal());
+        entityData.set(NIGHT_JOB, third.isEmpty() ? -1 : PunchCardItem.read(third).job().ordinal() + (byNight ? 64 : 0));
         if (tickCount > 0 && !level().isClientSide) tellTrade();
         else showTrade(null);
         entityData.set(SEES, Component.empty());
@@ -864,6 +957,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             otherJob = WorkJob.create(this, PunchCardItem.read(next));
             otherJob.load(progress);
         }
+        if (follow(third) instanceof ItemStack next) third = next;
     }
 
     /** A new card when marks on this one have moved, otherwise null. */
@@ -1098,6 +1192,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     void help(LivingEntity foe) { if (onCall(net.coglings.entity.job.GuardJob.class) instanceof net.coglings.entity.job.GuardJob g) g.help(foe); }
     /** Its work, if that is looking after the others. */
     @Nullable net.coglings.entity.job.MaintainJob isBusyMending() { return isWorking() && onCall(net.coglings.entity.job.MaintainJob.class) instanceof net.coglings.entity.job.MaintainJob m && m.isMechanic() ? m : null; }
+    /** Its work, if it can help with this. */
+    @Nullable net.coglings.entity.job.MaintainJob helps(net.coglings.entity.job.MaintainJob.Help h) { return isWorking() && !party.isIn() && onCall(net.coglings.entity.job.MaintainJob.class) instanceof net.coglings.entity.job.MaintainJob m && m.helps(h) ? m : null; }
     public Travel travel() { return travel; }
     public Aboard aboard() { return aboard; }
     public Post post() { return post; }
@@ -1123,7 +1219,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     boolean keepsWorkInRange(BlockPos place, boolean ofBothCards) {
         if (party.isIn()) return true;
         double r = Math.max(1, workRange() - 2);
-        return keepsInRange(workCard(), place, r) && (!ofBothCards || other.isEmpty() || keepsInRange(PunchCardItem.read(other), place, r));
+        return keepsInRange(workCard(), place, r) && (!ofBothCards || other.isEmpty() || keepsInRange(PunchCardItem.read(other), place, r)) && (!ofBothCards || third.isEmpty() || keepsInRange(PunchCardItem.read(third), place, r));
     }
 
     private boolean keepsInRange(WorkCard card, BlockPos place, double r) {
@@ -1500,14 +1596,14 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public SimpleContainer load() { return load; }
     public boolean isCarrying() { return !load.isEmpty(); }
     public int loadLimit() {
-        int n = has(Upgrade.FRAME) || is(Specialty.TORCH_QUIVER) ? CoglingsConfig.LOAD_FRAME.get() : has(Upgrade.RACK) ? CoglingsConfig.LOAD_RACK.get() : CoglingsConfig.LOAD.get();
+        int n = has(Upgrade.PRECISION_FRAME) ? Math.max(CoglingsConfig.LOAD_BIG.get(), CoglingsConfig.LOAD_FRAME.get()) : has(Upgrade.FRAME) || is(Specialty.TORCH_QUIVER) ? CoglingsConfig.LOAD_FRAME.get() : has(Upgrade.RACK) ? CoglingsConfig.LOAD_RACK.get() : CoglingsConfig.LOAD.get();
         if (knows(Talent.DEEP_POCKETS)) n += n / 2;
         return job == null ? n : Math.max(n, job.loadLimit());
     }
 
     /** How many more kinds of things, or stacks of them, it has a place for. After its rack was taken off it may still hold more than it has places. */
     public int freePlaces() {
-        int free = has(Upgrade.RACK) ? RACK_PLACES : HANDS;
+        int free = has(Upgrade.RACK) || has(Upgrade.PRECISION_FRAME) && party.isIn() ? RACK_PLACES : HANDS;
         for (ItemStack s : load.getItems()) if (!s.isEmpty()) free--;
         return Math.max(0, free);
     }
@@ -1516,6 +1612,15 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         int n = 0;
         for (ItemStack s : load.getItems()) n += s.getCount();
         return n;
+    }
+
+    /** With more in its Precision Cargo Frame than a plain one holds: it walks more slowly. In a party it has the pace of its player. */
+    public boolean isHeavy() { return has(Upgrade.PRECISION_FRAME) && !party.isIn() && carried() > CoglingsConfig.LOAD_FRAME.get(); }
+    /** And so much takes a while to load. */
+    public void strapUp() {
+        if (!isHeavy()) return;
+        still = CoglingsConfig.BIG_TIME.get();
+        playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.5F, 0.8F);
     }
 
     public boolean isFull() {
@@ -1666,7 +1771,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             offDuty = false;
             return;
         }
-        if (!other.isEmpty() || calledOff || !job.isAtRest() || isCarrying() || isAtDock() || !(level().getBlockEntity(board) instanceof net.coglings.board.JobBoardBlockEntity b) || !b.knocksOff(getUUID())) return;
+        if (!other.isEmpty() || !third.isEmpty() || calledOff || !job.isAtRest() || isCarrying() || isAtDock() || !(level().getBlockEntity(board) instanceof net.coglings.board.JobBoardBlockEntity b) || !b.knocksOff(getUUID())) return;
         offDuty = false;
         BlockPos from = board;
         board = null;
@@ -1726,7 +1831,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (board == null) return;
         leaveBoard(false);
         if (lentBy != null) giveBack();
-        if (other.isEmpty()) setCard(ItemStack.EMPTY);
+        if (other.isEmpty() && third.isEmpty()) setCard(ItemStack.EMPTY);
     }
 
     /** Every few seconds: is the card still pinned, and is the place still mine? If not, it is free again. */
@@ -1736,7 +1841,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (isAtHelm()) return; // not in the middle of steering: it asks again once it has let go
         board = null;
         if (lentBy != null) giveBack();
-        if (!other.isEmpty() || card.isEmpty()) return; // its owner has given it more to do since: that stays
+        if (!other.isEmpty() || !third.isEmpty() || card.isEmpty()) return; // its owner has given it more to do since: that stays
         setCard(ItemStack.EMPTY);
         for (ItemStack s : load.removeAllItems()) spawnAtLocation(s); // what it had in its arms for that job
         loadChanged();
@@ -1870,6 +1975,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         Training learnt = Specialty.of(u) == null ? training() : held.getOrDefault(ModRegistry.TRAINING.get(), Training.NONE), old = training();
         if (u.isTuned()) radio(u).tune(held.get(ModRegistry.CHANNEL.get()));
         held.consume(1, player);
+        if (out.contains(Upgrade.PRECISION_ROSTER)) dropNight(player);
+        if (out.contains(Upgrade.PRECISION_JUKEBOX)) jukebox.clearShelf(player);
         int before = Upgrade.used(upgrades());
         setTraining(learnt);
         setUpgrades(u.insteadOf(out, upgrades()));
@@ -1963,9 +2070,15 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (!u.isItselfIn(upgrades())) return false;
         if (isFull(player, u, null, sure) || holdsTogether(player, u, null)) return false;
         if (u == Upgrade.CASING && Upgrade.holdsMore(upgrades())) return refuse(player, Component.translatable("create_coglings.cogling.casing_holds", getDisplayName()));
-        boolean second = u == Upgrade.ROSTER && !other.isEmpty();
-        if (u == Upgrade.ROSTER) dropSpare(player);
-        if (u == Upgrade.JUKEBOX) jukebox.take(player);
+        boolean roster = u == Upgrade.ROSTER || u == Upgrade.PRECISION_ROSTER, second = roster && !(other.isEmpty() && third.isEmpty());
+        if (roster) {
+            dropNight(player);
+            dropSpare(player);
+        }
+        if (u == Upgrade.JUKEBOX || u == Upgrade.PRECISION_JUKEBOX) {
+            jukebox.clearShelf(player);
+            jukebox.take(player);
+        }
         if (u == Upgrade.LAMPS && !belt.lights().isEmpty()) {
             player.getInventory().placeItemBackInInventory(belt.lights());
             belt.set(ItemStack.EMPTY);
@@ -2426,7 +2539,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 if (player.isShiftKeyDown() && !card.isEmpty()) { // copy its job onto the card
                     WorkCard spare = spareCard();
                     boolean second = spare != null && PunchCardItem.read(held).equals(firstCard()); // once more for the other one
-                    PunchCardItem.writeOne(player, hand, held, second ? spare : firstCard());
+                    boolean last = !third.isEmpty() && PunchCardItem.read(held).equals(spare == null ? firstCard() : spare);
+                    PunchCardItem.writeOne(player, hand, held, last ? PunchCardItem.read(third) : second ? spare : firstCard());
                     AllSoundEvents.CLIPBOARD_CHECKMARK.playOnServer(level(), blockPosition());
                     tell(player, second ? "copied_spare" : "copied");
                 } else if ((player instanceof FakePlayer || player.isFakePlayer()) && !card.isEmpty() && PunchCardItem.read(held).equals(firstCard())) {
@@ -2449,22 +2563,29 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 } else if (PunchCardItem.read(held).lacks() != null) {
                     AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
                     tell(player, "lacks_" + PunchCardItem.read(held).lacks().getSerializedName());
+                } else if (PunchCardItem.read(held).isNight()) {
+                    String no = takeNight(held);
+                    if (no == null) say(Noise.NEW_JOB);
+                    else AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
+                    player.displayClientMessage(no != null ? Component.translatable("create_coglings.cogling." + no, getDisplayName(), Upgrade.PRECISION_ROSTER.item().getDescription()).withStyle(ChatFormatting.RED)
+                        : Advice.behind(Component.empty().append(Component.translatable("create_coglings.cogling.new_night_job", getDisplayName(), PunchCardItem.read(held).calling().title()).withStyle(ChatFormatting.GREEN)), lacks(PunchCardItem.read(held)) instanceof Upgrade u ? Advice.fit(u) : null), true);
                 } else if (PunchCardItem.read(held).isSpare()) {
                     String no = takeSpare(held);
                     if (no == null) say(Noise.NEW_JOB);
                     else AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
                     if (no != null) player.displayClientMessage(Component.translatable("create_coglings.cogling." + no, getDisplayName(), Upgrade.ROSTER.item().getDescription()).withStyle(ChatFormatting.RED), true);
                     else player.displayClientMessage(Advice.behind(Component.empty().append(Component.translatable("create_coglings.cogling.new_spare_job", getDisplayName(), PunchCardItem.read(held).calling().title()).withStyle(ChatFormatting.GREEN)), lacks(PunchCardItem.read(held)) instanceof Upgrade u ? Advice.fit(u) : null), true);
-                } else if (!other.isEmpty() && PunchCardItem.read(held).job() == Job.ROUTE) {
+                } else if (!(other.isEmpty() && third.isEmpty()) && PunchCardItem.read(held).job() == Job.ROUTE) {
                     AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
                     tell(player, "route_alone");
-                } else if (spareCard() != null && areFarApart(PunchCardItem.read(held), spareCard())) {
+                } else if (spareCard() != null && areFarApart(PunchCardItem.read(held), spareCard()) || !third.isEmpty() && !byNight && areFarApart(PunchCardItem.read(held), PunchCardItem.read(third))) {
                     AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
                     tell(player, "too_far");
                 } else {
                     calledOff = false;
                     ride.free();
                     leaveBoard(false);
+                    if (byNight) turnDay(); // it is the job for the day
                     setCard(held.copyWithCount(1)); // the card itself stays with the player
                     if (isCarrying() && !job.canDeliver()) handOver(player);
                     say(Noise.NEW_JOB);
@@ -2509,13 +2630,15 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             return InteractionResult.sidedSuccess(client);
         }
         if (has(Upgrade.TANK) && Packs.holdsFluid(level(), held)) return client || packs.byHand(player, hand) ? InteractionResult.sidedSuccess(client) : InteractionResult.PASS;
-        boolean fishes = shownJob() == Job.FISH || otherJob() == Job.FISH, harvests = shownJob() == Job.HARVEST || otherJob() == Job.HARVEST;
+        boolean fishes = shownJob() == Job.FISH || otherJob() == Job.FISH || nightJob() == Job.FISH, harvests = shownJob() == Job.HARVEST || otherJob() == Job.HARVEST || nightJob() == Job.HARVEST;
         boolean sells = (shownJob() == Job.HAUL || otherJob() == Job.HAUL) && CoglingsConfig.get(CoglingsConfig.TRADE) && held.is(net.minecraft.world.item.Items.EMERALD) && !tool().is(net.minecraft.world.item.Items.EMERALD); // a merchant's purse
         if (held.is(WEAPONS) && has(Upgrade.PLATING) || held.is(Tags.Items.TOOLS_SHEAR) && herds || net.coglings.entity.job.FishJob.isRod(held) && fishes || isAxe(held) && harvests || sells || isPlan(held) && (shownJob() == Job.MAINTAIN || otherJob() == Job.MAINTAIN)) {
             if (!client) {
                 boolean later = hasTwoTools() && !suits(held, workCard().job()) && suits(held, PunchCardItem.read(other).job()); // for the job that has no turn right now
-                ItemStack old = later ? otherTool : tool(), given = held.split(1);
+                boolean night = !later && !third.isEmpty() && kind(PunchCardItem.read(third).job()) != kind(workCard().job()) && !suits(held, workCard().job()) && suits(held, PunchCardItem.read(third).job());
+                ItemStack old = later ? otherTool : night ? thirdTool : tool(), given = held.split(1);
                 if (later) otherTool = given;
+                else if (night) thirdTool = given;
                 else setTool(given);
                 if (!old.isEmpty()) player.getInventory().placeItemBackInInventory(old);
                 playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8F, 1.2F);
@@ -2594,6 +2717,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 else if (!other.isEmpty()) {
                     dropSpare(player);
                     tell(player, "spare_cleared");
+                } else if (!third.isEmpty()) {
+                    dropNight(player);
+                    tell(player, "night_cleared");
                 } else {
                     leaveBoard(true);
                     setCard(ItemStack.EMPTY);
@@ -2652,6 +2778,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         player.getInventory().placeItemBackInInventory(toItem());
         for (ItemStack s : load.removeAllItems()) player.getInventory().placeItemBackInInventory(s);
         for (ItemStack s : otherLoad.removeAllItems()) player.getInventory().placeItemBackInInventory(s);
+        for (ItemStack s : thirdLoad.removeAllItems()) player.getInventory().placeItemBackInInventory(s);
         dropLeash(true, true);
         stopRiding();
         discard();
@@ -2661,12 +2788,26 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         ItemStack stack = new ItemStack(ModRegistry.COGLING_ITEM.get());
         CompoundTag t = new CompoundTag();
         writeSelf(t);
-        if (board != null && other.isEmpty()) t.remove("Card"); // the board's card stays with the board
+        ItemStack night = thirdTool;
+        ItemStack day = tool(), spare = otherTool;
+        if (spareTime && hasTwoTools()) { // the item starts with its first job again
+            day = otherTool;
+            spare = tool();
+        }
+        if (byNight) { // and with that for the day
+            net.minecraft.nbt.Tag first = t.get("Card");
+            t.put("Card", t.get("Night"));
+            t.put("Night", first);
+            if (kind(firstCard().job()) != kind(PunchCardItem.read(third).job())) {
+                night = day;
+                day = thirdTool;
+            }
+        }
+        if (!night.isEmpty()) t.put("NightTool", night.save(registryAccess()));
+        if (board != null && other.isEmpty() && third.isEmpty()) t.remove("Card"); // the board's card stays with the board
         if (lentBy != null) t.remove("Spare"); // and so does one it was only lent
-        boolean swapped = spareTime && hasTwoTools(); // the item starts with its first job again
-        ItemStack first = swapped ? otherTool : tool(), second = swapped ? tool() : otherTool;
-        if (!first.isEmpty()) t.put("Tool", first.save(registryAccess()));
-        if (!second.isEmpty()) t.put("OtherTool", second.save(registryAccess()));
+        if (!day.isEmpty()) t.put("Tool", day.save(registryAccess()));
+        if (!spare.isEmpty()) t.put("OtherTool", spare.save(registryAccess()));
         if (isAlive() && getHealth() < getMaxHealth()) t.putFloat("Health", getHealth()); // picking it up doesn't mend it
         stack.set(ModRegistry.COGLING_DATA.get(), CustomData.of(t));
         setLookOf(stack);
@@ -2681,6 +2822,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             readSelf(t);
             setTool(ItemStack.parseOptional(registryAccess(), t.getCompound("Tool")));
             otherTool = ItemStack.parseOptional(registryAccess(), t.getCompound("OtherTool"));
+            thirdTool = ItemStack.parseOptional(registryAccess(), t.getCompound("NightTool"));
             if (t.contains("Health")) setHealth(Math.clamp(t.getFloat("Health"), 1, getMaxHealth()));
         }
         setLook(stack.getOrDefault(ModRegistry.LOOK.get(), Look.ORIGINAL));
@@ -2715,11 +2857,12 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         stocktaker.save(t);
         service.save(t);
         friends.save(t);
-        if (!record().isEmpty()) t.put("Record", record().save(registryAccess()));
+        jukebox.save(t);
         if (!onHead().isEmpty()) t.put("OnHead", onHead().save(registryAccess()));
         ItemStack first = spareTime ? other : card, second = spareTime ? card : other;
         if (!first.isEmpty()) t.put("Card", first.save(registryAccess()));
         if (!second.isEmpty()) t.put("Spare", second.save(registryAccess()));
+        if (!third.isEmpty()) t.put("Night", third.save(registryAccess()));
     }
 
     private void readSelf(CompoundTag t) {
@@ -2745,9 +2888,11 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         packs.load(t);
         service.load(t);
         friends.load(t);
-        jukebox.set(ItemStack.parseOptional(registryAccess(), t.getCompound("Record")));
+        jukebox.load(t);
         setOnHead(ItemStack.parseOptional(registryAccess(), t.getCompound("OnHead")));
         setCard(ItemStack.parseOptional(registryAccess(), t.getCompound("Card")));
+        byNight = false;
+        third = card.isEmpty() ? ItemStack.EMPTY : ItemStack.parseOptional(registryAccess(), t.getCompound("Night"));
         setSpare(card.isEmpty() ? ItemStack.EMPTY : ItemStack.parseOptional(registryAccess(), t.getCompound("Spare")));
         party.load(t);
     }
@@ -2781,6 +2926,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (!rest.isEmpty()) t.put("OtherProgress", rest);
         if (!otherLoad.isEmpty()) t.put("OtherLoad", otherLoad.createTag(registryAccess()));
         if (!otherTool.isEmpty()) t.put("OtherTool", otherTool.save(registryAccess()));
+        if (!thirdLoad.isEmpty()) t.put("NightLoad", thirdLoad.createTag(registryAccess()));
+        if (!thirdTool.isEmpty()) t.put("NightTool", thirdTool.save(registryAccess()));
+        if (!thirdProgress.isEmpty()) t.put("NightProgress", thirdProgress);
+        if (byNight) t.putBoolean("ByNight", true);
         if (spareTime) t.putBoolean("SpareTime", true);
         if (board != null) t.putLong("Board", board.asLong());
         offShift.save(t);
@@ -2815,6 +2964,11 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (hasTwoTools()) sortTools();
         load.fromTag(t.getList("Load", 10), registryAccess());
         otherLoad.fromTag(t.getList("OtherLoad", 10), registryAccess());
+        thirdLoad.fromTag(t.getList("NightLoad", 10), registryAccess());
+        thirdTool = ItemStack.parseOptional(registryAccess(), t.getCompound("NightTool"));
+        thirdProgress = t.getCompound("NightProgress");
+        byNight = t.getBoolean("ByNight") && !third.isEmpty();
+        tellCard();
         loadChanged();
         if (otherJob != null && t.contains("OtherProgress")) otherJob.load(t.getCompound("OtherProgress"));
         if (job != null && t.contains("Progress")) job.load(t.getCompound("Progress"));
@@ -2842,6 +2996,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         List<ItemStack> all = new java.util.ArrayList<>(List.of(toItem()));
         all.addAll(load.removeAllItems());
         all.addAll(otherLoad.removeAllItems());
+        all.addAll(thirdLoad.removeAllItems());
         if (tether.takes(level, source, all)) return;
         if (getY() < level.getMinBuildHeight()) { // nothing that lies there is ever found again
             if (getOwnerUUID() != null && level.getServer().getPlayerList().getPlayer(getOwnerUUID()) instanceof Player p && p.isAlive()) {

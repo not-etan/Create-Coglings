@@ -45,7 +45,16 @@ final class FarmWear {
         to.put(Specialty.LOG_TONGS, m -> Wear.atHip(bar(0.35F, 0.5F), bar(0.95F, -0.5F), Fit.part(Wear.box(Wear.BRASS, 0.25F, -0.5F, -0.5F, 1.75F, 0.5F, 0.5F))));
     }
 
-    private static Wear hip(ModelPart.Cube... of) { return Wear.atHip(Fit.part(of)); }
+    /** How far it may stand out before the arm that hangs beside it gets in its way. */
+    private static final float ROOM = 2.2F;
+
+    private static Wear hip(ModelPart.Cube... of) {
+        ModelPart p = Fit.part(of);
+        float out = 0;
+        for (ModelPart.Cube c : of) out = Math.max(out, c.maxX);
+        p.xScale = Math.min(1, ROOM / out);
+        return Wear.atHip(p);
+    }
 
     /** One half of a pair of tongs, with its tooth. */
     private static ModelPart bar(float x, float turned) {
@@ -115,7 +124,7 @@ final class FarmWear {
     /** It swings with every step. */
     private static Wear bell() {
         ModelPart p = Fit.part(Wear.box(Wear.WOOD, -0.3F, 0, -0.3F, 0.3F, 1.5F, 0.3F), Wear.box(Wear.BRASS, -0.5F, 1.3F, -0.5F, 0.5F, 1.75F, 0.5F), Wear.box(Wear.COPPER, -0.75F, 1.7F, -0.75F, 0.75F, 3, 0.75F), Wear.box(Wear.COPPER, -1.05F, 2.9F, -1.05F, 1.05F, 3.55F, 1.05F), Wear.box(Wear.BRASS, -0.3F, 3.5F, -0.3F, 0.3F, 3.95F, 0.3F));
-        p.setPos(1.35F, -2, 0);
+        p.setPos(1.15F, -2, 0);
         Wear still = Wear.atHip(p);
         return new Wear() {
             @Override public void draw(PoseStack ms, VertexConsumer to, int light, int over, CoglingModel m) { still.draw(ms, to, light, over, m); }

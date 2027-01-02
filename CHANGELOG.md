@@ -11,6 +11,9 @@
 - New on the lists: Crafter (makes what you order on an Order Pad; the Cook keeps to the kitchen), and two that need no card, Conductor and Stock Keeper, with how to get one. Driver and Captain only show when there are cars or ships
 - On the day it was built a Cogling with a job keeps its work hat. Only those without one put on the party hat
 - Neck gear for the crews of vehicles with a Winding Dock aboard: flying scarf, diving collar, sailor collar or checked cloth, by the kind of vehicle. Display setting: `crewGear`
+- Medic, a new trade: looks after hurt players, pets and villagers around its mark with potions and food from marked chests, or with a bandage that costs only winding
+- Wrangler, a new trade: leads animals that got out back into their pen
+- A gate is shut again even if the world was closed while a Cogling was on its way through
 - The first block you click with an empty card chooses a fitting trade
 - On Herder and route cards, too, the second chest you click turns orange by itself
 - A Stoker takes fuel to a furnace whichever side of it you click, and a Merchant waits until it has its emerald

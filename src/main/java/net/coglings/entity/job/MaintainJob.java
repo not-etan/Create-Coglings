@@ -54,6 +54,7 @@ public class MaintainJob extends WorkJob {
     private final Lamps lamps;
     private final Sponges sponges;
     private final Breath breath;
+    private final Care care;
     /** Hull blocks that were cracked when last seen, so that it knows what belongs into a hole. */
     private final Map<BlockPos, Hull> hull = new HashMap<>();
     /** Things that no marked inventory had, and until when it doesn't ask again. */
@@ -85,6 +86,7 @@ public class MaintainJob extends WorkJob {
         lamps = new Lamps(c, this, card);
         sponges = new Sponges(c, this, card);
         breath = new Breath(c, this, work, card.radius());
+        care = new Care(c, this, card);
         rebuild.keeps = s -> lamps.needs(s) || sponges.needs(s);
     }
 
@@ -96,6 +98,7 @@ public class MaintainJob extends WorkJob {
         lamps.interrupt();
         sponges.interrupt();
         breath.interrupt();
+        care.interrupt();
     }
 
     private boolean does(Trade t) { return only == null || only == t; }
@@ -149,6 +152,10 @@ public class MaintainJob extends WorkJob {
     public CoglingStatus tick() {
         if (work.isEmpty()) return CoglingStatus.NOTHING;
         ServerLevel level = (ServerLevel) c.level();
+        if (only == Trade.MEDIC) {
+            CoglingStatus s = care.tick(level);
+            return s != null ? s : goHome(level) ? CoglingStatus.WALKING : unreachableOr(CoglingStatus.NOTHING);
+        }
         if (does(Trade.TIDE_WATCHER) && breath.calls(level)) { // a diver can't wait
             if (task != null) drop();
             return breath.hurry(level);

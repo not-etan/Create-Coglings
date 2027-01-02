@@ -163,7 +163,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         if (rpm > plain) g.drawString(font, Component.translatable("create_coglings.screen.speed_needs", plain), 10, ROW + (full ? 51 : 72), 0x9A3B1F, false);
     }
 
-    private static boolean hasSecondLine(WorkCard c) { return c.inOrder() || c.job() == Job.HERD || c.job() != Job.OPERATE && c.lookout() != null; }
+    private static boolean hasSecondLine(WorkCard c) { return c.inOrder() || c.job() == Job.HERD && c.trade() != Trade.WRANGLER || c.job() != Job.OPERATE && c.lookout() != null; }
 
     private static Component signal(WorkCard c) {
         boolean off = c.lookout() != null && c.lookout().isInverted();
@@ -175,7 +175,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         super.render(g, mx, my, pt);
         renderTooltip(g, mx, my);
         if (hint != null) g.renderTooltip(font, hint, mx, my);
-        if (menu.card().job().usesFilter && hoveredSlot != null && hoveredSlot.index == 0 && !hoveredSlot.hasItem())
+        if (menu.card().takesFilter() && hoveredSlot != null && hoveredSlot.index == 0 && !hoveredSlot.hasItem())
             g.renderTooltip(font, List.of(Component.translatable("create_coglings.screen.filter").getVisualOrderText(), Component.translatable("create_coglings.screen.filter_hint").withColor(0xA0A0A0).getVisualOrderText()), mx, my);
     }
 
@@ -189,7 +189,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         if (menu.card().job() == Job.CRANK) {
             g.blit(CARD, leftPos + 164, topPos + ROW + 43, 140, 43, 18, 18);
             if (!all) speed.renderDial(g, leftPos + 158, topPos + ROW + 42);
-        } else if (!menu.card().job().usesFilter) g.blit(CARD, leftPos + 164, topPos + ROW + 43, 140, 43, 18, 18); // no filter in this job: a piece of blank card, in whatever colour it has
+        } else if (!menu.card().takesFilter()) g.blit(CARD, leftPos + 164, topPos + ROW + 43, 140, 43, 18, 18); // no filter in this job: a piece of blank card, in whatever colour it has
     }
 
     @Override
@@ -216,7 +216,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
             case NONE -> null;
         };
         if (setting != null) g.drawString(font, setting, c.hasCorners() ? 10 : 36, ROW + 83, INK, false);
-        if (second && !all) g.drawString(font, c.inOrder() ? Component.translatable("create_coglings.screen.pause", c.interval()) : c.job() == Job.HERD ? Component.translatable("create_coglings.screen.herd", c.herd()) : signal(c), 36, ROW + 71, INK, false);
+        if (second && !all) g.drawString(font, c.inOrder() ? Component.translatable("create_coglings.screen.pause", c.interval()) : c.job() == Job.HERD && c.trade() != Trade.WRANGLER ? Component.translatable("create_coglings.screen.herd", c.herd()) : signal(c), 36, ROW + 71, INK, false);
         int x = 10;
         hint = null;
         if (c.isBlank()) g.drawString(font, Component.translatable("create_coglings.screen.no_points"), x, ROW + 95, FAINT, false);
@@ -346,7 +346,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
             return switch (id) {
                 case PunchCardMenu.BUTTON_CORNERS -> c.canHaveCorners();
                 case PunchCardMenu.BUTTON_SPARE -> c.job() != Job.ROUTE;
-                default -> c.job() == Job.GATHER || c.job() == Job.HAUL && (c.trade() == null || c.trade() == Trade.HAULER || c.ordered() != c.trade().sorts()) || c.job() == Job.OPERATE && c.lookout() != null || c.job() == Job.HERD
+                default -> c.job() == Job.GATHER || c.job() == Job.HAUL && (c.trade() == null || c.trade() == Trade.HAULER || c.ordered() != c.trade().sorts()) || c.job() == Job.OPERATE && c.lookout() != null || c.job() == Job.HERD && c.trade() != Trade.WRANGLER
                     || c.job() == Job.MAINTAIN && !(c.trade() != null && c.trade().isSpecialist()) || c.job() == Job.ROUTE && PunchCardMenu.mayRunAway();
             };
         }

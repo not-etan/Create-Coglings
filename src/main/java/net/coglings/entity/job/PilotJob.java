@@ -236,7 +236,7 @@ final class PilotJob extends RouteJob {
         }
         double length = Ships.length(level(), ship);
         if (c.tickCount % 10 == 0 && (aground == 0 || queues && halting)) { // also when it got stuck while it waited
-            Yards.sails(level(), ship, leg - helm.left > length + 8 && !Yards.isMeeting(level(), ship, at));
+            Yards.sails(level(), ship, leg - helm.left > length + 8, !Yards.isMeeting(level(), ship, at));
             if (helm.goal() >= 0) {
                 line = length / 2 + MOST + 4 + (length + 12) * Yards.ahead(level(), c.getOwnerUUID(), ship, track.at(helm.goal()));
                 hail(ship, true, helm.goal(), helm.left, line + 46 + 8 * helm.speed);
@@ -461,13 +461,37 @@ final class PilotJob extends RouteJob {
             under = next > 0.01;
             if (!under) return CoglingStatus.NOTHING;
             go();
-            helm.depart(track);
+            helm.depart(track, quay(ship));
             leg = next;
             was = null;
             return CoglingStatus.STEERING;
         }
         if (here % 20 == 1) tellStop(hold);
         return s != null ? s : hold == Hold.SIGNAL ? CoglingStatus.WATCHING : CoglingStatus.RESTING;
+    }
+
+    /** Which way the land is that the ship lies at: where most of what it could run into is, on its own height. Null if it lies free. */
+    @Nullable
+    private Vec3 quay(UUID ship) {
+        net.minecraft.world.phys.AABB b = Ships.bounds(level(), ship);
+        if (b == null) return null;
+        Vec3 mid = b.getCenter();
+        double reach = Math.min(40, Ships.length(level(), ship) / 2 + 6), x = 0, z = 0;
+        int n = 0, step = reach > 16 ? 2 : 1;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (double dx = -reach; dx <= reach; dx += step) for (double dz = -reach; dz <= reach; dz += step) {
+            double d = Math.hypot(dx, dz);
+            if (d > reach || d < 1) continue;
+            for (int y = Mth.floor(b.minY + 0.5), end = Math.min(y + 12, Mth.floor(b.maxY)); y <= end; y++) {
+                p.set(mid.x + dx, y, mid.z + dz);
+                if (!level().isLoaded(p) || !level().getBlockState(p).blocksMotion()) continue;
+                x += dx / d;
+                z += dz / d;
+                n++;
+                break;
+            }
+        }
+        return n == 0 ? null : new Vec3(x / n, 0, z / n);
     }
 
     // ------------------------------------------------------------------------------------------------ hands on the controls

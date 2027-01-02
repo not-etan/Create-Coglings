@@ -104,7 +104,7 @@ final class Freight {
 
     private void tossed(WorkPoint p, ItemStack what, boolean back) {
         c.toss(p.pos(), what, back);
-        tossIn = TOSS_EVERY;
+        tossIn = c.getVehicle() != null && net.coglings.route.Yards.isServed(c.getVehicle().getUUID()) ? net.coglings.route.Yards.quick(TOSS_EVERY) : TOSS_EVERY;
     }
 
     /** What didn't fit after all goes back where it came from, or falls at its feet. */

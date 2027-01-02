@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" C ", "RKR"], "key": {"C": {"item": "create:clipboard"}, "R": {"item": "minecraft:redstone"}, "K": {"item": "create_coglings:crafting_kit"}}, "result": {"id": "create_coglings:tally_board", "count": 1}}

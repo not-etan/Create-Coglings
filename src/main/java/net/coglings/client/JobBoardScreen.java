@@ -78,6 +78,7 @@ public class JobBoardScreen extends AbstractContainerScreen<JobBoardMenu> {
                 if (!JobBoardBlockEntity.isOnlyKept(card) && over(leftPos + SHIFT, rowY(i) + 3, mx, my)) g.renderTooltip(font, Component.translatable("create_coglings.board.shift." + menu.shift(i)), mx, my);
                 if (font.width(PunchCardItem.shortLabel(card)) > ROOM && mx >= leftPos + 30 && mx < leftPos + 30 + ROOM && my >= rowY(i) && my < rowY(i) + 9) g.renderTooltip(font, PunchCardItem.shortLabel(card), mx, my);
             }
+            if (menu.helpers(i) > 0 && mx >= partX(i) && mx < partX(i) + 14 && my >= rowY(i) + 9 && my < rowY(i) + 18) g.renderTooltip(font, Component.translatable("create_coglings.board.helpers", menu.helpers(i)), mx, my);
             Upgrade u = asked(i);
             int x = partX(i), y = rowY(i) + 9;
             if (u == null) continue;
@@ -101,7 +102,7 @@ public class JobBoardScreen extends AbstractContainerScreen<JobBoardMenu> {
     @Nullable
     private Upgrade asked(int i) {
         ItemStack card = menu.getSlot(i).getItem();
-        return card.isEmpty() || isOff(i) || menu.taken(i) >= menu.wanted(i) ? null : Trade.part(PunchCardItem.read(card));
+        return card.isEmpty() || isOff(i) || menu.taken(i) + menu.helpers(i) >= menu.wanted(i) || menu.helpers(i) > 0 ? null : Trade.part(PunchCardItem.read(card));
     }
 
     private int partX(int i) { return leftPos + 33 + font.width(Component.translatable("create_coglings.board.hands", menu.taken(i), menu.wanted(i))); }
@@ -126,6 +127,7 @@ public class JobBoardScreen extends AbstractContainerScreen<JobBoardMenu> {
             String label = PunchCardItem.shortLabel(card).getString();
             g.drawString(font, font.width(label) <= ROOM ? label : font.plainSubstrByWidth(label, ROOM - 5) + "..", x + 30, ry + 1, CREAM, false);
             boolean off = isOff(i);
+            if (menu.helpers(i) > 0) g.drawString(font, "+" + menu.helpers(i), partX(i), ry + 10, 0x8FD16A, false);
             g.drawString(font, off ? Component.translatable("create_coglings.place.off") : want == 0 ? Component.translatable("create_coglings.board.kept") : Component.translatable("create_coglings.board.hands", have, want), x + 30, ry + 10, off || want == 0 ? FAINT : have >= want ? 0x8FD16A : 0xFFB347, false);
             if (!JobBoardBlockEntity.isOnlyKept(card)) sky(g, x + SHIFT, ry + 3, menu.shift(i), over(x + SHIFT, ry + 3, mx, my));
             knob(g, x + LESS, ry + 3, "-", want > 0, mx, my);

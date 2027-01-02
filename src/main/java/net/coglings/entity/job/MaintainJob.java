@@ -403,6 +403,7 @@ public class MaintainJob extends WorkJob {
         if (store == null) store = storeWith(task.need);
         if (store == null || !makeRoom()) {
             missing.put(task.need, c.level().getGameTime() + WITHOUT);
+            Wishes.tell(c, task.need, 8);
             drop();
             return CoglingStatus.STUCK;
         }

@@ -45,6 +45,12 @@ public enum Talent {
     STRIP_DOWN(() -> Items.LANTERN), BEHIND_THE_WALL(() -> Items.BRICK), WHOLE_WALL(() -> Items.BRICK_WALL),
     CARPENTER(() -> Items.OAK_STAIRS), WEATHERED(() -> Items.MOSSY_STONE_BRICKS), SECOND_CUT(() -> Items.STONE_BRICK_SLAB), TWO_HANDS(() -> Items.STONE_BRICKS),
     // upkeep and machines
+    FILTER_COPY(() -> AllItems.FILTER.get()), LONG_REACH(() -> Items.FISHING_ROD), MIRROR(() -> Items.GLASS_PANE), LAST_TOUCH(() -> Items.LEVER), ALL_AT_ONCE(() -> AllBlocks.ROTATION_SPEED_CONTROLLER.get()),
+    FIRST_TO_LAST(() -> Items.COMPARATOR), GOOD_MEMORY(() -> Items.REDSTONE_TORCH), SOFT_CHANGE(() -> AllBlocks.CLUTCH.get()), STEP_BY_STEP(() -> Items.REPEATER), LONG_ARM(() -> AllItems.EXTENDO_GRIP.get()),
+    FORESIGHT(() -> AllItems.GOGGLES.get()), QUICK_BACK(() -> Items.CLOCK), FAIR_TURNS(() -> AllBlocks.GEARSHIFT.get()), EMERGENCY(() -> Items.REDSTONE_LAMP), JUST_ENOUGH(() -> AllBlocks.STRESSOMETER.get()),
+    LAST_DROP(() -> Items.HONEY_BOTTLE), QUICK_SIP(() -> Items.GLASS_BOTTLE), RUN_UP(() -> Items.RABBIT_FOOT), FRESH_START(() -> Items.SUGAR), HAND_OVER(() -> AllItems.BELT_CONNECTOR.get()), HEAVY_WHEEL(() -> Items.IRON_BLOCK), PEAK_POWER(() -> Items.PISTON), TWO_CRANKS(() -> AllBlocks.LARGE_COGWHEEL.get()), LONG_SWING(() -> AllBlocks.FLYWHEEL.get()),
+    BIG_BATCH(() -> Items.RAW_IRON_BLOCK), HOT_HANDS(() -> Items.IRON_INGOT), SPARKS(() -> Items.EXPERIENCE_BOTTLE), SCRAPS(() -> Items.IRON_NUGGET), CHARCOAL(() -> Items.CHARCOAL), ODDS_AND_ENDS(() -> Items.STICK), GOOD_AIM(() -> Items.COAL), ASHES(() -> Items.BONE_MEAL), HOT_SPOT(() -> AllItems.BLAZE_CAKE.get()), STEAM_SENSE(() -> AllBlocks.STEAM_ENGINE.get()),
+    ON_THE_DOT(() -> Items.TARGET), KEEPS_SOME(() -> Items.BARREL), BEST_SELLERS(() -> Items.EMERALD), NIGHT_SHIFT(() -> Items.LANTERN), PACKS_BLOCKS(() -> Items.COAL_BLOCK), THINKS_AHEAD(() -> Items.BOOKSHELF), SPARE_TOOL(() -> Items.IRON_PICKAXE), PATTERN_BOOK(() -> Items.BOOK), HAND_DELIVERY(() -> AllBlocks.CARDBOARD_BLOCK.get()),
     // deliver and serve
     FAR_THROW(() -> Items.SNOWBALL), IN_STRIDE(() -> Items.LEATHER_BOOTS), FIELD_CATCH(() -> Items.HAY_BLOCK), TWO_STOPS(() -> Items.CHEST),
     SHORT_WAY(() -> Items.MAP), PUTS_RIGHT(() -> AllItems.FILTER.get()), BIG_TANK(() -> AllBlocks.FLUID_TANK.get()), WIDE_NOZZLE(() -> AllBlocks.SPOUT.get()),

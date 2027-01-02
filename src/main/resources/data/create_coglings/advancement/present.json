@@ -1,0 +1,2 @@
+{"parent": "create_coglings:winding_dock", "display": {"icon": {"id": "create_coglings:postcard"}, "title": {"translate": "advancement.create_coglings.present"}, "description": {"translate": "advancement.create_coglings.present.desc"}},
+ "criteria": {"done": {"trigger": "minecraft:impossible"}}}

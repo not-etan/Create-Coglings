@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" T ", "RBR", " P "], "key": {"T": {"item": "minecraft:redstone_torch"}, "R": {"item": "minecraft:redstone"}, "B": {"item": "minecraft:book"}, "P": {"tag": "c:plates/iron"}}, "result": {"id": "create_coglings:signal_book", "count": 1}}

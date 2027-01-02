@@ -5,6 +5,10 @@ import net.coglings.CoglingsConfig;
 import net.coglings.Specialty;
 import net.coglings.Talent;
 import net.coglings.Training;
+import net.coglings.card.Job;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerPlayer;
 import net.coglings.card.WorkCard;
 import net.coglings.entity.job.GatherJob;
 import net.minecraft.core.BlockPos;
@@ -32,7 +36,9 @@ final class CrewTalents {
     void look() {
         Specialty s = c.specialist();
         Training t = c.training();
-        if (s == null || t.pick(4) == 0) return;
+        if (s == null) return;
+        if (c.knows(Talent.TINKERER) && c.workCard().job() != Job.GUARD && c.getHealth() < c.getMaxHealth() && c.tickCount - c.getLastHurtByMobTimestamp() > 100) c.heal(0.25F); // fighters see to that in their own time
+        if (t.pick(4) == 0) return;
         switch (s.talent(4, t.pick(4))) {
             case HELPING_HAND -> helpingHand();
             case AIR_RESCUE -> airRescue();
@@ -103,10 +109,10 @@ final class CrewTalents {
         for (Mob m : c.level().getEntitiesOfClass(Mob.class, c.getBoundingBox().inflate(WATCHED, WATCHED / 2, WATCHED), m -> net.coglings.entity.job.GuardJob.isFoe(c, m))) m.addEffect(new MobEffectInstance(MobEffects.GLOWING, 50, 0, true, false));
     }
 
-    /** With water in its tank it puts out whoever burns. */
+    /** With water or milk in its tank it puts out whoever burns. */
     private void fireBucket() {
         var tank = c.packs().tank();
-        if (!tank.getFluid().is(FluidTags.WATER) || tank.getFluidAmount() < SPLASH) return;
+        if (!tank.getFluid().is(FluidTags.WATER) && !tank.getFluid().is(net.neoforged.neoforge.common.Tags.Fluids.MILK) || tank.getFluidAmount() < SPLASH) return;
         for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(SPLASHED), e -> e != c && e.isOnFire() && (e instanceof Player p ? !p.isSpectator() && Cogling.isFriend(c.level(), c.getOwnerUUID(), p) : e instanceof Cogling o && java.util.Objects.equals(o.getOwnerUUID(), c.getOwnerUUID())))) {
             if (tank.getFluidAmount() < SPLASH || e.isInLava() || !c.hasLineOfSight(e)) continue;
             tank.drain(SPLASH, FluidAction.EXECUTE);
@@ -149,5 +155,19 @@ final class CrewTalents {
     }
 
     /** It tells its owner when something has kept it from working for a while. */
-    private void speaksUp() {}
+    private void speaksUp() {
+        boolean stands = switch (c.status()) { case BLOCKED, UNREACHABLE, STUCK, GONE, UNFIT, DRY, NO_ROD, WAITING, FORBIDDEN -> true; case NOTHING -> !c.at().getString().isEmpty(); default -> false; }; // nothing to do, and for a reason: the chest it fills is full, say
+        idle = stands ? idle + 1 : 0;
+        long now = c.level().getGameTime();
+        if (idle < PATIENCE || now < quiet || c.getOwnerUUID() == null || c.level().getServer() == null || !(c.level().getServer().getPlayerList().getPlayer(c.getOwnerUUID()) instanceof ServerPlayer p)) return;
+        quiet = now + SILENCE;
+        MutableComponent why = c.status().text();
+        if (!c.at().getString().isEmpty()) why = Component.translatable("create_coglings.speaks_up.about", why, c.at());
+        p.sendSystemMessage(Component.translatable("create_coglings.speaks_up", c.getDisplayName(), c.calling(), why, c.blockPosition().getX(), c.blockPosition().getY(), c.blockPosition().getZ()));
+        c.say(Noise.WORK);
+    }
+
+    private static final int PATIENCE = 60, SILENCE = 20 * 600;
+    private int idle;
+    private long quiet;
 }

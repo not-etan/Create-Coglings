@@ -1,0 +1,67 @@
+package net.coglings;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import javax.annotation.Nullable;
+import net.coglings.card.Trade;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+
+/**
+ * What sort of worker a Cogling is within its trade. It follows from a piece of equipment: a Guard with a Bulwark is a Shieldbearer.
+ * Whoever works as one gets better at it, rank by rank ({@link Training}), and picks a talent on the way.
+ */
+public enum Specialty {
+    BULWARK(Upgrade.BULWARK, Upgrade.PLATING, List.of(Trade.GUARD), Talent.TOUGH, Talent.TINKERER, Talent.SPIKED_RIM, Talent.WIDE_RIM, Talent.TEACHER, Talent.RESCUE, Talent.SHIELD_SLAM),
+    RAM_PLATE(Upgrade.RAM_PLATE, Upgrade.PLATING, List.of(Trade.GUARD), Talent.BRISK, Talent.TOUGH, Talent.LONG_RUN, Talent.SECOND_WIND, Talent.RESCUE, Talent.WATCHFUL, Talent.STRIKE),
+    WHIRLIGIG(Upgrade.WHIRLIGIG, Upgrade.PLATING, List.of(Trade.GUARD), Talent.THRIFTY, Talent.TOUGH, Talent.LONG_FINS, Talent.STEADY_TOP, Talent.TEACHER, Talent.RESCUE, Talent.ARROW_BOUNCER),
+    LONG_BARREL(Upgrade.LONG_BARREL, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.THRIFTY, Talent.TINKERER, Talent.LONG_SCOPE, Talent.SPUD_SAVER, Talent.WATCHFUL, Talent.TEACHER, Talent.SKEWER),
+    WIDE_BARREL(Upgrade.WIDE_BARREL, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.TOUGH, Talent.BRISK, Talent.FULL_LOAD, Talent.SPUD_SAVER, Talent.RESCUE, Talent.TEACHER, Talent.BLAST_BACK),
+    GLUE_POT(Upgrade.GLUE_POT, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.THRIFTY, Talent.BRISK, Talent.THICK_GLUE, Talent.EASY_TARGET, Talent.WATCHFUL, Talent.TEACHER, Talent.SPLASH);
+
+    private static final Map<Upgrade, Specialty> BY_ITEM = new EnumMap<>(Upgrade.class);
+    static { for (Specialty s : values()) BY_ITEM.put(s.item, s); }
+
+    public final Upgrade item;
+    /** The plain equipment that it is made from. It does everything that does. */
+    @Nullable public final Upgrade base;
+    public final List<Trade> trades;
+    /** Two for each of the ranks II, III and IV, and the masterstroke. */
+    private final Talent[] talents;
+
+    Specialty(Upgrade item, @Nullable Upgrade base, List<Trade> trades, Talent... talents) {
+        this.item = item;
+        this.base = base;
+        this.trades = trades;
+        this.talents = talents;
+        if (talents.length != 7) throw new IllegalArgumentException(name());
+    }
+
+    @Nullable public static Specialty of(@Nullable Upgrade u) { return u == null ? null : BY_ITEM.get(u); }
+
+    /** The one among these upgrades. There is never more than one. */
+    @Nullable
+    public static Specialty in(long packed) {
+        for (Upgrade u : Upgrade.list(packed)) if (of(u) instanceof Specialty s) return s;
+        return null;
+    }
+
+    public static List<Specialty> of(@Nullable Trade t) { return t == null ? List.of() : Stream.of(values()).filter(s -> s.serves(t)).toList(); }
+
+    public boolean serves(@Nullable Trade t) { return t != null && trades.contains(t); }
+
+    /** What it is called for its work with this: "Shieldbearer". */
+    public MutableComponent calling(Trade t) { return Component.translatable("create_coglings.worker." + item.id + "." + t.id); }
+
+    /** The talent on one side of a rank from 2 to 5, side 1 or 2. On the last there is only one. */
+    public Talent talent(int rank, int side) { return talents[rank == Training.RANKS ? 6 : 2 * (rank - 2) + side - 1]; }
+
+    /** Whether one with this training has that talent. */
+    public boolean has(Training t, Talent what) {
+        int rank = t.rank();
+        for (int r = 2; r <= Math.min(rank, Training.RANKS - 1); r++) if (t.pick(r) > 0 && talent(r, t.pick(r)) == what) return true;
+        return rank == Training.RANKS && talents[6] == what;
+    }
+}

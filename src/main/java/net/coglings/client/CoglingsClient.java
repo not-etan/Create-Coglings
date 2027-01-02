@@ -43,7 +43,7 @@ public class CoglingsClient {
         bus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> e.registerItem(MadeItem.extension(), ModRegistry.COGLING_ITEM.get()));
         bus.addListener((RegisterMenuScreensEvent e) -> {
             e.register(ModRegistry.PUNCH_CARD_MENU.get(), PunchCardScreen::new);
-            e.register(ModRegistry.LOOK_MENU.get(), LookScreen::new);
+            e.register(ModRegistry.LOOK_MENU.get(), UpgradeScreen::first);
             e.register(ModRegistry.JOB_BOARD_MENU.get(), JobBoardScreen::new);
             e.register(net.coglings.record.Records.MENU.get(), net.coglings.client.music.RecordScreen::new);
         });

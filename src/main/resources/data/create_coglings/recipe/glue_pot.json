@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" G ", "CPC", " F "], "key": {"G": {"item": "create:super_glue"}, "C": {"tag": "c:plates/copper"}, "P": {"item": "create_coglings:brass_plating"}, "F": {"item": "create:fluid_pipe"}}, "result": {"id": "create_coglings:glue_pot", "count": 1}}

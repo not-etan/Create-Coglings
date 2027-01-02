@@ -310,6 +310,32 @@ public class ArtGen {
         packs(g); trinkets(g);
         g.save("entity/cogling/upgrades");
         gear();
+        specialties();
+    }
+
+    /** what makes a specialist: for guards a shield, a plate with horns and a whirligig; for spudslingers two barrels and a pot of glue */
+    static void specialties() throws IOException {
+        Map<Character, Integer> p = new HashMap<>(); for (int i = 0; i < 8; i++) { p.put((char) ('0' + i), BRASS[i]); p.put((char) ('A' + i), IRON[i]); p.put((char) ('i' + i), COPPER[i]); p.put((char) ('a' + i), WOOD[i]); }
+        p.put('!', 0x2f7a35); p.put('@', 0x4fa845); p.put('#', 0x82cf5e); p.put('$', 0xc9f2a0); p.put('%', 0xdff3f2); p.put('&', 0x6f8f94);
+        Img g = new Img(16, 16, 71); // bulwark: a round shield with a steel rim, a boss and four rivets
+        disc(g, 8, 8, 0, 7.6, IRON, 5, 0); disc(g, 8, 8, 0, 6.1, BRASS, 4, 0); disc(g, 8, 8, 0, 2.6, IRON, 5, 0); g.px(7, 7, 0xe9ecef); for (int[] r : new int[][] {{7, 2}, {13, 7}, {8, 13}, {2, 8}}) { g.px(r[0], r[1], BRASS[7]); g.px(r[0] + (r[0] == 7 ? 1 : r[0] == 8 ? -1 : 0), r[1] + (r[1] == 7 ? 1 : r[1] == 8 ? -1 : 0), BRASS[1]); } g.save("item/bulwark");
+        g = new Img(16, 16, 72); g.art(0, 0, p, // ram plate: a breastplate with two steel horns
+            ".H............H.", ".GF..........FG.", "..GE........EG..", "..0FD......DF0..", ".0665D0..0D5530.", "0665550110554430", "0654554114443320", ".054445114433220", "..0655441443200.", "..065544144320..", "..055544144320..", "..055444144220..", "...0544414320...", "..001111111100..", "..065555443320..", "...0000000000..."); g.save("item/ram_plate");
+        g = new Img(16, 16, 73); // whirligig: four fins round a hub
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double dx = x + .5 - 8, dy = y + .5 - 8, d = Math.hypot(dx, dy), a = (Math.atan2(dy, dx) + 2 * Math.PI + d * .11) % (Math.PI / 2); if (d > 7.9 || d < 1.5 || a > (d > 6.6 ? .55 : .75)) continue; g.px(x, y, a < 1.15 / d ? 0xe9ecef : a > .75 - 1.1 / d || d > 6.9 ? IRON[2] : IRON[6]); }
+        disc(g, 8, 8, 0, 3, BRASS, 4, 0); g.px(7, 7, BRASS[7]); g.px(8, 8, BRASS[1]); g.save("item/whirligig");
+        for (int k = 0; k < 2; k++) { g = new Img(16, 16, 74 + k); // the barrels, both from the lower left to the upper right
+            for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double along = (x + 15 - y) / 2.0, over = (x - 15 + y) / 2.0; boolean ring = k == 0 && (Math.abs(along - 4) < .8 || Math.abs(along - 11.5) < .8); double half = k == 0 ? ring ? 2.4 : 1.7 : along < 7 ? 1.6 : along > 12.4 ? 5 : 1.6 + (along - 7) * .62; if (along < .9 || along > 14.1 || Math.abs(over) > half) { if (k == 0 && along > 5 && along < 10.2 && over < -2.3 && over > -4.1) g.px(x, y, along > 9.1 ? 0x8fcfe2 : along < 5.8 ? IRON[1] : over < -3.2 ? IRON[6] : IRON[3]); continue; }
+                int[] m = k == 0 ? ring ? COPPER : BRASS : along > 12.4 ? COPPER : along < 3 ? BRASS : ANDESITE; double at = over / half; g.px(x, y, k == 0 && along > 13.2 || k == 1 && along > 13.3 && Math.abs(over) < 3.6 ? 0x1a120c : Math.abs(at) > .86 && k == 0 ? m[0] : m[at < -.55 ? 6 : at < 0 ? 5 : at < .5 ? 4 : 2]); }
+            g.save(k == 0 ? "item/long_barrel" : "item/wide_barrel"); }
+        g = new Img(16, 16, 76); g.art(0, 0, p, // glue pot: a jar with a brush in it
+            "...........hg...", "..........hgf...", ".........hgf....", "...000000gf000..", "...07665gf5430..", "...00000000000..", "..&%##@@@@@@!&..", ".&%$##@@@@@@!!&.", ".&%$#@@@@@@@!!&.", ".&%##@@@@@@@!!&.", ".&%#@@@@@@@!!!&.", ".&#@@@@@@@@!!!&.", ".&#@@@@@@@!!!!&.", "..&@@@@@!!!!!&..", "...&&&&&&&&&&...", "................"); g.save("item/glue_pot");
+        // what of them shows on a Cogling, for client/SpecialtyLayer.java: seven plain materials, 16 x 8 each, and the round face of the shield
+        g = new Img(64, 64, 77); int[] steel = {0x44474d, 0x5a5d62, 0x787c83, 0x969aa1, 0xb4b8be, 0xcfd3d8, 0xe6e9ec, 0xf6f8fa}, glue = {0x1d5526, 0x2f7a35, 0x3f9140, 0x4fa845, 0x66bd50, 0x82cf5e, 0xa6e27c, 0xc9f2a0};
+        int[][] plain = {steel, BRASS, COPPER, ANDESITE, glue, {0x6f8f94, 0x86a8ad, 0x9dc0c4, 0xb4d4d7, 0xc8e4e6, 0xdff3f2, 0xeefafa, 0xffffff}, WOOD};
+        for (int k = 0; k < plain.length; k++) for (int y = 0; y < 8; y++) for (int x = 0; x < 16; x++) g.px(16 * (k % 4) + x, 8 * (k / 4) + y, plain[k][Math.max(1, Math.min(7, 4 + (y % 5 == 0 ? 2 : y % 5 == 4 ? -1 : 0) + (g.r.nextInt(7) == 0 ? g.r.nextBoolean() ? 1 : -1 : 0)))]);
+        box(g, 0, 16, 1, 8, 8, (i, side, x, y, w, h) -> { i.rect(x, y, w, h, steel[3]); if (w == 8 && h == 8) { String[] face = {"..0sS10.", ".sbBBb1.", "sbBBBbb1", "SBBSSbd1", "sBBS1bd0", "1bbbbdd0", ".1bddd0.", "..1100.."}; i.art(x, y, Map.of('s', steel[5], 'S', steel[6], '1', steel[2], '0', steel[1], 'b', BRASS[4], 'B', BRASS[5], 'd', BRASS[3]), face); for (int b = 0; b < 8; b++) for (int q = 0; q < 8; q++) if (face[b].charAt(q) == '.') i.clear(x + q, y + b); } });
+        g.save("entity/cogling/specialties");
     }
 
     /** the crate of the Cargo Frame, the glass of the lens, riveted plates, a sole. Each box as large as in client/CrateLayer.java and client/UpgradeLayer.java. */
@@ -353,16 +379,17 @@ public class ArtGen {
         signs();
     }
 
-    /** The two signs over Coglings that need their owner: round brass plates of 11 x 11, 16 apart. An exclamation mark, and a key. */
+    /** The signs over Coglings that need their owner: round brass plates of 11 x 11, 16 apart. An exclamation mark, a key, and an arrow up for one that can learn a talent. */
     static void signs() throws IOException {
         String[] plate = {"...ooooo...", "..olllllo..", ".olbbbbbmo.", "olbbbbbbbmo", "olbbbbbbbmo", "olbbbbbbbmo", "olbbbbbbbmo", "olbbbbbbbmo", ".olbbbbbmo.", "..ommmmmo..", "...ooooo..."};
         String[][] on = {
             {"", "", "....rrr....", "....rrr....", "....rrr....", "....rrr....", "", "....rrr....", "....rrr....", "", ""},
-            {"", "", "....kkk....", "...kk.kk...", "....kkk....", ".....k.....", ".....kkk...", ".....k.....", ".....kkk...", "", ""}};
-        BufferedImage i = new BufferedImage(32, 16, BufferedImage.TYPE_INT_ARGB);
-        for (int s = 0; s < 2; s++) for (int y = 0; y < 11; y++) for (int x = 0; x < 11; x++) {
+            {"", "", "....kkk....", "...kk.kk...", "....kkk....", ".....k.....", ".....kkk...", ".....k.....", ".....kkk...", "", ""},
+            {"", "", ".....g.....", "....ggg....", "...ggggg...", "..ggggggg..", "....ggg....", "....ggg....", "....ggg....", "", ""}};
+        BufferedImage i = new BufferedImage(64, 16, BufferedImage.TYPE_INT_ARGB);
+        for (int s = 0; s < 3; s++) for (int y = 0; y < 11; y++) for (int x = 0; x < 11; x++) {
             char c = on[s][y].length() > x && on[s][y].charAt(x) != '.' ? on[s][y].charAt(x) : plate[y].charAt(x);
-            if (c != '.') i.setRGB(16 * s + x, y, 0xFF000000 | switch (c) { case 'o' -> 0x3A2A1C; case 'l' -> 0xF7DE9A; case 'b' -> 0xE0B45C; case 'm' -> 0xB07F3A; case 'r' -> 0xA8321E; default -> 0x4A3426; });
+            if (c != '.') i.setRGB(16 * s + x, y, 0xFF000000 | switch (c) { case 'o' -> 0x3A2A1C; case 'l' -> 0xF7DE9A; case 'b' -> 0xE0B45C; case 'm' -> 0xB07F3A; case 'r' -> 0xA8321E; case 'g' -> 0x3F7D2C; default -> 0x4A3426; });
         }
         ImageIO.write(i, "png", new File(RES + "textures/entity/cogling/signs.png"));
     }

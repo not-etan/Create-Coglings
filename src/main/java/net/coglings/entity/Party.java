@@ -198,7 +198,7 @@ public final class Party {
     boolean isResting() { return leader != null && (rests || lost); }
 
     /** On top of its own speed, so that it is as fast as set, with Quickstep Gears or without. A mob's real speed goes with the square of this. */
-    private double pace() { return Math.max(1, Math.sqrt(CoglingsConfig.PARTY_PACE.get() / (c.has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1))); }
+    private double pace() { return Math.max(1, Math.sqrt(CoglingsConfig.PARTY_PACE.get() / c.haste())); }
 
     /** At the heels of its player. */
     CoglingStatus follow() {

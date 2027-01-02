@@ -84,7 +84,8 @@ public class LookScreen extends AbstractContainerScreen<LookMenu> {
     protected void init() {
         super.init();
         while (minecraft.level != null && actors.size() <= COLUMNS * ROWS) actors.add(new Cogling(ModRegistry.COGLING.get(), minecraft.level));
-        int left = titleLabelX + font.width(title) + 10, width = Math.clamp(imageWidth - 7 - left, 80, 170);
+        UpgradeScreen.Way way = menu.cogling() == null ? null : addRenderableWidget(new UpgradeScreen.Way(this, font, leftPos + titleLabelX + font.width(title) + 8, topPos + 4, Component.translatable("create_coglings.screen.upgrades"), () -> new UpgradeScreen(menu, minecraft.player.getInventory()), menu.cogling().waitsForTalent() > 0));
+        int left = titleLabelX + font.width(title) + 10 + (way == null ? 0 : way.getWidth() + 6), width = Math.clamp(imageWidth - 7 - left, 80, 170);
         name = addRenderableWidget(new NameField(font, leftPos + imageWidth - 7 - width, topPos + 5, width, Component.translatable("create_coglings.screen.name.hint"), name == null ? menu.name() : name.getValue()));
         name.listen(menu);
         int room = imageWidth - 12, text = 0, x = leftPos + 6;
@@ -211,7 +212,7 @@ public class LookScreen extends AbstractContainerScreen<LookMenu> {
     private boolean overStage(double mx, double my) { return mx >= leftPos + STAGE_X && mx < leftPos + STAGE_X + STAGE_W && my >= topPos + STAGE_Y && my < topPos + STAGE_Y + STAGE_H; }
 
     /** As large as fits into its frame, or so that one slot of it fills the frame. */
-    private void stand(GuiGraphics g, Cogling c, int x, int y, int w, int h, float yaw, @Nullable Slot only, float largest) {
+    static void stand(GuiGraphics g, Cogling c, int x, int y, int w, int h, float yaw, @Nullable Slot only, float largest) {
         CoglingRenderer r = CoglingRenderer.get();
         if (r == null) return;
         c.faceYaw(yaw);

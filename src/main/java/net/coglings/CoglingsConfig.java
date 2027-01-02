@@ -34,8 +34,8 @@ public final class CoglingsConfig {
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
     public enum Away { NEVER, CARD, ALWAYS }
     public static final ModConfigSpec.EnumValue<Away> AWAY;
-    public static final ModConfigSpec.IntValue LOST, BLOW_COST, MILK_EVERY, INK_EVERY, FISH_SECONDS, REBUILD_DAYS, TOSS, PARTY_SIZE, PARTY_WIND_RANGE, ROUTE_LENGTH, MOST_CARS, MOST_SHIPS;
-    public static final ModConfigSpec.DoubleValue BLOW, PARTY_PACE, PARTY_WIND_MORE;
+    public static final ModConfigSpec.IntValue LOST, BLOW_COST, MILK_EVERY, INK_EVERY, FISH_SECONDS, REBUILD_DAYS, TOSS, PARTY_SIZE, PARTY_WIND_RANGE, MASTERY, ROUTE_LENGTH, MOST_CARS, MOST_SHIPS;
+    public static final ModConfigSpec.DoubleValue BLOW, KEPT, PARTY_PACE, PARTY_WIND_MORE;
     public static final ModConfigSpec.IntValue BANDAGE_WAIT, BANDAGE_COST;
     public static final ModConfigSpec.DoubleValue BANDAGE;
     public static final ModConfigSpec.IntValue MEND_COST, MEND_TIME, MEND_RANGE, LAMP_EVERY, LONGEST_BRIDGE;
@@ -74,7 +74,9 @@ public final class CoglingsConfig {
 
         b.pop().comment("What can be built into a Cogling. Each upgrade takes one slot, and Shears take the last one off again. No more than 8 fit in all.").push("upgrades");
         SLOTS = b.comment("How many upgrades fit into one Cogling. 0 = none. Those already built in stay.").defineInRange("slots", 3, 0, 8);
-        EQUIPMENT_SLOT = b.comment("Whether every Cogling has one more slot that only takes equipment: Brass Plating, Crafting Kit, Sealed Joints, Tank Pack, Winding Pack and Grip Soles. None with 0 slots.").define("equipmentSlot", true);
+        EQUIPMENT_SLOT = b.comment("Whether every Cogling has one more slot that only takes equipment: Brass Plating, Crafting Kit, Sealed Joints, Tank Pack, Winding Pack, Grip Soles, and everything that makes a specialist. None with 0 slots.").define("equipmentSlot", true);
+        MASTERY = b.comment("Specialists: how many minutes one has to work to get from rank I to rank V. Rank II takes a thirtieth of that, rank III two fifteenths, rank IV two fifths. 0 = everyone is on rank V from the start.").defineInRange("minutesToRankFive", 300, 0, 100_000);
+        KEPT = b.comment("Specialists: the share of that work that is left once their equipment has been taken off them. 1 = nothing is lost.").defineInRange("rankKeptWhenTakenOff", 0.5, 0.0, 1.0);
         SPRING_FACTOR = b.comment("Precision Mainspring: how many times as much tension the spring holds.").defineInRange("mainspringFactor", 2.0, 1.0, 100.0);
         LOAD_FRAME = b.comment("Cargo Frame: items carried per trip.").defineInRange("carryLimitWithCargoFrame", 64, 1, 256);
         CRANK_FASTEST = b.comment("Crank Speedometer: the highest speed in RPM at a Hand Crank, in steps of 8. This is also as far as the slider on a Punch Card goes.").defineInRange("fastestCrankWithSpeedometer", 64, 8, 256);

@@ -4,6 +4,8 @@ import com.simibubi.create.AllSoundEvents;
 import java.util.List;
 import net.coglings.CoglingsConfig;
 import net.coglings.ModRegistry;
+import net.coglings.Specialty;
+import net.coglings.Training;
 import net.coglings.Upgrade;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -82,6 +84,24 @@ public class CoglingItem extends Item {
         for (net.coglings.card.Job j : net.coglings.card.Job.values()) if (Service.grade(j, done.getLong(j.getSerializedName())) > 0) tip.add(Service.pin(j, Service.grade(j, done.getLong(j.getSerializedName()))));
         if (t.contains("Record") && ctx.registries() != null)
             ItemStack.parse(ctx.registries(), t.getCompound("Record")).ifPresent(r -> tip.add(Component.translatable("create_coglings.cogling.record", net.coglings.record.Records.title(ctx.registries(), r)).withStyle(ChatFormatting.GRAY)));
-        for (Upgrade u : Upgrade.list(upgrades)) tip.add(Component.literal(" + ").append(u.item().getDescription()).withStyle(ChatFormatting.DARK_AQUA));
+        Training learnt = Training.load(t);
+        for (Upgrade u : Upgrade.list(upgrades)) tip.add(Component.literal(" + ").append(Specialty.of(u) == null ? u.item().getDescription() : Component.translatable("create_coglings.rank.with", u.item().getDescription(), Training.numeral(learnt.rank()))).withStyle(ChatFormatting.DARK_AQUA));
+    }
+
+    // what it has learnt took hours: nothing that happens to it on the ground may take that away
+
+    @Override public boolean canBeHurtBy(ItemStack stack, net.minecraft.world.damagesource.DamageSource source) { return !stack.has(ModRegistry.COGLING_DATA.get()) && super.canBeHurtBy(stack, source); }
+    @Override public int getEntityLifespan(ItemStack stack, Level level) { return stack.has(ModRegistry.COGLING_DATA.get()) ? Integer.MAX_VALUE : super.getEntityLifespan(stack, level); }
+
+    /** Where there is no ground at all, it floats at the edge of the world. */
+    @Override
+    public boolean onEntityItemUpdate(ItemStack stack, net.minecraft.world.entity.item.ItemEntity e) {
+        if (!e.level().isClientSide && e.getY() < e.level().getMinBuildHeight() - 8 && stack.has(ModRegistry.COGLING_DATA.get())) {
+            e.setNoGravity(true);
+            e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            e.setPos(e.getX(), e.level().getMinBuildHeight() + 1, e.getZ());
+            e.setGlowingTag(true);
+        }
+        return false;
     }
 }

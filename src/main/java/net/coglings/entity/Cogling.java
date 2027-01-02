@@ -23,6 +23,9 @@ import net.coglings.Build;
 import net.coglings.Look;
 import net.coglings.Parts;
 import net.coglings.ModRegistry;
+import net.coglings.Specialty;
+import net.coglings.Talent;
+import net.coglings.Training;
 import net.coglings.Upgrade;
 import net.coglings.card.HandFed;
 import net.coglings.card.Job;
@@ -115,6 +118,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Integer> BUILT = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     public static final int BADGES = 16;
     private static final EntityDataAccessor<Long> UPGRADES = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.LONG);
+    /** How far it has come in its specialty, in one number: see {@link Training}. */
+    private static final EntityDataAccessor<Long> TRAINING = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<ItemStack> SHOWN = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Optional<BlockPos>> CRANK = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     /** For goggles: what it works on and what it watches, in words, and the name of its ship. */
@@ -152,6 +157,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private final Handcar handcar = new Handcar(this);
     private final Packs packs = new Packs(this);
     private final Service service = new Service(this);
+    private final Mastery mastery = new Mastery(this);
     private final PocketJukebox jukebox = new PocketJukebox(this);
     private final Whistle whistle = new Whistle(this);
     private final Chatter chatter = new Chatter(this);
@@ -212,9 +218,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private void fitBody() {
         float lost = getMaxHealth() - getHealth(), before = getMaxHealth();
         boolean plated = has(Upgrade.PLATING);
-        fit(Attributes.MAX_HEALTH, Math.min(1024, CoglingsConfig.HEALTH.get() + (plated ? CoglingsConfig.PLATING_HEALTH.get() : 0)));
+        fit(Attributes.MAX_HEALTH, Math.min(1024, CoglingsConfig.HEALTH.get() + (plated ? CoglingsConfig.PLATING_HEALTH.get() : 0) + (specialty() instanceof Specialty s && s.has(training(), Talent.TOUGH) ? 10 : 0))); // whatever it is doing: a dent is not to come and go with its card
         fit(Attributes.ARMOR, Math.min(30, CoglingsConfig.ARMOR.get() + (plated ? CoglingsConfig.PLATING_ARMOR.get() : 0)));
-        fit(Attributes.MOVEMENT_SPEED, CoglingsConfig.SPEED.get() * (has(Upgrade.GEARS) ? Math.sqrt(CoglingsConfig.GEARS_SPEED.get()) : 1)); // a mob's real speed goes with the square of this
+        fit(Attributes.MOVEMENT_SPEED, CoglingsConfig.SPEED.get() * Math.sqrt(haste())); // a mob's real speed goes with the square of this
         fit(Attributes.FOLLOW_RANGE, Math.max(64, workRange() * 4 / 3)); // how far it looks for a way
         fit(Attributes.KNOCKBACK_RESISTANCE, has(Upgrade.SOLES) ? 1 : 0.5);
         fit(Attributes.ATTACK_DAMAGE, CoglingsConfig.BLOW.get());
@@ -224,6 +230,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         setPathfindingMalus(PathType.WATER_BORDER, swims ? 0 : PathType.WATER_BORDER.getMalus());
         if (getMaxHealth() != before && getHealth() > 0) setHealth(Math.max(1, getMaxHealth() - lost)); // a dent stays a dent
     }
+
+    /** How many times as fast as a plain one it walks. */
+    double haste() { return (has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1) * (knows(Talent.BRISK) ? 1.15 : 1); }
 
     private void fit(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> what, double value) {
         var a = getAttribute(what);
@@ -242,7 +251,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(BUILD, Build.FIRST.bits()).define(HAT, Hat.USUAL.ordinal()).define(UPGRADES, 0L)
             .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(TRADE, -1).define(CRAFT, -1).define(STEWARD, false).define(OWNER, Optional.empty())
             .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0).define(ON_HEAD, ItemStack.EMPTY);
-        b.define(BADGE, 0).define(BUILT, 0).define(AHEAD, 0);
+        b.define(BADGE, 0).define(BUILT, 0).define(AHEAD, 0).define(TRAINING, 0L);
     }
 
     private GateGoal gates;
@@ -382,6 +391,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         else if (!song.tick(this)) song = null;
         if (tickCount == 1) tellTrade(); // a hat that came late would be seen popping up
         if (tickCount % 20 == 0) {
+            if (onGround() && Ships.under(this) == null) lastGround = blockPosition();
             followMarks();
             lookAround();
             welcome();
@@ -1002,11 +1012,57 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     /** One blow, with whatever it holds. */
-    public void strike(Entity e) {
+    public void strike(Entity e) { strike(e, 1); }
+
+    /** One that is so many times as hard. */
+    public void strike(Entity e, double times) {
         level().broadcastEntityEvent(this, EVENT_ACT);
         ItemStack t = tool();
-        if (doHurtTarget(e) && !t.isEmpty()) t.hurtAndBreak(1, this, EquipmentSlot.MAINHAND);
+        hit(e, times, true);
         playSound(t.isEmpty() ? SoundEvents.ANVIL_LAND : SoundEvents.PLAYER_ATTACK_STRONG, t.isEmpty() ? 0.15F : 0.5F, 1.5F);
+    }
+
+    private static final net.minecraft.resources.ResourceLocation FORCE = Coglings.id("force");
+
+    /** Only what it does to the other one, and to its weapon. */
+    public void hit(Entity e, double times, boolean wears) {
+        mastery.learn(Job.GUARD);
+        var a = getAttribute(Attributes.ATTACK_DAMAGE);
+        if (times != 1 && a != null) a.addOrUpdateTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(FORCE, times - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        ItemStack t = tool();
+        if (doHurtTarget(e) && wears && !t.isEmpty()) t.hurtAndBreak(1, this, EquipmentSlot.MAINHAND);
+        if (a != null) a.removeModifier(FORCE);
+    }
+
+    // the shield of a Shieldbearer, and the spin of a Whirler
+
+    private static final int BLOCK_COST = 60;
+
+    /** What comes from the front stops at the shield. It has to be awake for that. */
+    @Override
+    public boolean isDamageSourceBlocked(DamageSource source) {
+        if (!is(Specialty.BULWARK) || tension <= 0 || paused || calledOff || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_SHIELD) || source.getSourcePosition() == null) return super.isDamageSourceBlocked(source);
+        Vec3 from = source.getSourcePosition().subtract(position()).multiply(1, 0, 1);
+        return from.lengthSqr() > 1e-4 && from.normalize().dot(Vec3.directionFromRotation(0, yBodyRot)) > (knows(Talent.WIDE_RIM) ? -0.35 : 0.5);
+    }
+
+    /** The game pushes the one behind the shield. That is no good for somebody who has to hold a place. */
+    @Override
+    protected void blockUsingShield(LivingEntity attacker) { if (knows(Talent.SPIKED_RIM)) attacker.hurt(damageSources().thorns(this), 3); }
+
+    @Override
+    protected void hurtCurrentlyUsedShield(float amount) {
+        spend(BLOCK_COST);
+        mastery.learn(Job.GUARD);
+        if (level() instanceof ServerLevel s) {
+            Vec3 front = position().add(Vec3.directionFromRotation(0, yBodyRot).scale(0.5));
+            s.sendParticles(ParticleTypes.CRIT, front.x, getY() + 0.5, front.z, 6, 0.15, 0.2, 0.15, 0.2);
+        }
+    }
+
+    @Override
+    public net.minecraft.world.entity.projectile.ProjectileDeflection deflection(net.minecraft.world.entity.projectile.Projectile p) {
+        return !level().isClientSide && job instanceof net.coglings.entity.job.GuardJob g && g.isSpinning() && knows(Talent.ARROW_BOUNCER) ? net.minecraft.world.entity.projectile.ProjectileDeflection.REVERSE : super.deflection(p);
     }
 
     /** Something flies out of its hands to a block, or from there into them. It pays for the throw. */
@@ -1146,7 +1202,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** Pays for its work. Tension comes in whole numbers, some costs don't: the rest is owed until it adds up. */
     public void spend(double amount) {
-        owed += jukebox.save(amount);
+        owed += jukebox.save(amount) * (knows(Talent.THRIFTY) ? 0.8 : 1);
         setTension(tension - (int) owed);
         owed -= (int) owed;
     }
@@ -1441,6 +1497,48 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         setTension(tension); // a smaller spring holds less
     }
 
+    // ------------------------------------------------------------------------------------------------ its specialty
+
+    /** What its equipment makes of it in the right trade. Available on both sides. */
+    @Nullable public Specialty specialty() { return Specialty.in(upgrades()); }
+    /** The same, while it is at the work that this is for. */
+    @Nullable public Specialty specialist() { return specialty() instanceof Specialty s && s.serves(trade()) ? s : null; }
+    public boolean is(Specialty s) { return specialist() == s; }
+    public Training training() { return Training.of(entityData.get(TRAINING)); }
+    public void setTraining(Training t) { entityData.set(TRAINING, t.bits()); }
+    /** It has this talent, and is at the work where that counts. */
+    public boolean knows(Talent t) { return specialist() instanceof Specialty s && s.has(training(), t); }
+    /** What it is called for its work: "Guard", or "Shieldbearer". */
+    @Nullable public MutableComponent calling() { return trade() == null ? null : specialist() instanceof Specialty s ? s.calling(trade()) : trade().title(); }
+    /** The same with its rank, if it has one. */
+    @Nullable public MutableComponent callingAndRank() { return specialist() == null ? calling() : calling().append(" ").append(Training.numeral(training().rank())); }
+    public Mastery mastery() { return mastery; }
+    /** The rank for which it still has to be told a talent, or 0. */
+    public int waitsForTalent() { return specialty() == null ? 0 : training().waiting(); }
+
+    /** From the screen: one of the two talents of a rank. */
+    void pickTalent(int rank, int side) {
+        Training t = training();
+        if (specialty() == null || rank < 2 || rank >= Training.RANKS || rank > t.rank() || t.pick(rank) != 0 || side < 1 || side > 2) return;
+        setTraining(t.with(rank, side));
+        fitBody();
+        level().broadcastEntityEvent(this, EVENT_SALUTE);
+        AllSoundEvents.WRENCH_ROTATE.playOnServer(level(), blockPosition(), 0.8F, 1.5F);
+    }
+
+    /** All talents may be picked again, for a Precision Mechanism. */
+    void relearn(Player player) {
+        if (specialty() == null || training().picks() == 0) return;
+        if (!player.isCreative()) {
+            int at = player.getInventory().findSlotMatchingItem(AllItems.PRECISION_MECHANISM.asStack());
+            if (at < 0) return;
+            player.getInventory().getItem(at).shrink(1);
+        }
+        setTraining(training().untaught());
+        fitBody();
+        AllSoundEvents.WRENCH_REMOVE.playOnServer(level(), blockPosition(), 0.8F, 1.2F);
+    }
+
     public void setUpgrade(Upgrade u, boolean on) { setUpgrades(on ? u.addTo(upgrades()) : u.removeFrom(upgrades())); }
     public boolean hasMainspring() { return has(Upgrade.MAINSPRING); }
     /** The crate of the Cargo Frame is on its back, unless a tank or battery is there already. */
@@ -1463,28 +1561,49 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** For anything: the one for equipment comes on top. */
     public int slots() { return Upgrade.slots(); }
 
-    /** Returns false when it doesn't fit, after telling the player why. */
+    /** Returns false when it doesn't fit, after telling the player why. A specialty takes the place of the one before, or of the plain equipment that it is made from. */
     private boolean build(Player player, ItemStack held, Upgrade u) {
-                Upgrade rival = u.rival();
-        if (rival != null && has(rival)) {
-            AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
-            player.displayClientMessage(Component.translatable("create_coglings.cogling.one_pack", getDisplayName(), rival.item().getDescription()), true);
-            return false;
-        }
-        if (has(u) || !u.fitsBeside(upgrades(), slots())) {
-            AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
-            player.displayClientMessage(has(u) ? Component.translatable("create_coglings.cogling.has_upgrade", getDisplayName(), u.item().getDescription())
-                : Component.translatable(slots() == 0 ? "create_coglings.cogling.no_upgrades" : "create_coglings.cogling.slots_full", Upgrade.used(upgrades()), slots()), true);
-            return false;
-        }
+        boolean machine = player instanceof FakePlayer || player.isFakePlayer();
+        Upgrade rival = u.rival(), out = u.replaces(upgrades());
+        if (rival != null && has(rival)) return refuse(player, Component.translatable("create_coglings.cogling.one_pack", getDisplayName(), rival.item().getDescription()));
+        if (has(u)) return refuse(player, Component.translatable("create_coglings.cogling.has_upgrade", getDisplayName(), u.item().getDescription()));
+        if (!u.fitsBeside(upgrades(), slots()) || out != null && machine) return refuse(player, Component.translatable(slots() == 0 ? "create_coglings.cogling.no_upgrades" : "create_coglings.cogling.slots_full", Upgrade.used(upgrades()), slots()));
+        if (out != null && (unranks(player, out) || holdsTogether(player, out, u))) return false;
+        Training learnt = Specialty.of(u) == null ? training() : held.getOrDefault(ModRegistry.TRAINING.get(), Training.NONE), old = training();
         held.consume(1, player);
         int before = Upgrade.used(upgrades());
-        setUpgrade(u, true);
+        setTraining(learnt);
+        setUpgrades(out == null ? u.addTo(upgrades()) : u.insteadOf(out, upgrades()));
         int used = Upgrade.used(upgrades());
         if (status() == CoglingStatus.UNFIT) setAt(Component.empty()); // where it said what is missing
         AllSoundEvents.WRENCH_ROTATE.playOnServer(level(), blockPosition(), 0.8F, 1.3F);
-        player.displayClientMessage(Component.translatable(used == before ? "create_coglings.cogling.equipped" : "create_coglings.cogling.upgraded", u.item().getDescription(), used, slots()).withStyle(ChatFormatting.GREEN), true);
+        Component said = Component.translatable(used == before ? "create_coglings.cogling.equipped" : "create_coglings.cogling.upgraded", u.item().getDescription(), used, slots()).withStyle(ChatFormatting.GREEN);
+        if (specialist() instanceof Specialty s && s.item == u) said = Component.translatable("create_coglings.cogling.specialized", getDisplayName(), callingAndRank()).withStyle(ChatFormatting.GREEN);
+        player.displayClientMessage(said, true);
+        if (out != null) ItemHandlerHelper.giveItemToPlayer(player, Mastery.asItem(out, old.loosened()), player.getInventory().selected);
         if (Upgrade.list(upgrades()).size() >= slots()) award("specialist");
+        if (Specialty.of(u) != null) award("step/specialty");
+        return true;
+    }
+
+    private boolean refuse(Player player, Component why) {
+        AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
+        player.displayClientMessage(why, true);
+        return false;
+    }
+
+    /** Warns before a rank would be lost, unless the player sneaks. */
+    private boolean unranks(Player player, Upgrade u) {
+        if (Specialty.of(u) == null || player.isShiftKeyDown() || training().rank() == training().loosened().rank()) return false;
+        refuse(player, Component.translatable("create_coglings.cogling.would_lose", u.item().getDescription(), Training.numeral(training().rank()), Training.numeral(training().loosened().rank())).withStyle(ChatFormatting.GOLD));
+        return true;
+    }
+
+    /** Plating off and on again would mend it. */
+    private boolean holdsTogether(Player player, Upgrade off, @Nullable Upgrade on) {
+        if (off != Upgrade.PLATING && off.base() != Upgrade.PLATING || on != null && on.base() == Upgrade.PLATING) return false;
+        if (getHealth() > CoglingsConfig.PLATING_HEALTH.get() || getHealth() >= getMaxHealth()) return false;
+        refuse(player, Component.translatable("create_coglings.cogling.plating_holds", getDisplayName()));
         return true;
     }
 
@@ -1492,26 +1611,28 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private void strip(Player player, ItemStack shears) {
         List<Upgrade> l = Upgrade.list(upgrades());
         Upgrade last = l.get(l.size() - 1);
-        boolean tank = last == Upgrade.TANK && !packs.tank().isEmpty();
-        if ((tank || last == Upgrade.BATTERY && packs.charge() > 0) && !player.isShiftKeyDown()) { // sneaking means: away with it, such as a rest too small for any bucket
-            AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
-            tell(player, tank ? "tank_full" : "battery_charged");
-            return;
-        }
-        if (last == Upgrade.PLATING && getHealth() <= CoglingsConfig.PLATING_HEALTH.get() && getHealth() < getMaxHealth()) { // off and on again would mend it
-            AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
-            tell(player, "plating_holds");
-            return;
-        }
-        boolean second = last == Upgrade.ROSTER && !other.isEmpty();
-        if (last == Upgrade.ROSTER) dropSpare(player);
-        if (last == Upgrade.JUKEBOX) jukebox.take(player);
-        setUpgrade(last, false);
-        ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(last.item()));
+        if (unranks(player, last) || !takeOff(player, last, player.isShiftKeyDown())) return;
         shears.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
-        level().playSound(null, blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 0.8F, 1.1F);
-        player.displayClientMessage(Component.translatable(second ? "create_coglings.cogling.stripped_job" : "create_coglings.cogling.stripped", last.item().getDescription(), Upgrade.used(upgrades()), slots()), true);
     }
+
+    /** Whether it is off. What is still full only comes off when the player is sure: away with it then, such as a rest too small for any bucket. */
+    boolean takeOff(Player player, Upgrade u, boolean sure) {
+        if (!u.isItselfIn(upgrades())) return false;
+        boolean tank = u == Upgrade.TANK && !packs.tank().isEmpty();
+        if ((tank || u == Upgrade.BATTERY && packs.charge() > 0) && !sure) return refuse(player, Component.translatable("create_coglings.cogling." + (tank ? "tank_full" : "battery_charged"), getDisplayName()));
+        if (holdsTogether(player, u, null)) return false;
+        boolean second = u == Upgrade.ROSTER && !other.isEmpty();
+        if (u == Upgrade.ROSTER) dropSpare(player);
+        if (u == Upgrade.JUKEBOX) jukebox.take(player);
+        Training old = training();
+        if (Specialty.of(u) != null) setTraining(Training.NONE);
+        setUpgrade(u, false);
+        ItemHandlerHelper.giveItemToPlayer(player, Mastery.asItem(u, old.loosened()));
+        level().playSound(null, blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 0.8F, 1.1F);
+        player.displayClientMessage(Component.translatable(second ? "create_coglings.cogling.stripped_job" : "create_coglings.cogling.stripped", u.item().getDescription(), Upgrade.used(upgrades()), slots()), true);
+        return true;
+    }
+
     public int paint() { return entityData.get(PAINT); }
     public void setPaint(int rgb) { entityData.set(PAINT, rgb); }
     public Look look() { return Look.byId(entityData.get(LOOK)); }
@@ -2188,6 +2309,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (ownerSeen != 0) t.putLong("OwnerSeen", ownerSeen);
         if (whirling > 0) t.putInt("Whirling", whirling);
         if (upgrades() != 0) t.put("Upgrades", Upgrade.save(upgrades()));
+        training().save(t);
         packs.save(t);
         party.save(t);
         service.save(t);
@@ -2201,6 +2323,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private void readSelf(CompoundTag t) {
         scaffolds.clear();
         for (long l : t.getLongArray("Scaffolds")) scaffolds.add(BlockPos.of(l));
+        setTraining(Training.load(t));
         setUpgrades(Upgrade.load(t));
         setHat(Hat.byName(t.getString("Hat")));
         setBadge(t.getInt("Badge"));
@@ -2234,6 +2357,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         writeSelf(t);
         t.putBoolean("Paused", paused);
         if (lost) t.putBoolean("Lost", true);
+        if (lastGround != null) t.putLong("Ground", lastGround.asLong());
         if (ride.isPut()) t.putBoolean("Placed", true);
         if (calledOff) t.putBoolean("CalledOff", true);
         t.putString("Look", look().getSerializedName());
@@ -2261,6 +2385,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         aboard.load(t);
         paused = t.getBoolean("Paused");
         lost = t.getBoolean("Lost");
+        lastGround = t.contains("Ground") ? BlockPos.of(t.getLong("Ground")) : null;
         if (t.getBoolean("Placed")) ride.put();
         calledOff = t.getBoolean("CalledOff");
         setLook(Look.byName(t.getString("Look")));
@@ -2296,11 +2421,22 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         super.dropAllDeathLoot(level, source);
         if (packed) return;
         packed = true;
-        var fallen = spawnAtLocation(toItem());
-        if (fallen != null) fallen.setUnlimitedLifetime(); // too much is in it to be lost while its owner is on the way
-        for (ItemStack s : load.removeAllItems()) spawnAtLocation(s);
-        for (ItemStack s : otherLoad.removeAllItems()) spawnAtLocation(s);
+        List<ItemStack> all = new java.util.ArrayList<>(List.of(toItem()));
+        all.addAll(load.removeAllItems());
+        all.addAll(otherLoad.removeAllItems());
+        if (getY() < level.getMinBuildHeight()) { // nothing that lies there is ever found again
+            if (getOwnerUUID() != null && level.getServer().getPlayerList().getPlayer(getOwnerUUID()) instanceof Player p && p.isAlive()) {
+                p.sendSystemMessage(Component.translatable("create_coglings.cogling.fell", getDisplayName()));
+                for (ItemStack s : all) p.getInventory().placeItemBackInInventory(s);
+                return;
+            }
+            if (lastGround != null) setPos(lastGround.getX() + 0.5, lastGround.getY() + 0.1, lastGround.getZ() + 0.5);
+        }
+        for (ItemStack s : all) if (!s.isEmpty() && spawnAtLocation(s) instanceof net.minecraft.world.entity.item.ItemEntity fallen && s == all.get(0)) fallen.setUnlimitedLifetime(); // too much is in it to be lost while its owner is on the way
     }
+
+    /** Where it last stood on solid ground, not on a ship. */
+    @Nullable private BlockPos lastGround;
 
     @Override
     protected void tickDeath() {

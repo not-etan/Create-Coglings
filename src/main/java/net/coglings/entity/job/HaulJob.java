@@ -374,7 +374,7 @@ public class HaulJob extends WorkJob {
                 continue;
             }
             source = p;
-            wanted = c.knows(Talent.LEFTOVERS) ? poorest(p, port, seen) : seen.copy();
+            wanted = c.knows(Talent.ODDS_AND_ENDS) ? poorest(p, port, seen) : seen.copy();
             refused.clear();
             nextPoint();
             sincePoint = 0;

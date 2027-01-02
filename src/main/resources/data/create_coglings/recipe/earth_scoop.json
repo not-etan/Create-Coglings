@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["III", "ABA"], "key": {"I": {"tag": "c:plates/iron"}, "A": {"item": "create:andesite_alloy"}, "B": {"item": "minecraft:bucket"}}, "result": {"id": "create_coglings:earth_scoop", "count": 1}}

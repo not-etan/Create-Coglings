@@ -85,6 +85,9 @@ public abstract class WorkJob {
     /** It is about to be picked up, whatever it is in the middle of. */
     public void abandon() {}
 
+    /** It is picked up or broken: what it has about it apart from its armful goes into its arms, or to the ground if they are full. */
+    public void spill() {}
+
     /** There is something to do on this card, as far as that can be told without working on it: someone at a spare-time job drops it at once. */
     public boolean calls() {
         boolean now = lookout != null && allowed(), news = now && !wasAllowed;

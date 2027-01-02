@@ -26,6 +26,7 @@ public enum Upgrade {
     BULWARK("bulwark"), RAM_PLATE("ram_plate"), WHIRLIGIG("whirligig"), LONG_BARREL("long_barrel"), WIDE_BARREL("wide_barrel"), GLUE_POT("glue_pot"),
     // farm, build and dig
     SEED_DRILL("seed_drill"), COMPOST_DRUM("compost_drum"), WICKER_BASKET("wicker_basket"), FEEDING_BOTTLE("feeding_bottle"), HAND_BELL("hand_bell"), LASSO("lasso"), FISHING_NET("fishing_net"), SALVAGE_HOOK("salvage_hook"), LOG_TONGS("log_tongs"),
+    FOLDING_CRANE("folding_crane"), EARTH_SCOOP("earth_scoop"), TREASURE_COMPASS("treasure_compass"), JACKHAMMER("jackhammer"), WRECKING_BALL("wrecking_ball"), PRY_BAR("pry_bar"), MASON_CHISEL("mason_chisel"),
     // upkeep and machines
     PANTOGRAPH("pantograph"), SIGNAL_BOOK("signal_book"), LOAD_GAUGE("load_gauge"), RACING_CRANK("racing_crank"), FLYWHEEL_HUB("flywheel_hub"), FIRE_TONGS("fire_tongs"), THERMOMETER("thermometer"), TALLY_BOARD("tally_board"), BLUEPRINT_ROLL("blueprint_roll"),
     // deliver and serve

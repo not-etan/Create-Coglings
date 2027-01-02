@@ -25,6 +25,8 @@
 - Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
 - `/coglings crew` prints the crew list into the chat
+- Winding a Cogling by hand is twice as quick and half as tiring: 20 seconds for a full spring. A world or server that already has a settings file keeps its old `handWind` of 120 until you change it to 240
+- The Cogling recipe turns up in the recipe book with your first brass ingot instead of your first clock, and the Winding Dock follows with your first Cogling
 - Card Rack: a wall rack for eight Punch Cards that shows what each is called. Cards named on an anvil show their name on the Job Board too
 - Chain Conveyor rides: on a long way a Cogling hangs on to a turning chain from wheel to wheel, which costs its spring nothing. Setting `rideChains`
 - Chores for pack makers: a `hand_fed` entry can say when a block wants its item (`property`, `when`), and such a chore is clicked the way a player clicks

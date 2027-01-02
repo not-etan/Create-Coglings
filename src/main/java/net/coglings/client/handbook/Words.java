@@ -20,7 +20,7 @@ final class Words {
     /** Numbers and names that depend on the settings of this world. */
     static String fill(String s, @Nullable Handbook.Entry e) {
         if (s.indexOf('{') < 0) return s;
-        s = s.replace("{range}", "" + CoglingsConfig.workRange(false)).replace("{dock}", "" + CoglingsConfig.dockRange(false)).replace("{board}", "" + CoglingsConfig.get(CoglingsConfig.BOARD_RANGE)).replace("{slots}", "" + Upgrade.slots());
+        s = s.replace("{range}", "" + CoglingsConfig.workRange(false)).replace("{dock}", "" + CoglingsConfig.dockRange(false)).replace("{board}", "" + CoglingsConfig.get(CoglingsConfig.BOARD_RANGE)).replace("{slots}", "" + Upgrade.slots()).replace("{party}", "" + CoglingsConfig.get(CoglingsConfig.PARTY_SIZE));
         return e != null && e.upgrade != null ? s.replace("{effect}", e.upgrade.effect().getString()) : s;
     }
 

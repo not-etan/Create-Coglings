@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.coglings.Coglings;
+import net.coglings.CoglingsConfig;
 import net.coglings.ModRegistry;
 import net.coglings.Upgrade;
 import net.coglings.card.Trade;
@@ -184,6 +185,7 @@ public final class Handbook {
             add(Chapter.UPGRADES, u.id).icon(u.item()).recipe(u.id).upgrade = u;
         }
 
+        if (CoglingsConfig.get(CoglingsConfig.PORTER)) add(Chapter.CREWS, "party").icon(Items.LEAD).needs(Items.LEAD).see("porter");
         add(Chapter.CREWS, "my_crew").icon(AllBlocks.CLIPBOARD.get()).see("where");
         add(Chapter.CREWS, "job_board").icon(ModRegistry.JOB_BOARD_ITEM.get()).recipe("job_board").ponder("board");
         add(Chapter.CREWS, "bell").icon(Items.BELL).needs(Items.BELL).see("signal_whistle");
@@ -204,6 +206,7 @@ public final class Handbook {
         add(Chapter.HELP, "take_back").icon(Items.SHEARS);
         for (Entry e : ALL) {
             e.scene = Scenes.of(e.id);
+            if (e.trade == Trade.PORTER) e.see("party");
             if (e.trade != null && !e.trade.hasHat()) e.icon = (e.trade == Trade.CONDUCTOR ? AllItems.SCHEDULE : AllBlocks.STOCK_TICKER).asStack(); // as on the card
             if (e.trade != null) e.ponder = switch (e.trade) {
                 case HAULER -> "hauling"; case CRANKER -> "cranking"; case STOKER -> "stoking"; case OPERATOR -> "operating"; case FARMER -> "fields"; case MECHANIC -> "maintain"; case GUARD, HERDER -> "trades"; case BUILDER -> "builder"; case CONDUCTOR, STOCK_KEEPER -> "seats"; default -> null;

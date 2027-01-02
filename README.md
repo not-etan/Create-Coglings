@@ -24,7 +24,7 @@ The Cogling Handbook, a picture book you get with your first Cogling, explains e
 
 <img src="docs/images/jobs.jpg" alt="A picture of each job: haul, crank, harvest, gather, maintenance, guard, herd, fish, operate and route">
 
-**Fair power:** one Cogling at a Hand Crank makes 512 SU at 32 RPM, twice what a player does, and has to be wound in return. Coglings also bring you what you order from a stock network, feed Blaze Burners, conduct trains and mind a Stock Ticker, [all with nothing but Create](docs/GUIDE.md#stokers-conductors-shopkeepers-merchants-and-porters). What each job can do and what it needs is [in the guide](docs/GUIDE.md#how-it-works).
+**Fair power:** one Cogling at a Hand Crank makes 512 SU at 32 RPM, twice what a player does, and has to be wound in return. Coglings also bring you what you order from a stock network, feed Blaze Burners, conduct trains and mind a Stock Ticker, [all with nothing but Create](docs/GUIDE.md#stokers-conductors-shopkeepers-and-merchants), and up to four [travel with you](docs/GUIDE.md#the-party-coglings-that-travel-with-you). What each job can do and what it needs is [in the guide](docs/GUIDE.md#how-it-works).
 
 ## Fourteen upgrades, three slots
 

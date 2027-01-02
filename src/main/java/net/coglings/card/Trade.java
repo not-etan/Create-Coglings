@@ -102,7 +102,8 @@ public enum Trade implements StringRepresentable {
             case FARMER -> tool.is(ItemTags.AXES) ? FORESTER : tool.is(ItemTags.PICKAXES) ? MINER : chosen;
             case GUARD -> seems;
             case MECHANIC -> seems;
-            case HAULER -> tool.is(Items.EMERALD) ? MERCHANT : chosen;
+            case HAULER -> tool.is(Items.EMERALD) ? MERCHANT : aboard ? DECKHAND : chosen;
+            case OPERATOR -> aboard ? seems : chosen;
             case ENGINEER -> seems == CAPTAIN ? seems : chosen;
             default -> chosen;
         };

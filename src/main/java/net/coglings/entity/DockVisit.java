@@ -39,6 +39,10 @@ final class DockVisit {
 
     /** Null when there is no reason to be at a dock. */
     CoglingStatus tick() {
+        if (c.party().isOnTheMove()) { // its player doesn't wait
+            leave();
+            return null;
+        }
         if (dock == null) {
             if (wait-- > 0) return waiting && !c.isCalledOff() && !c.aboard().isHeld() ? CoglingStatus.WAITING : null;
             waiting = false;
@@ -168,6 +172,7 @@ final class DockVisit {
         if (c.wantsFull()) return share() < 0.94;
         return switch (c.status()) {
             case IDLE, NOTHING, RESTING, STANDBY, AT_EASE, FORBIDDEN, AWAY -> share() < 0.7; // nothing better to do
+            case FOLLOWING, LEFT_BEHIND -> share() < 0.7; // only asked while its player rests, or is gone
             default -> share() < CoglingsConfig.LOW_TENSION.get();
         };
     }

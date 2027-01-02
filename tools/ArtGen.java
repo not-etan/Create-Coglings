@@ -403,6 +403,30 @@ public class ArtGen {
 
     /** what makes a specialist of those who deliver and serve */
     static void deliverSpecialties() throws IOException {
+        Map<Character, Integer> p = letters();
+        String more = "qrstuvwxyRSTUPQWXYZ!@#%&"; int[] of = {LEATHER[0], LEATHER[1], LEATHER[2], LEATHER[3], LEATHER[4], 0x5d4a2c, 0x8f7548, 0xbb9f68, 0xddc693, 0x6e1916, 0xa92b24, 0xd5503f, 0xf19480, 0xa8946a, 0xd2c096, 0xebdebc, 0xfdf9ee, 0x7f7a70, 0xc8c3b9, 0x3f702c, 0x79b458, 0x30569b, 0x6a9ddf, 0xf7ab3a};
+        for (int i = 0; i < of.length; i++) p.put(more.charAt(i), of[i]);
+        Img g = new Img(16, 16, 81); g.art(0, 0, p, // catcher's mitt: open, with its laces
+            "....qqq.qqq.....", "...qutqqutqqqq..", "...qutrqutrqutq.", "...qutrqutrqutrq", "...qutrqutrqutrq", ".qqqutrqutrqutrq", "qutqtttttttttsrq", "qutrtxttttxttsrq", "qttrttxssxttssrq", "qtttrssxxssttsrq", ".qtttssxxssssrq.", ".qstttxssxsssrq.", "..qsttttttssrq..", "...qrssssssrq...", "....qyxxxxyq....", ".....qqqqqq....."); g.save("item/catchers_mitt");
+        g = new Img(16, 16, 82); g.art(0, 0, p, // sorting satchel: four tabs, a flap and a clasp
+            "....vvvvvvvv....", "...vxwwwwwwxv...", "..vx........xv..", "..vx.TT..@@.xv..", "..v&&RT##!@%%v..", ".qq&&RS##!!%%qq.", "qutttttttttttttq", "quttttttttttttsq", "qutttttttttttssq", "qrsssssssssssrrq", "qqrrrrr65rrrrrqq", "qtqqqqq52qqqqqsq", "qttsssq32qsssssq", "qtssssssssssssrq", "qrrrrrrrrrrrrrrq", ".qqqqqqqqqqqqqq."); g.save("item/sorting_satchel");
+        g = new Img(16, 16, 83); // hose reel: a drum of hose between two copper discs, and a brass nozzle
+        disc(g, 7, 7, 0, 7, COPPER, 4, 0); disc(g, 7, 7, 0, 5.4, IRON, 2, 0); for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double d = Math.hypot(x + .5 - 7, y + .5 - 7); if (d < 5.2 && d > 2.2) g.px(x, y, ((int) (d * 1.25 + Math.atan2(y - 6.5, x - 6.5) / Math.PI / 2)) % 2 == 0 ? IRON[3] : IRON[1]); }
+        disc(g, 7, 7, 0, 2.1, BRASS, 4, 0); g.px(6, 6, BRASS[7]); g.art(9, 9, p, "..BBB..", ".BDDB..", ".BCDB0.", "..B0650", "...0544", "....042", ".....00"); g.save("item/hose_reel");
+        g = new Img(16, 16, 84); // parcel twine: a ball of string with a loose end
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double dx = x + .5 - 7.5, dy = y + .5 - 7, d = Math.hypot(dx, dy); if (d > 6.6) continue; boolean band = Math.abs(dx + dy * .25) < 2.1; double t = band ? (dy - dx * .3 + 20) % 2 : (dx * .8 + dy * (dx * 1.0 < dy ? .9 : -.9) + 20) % 2.2; double lit = -dx - dy; g.px(x, y, d > 5.7 ? lit > 3 ? 0x8f7548 : 0x5d4a2c : t < .9 ? lit > 1 ? 0xbb9f68 : 0x8f7548 : lit > 1 ? 0xebd9ae : lit > -4 ? 0xddc693 : 0xbb9f68); }
+        g.art(9, 11, p, "..vxv..", "...vxv.", ".vvvxv.", "vxxxv..", "vvvv..."); g.save("item/parcel_twine");
+        g = new Img(16, 16, 85); g.art(0, 0, p, // mail glider: a folded dart with a red tail
+            "..............YY", "...........YYYXY", "........YYYXXXY.", ".....YYYXXXXWZY.", "..YYYXXXXXXWZXY.", "YYXXXXXXXWWZXWY.", "YZWXXXWWWWZXXWY.", ".YYZWWWWWZXXWY..", "...YYZWWZXXXWY..", ".....YYZPXXXWY..", "......YPPXXWY...", ".....RSYPXXWY...", "....RTSRYXWY....", "...RTSR.YXWY....", "...RSR...YY.....", "....R..........."); g.save("item/mail_glider");
+        g = new Img(16, 16, 86); g.art(0, 0, p, // tool roll: a pickaxe, a hammer and a chisel in a leather roll tied with string
+            "..AAAA..........", ".AGGFFA....AAAA.", "AGA.aeFA...AGFEA", "AA..af.FA.AAGFEA", "....ae..A.a.AAA.", "....af...aea....", "....ae...afa....", ".qqqqqqqqqqqqqq.", "qutttttttttttttq", "qutssusstussutsq", "qvvvvvvvvvvvvvvq", "qxxyxxxyxxxyxxxq", "qvvvvvvwvvvvvvvq", "qtssrtswrssrtssq", "qrrrrrrwvrrrrrrq", ".qqqqqqqwqqqqqq."); g.save("item/tool_roll");
+        g = new Img(16, 16, 87); // trail compass: brass, with a lid hinge and a red needle
+        disc(g, 8, 9, 0, 7, BRASS, 4, 0); disc(g, 8, 9, 0, 5.4, BRASS, 1, 0); for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double d = Math.hypot(x + .5 - 8, y + .5 - 9); if (d < 4.8) g.px(x, y, d > 4 ? 0xe0d0aa : 0xf8f1de); }
+        g.art(0, 0, p, "......0660......", "......0..0......", "......0440......"); g.art(5, 5, p, ".....T.", "....TS.", "...TS..", "..A4A..", "..HG...", ".HG....", ".G....."); for (int[] t : new int[][] {{8, 5}, {4, 9}, {7, 12}}) g.px(t[0], t[1], 0xa8946a); g.save("item/trail_compass");
+        g = new Img(16, 16, 88); g.art(0, 0, p, // camp stove: a copper box with a fire door and a pan on top
+            "......Z..Z......", ".....Z..Z.......", "......Z..Z......", "................", "..DCCCCCCCD.....", "..AEEEEEEEAbbbbb", "..AACCCCCAAaaaaa", ".HGGGGGGGGGGGGH.", ".ABBBBBBBBBBBBA.", ".inonnnnnnnmmli.", ".inmmAAAAAAmmli.", ".inmA&6TT6&Amli.", ".inmA&6666&Amli.", ".immAS&&&&SAlli.", ".ilkkAAAAAAkkki.", "..A.iiiiiiii.A.."); g.save("item/camp_stove");
+        g = new Img(16, 16, 89); g.art(0, 0, p, // guide's flag: red with a golden band, on a stick
+            "..05............", "..021RRR....RR..", "...eRTTTRRRRTTR.", "...eRSTTTTTTTSR.", "...eRSSSTTTTSSR.", "...e55SSSSSS555.", "...e44555555444.", "...eSS444444SSR.", "...eRSSSSSSSSRR.", "...eRRRSSSSRRR..", "...e...RRRR.....", "...g............", "...e............", "...g............", "...e............", "...c............"); g.save("item/guides_flag");
     }
 
     /** what makes a specialist at sea, on the road and beside a sickbed */

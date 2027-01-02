@@ -372,7 +372,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         trade = c.trade();
         // a few days a year those without a hat of their own turn up in season
         festive = capped || !onHead.isEmpty() || c.hat() != Hat.NONE && c.hat() != Hat.AUTO ? net.coglings.client.Season.NONE
-            : net.coglings.CoglingsConfig.BUILD_DAY.get() && net.coglings.client.Season.isToday(c.buildDay()) ? net.coglings.client.Season.PARTY // its own day comes first
+            : net.coglings.CoglingsConfig.BUILD_DAY.get() && trade == null && net.coglings.client.Season.isToday(c.buildDay()) ? net.coglings.client.Season.PARTY // its own day comes first, but whoever has work is dressed for that
             : net.coglings.CoglingsConfig.HOLIDAY_HATS.get() ? net.coglings.client.Season.now() : net.coglings.client.Season.NONE;
         if (festive == net.coglings.client.Season.PARTY && !net.coglings.CoglingsConfig.BUILD_DAY.get()) festive = net.coglings.client.Season.NONE;
         if (festive != net.coglings.client.Season.NONE) hat = Hat.NONE;

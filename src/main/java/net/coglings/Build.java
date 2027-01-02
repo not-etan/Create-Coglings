@@ -147,7 +147,10 @@ public record Build(long bits) {
         for (String s : (
             "ballast bastion bigeyes bigtire broadchest broadjaw bullseye deepset dockhand flatback founder girder goggler hearthcore heavylid hoodeye "
             + "ironclad kneeguard lampeyes lanky lineman longreach lowbrow machinist oneeye shieldarm springheel steelball steeplejack stoker stubby "
-            + "talleye tracker warden widebar").split(" ")) l.add(new Set(s, of(s, s, s, s)));
+            + "talleye tracker warden widebar "
+            + "aeronaut alleyway bogwalker bruin dimple fenguard forktire grandmarble halfmask hauberk highlight lattice_face lowlight marshhop "
+            + "nightowl nightwatch pondmarble portglass puddler quarryman rivettoad rubberknee solotread stationhand tadwheel tallslit tanner "
+            + "toadcap twinbar wingguard wraplight").split(" ")) l.add(new Set(s, of(s, s, s, s)));
         SETS = List.copyOf(l);
     }
 }

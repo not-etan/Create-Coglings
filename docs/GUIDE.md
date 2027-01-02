@@ -30,6 +30,7 @@ Driver and Captain are only on the card when there is a mod with cars or ships f
 | --- | --- | --- |
 | Farm | Farmer | Cuts and replants ripe crops around a mark, picks berries and leaves the plant, cuts kelp and sea pickles |
 | | Herder | Feeds, breeds, shears and milks animals around a mark, keeps as many of each kind as you set |
+| | Wrangler | Leads animals that got out back into the pen, and does nothing else |
 | | Angler | Fishes with a rod you hand it, from a bank, a dock or a seat. About one bite in three is landed |
 | | Forester | With an axe in its hand, fells whole trees and plants a sapling where each stood |
 | | Reefkeeper | With a Silk Touch tool, cuts coral where it stands close, and grows more with bone meal |
@@ -53,6 +54,7 @@ Driver and Captain are only on the card when there is a mod with cars or ships f
 | Guard | Guard | Fights monsters around a mark with the weapon you hand it (right-click) or its fists, patches itself up with andesite alloy from a marked chest. Needs Brass Plating |
 | | Spudslinger | A guard with a Potato Cannon |
 | | Tide Watcher | Brings air to divers and does nothing else |
+| | Medic | Heals hurt players, pets and villagers near its mark with potions, food and bandages, and does nothing else |
 | Deliver | Hauler | Moves items from "take" marks to "deposit" marks. 16 per trip, 64 with a Cargo Frame |
 | | Postie | Brings packages to whoever they are addressed to, and sorts things into the containers that hold them already |
 | | Porter | Not on the card: without one, and with a Cargo Frame, comes along with you and carries your things |
@@ -177,6 +179,10 @@ A Route card holds a way through the world and its stops. Choose Runner, Rower, 
 **Guard.** Mark the place to watch, build in Brass Plating and hand it a sword or an axe. It goes for monsters up to twice as far as the area on the card, comes back to its post, and mends itself with andesite alloy from a marked chest. It leaves players, villagers, pets, golems, bosses, named mobs and other Coglings alone, and fights neutral mobs only when they go for one of its own. In tests, one guard with a sword beat 4 zombies at once every time, 7 almost every time, 10 more often than not and 13 almost never. With bare fists, 4 are a gamble. More than that needs a second guard. With Create's Potato Cannon in its hand and potatoes (or anything else the cannon takes) in a chest marked for taking, it shoots from up to ten blocks away instead, a third as fast as you would, and not while someone else stands in the line of fire. A blade stays the stronger choice; the cannon is for a wall to stand on. Each shot wears the cannon. Out of potatoes it uses the cannon as a club. Setting: `potatoCannonGuards`. Tags for pack makers: `guard_always`, `guard_never` (entity types), `guard_weapons` (items).
 
 **Herd.** Mark the pen, a container with feed (once) and one for what it collects (twice). It feeds pairs until there are as many of each kind as the card says. Animals that have walked out of the area lately still count, and so do frogspawn, tadpoles and turtle eggs. With Shears it shears, with a Tank Pack it milks. The small button lets it slaughter grown animals beyond that number; such a herd may hold half as many again while the extra ones are young. Pets, saddled, leashed and named animals are safe. Any mod's animals that breed like vanilla ones will do. Tags: `herd_never`, `herd_not_shorn`, `herd_milked`, `herd_untamed`.
+
+**Wrangler.** Mark a block in the middle of the pen and choose the size on the card, as for a Herder. It remembers who was in the pen within the last day of the game. Whoever gets out is walked back on a rope, one at a time, through the gate. It opens the gate, waits for the animal and shuts it again. It needs no Lead. Pets, and animals with a name, a saddle or a Lead of yours, are left alone.
+
+**Medic.** Mark the place to look after, and blue chests with potions and food if you like. Below half of its health a patient gets a potion of healing or regeneration, and a hungry player a plain meal. Everyone else who is hurt gets a bandage, which costs only winding: about 3 hearts over 15 seconds, then 15 seconds until the next one. It treats players, tamed animals, villagers and wandering traders. Coglings are for the Mechanic. Settings: `bandageHearts`, `bandageWait` and `bandageCost`.
 
 **Squid.** A herder with Sealed Joints also tickles the squid and glow squid in its area. Each lets go of one ink sac and swims off unhurt, and can be tickled again after ten minutes. It needs a container for what it collects. Settings: `tickleSquid`, `tickleEvery`.
 - **Honey:** a herder also looks after hives and bee nests in its area. When one is full it bottles the honey, if there are glass bottles in a container marked for taking, or else cuts the combs with its shears. It lets no bee out and makes none angry, so no campfire is needed. Setting: `tendHives`.
@@ -396,7 +402,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | `body` | Items per trip (16), walking speed (0.25), health (20), armor (8), repair per alloy (5) |
 | `range` | Work (48), dock search (32), Job Board (24), bell (32), roll call (15 s), marks per card (16), largest area (8), longest pause (60 s) |
 | `jobs` | Each of the ten jobs on or off |
-| `trades` | Guards' damage (4) and its cost, how often an animal is milked (300 s), how long a bite takes (20 s) and how often it is landed (35%), rebuilding (on) and how long damage is remembered (7 days), putting out fires (on), how far they toss (9) |
+| `trades` | Guards' damage (4) and its cost, how often an animal is milked (300 s), how long a bite takes (20 s) and how often it is landed (35%), rebuilding (on) and how long damage is remembered (7 days), putting out fires (on), how far they toss (9), a Medic's bandage: hearts `bandageHearts` (3), wait `bandageWait` (15 s) and winding `bandageCost` (100) |
 | `routes` | Longest route (20,000 blocks), cars (8) and ships (2) per player under way, cars travel unseen (on), going on while the owner is away (as the card says) |
 | `party` | How many come along `partySize` (4), how fast they run `partyPace` (x2.1), how near they have to be to wind together `partyWindRange` (5) and how much longer that takes for each after the first `partyWindMore` (a quarter) |
 | `behavior` | Open doors and gates (on), drive vehicles (on), climb back aboard (on), owners only `ownerOnly` (off; whoever is on the owner's scoreboard team or in their party of Open Parties and Claims, and operators, may too), Coglings per player (0 = no limit), work songs (on), the handbook with the first Cogling `giveHandbook` (on), a chapter in FTB Quests `questChapter` (on), and the small things they do for fun, each with a switch: `pats`, `overwinding`, `hatTips`, `welcomeBack`, `gamesOfCatch`, `campfires` (all on), riding Chain Conveyors `rideChains` and elevators `rideElevators` (on), how many mineshafts of a hundred have a lost Cogling `lostCoglings` (50) |

@@ -4,9 +4,11 @@ import net.coglings.CoglingsConfig;
 import javax.annotation.Nullable;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.stream.LongStream;
 import net.coglings.machine.Touch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.sounds.SoundSource;
@@ -61,12 +63,24 @@ class GateGoal extends Goal {
         return true;
     }
 
+    /** Or a gate would stay open for good when the world is closed while someone is on their way through. */
+    void save(CompoundTag t) {
+        LongStream all = LongStream.concat(left.stream().mapToLong(BlockPos::asLong), gate == null ? LongStream.empty() : LongStream.of(gate.asLong()));
+        long[] l = all.toArray();
+        if (l.length > 0) t.putLongArray("Gates", l);
+    }
+
+    void load(CompoundTag t) { for (long p : t.getLongArray("Gates")) left.add(BlockPos.of(p)); }
+
     private double distance(BlockPos p) { return Math.sqrt(p.distToCenterSqr(c.travel().seenFrom(p))); }
 
     @Override public boolean canContinueToUse() { return gate != null && isOpen(gate) && (open < 10 || open < 100 && distance(gate) < 1.3 || open < 1200 && isInUse(gate) && (open % 10 != 0 || ahead() == null)); }
 
+    /** An animal on its rope still has to come through. */
+    private boolean awaits(BlockPos p) { return c.led() instanceof net.minecraft.world.entity.animal.Animal a && c.distanceToSqr(a) > Math.pow(distance(p) - 0.3, 2); }
+
     /** Someone else stands in it: an animal, or a crewmate. It is closed when they are through. An egg on the ground is in nobody's way. */
-    private boolean isInUse(BlockPos p) { return !c.level().getEntitiesOfClass(LivingEntity.class, new AABB(p), e -> e != c && e.isAlive()).isEmpty(); }
+    private boolean isInUse(BlockPos p) { return awaits(p) || !c.level().getEntitiesOfClass(LivingEntity.class, new AABB(p), e -> e != c && e.isAlive()).isEmpty(); }
     @Override public boolean requiresUpdateEveryTick() { return true; }
     @Override public void tick() { open++; }
 

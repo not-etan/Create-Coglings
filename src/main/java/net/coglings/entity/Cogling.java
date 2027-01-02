@@ -865,6 +865,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     boolean hasJob() { return job != null && !party.isIn(); }
     boolean hasCard() { return job != null; }
     boolean wantsPack() { return party.isIn() ? isMechanic() && !party.isTending() && packs.charge() < 0.9 * packs.chargeLimit() : job != null && job.wantsPack(); }
+    /** The animal that it leads on a rope. */
+    @Nullable net.minecraft.world.entity.animal.Animal led() { return job instanceof net.coglings.entity.job.HerdJob h ? h.led() : null; }
     /** Looks after others, if only in its spare time. */
     boolean isMechanic() { return job != null && helps(workCard()) || spareCard() instanceof WorkCard w && helps(w); }
     private static boolean helps(WorkCard w) { return w.job() == Job.MAINTAIN && !(w.trade() != null && w.trade().isSpecialist()); }
@@ -2200,6 +2202,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         super.addAdditionalSaveData(t);
         // the game saves a passenger at its vehicle's x and z but its own height; a seat on a ship is somewhere else entirely, and the mix ended up below the world
         if (getVehicle() != null && getVehicle().distanceToSqr(this) > 64 * 64) t.put("Pos", newDoubleList(getVehicle().getX(), getVehicle().getY(), getVehicle().getZ()));
+        gates.save(t);
         writeSelf(t);
         t.putBoolean("Paused", paused);
         if (lost) t.putBoolean("Lost", true);
@@ -2223,6 +2226,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag t) {
         super.readAdditionalSaveData(t);
+        gates.load(t);
         ItemStack hand = tool(); // saved as it was held, whichever card had its turn
         readSelf(t);
         if (buildDay() == 0) setBuildDay(someDay());
@@ -2301,7 +2305,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     @Override public boolean isPushable() { return !status().isStationed() && !isTuckedIn() && super.isPushable(); }
     @Override public boolean isPickable() { return !isTuckedIn() && super.isPickable(); }
     /** A crew that hurries past shouldn't shove the player along. Players move themselves, so this is up to the client. */
-    @Override protected void doPush(Entity e) { if ((!level().isClientSide || !(e instanceof Player)) && !(e instanceof Cogling o && party.isHurryingWith(o))) super.doPush(e); }
+    @Override protected void doPush(Entity e) { if ((!level().isClientSide || !(e instanceof Player)) && !slipsPast(e) && !(e instanceof Cogling o && party.isHurryingWith(o))) super.doPush(e); }
+    @Override public void push(Entity e) { if (!slipsPast(e)) super.push(e); }
+    /** Or it would shove the animal beside the gate out through it, and a row of patients would hold up a medic. */
+    private boolean slipsPast(Entity e) { return e instanceof net.minecraft.world.entity.AgeableMob && (shownJob() == Job.HERD && e instanceof net.minecraft.world.entity.animal.Animal || trade() == Trade.MEDIC); }
     @Override public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance e) { return false; }
     @Override public boolean shouldDropExperience() { return false; }
     @Override public void makeStuckInBlock(BlockState s, Vec3 v) {} // berry bushes and webs don't hold a clockwork

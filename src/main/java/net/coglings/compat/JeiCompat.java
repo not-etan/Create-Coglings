@@ -68,7 +68,7 @@ public class JeiCompat implements IModPlugin {
         r.addGhostIngredientHandler(PunchCardScreen.class, new IGhostIngredientHandler<>() {
             @Override
             public <I> List<Target<I>> getTargetsTyped(PunchCardScreen screen, ITypedIngredient<I> dragged, boolean start) {
-                if (!screen.getMenu().card().job().usesFilter || !(dragged.getIngredient() instanceof ItemStack)) return List.of();
+                if (!screen.getMenu().card().takesFilter() || !(dragged.getIngredient() instanceof ItemStack)) return List.of();
                 return List.of(new Target<>() {
                     @Override public Rect2i getArea() { return screen.filterArea(); }
                     @Override public void accept(I item) { PacketDistributor.sendToServer(new FilterPacket(screen.getMenu().containerId, ((ItemStack) item).copyWithCount(1))); }

@@ -26,11 +26,13 @@ The Cogling Handbook, a picture book you get with your first Cogling, explains e
 
 **Fair power:** one Cogling at a Hand Crank makes 512 SU at 32 RPM, twice what a player does, and has to be wound in return. Coglings also bring you what you order from a stock network, feed Blaze Burners, conduct trains and mind a Stock Ticker, [all with nothing but Create](docs/GUIDE.md#stokers-conductors-shopkeepers-and-merchants), and up to four [travel with you](docs/GUIDE.md#the-party-coglings-that-travel-with-you). What each job can do and what it needs is [in the guide](docs/GUIDE.md#how-it-works).
 
-## Fourteen upgrades, three slots and one for equipment
+## Upgrades and specialists
 
 <img src="docs/images/upgrades.png" alt="The thirteen upgrades and what each does, shown on a Cogling: Precision Mainspring, Cargo Frame, Crank Speedometer, Farsight Lens, Quickstep Gears, Brass Plating, Grip Soles, Sealed Joints, Tank Pack, Winding Pack, Signal Whistle, Duty Roster and Pocket Jukebox">
 
-Three of any kind fit into one Cogling, and the equipment its trade needs, such as Brass Plating for a Guard, has a slot of its own. The fourteenth, not in the picture yet, is the Crafting Kit: with it a Cogling makes what you order on an Order Pad. Recipes and exact numbers: [upgrades in the guide](docs/GUIDE.md#upgrades). The Pocket Jukebox also plays records you press yourself, with [five tunes of the Coglings' own](docs/GUIDE.md#music).
+Fourteen upgrades: three of any kind fit into one Cogling, and the equipment its trade needs, such as Brass Plating for a Guard, has a slot of its own. The fourteenth, not in the picture yet, is the Crafting Kit: with it a Cogling makes what you order on an Order Pad. Recipes and exact numbers: [upgrades in the guide](docs/GUIDE.md#upgrades). The Pocket Jukebox also plays records you press yourself, with [five tunes of the Coglings' own](docs/GUIDE.md#music).
+
+**Specialists.** Craft a Guard a Bulwark and it becomes a Shieldbearer, with a Ram Plate it is a Tackler. Specialists get better by working: five ranks, a choice of two talents on most of them, and a move of their own on the last. However you move a Cogling, it forgets nothing. [Specialties in the guide](docs/GUIDE.md#specialties)
 
 ## Build your own look
 

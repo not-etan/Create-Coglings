@@ -1,0 +1,1 @@
+{"parent": "create_coglings:specialist", "display": {"icon": {"id": "create_coglings:bulwark"}, "title": {"translate": "advancement.create_coglings.master"}, "description": {"translate": "advancement.create_coglings.master.desc"}, "frame": "challenge"}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

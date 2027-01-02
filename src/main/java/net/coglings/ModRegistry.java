@@ -55,6 +55,10 @@ public final class ModRegistry {
     public static final Supplier<DataComponentType<CustomData>> COGLING_DATA = COMPONENTS.register("cogling", () ->
         DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());
 
+    /** How far the specialist has come who wore this equipment, on the equipment itself. */
+    public static final Supplier<DataComponentType<Training>> TRAINING = COMPONENTS.register("training", () ->
+        DataComponentType.<Training>builder().persistent(Training.CODEC).networkSynchronized(Training.STREAM_CODEC).build());
+
     public static final Supplier<DataComponentType<Look>> LOOK = COMPONENTS.register("look", () ->
         DataComponentType.<Look>builder().persistent(Look.CODEC).networkSynchronized(ByteBufCodecs.VAR_INT.map(Look::byId, Look::ordinal)).build());
     /** The parts of one whose look is MIXED. */

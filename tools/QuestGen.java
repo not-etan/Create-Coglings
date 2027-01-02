@@ -235,7 +235,7 @@ public class QuestGen {
             "Brass Plating gives a Cogling six more hearts and 5 more armor. It needs that before it takes a Guard card.")
             .after("winding_dock").have("create_coglings:brass_plating").xp(75).add();
         quest("guard", 3, 4.5, "Night Watch", "Guard, then Guard again, on the card.",
-            "Mark the place to watch and hand the Guard a sword or an axe. One with a sword beat four zombies at once every time we tried. It patches itself up with andesite alloy from a blue chest.")
+            "Mark the place to watch and hand the Guard a sword or an axe. One with a sword beats four zombies at once. It patches itself up with andesite alloy from a blue chest.")
             .after("brass_plating").icon("minecraft:iron_sword").deed("guard", "Have a Cogling defeat a monster").gift("create:andesite_alloy", 16).xp(100).add();
         quest("spudslinger", 2.5, 6, "Hot Potato", "The Spudslinger shoots from afar.",
             "Hand a Guard a Potato Cannon and keep potatoes in a blue chest. It shoots from up to ten blocks away, so it does best on top of a wall.")
@@ -243,6 +243,18 @@ public class QuestGen {
         quest("signal_whistle", 3.5, 6, "All Hands!", "Call for help.",
             "A Cogling with a Signal Whistle blows it when a monster comes close, and up to three Guards within 32 blocks come running. It also calls a Mechanic when it has run down.")
             .after("guard").icon("create_coglings:signal_whistle").deed("whistle", "Have a Cogling call for help").xp(100).add();
+
+        quest("specialty", 3, 7.5, "One Trade, Done Well", "Give a Cogling a specialty.",
+            "Right-click your Guard with a Brush and click Upgrades. You see what it can become: a Shieldbearer, a Tackler or a Whirler. Craft one of the three and right-click the Guard with it. It sits in the slot for equipment and counts as Brass Plating.",
+            "", "From then on it gets better at its trade the longer it works. However you move it, it forgets nothing.")
+            .after("guard").icon("create_coglings:bulwark").deed("step/specialty", "Build a specialty into a Cogling").gift("minecraft:brush", 1).xp(100).add();
+        quest("rank", 3, 8.75, "On-the-Job Training", "Reach rank II.",
+            "A specialist learns by working. After about 20 minutes it reaches rank II, and a green arrow over its head says that it can learn a talent: right-click it with a Brush and pick one of the two.",
+            "", "Talents can be picked again for a Precision Mechanism. Taking the specialty off costs half of what its wearer has learnt.")
+            .after("specialty").icon("minecraft:experience_bottle").deed("step/rank", "Have a specialist reach a new rank").gift("create:andesite_alloy", 16).xp(150).add();
+        quest("master", 3, 10, "Old Hand", "Reach rank V.",
+            "It takes ten hours of work to become a master. Each specialty keeps its best trick for that day.")
+            .after("rank").shape("hexagon", 1.5).icon("create_coglings:cogling").deed("master", "Have a Cogling reach rank V").gift("create:precision_mechanism", 2).xp(500).add();
 
         quest("medic", 4.1, 3, "Just a Scratch", "Guard, then Medic, on the card.",
             "Mark a place you often come home to. Hurt players, pets and villagers near it get a bandage, which heals about three hearts and costs only winding. With healing potions and food in a blue chest, the Medic can do more.",

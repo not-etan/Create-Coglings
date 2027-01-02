@@ -2,6 +2,7 @@ package net.coglings.client.handbook;
 
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
+import net.coglings.Training;
 import net.coglings.Upgrade;
 import net.coglings.card.PointMode;
 import net.minecraft.network.chat.Component;
@@ -21,6 +22,7 @@ final class Words {
     static String fill(String s, @Nullable Handbook.Entry e) {
         if (s.indexOf('{') < 0) return s;
         s = s.replace("{range}", "" + CoglingsConfig.workRange(false)).replace("{dock}", "" + CoglingsConfig.dockRange(false)).replace("{board}", "" + CoglingsConfig.get(CoglingsConfig.BOARD_RANGE)).replace("{slots}", "" + Upgrade.slots()).replace("{party}", "" + CoglingsConfig.get(CoglingsConfig.PARTY_SIZE));
+        if (s.contains("{rank")) s = s.replace("{rank_two}", Training.time(Training.until(2)).getString()).replace("{rank_five}", Training.time(Training.until(Training.RANKS)).getString());
         return e != null && e.upgrade != null ? s.replace("{effect}", e.upgrade.effect().getString()) : s;
     }
 

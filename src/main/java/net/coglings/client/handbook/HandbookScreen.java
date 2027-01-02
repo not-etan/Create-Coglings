@@ -377,9 +377,13 @@ public class HandbookScreen extends Screen {
             boolean equipment = page == 0;
             y = heading(Component.translatable(Handbook.KEY + "chapter.upgrades." + (equipment ? "equipment" : "any")), page, equipment ? y : top + TOP) - 1;
             for (Entry e : c.entries) {
-                if (e.upgrade.isEquipment() != equipment) continue;
+                if (e.upgrade == null || e.upgrade.isEquipment() != equipment) continue;
                 addRenderableWidget(new Row(px(page), y, e, 17));
                 y += 17;
+            }
+            if (!equipment) for (Entry e : c.entries) if (e.upgrade == null) { // the one page about all specialties
+                y = heading(e.line(), page, y + 6) - 1;
+                addRenderableWidget(new Row(px(page), y, e, 17));
             }
         }
     }
@@ -401,6 +405,10 @@ public class HandbookScreen extends Screen {
         int by = top + BOTTOM - 14;
         boolean watch = e.ponder != null, more = !e.all("more").isEmpty();
         if (y > (watch || more ? by : by + 16)) Coglings.LOG.debug("Handbook: the left page of {} is {} pixels too long", e.id, y - by);
+        if (e.trade != null && !net.coglings.Specialty.of(e.trade).isEmpty()) { // what it can become
+            addRenderableWidget(new Link(x, by - 12, Handbook.find("specialties")));
+            if (y > by - 12) Coglings.LOG.debug("Handbook: the left page of {} is {} pixels too long", e.id, y - by + 12);
+        }
         int half = watch && more ? (WIDE - 4) / 2 : WIDE;
         if (watch) addRenderableWidget(new Plank(x, by, half, Component.translatable(Handbook.KEY + "watch"), () -> Watch.open(this, e)));
         if (more) addRenderableWidget(new Plank(x + WIDE - half, by, half, Component.translatable(Handbook.KEY + "more"), () -> go(new Spread(e.chapter, e, 1))));

@@ -484,6 +484,38 @@
 			y: 6.0d
 		},
 		{
+			dependencies: ["4C06362250E86F50"],
+			hide_until_deps_complete: true,
+			icon: { count: 1, id: "create_coglings:bulwark" },
+			id: "4C06308F6832AB6F",
+			tasks: [{ id: "4C06202C80183DF2", type: "advancement", advancement: "create_coglings:step/specialty", criterion: "", icon: { count: 1, id: "create_coglings:bulwark" } }],
+			rewards: [{ id: "4C06E7F1C8AC34C9", type: "item", item: { count: 1, id: "minecraft:brush" }, count: 1 }, { id: "4C06E6F1C8AC331E", type: "xp", xp: 100 }],
+			x: 3.0d,
+			y: 7.5d
+		},
+		{
+			dependencies: ["4C06308F6832AB6F"],
+			hide_until_deps_complete: true,
+			icon: { count: 1, id: "minecraft:experience_bottle" },
+			id: "4C06201FD1EB55F4",
+			tasks: [{ id: "4C06E6CF344D6A81", type: "advancement", advancement: "create_coglings:step/rank", criterion: "", icon: { count: 1, id: "minecraft:experience_bottle" } }],
+			rewards: [{ id: "4C06819AA9D00B7C", type: "item", item: { count: 1, id: "create:andesite_alloy" }, count: 16 }, { id: "4C06809AA9D00DAB", type: "xp", xp: 150 }],
+			x: 3.0d,
+			y: 8.75d
+		},
+		{
+			dependencies: ["4C06201FD1EB55F4"],
+			hide_until_deps_complete: true,
+			icon: { count: 1, id: "create_coglings:cogling" },
+			id: "4C06A020455B0975",
+			shape: "hexagon",
+			size: 1.5d,
+			tasks: [{ id: "4C06F951549939A9", type: "advancement", advancement: "create_coglings:master", criterion: "" }],
+			rewards: [{ id: "4C065B3C3C29503E", type: "item", item: { count: 1, id: "create:precision_mechanism" }, count: 2 }, { id: "4C065A3C3C2952E1", type: "xp", xp: 500 }],
+			x: 3.0d,
+			y: 10.0d
+		},
+		{
 			dependencies: ["4C06CDDAE7D8C9C2"],
 			hide_until_deps_complete: true,
 			icon: { count: 1, id: "minecraft:glistering_melon_slice" },

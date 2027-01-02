@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["I I", "IPI", " M "], "key": {"I": {"tag": "c:plates/iron"}, "P": {"item": "create_coglings:brass_plating"}, "M": {"item": "minecraft:piston"}}, "result": {"id": "create_coglings:ram_plate", "count": 1}}

@@ -981,6 +981,12 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         ms.translate(hip.x / 16F, hip.y / 16F, hip.z / 16F);
     }
 
+    /** The outside of the left hip: what hangs there has its back to the body at x = 0. */
+    public void toLeftHip(PoseStack ms) {
+        toBody(ms);
+        ms.translate(-hip.x / 16F, hip.y / 16F, hip.z / 16F);
+    }
+
     public void toFoot(PoseStack ms, int i) {
         root.translateAndRotate(ms);
         (feet.isEmpty() ? wheels : feet).get(i).translateAndRotate(ms);

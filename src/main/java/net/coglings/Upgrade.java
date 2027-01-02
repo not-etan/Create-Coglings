@@ -15,10 +15,12 @@ import net.minecraft.world.item.ItemStack;
 /**
  * What can be built into a Cogling. Each takes one of its few slots, so nobody is good at everything.
  * Equipment is what some work can't be done without. There is a slot only for that, so that a Guard in its plating has as much room for upgrades as anyone.
- * A Cogling's upgrades are kept in one number, eight bits each, in the order they were added: that is all clients have to be told. Six of the bits say which it is, two are free.
+ * Some equipment makes a specialist of whoever wears it: see {@link Specialty}.
+ * A Cogling's upgrades are kept in one number, eight bits each, in the order they were added: that is all clients have to be told. Seven of the bits say which it is, one is free.
  */
 public enum Upgrade {
-    MAINSPRING("precision_mainspring"), FRAME("cargo_frame"), SPEEDOMETER("crank_speedometer"), LENS("farsight_lens"), GEARS("quickstep_gears"), PLATING("brass_plating"), SOLES("grip_soles"), TANK("tank_pack"), BATTERY("battery_pack"), ROSTER("duty_roster"), JUKEBOX("pocket_jukebox"), WHISTLE("signal_whistle"), SEALS("sealed_joints"), KIT("crafting_kit");
+    MAINSPRING("precision_mainspring"), FRAME("cargo_frame"), SPEEDOMETER("crank_speedometer"), LENS("farsight_lens"), GEARS("quickstep_gears"), PLATING("brass_plating"), SOLES("grip_soles"), TANK("tank_pack"), BATTERY("battery_pack"), ROSTER("duty_roster"), JUKEBOX("pocket_jukebox"), WHISTLE("signal_whistle"), SEALS("sealed_joints"), KIT("crafting_kit"),
+    BULWARK("bulwark"), RAM_PLATE("ram_plate"), WHIRLIGIG("whirligig"), LONG_BARREL("long_barrel"), WIDE_BARREL("wide_barrel"), GLUE_POT("glue_pot");
 
     private static final Upgrade[] VALUES = values();
     /** How many go into the number, and how. */
@@ -38,8 +40,16 @@ public enum Upgrade {
     @Nullable
     public static Upgrade of(ItemStack s) { return s.getItem() instanceof PartItem p ? p.upgrade : null; }
 
-    /** What some work can't be done without. The others make any work go better. */
-    public boolean isEquipment() { return switch (this) { case PLATING, KIT, SEALS, TANK, BATTERY, SOLES -> true; default -> false; }; }
+    /** What some work can't be done without, and what makes a specialist. The others make any work go better. */
+    public boolean isEquipment() { return switch (this) { case PLATING, KIT, SEALS, TANK, BATTERY, SOLES -> true; default -> Specialty.of(this) != null; }; }
+
+    /** What each of them is made from and does the work of, or null. Specialties know upgrades, so this is only put together once somebody asks. */
+    private static final class Bases {
+        static final Upgrade[] OF = new Upgrade[VALUES.length];
+        static { for (Specialty s : Specialty.values()) OF[s.item.ordinal()] = s.base; }
+    }
+    /** The plain equipment that this one is made from. */
+    @Nullable public Upgrade base() { return Bases.OF[ordinal()]; }
 
     /** Those for anything, in every Cogling. */
     public static int slots() { return CoglingsConfig.get(CoglingsConfig.SLOTS); }
@@ -56,7 +66,11 @@ public enum Upgrade {
     }
 
     /** Whether there is room for it beside those already built in. What is in stays in, also when the settings have changed since. */
-    public boolean fitsBeside(long packed, int slots) { return slots > 0 && list(packed).size() < MOST && used(addTo(packed)) <= slots; }
+    public boolean fitsBeside(long packed, int slots) {
+        Upgrade out = replaces(packed);
+        long rest = out == null ? packed : out.removeFrom(packed);
+        return slots > 0 && list(rest).size() < MOST && used(addTo(rest)) <= Math.max(slots, out == null ? 0 : used(packed));
+    }
 
     /** What a Cogling without it says. {@link #missing} reads that again on the other side. */
     public Component needed() { return Component.translatable(NEEDS, item().getDescription()); }
@@ -85,7 +99,7 @@ public enum Upgrade {
             case SOLES -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.SOLES_HOLD));
             case TANK -> Component.translatable(key, number(CoglingsConfig.get(CoglingsConfig.TANK_SIZE) / 1000.0));
             case BATTERY -> Component.translatable(key, Math.round(2.0 * CoglingsConfig.get(CoglingsConfig.PACK_WINDING) / CoglingsConfig.get(CoglingsConfig.MAX_TENSION)));
-            case ROSTER, SEALS, KIT -> Component.translatable(key);
+            case ROSTER, SEALS, KIT, BULWARK, RAM_PLATE, WHIRLIGIG, LONG_BARREL, WIDE_BARREL, GLUE_POT -> Component.translatable(key);
             case WHISTLE -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.WHISTLE_RANGE));
             case JUKEBOX -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.MUSIC_RANGE), Math.round(100 * CoglingsConfig.get(CoglingsConfig.MUSIC_SPEED) - 100), Math.round(100 * CoglingsConfig.get(CoglingsConfig.MUSIC_SAVING)));
         };
@@ -107,16 +121,38 @@ public enum Upgrade {
         return p;
     }
 
+    /** Whether its work can be done with these: also with something that was made from it. */
     public boolean isIn(long packed) {
-        for (long p = packed; p != 0; p >>>= EACH) if ((p & KIND) == ordinal() + 1) return true;
+        for (long p = packed; p != 0; p >>>= EACH) {
+            int kind = (int) (p & KIND) - 1;
+            if (kind == ordinal() || kind >= 0 && kind < VALUES.length && Bases.OF[kind] == this) return true;
+        }
         return false;
     }
 
+    /** This one itself, and nothing else in its place. */
+    public boolean isItselfIn(long packed) { return list(packed).contains(this); }
+
     public long addTo(long packed) {
-        if (isIn(packed)) return packed;
+        if (isItselfIn(packed)) return packed;
         List<Upgrade> l = list(packed);
         l.add(this);
         return pack(l);
+    }
+
+    /** In the place of another one. */
+    public long insteadOf(Upgrade old, long packed) {
+        List<Upgrade> l = list(packed);
+        l.replaceAll(u -> u == old ? this : u);
+        return pack(l);
+    }
+
+    /** What has to come out when this goes in: a Cogling has one specialty at a time, and it takes the place of the equipment it is made from. */
+    @Nullable
+    public Upgrade replaces(long packed) {
+        if (Specialty.of(this) == null || isItselfIn(packed)) return null;
+        if (Specialty.in(packed) instanceof Specialty now) return now.item;
+        return base() != null && base().isItselfIn(packed) ? base() : null;
     }
 
     public long removeFrom(long packed) {

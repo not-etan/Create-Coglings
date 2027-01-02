@@ -170,7 +170,7 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
                 float crank = Mth.lerp(pt, c.crankPoseO, c.crankPose);
                 f.needle.xRot = -1.9F + 3.8F * crank * m.pace(c) + crank * 0.05F * Mth.sin(age * 1.3F);
             } else if (u == Upgrade.GEARS && !m.feet().isEmpty()) for (int i = 0; i < f.gears.length; i++) f.gears[i].xRot = swing * 1.5F + i * 0.39F; // those on a wheel turn with it
-            draw(ms, () -> buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), () -> buf.getBuffer(RenderType.entityCutoutNoCull(CrateLayer.SHEET)), light, over, m, f, u);
+            draw(ms, () -> buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), () -> buf.getBuffer(RenderType.entityCutoutNoCull(CrateLayer.SHEET)), light, over, m, f, u.base() != null ? u.base() : u); // what it is made of shows too
         }
     }
 

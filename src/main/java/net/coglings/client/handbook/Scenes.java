@@ -35,6 +35,15 @@ final class Scenes {
         };
     }
 
+    /** A specialist of its first trade, armed for it. */
+    private static java.util.function.Consumer<Cogling> special(Upgrade u) {
+        return c -> {
+            c.showTrade(net.coglings.Specialty.of(u).trades.get(0));
+            c.setUpgrade(u, true);
+            c.setTool(new ItemStack(Items.IRON_SWORD));
+        };
+    }
+
     private static java.util.function.Consumer<Cogling> with(Trade t, Item load) {
         return c -> {
             c.showTrade(t);
@@ -118,6 +127,7 @@ final class Scenes {
             case "job_board" -> on(WOOD).floor(0, 0, 4, 0, WOOD).put(1, 0, 0, "minecraft:stripped_spruce_log").put(2, 0, 0, "minecraft:stripped_spruce_log").put(3, 0, 0, "minecraft:stripped_spruce_log").put(1, 1, 0, "minecraft:stripped_spruce_log").put(2, 1, 0, "minecraft:stripped_spruce_log").put(3, 1, 0, "minecraft:stripped_spruce_log")
                 .put(2, 1, 1, "create_coglings:job_board[facing=south]").cogling(1.2, 1.9, 200, null).cogling(3.4, 1.9, 160, null).zoom(26, -16);
             case "party" -> on(GRASS).put(0, 0, 0, "minecraft:poppy").put(4, 0, 0, "minecraft:short_grass").cogling(0.9, 0, 1.6, 290, true, c -> {}).cogling(2.1, 0, 1.4, 290, true, c -> { c.setUpgrade(Upgrade.PLATING, true); c.showTrade(Trade.GUARD); c.setTool(new ItemStack(Items.IRON_SWORD)); }).cogling(3.3, 0, 1.6, 290, true, c -> { c.showTrade(Trade.PORTER); c.setUpgrade(Upgrade.FRAME, true); c.showItem(new ItemStack(Items.BREAD)); }).zoom(28, -4);
+            case "specialties" -> on(GRASS).cogling(1.1, 0, 1.5, 335, false, special(Upgrade.BULWARK)).cogling(2.5, 0, 1.7, 345, false, special(Upgrade.RAM_PLATE)).cogling(3.9, 0, 1.5, 355, false, special(Upgrade.WHIRLIGIG)).zoom(28, -4);
             case "my_crew" -> on(WOOD).cogling(1.2, 1.3, 20, Trade.HAULER).cogling(2.5, 1.6, 15, Trade.GUARD).cogling(3.8, 1.3, 10, Trade.FARMER).zoom(28, -4);
             case "cubby" -> on(WOOD).put(1, 0, 1, "create_coglings:cubby[facing=south,occupied=true]").cogling(3.2, 1.6, 50, null).zoom(32, -4);
             case "teams" -> on(WOOD).cogling(1, 0, 1.4, 20, false, like(Look.ORIGINAL, Hat.AUTO, 0xB02E26)).cogling(2, 0, 1.7, 15, false, like(Look.ORIGINAL, Hat.AUTO, 0xB02E26)).cogling(3, 0, 1.7, 15, false, like(Look.ORIGINAL, Hat.AUTO, 0x3C44AA)).cogling(4, 0, 1.4, 10, false, like(Look.ORIGINAL, Hat.AUTO, 0x3C44AA)).zoom(27, -4);

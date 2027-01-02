@@ -9,6 +9,7 @@ import javax.annotation.Nullable;
 import net.coglings.Coglings;
 import net.coglings.CoglingsConfig;
 import net.coglings.ModRegistry;
+import net.coglings.Specialty;
 import net.coglings.Upgrade;
 import net.coglings.card.Trade;
 import net.coglings.entity.CoglingStatus;
@@ -75,6 +76,8 @@ public final class Handbook {
         List<String> all(String kind) {
             List<String> l = new ArrayList<>();
             for (int i = 1; has(kind + i); i++) l.add(text(kind + i));
+            if (trade != null && kind.equals("more")) for (Specialty s : Specialty.of(trade)) // written by itself, so no page can forget one
+                l.add(Component.translatable(KEY + "specialty", s.calling(trade), s.item.item().getDescription(), s.item.effect()).getString());
             return l;
         }
         String text(String what) { return has(what) ? Words.fill(Language.getInstance().getOrDefault(key() + what), this) : ""; }
@@ -186,6 +189,7 @@ public final class Handbook {
         with("sable", Chapter.TRANSPORT, Trade.CAPTAIN, Trade.ENGINEER, Trade.DECKHAND);
         trades(Chapter.SERVE, Trade.STEWARD, Trade.COOK, Trade.MERCHANT, Trade.STOCK_KEEPER);
 
+        add(Chapter.UPGRADES, "specialties").icon(Upgrade.BULWARK.item());
         for (Upgrade u : new Upgrade[] {Upgrade.MAINSPRING, Upgrade.GEARS, Upgrade.LENS, Upgrade.SEALS, Upgrade.PLATING, Upgrade.SOLES, Upgrade.FRAME, Upgrade.SPEEDOMETER, Upgrade.TANK, Upgrade.BATTERY, Upgrade.KIT, Upgrade.ROSTER, Upgrade.WHISTLE, Upgrade.JUKEBOX}) {
             if (!u.isOfUse()) continue;
             add(Chapter.UPGRADES, u.id).icon(u.item()).recipe(u.id).upgrade = u;

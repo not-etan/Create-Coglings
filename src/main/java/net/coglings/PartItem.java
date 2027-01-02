@@ -37,9 +37,22 @@ class PartItem extends Item {
         return InteractionResultHolder.sidedSuccess(held, level.isClientSide);
     }
 
+    /** One that somebody has worn for hours doesn't burn up. */
+    @Override public int getEntityLifespan(ItemStack stack, net.minecraft.world.level.Level level) { return stack.has(ModRegistry.TRAINING.get()) ? Integer.MAX_VALUE : super.getEntityLifespan(stack, level); }
+    @Override public boolean canBeHurtBy(ItemStack stack, net.minecraft.world.damagesource.DamageSource source) { return !stack.has(ModRegistry.TRAINING.get()) && super.canBeHurtBy(stack, source); }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tip, TooltipFlag flag) {
         tip.add(upgrade.effect().withStyle(ChatFormatting.GRAY));
+        Specialty s = Specialty.of(upgrade);
+        if (s != null) {
+            for (net.coglings.card.Trade t : s.trades) tip.add(Component.translatable("create_coglings.part.makes", t.title(), s.calling(t)).withStyle(ChatFormatting.GOLD));
+            Training learnt = stack.get(ModRegistry.TRAINING.get());
+            if (learnt != null) {
+                tip.add(Component.translatable("create_coglings.rank.line", Training.numeral(learnt.rank())).withStyle(ChatFormatting.DARK_AQUA));
+                for (int r = 2; r < Training.RANKS; r++) if (r <= learnt.rank() && learnt.pick(r) > 0) tip.add(Component.literal(" + ").append(s.talent(r, learnt.pick(r)).title()).withStyle(ChatFormatting.DARK_AQUA));
+            }
+        }
         tip.add(Component.translatable(upgrade.isEquipment() && Upgrade.hasEquipmentSlot() ? "create_coglings.part.slot.equipment" : "create_coglings.part.slot", Upgrade.slots()).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

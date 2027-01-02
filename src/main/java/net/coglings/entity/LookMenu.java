@@ -21,10 +21,15 @@ import net.minecraft.world.item.component.CustomData;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import javax.annotation.Nullable;
 
-/** Picks the look of a Cogling standing nearby, or of the one in the player's hand. Holds no items; the button number is the look, or from HATS on the hat. */
+/**
+ * Picks the look of a Cogling standing nearby, or of the one in the player's hand, and for one that stands nearby also its talents.
+ * Holds no items; the button number is the look, from HATS on the hat, and so on.
+ */
 public class LookMenu extends AbstractContainerMenu {
     private static final double REACH = 32; // it may walk on while the player is choosing
     public static final int HATS = 50, BADGES = 100;
+    /** Two for each rank from II to IV; pick them all again; then one to take off each upgrade. */
+    public static final int TALENTS = 150, AGAIN = 160, TAKE_OFF = 200;
     private final Player player;
     @Nullable private final Cogling cogling;
     private final int slot;
@@ -54,6 +59,8 @@ public class LookMenu extends AbstractContainerMenu {
     }
 
     boolean isFor(Cogling c) { return cogling == c; }
+    /** The one that stands nearby, or null for one in the hand. */
+    @Nullable public Cogling cogling() { return cogling; }
 
     private ItemStack held() { return slot < 0 ? ItemStack.EMPTY : player.getInventory().getItem(slot); }
 
@@ -164,6 +171,15 @@ public class LookMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player p, int id) {
+        if (id >= TALENTS) {
+            if (cogling == null || !stillValid(p)) return false;
+            if (p.level().isClientSide) return true;
+            if (id >= TAKE_OFF) {
+                if (id - TAKE_OFF < net.coglings.Upgrade.values().length) cogling.takeOff(p, net.coglings.Upgrade.values()[id - TAKE_OFF], false);
+            } else if (id == AGAIN) cogling.relearn(p);
+            else if (id < TALENTS + 6) cogling.pickTalent(2 + (id - TALENTS) / 2, 1 + (id - TALENTS) % 2);
+            return true;
+        }
         if (id >= BADGES && id <= BADGES + Cogling.BADGES && stillValid(p)) {
             if (id - BADGES == badge()) return true;
             mark(id - BADGES);

@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["FPF", " S "], "key": {"F": {"item": "create:fluid_pipe"}, "P": {"item": "create_coglings:brass_plating"}, "S": {"item": "minecraft:spyglass"}}, "result": {"id": "create_coglings:long_barrel", "count": 1}}

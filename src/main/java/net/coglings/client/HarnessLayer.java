@@ -82,11 +82,18 @@ class HarnessLayer extends RenderLayer<Cogling, CoglingModel> {
         float waist = m.look() == net.coglings.Look.COILER ? -5.2F : m.waist(), belly = waist + 1.3F, front = behind ? -99 : 99; // it hangs under the gauge
         for (float q : new float[] {-1.5F, 0, 1.5F}) for (float h = -0.3F; h < 2.4F; h += 0.6F) front = behind ? Math.max(front, WaistLayer.face(m, q, waist + h, true)) : Math.min(front, WaistLayer.face(m, q, waist + h, false));
         if (m.made != null && !behind) front = Math.min(front, m.made.surface(true, 0, 1.9F, belly - 1.5F, belly + 1.5F, front)); // the gauge as well
+        float sits = front; // as deep as the belly lies behind that: the stove stands on it, and nowhere is there air behind
+        for (float q = -1.5F; q < 1.6F; q += 0.75F) for (float h = belly - 1.2F; h < belly + 1.3F; h += 0.6F) {
+            float there = WaistLayer.face(m, q, h, behind);
+            if (m.made != null) there = m.made.surface(!behind, q, 0.3F, h - 0.25F, h + 0.25F, there);
+            sits = behind ? Math.min(sits, there) : Math.max(sits, there);
+        }
+        float deep = Math.clamp(Math.abs(sits - front) + 1.25F, 0.9F, 6);
         ModelPart[] doors = new ModelPart[2];
         for (int i = 0; i < 2; i++) {
             int of = i == 0 ? Wear.IRON : Wear.BRASS;
             doors[i] = Fit.part(Wear.box(of, -1.9F, -1.5F, -0.5F, 1.9F, -1, 0.2F), Wear.box(of, -1.9F, 1, -0.5F, 1.9F, 1.5F, 0.2F), Wear.box(of, -1.9F, -1.02F, -0.49F, -1.4F, 1.02F, 0.2F), Wear.box(of, 1.4F, -1.02F, -0.49F, 1.9F, 1.02F, 0.2F),
-                Wear.box(of, -0.65F, -1.02F, -0.45F, -0.35F, 1.02F, 0), Wear.box(of, 0.35F, -1.02F, -0.45F, 0.65F, 1.02F, 0), Wear.box(Wear.STEEL, 1.5F, -0.3F, -0.75F, 1.8F, 0.3F, -0.45F), Wear.box(Wear.DARK, -1.8F, -1.4F, 0.19F, 1.8F, 1.4F, 0.9F), Wear.box(Wear.LEATHER, -1.2F, -1.9F, 0.3F, -0.6F, -1.4F, 0.7F), Wear.box(Wear.LEATHER, 0.6F, -1.9F, 0.3F, 1.2F, -1.4F, 0.7F));
+                Wear.box(of, -0.65F, -1.02F, -0.45F, -0.35F, 1.02F, 0), Wear.box(of, 0.35F, -1.02F, -0.45F, 0.65F, 1.02F, 0), Wear.box(Wear.STEEL, 1.5F, -0.3F, -0.75F, 1.8F, 0.3F, -0.45F), Wear.box(of, -1.75F, -1.35F, 0.19F, 1.75F, 1.35F, deep), Wear.box(Wear.LEATHER, -1.2F, -1.9F, 0.3F, -0.6F, -1.4F, 0.7F), Wear.box(Wear.LEATHER, 0.6F, -1.9F, 0.3F, 1.2F, -1.4F, 0.7F));
         }
         ModelPart lit = Fit.part(Wear.box(Wear.LAMP, -1.41F, -1.01F, -0.25F, 1.41F, 1.01F, 0.1F)), unlit = Fit.part(Wear.box(Wear.COAL, -1.41F, -1.01F, -0.2F, 1.41F, 1.01F, 0.1F));
         ModelPart glow = Fit.part(Wear.box(Wear.RED, -1.41F, -0.65F, -0.3F, 1.41F, -0.35F, 0), Wear.box(Wear.RED, -1.41F, 0.35F, -0.3F, 1.41F, 0.65F, 0));
@@ -139,7 +146,6 @@ class HarnessLayer extends RenderLayer<Cogling, CoglingModel> {
         if (furnace) {
             boolean fine = c.has(Upgrade.PRECISION_FURNACE), hot = c.isSmelting();
             ms.pushPose();
-            if (c.has(Upgrade.LAMPS)) ms.translate(0, 0, (f.low ? 1.5F : -1.5F) / 16); // in front of them
             f.doors[fine ? 1 : 0].render(ms, out, light, over);
             if (hot && !fine) f.lit.render(ms, out, LightTexture.FULL_BRIGHT, over);
             else f.unlit.render(ms, out, light, over);

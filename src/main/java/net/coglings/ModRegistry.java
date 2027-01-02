@@ -94,6 +94,7 @@ public final class ModRegistry {
     public static final DeferredItem<CoglingItem> COGLING_ITEM = ITEMS.registerItem("cogling", CoglingItem::new, new Item.Properties().stacksTo(1).fireResistant());
     /** What lies on the belt between the stations of the assembly line. */
     public static final DeferredItem<com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem> INCOMPLETE_COGLING = ITEMS.registerItem("incomplete_cogling", com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem::new, new Item.Properties().fireResistant());
+    public static final DeferredItem<com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem> INCOMPLETE_CASING = ITEMS.registerItem("incomplete_sturdy_casing", com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem::new, new Item.Properties());
     public static final DeferredItem<BlockItem> WINDING_DOCK_ITEM = ITEMS.registerSimpleBlockItem(WINDING_DOCK);
     public static final DeferredItem<BlockItem> JOB_BOARD_ITEM = ITEMS.registerSimpleBlockItem(JOB_BOARD);
     public static final DeferredItem<BlockItem> CUBBY_ITEM = ITEMS.registerSimpleBlockItem(CUBBY);

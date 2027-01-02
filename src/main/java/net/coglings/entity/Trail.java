@@ -5,10 +5,8 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.coglings.Specialty;
 import net.coglings.Talent;
 import net.coglings.card.Job;
-import net.coglings.machine.Touch;
 import net.coglings.ships.Ships;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -23,8 +21,6 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.EventHooks;
 
 /**
  * A Trail Compass: it remembers where its player went since it came along, and leads them back when a Compass is held out to it.
@@ -229,20 +225,9 @@ public final class Trail {
         BlockPos p = c.blockPosition();
         if (l.canSeeSky(p) || l.getBrightness(LightLayer.BLOCK, p) > DARK || !l.getBlockState(p).isAir() || !Blocks.TORCH.defaultBlockState().canSurvive(l, p)) return;
         for (int i = 0; i < c.load().getContainerSize(); i++) if (c.load().getItem(i).is(Items.TORCH)) {
-            BlockState torch = Blocks.TORCH.defaultBlockState();
-            if (!l.mayInteract(c.hands(), p) || !Touch.allowed(l, p.below(), Direction.UP, c.hands())) return;
-            BlockSnapshot before = BlockSnapshot.create(l.dimension(), l, p);
-            l.setBlock(p, torch, 3);
-            if (EventHooks.onBlockPlace(c.hands(), before, Direction.UP)) {
-                l.restoringBlockSnapshots = true;
-                before.restore(net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE | net.minecraft.world.level.block.Block.UPDATE_SUPPRESS_DROPS);
-                l.restoringBlockSnapshots = false;
-                return;
-            }
+            if (!LampBelt.place(c, p, c.load().getItem(i))) return;
             c.load().getItem(i).shrink(1);
             c.loadChanged();
-            c.act(p);
-            l.playSound(null, p, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.7F, 0.9F);
             c.mastery().learn(Job.HAUL);
             return;
         }

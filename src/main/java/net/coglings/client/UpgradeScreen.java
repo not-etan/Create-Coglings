@@ -88,7 +88,8 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
         List<Upgrade> all = new ArrayList<>(Upgrade.list(cogling.upgrades()));
         Upgrade first = Upgrade.hasEquipmentSlot() ? all.stream().filter(Upgrade::isEquipment).findFirst().orElse(null) : null;
         all.remove(first);
-        int slots = Math.max(Upgrade.slots(), all.size()), row = Math.min(4, slots);
+        int slots = Math.max(cogling.slots(), all.size() - (all.contains(Upgrade.CASING) ? 1 : 0)), row = Math.min(4, slots);
+        if (all.remove(Upgrade.CASING)) put(new SlotKey(leftPos + STAGE_X + 2, topPos + (slots > 4 ? 189 : 169), Upgrade.CASING, false));
         for (int i = 0; i < slots; i++) {
             int inRow = Math.min(row, slots - i / 4 * 4);
             put(new SlotKey(leftPos + STAGE_X + STAGE_W / 2 - inRow * 10 + i % 4 * 20, topPos + 149 + i / 4 * 20, i < all.size() ? all.get(i) : null, false));
@@ -172,7 +173,7 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
         String name = font.plainSubstrByWidth(cogling.getDisplayName().getString(), imageWidth - 12 - titleLabelX - font.width(title) - 12);
         g.drawString(font, name, imageWidth - 9 - font.width(name), titleLabelY, CREAM, false);
         g.drawCenteredString(font, Component.translatable("create_coglings.screen.upgrades.slots"), STAGE_X + STAGE_W / 2, 139, CREAM);
-        if (Upgrade.hasEquipmentSlot()) g.drawString(font, Component.translatable("create_coglings.screen.upgrades.equipment"), STAGE_X + 4, 186, CREAM, false);
+        if (Upgrade.hasEquipmentSlot()) g.drawString(font, Component.translatable("create_coglings.screen.upgrades.equipment"), STAGE_X + (Upgrade.CASING.isItselfIn(cogling.upgrades()) && cogling.slots() > 4 ? 22 : 4), Upgrade.CASING.isItselfIn(cogling.upgrades()) ? 189 : 186, CREAM, false);
         Specialty s = cogling.specialty();
         Component called = cogling.calling() == null ? Component.translatable("create_coglings.goggles.no_job") : cogling.callingAndRank();
         g.drawString(font, called, 9, 22, cogling.calling() == null ? 0x3C3F3E : GOLD, cogling.calling() != null);
@@ -290,11 +291,11 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
         @Override public int button() { return upgrade == null ? -1 : LookMenu.TAKE_OFF + upgrade.ordinal(); }
 
         private boolean loses() { return Specialty.of(upgrade) != null && cogling.training().matters(); }
-        private boolean isFull() { return upgrade != null && (upgrade.plain() == Upgrade.TANK && !cogling.shownFluid().isEmpty() || upgrade.plain() == Upgrade.BATTERY && cogling.batteryShare() > 0); }
+        private boolean isFull() { return upgrade != null && (upgrade == Upgrade.CASING && Upgrade.holdsMore(cogling.upgrades()) || upgrade.plain() == Upgrade.TANK && !cogling.shownFluid().isEmpty() || upgrade.plain() == Upgrade.BATTERY && cogling.batteryShare() > 0); }
 
         @Override
         public Component told() {
-            return upgrade == null ? getMessage() : Component.translatable("create_coglings.screen.upgrades." + (isFull() ? "full" : "take_off"), upgrade.item().getDescription());
+            return upgrade == null ? getMessage() : Component.translatable("create_coglings.screen.upgrades." + (upgrade == Upgrade.CASING && isFull() ? "casing_holds" : isFull() ? "full" : "take_off"), upgrade.item().getDescription());
         }
 
         @Override

@@ -26,7 +26,7 @@ public final class CoglingsConfig {
     /** Under water, mostly. */
     public static final ModConfigSpec.BooleanValue REEF, BRUSH, SPONGES, BREATH, INK;
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, LOAD_RACK, DOCK_STORE,
-        WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE, MAGNET_RANGE, ARM_RANGE, ARM_COST, HEELS_HEIGHT, HEELS_COST, EXTENDO_RANGE;
+        WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE, MAGNET_RANGE, ARM_RANGE, ARM_COST, POUCH_COST, HEELS_HEIGHT, HEELS_COST, EXTENDO_RANGE;
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, FLYWHEEL_SPEED, HASTY_SPEED, HASTY_SLOW, FASTEST_WALK, SWIM_SPEED, FISH_CHANCE;
     public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, GIVE_HANDBOOK, EQUIPMENT_SLOT;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
@@ -98,6 +98,7 @@ public final class CoglingsConfig {
         MAGNET_RANGE = b.comment("Magnet Coil: how many blocks around it a Cogling draws in what lies there.").defineInRange("magnetRange", 4, 1, 8);
         ARM_RANGE = b.comment("Throwing Arm: how many blocks away a Cogling can be from the place it throws to.").defineInRange("throwingArmRange", 16, 3, 32);
         ARM_COST = b.comment("Throwing Arm: tension used by each throw of up to 16 items.").defineInRange("throwingArmCost", 40, 0, 100_000);
+        POUCH_COST = b.comment("Ender Pouch: tension used each time it sends away what it carries.").defineInRange("enderPouchCost", 120, 0, 100_000);
         LOAD_RACK = b.comment("Sorting Rack: items carried per trip, of up to 8 kinds.").defineInRange("carryLimitWithSortingRack", 32, 1, 256);
         HEELS_HEIGHT = b.comment("Spring Heels: how many blocks high a Cogling leaps, onto a ledge or over a fence.").defineInRange("springHeelsHeight", 3, 2, 3);
         HEELS_COST = b.comment("Spring Heels: tension used by each leap.").defineInRange("springHeelsCost", 20, 0, 100_000);

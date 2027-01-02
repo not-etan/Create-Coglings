@@ -59,6 +59,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     /** The middle of the right eye, from the head's own origin. */
     private final Vector3f eye;
     private final Vector3f hip, keyAt;
+    private final float waist, keyEnd;
     private final Look look;
     /** How far the body can sink onto its feet, and the head into the body. */
     /** How much of the way of the grip it rolls, and how many pixels a wheel rolls in one unit of steps. */
@@ -121,6 +122,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         key = body.getChild("key");
         fineKey = body.getChild("fine_key");
         keyAt = new Vector3f(key.x, key.y, key.z);
+        keyEnd = bounds(key)[5];
         restY = 24 - body.y - key.y;
         restZ = body.z + key.z;
         rightArm = body.getChild("right_arm");
@@ -162,7 +164,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
             turning |= m.drive == Drive.WALK;
         }
         rolls = turning;
-        float waist = switch (look) { case KETTLE -> -3.6F; case UNICOG -> -4.2F; case SCUTTLER -> -0.4F; default -> -2.5F; };
+        waist = switch (look) { case KETTLE -> -3.6F; case UNICOG -> -4.2F; case SCUTTLER -> -0.4F; default -> -2.5F; };
         float[] side = around(waist).stream().reduce((a, b) -> a[0] < b[0] ? a : b).orElse(bounds(body)); // the widest box there
         hip = switch (look) {
             case TRUNDLER -> new Vector3f(-4.2F, -5, 2.5F);
@@ -871,6 +873,10 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     public Vector3f eyeAt() { return eye; }
     /** Where the key's shaft leaves the body. */
     public Vector3f keyAt() { return keyAt; }
+    /** How far back from there it goes. */
+    public float keyEnd() { return keyEnd; }
+    /** The height of a belt, in pixels. */
+    public float waist() { return waist; }
     /** How much further out the key is behind a pack. A crate is flat, with buckles, so it needs more room than two cylinders. */
     public float keyOut(boolean crate) { return crate && !look.carriesOnTop() ? keyOut + 1 : keyOut; }
     /** What others are drawn with. */

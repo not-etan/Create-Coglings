@@ -15,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 interface Wear {
     ResourceLocation SHEET = Coglings.id("textures/entity/cogling/specialties.png");
     /** Where each material begins on the sheet. In the order of tools/ArtGen.java, specialtySheet(). */
-    int STEEL = 0, BRASS = 1, COPPER = 2, ANDESITE = 3, GLUE = 4, GLASS = 5, WOOD = 6, IRON = 7, LEATHER = 8, ROPE = 9, WICKER = 10, RED = 11, WHITE = 12, PAPER = 13, GOLD = 14, BLUE = 15, LAMP = 16, COAL = 17, GREEN = 18, ZINC = 19;
+    int STEEL = 0, BRASS = 1, COPPER = 2, ANDESITE = 3, GLUE = 4, GLASS = 5, WOOD = 6, IRON = 7, LEATHER = 8, ROPE = 9, WICKER = 10, RED = 11, WHITE = 12, PAPER = 13, GOLD = 14, BLUE = 15, LAMP = 16, COAL = 17, GREEN = 18, ZINC = 19, ENDER = 20, PEARL = 21, DARK = 22;
 
     void draw(PoseStack ms, VertexConsumer to, int light, int over, CoglingModel m);
 

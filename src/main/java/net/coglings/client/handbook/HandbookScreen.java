@@ -435,7 +435,7 @@ public class HandbookScreen extends Screen {
             ry += 23;
         }
         List<String> steps = new ArrayList<>(e.all("step"));
-        if (e.upgrade != null) for (int i = 1; i < 4; i++) steps.add(say("upgrade.step" + i));
+        if (e.upgrade != null) for (int i = steps.isEmpty() ? 1 : 2; i < 4; i++) steps.add(say("upgrade.step" + i));
         if (e.choice() != null) steps.addFirst(say("choose"));
         for (int i = 0; i < steps.size(); i++) {
             int sy = ry;

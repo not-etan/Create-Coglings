@@ -54,6 +54,7 @@ final class UpgradeHints {
         MutableComponent no = idle(c, u);
         if (no != null) return no;
         if (!out.isEmpty()) return line(out.contains(Upgrade.MAINSPRING) && c.wound() * CoglingsConfig.spring(true) > CoglingsConfig.spring(false) ? "swaps_spring" : "swaps", ChatFormatting.GREEN, out.get(0).item().getDescription());
+        if (u == Upgrade.CASING) return line("casing", ChatFormatting.GREEN);
         return Upgrade.used(u.addTo(c.upgrades())) == used ? line("equipment", ChatFormatting.GREEN) : line("fits", ChatFormatting.GREEN, used, c.slots());
     }
 
@@ -67,6 +68,8 @@ final class UpgradeHints {
             case TANK -> List.of(Job.HAUL, Job.HERD);
             case BATTERY -> List.of(Job.MAINTAIN);
             case MAGNET -> List.of(Job.GATHER, Job.HARVEST, Job.HERD);
+            case LAMPS -> List.of(Job.GUARD, Job.ROUTE);
+            case POUCH -> List.of(Job.HAUL, Job.GATHER, Job.HARVEST, Job.HERD, Job.FISH, Job.MAINTAIN);
             case EXTENDO -> List.of(Job.OPERATE, Job.HARVEST, Job.MAINTAIN, Job.ROUTE);
             case ARM -> List.of(Job.HAUL, Job.GATHER, Job.HARVEST, Job.HERD, Job.FISH, Job.MAINTAIN);
             default -> List.of(job);
@@ -80,6 +83,7 @@ final class UpgradeHints {
         Component name = last.item().getDescription();
         if (!sneaks && (c.shownJob() == Job.HERD || c.otherJob() == Job.HERD) && !c.tool().is(Tags.Items.TOOLS_SHEAR)) return line("herder", ChatFormatting.GRAY, name);
         if (Specialty.of(last) != null && !sneaks && loses(c)) return loss(c, last);
+        if (last == Upgrade.CASING && Upgrade.holdsMore(c.upgrades())) return line("casing_holds", ChatFormatting.GOLD, name);
         boolean full = last.plain() == Upgrade.TANK && !c.shownFluid().isEmpty() || last.plain() == Upgrade.BATTERY && c.batteryShare() > 0;
         return full ? line(sneaks ? "spill" : "not_empty", ChatFormatting.GOLD, name) : line("shears", ChatFormatting.GRAY, name);
     }

@@ -181,7 +181,7 @@ public abstract class WorkJob {
     /** Begins with this one of its deposits. */
     protected void startWith(WorkPoint p) { nextDeposit = Math.max(0, deposits.indexOf(p)); }
 
-    /** A deposit that would accept at least part of the stack right now, starting after the one used last. */
+    /** A deposit that would accept at least part of the stack right now, starting after the one used last. Any of them when an Ender Pouch would take it. */
     protected WorkPoint findDeposit(ItemStack stack, BlockPos except) {
         BlockPos place = except == null ? null : Hatch.place(c.level(), except);
         ItemPort from = except != null && card.pointAt(except) instanceof WorkPoint s ? c.port(s) : null; // two marks on one storage, say a hatch and the chest behind it, are one place
@@ -191,6 +191,7 @@ public abstract class WorkJob {
             ItemPort port = c.port(p);
             if (port != null && (from == null || !port.store().equals(from.store())) && accepts(port, stack) && wants(p, port, stack) && mail(p, stack) >= 0) return p;
         }
+        if (!deposits.isEmpty() && Pouch.takes(this, stack)) return deposits.get(0);
         return null;
     }
 
@@ -316,6 +317,10 @@ public abstract class WorkJob {
 
     protected CoglingStatus deliver() {
         if (!(this instanceof HaulJob) && Mitt.passOn(this)) return CoglingStatus.WORKING;
+        if (Pouch.sends(this)) {
+            if (!c.isCarrying()) dropOff = sent = null;
+            return CoglingStatus.WORKING;
+        }
         if (dropOff == null || !usable(dropOff.pos())) {
             if (retryIn-- > 0) return unreachableOr(CoglingStatus.BLOCKED);
             dropOff = null;

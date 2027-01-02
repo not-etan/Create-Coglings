@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["SPS", "LEL", " L "], "key": {"S": {"item": "minecraft:string"}, "P": {"tag": "c:plates/brass"}, "L": {"item": "minecraft:leather"}, "E": {"item": "minecraft:ender_chest"}}, "result": {"id": "create_coglings:ender_pouch", "count": 1}}

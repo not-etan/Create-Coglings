@@ -116,6 +116,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** The number plate on its chest: 0 for none, then 1 to 9, 0 and six signs. */
     private static final EntityDataAccessor<Integer> BADGE = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> SENDING = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> LIGHTS = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> BUILT = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     public static final int BADGES = 16;
     private static final EntityDataAccessor<Long> UPGRADES = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.LONG);
@@ -166,6 +167,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private final Stride stride = new Stride(this);
     private final Leap leap = new Leap(this);
     private final Antenna antenna = new Antenna(this);
+    private final LampBelt belt = new LampBelt(this);
+    private final Tether tether = new Tether(this);
     private final PocketJukebox jukebox = new PocketJukebox(this);
     private final Whistle whistle = new Whistle(this);
     private final Chatter chatter = new Chatter(this);
@@ -242,6 +245,11 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     void fitPace() { fit(Attributes.MOVEMENT_SPEED, CoglingsConfig.SPEED.get() * Math.sqrt(stride.haste())); }
     public Stride stride() { return stride; }
     public Antenna antenna() { return antenna; }
+    public LampBelt belt() { return belt; }
+    Tether tether() { return tether; }
+    /** How many torches are on its Lamp Belt. Available on both sides. */
+    public int lights() { return entityData.get(LIGHTS); }
+    public void showLights(int n) { entityData.set(LIGHTS, n); }
     /** The tip of its Link Antenna glows. */
     public boolean isSending() { return entityData.get(SENDING); }
     public void showSending(boolean b) { entityData.set(SENDING, b); }
@@ -266,7 +274,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(BUILD, Build.FIRST.bits()).define(HAT, Hat.USUAL.ordinal()).define(UPGRADES, 0L)
             .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(TRADE, -1).define(CRAFT, -1).define(STEWARD, false).define(OWNER, Optional.empty())
             .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0).define(ON_HEAD, ItemStack.EMPTY);
-        b.define(BADGE, 0).define(BUILT, 0).define(AHEAD, 0).define(TRAINING, 0L).define(SENDING, false);
+        b.define(BADGE, 0).define(BUILT, 0).define(AHEAD, 0).define(TRAINING, 0L).define(SENDING, false).define(LIGHTS, 0);
     }
 
     private GateGoal gates;
@@ -671,6 +679,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             CoglingStatus s = post.tick();
             if (s == null) s = job.tick();
             net.coglings.entity.job.Magnet.tick(this, job);
+            belt.refill(workCard());
             return s;
         } catch (RuntimeException | LinkageError e) {
             fumble(e);
@@ -1108,6 +1117,16 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** Ticks until its hands are free again after a long throw. */
     private int still;
+
+    /** Into its Ender Pouch, and away. Packing it takes a while. */
+    public void pocket() {
+        travel.stop();
+        act(blockPosition());
+        spend(Math.max(0, CoglingsConfig.POUCH_COST.get() - CoglingsConfig.ACTION_COST.get()));
+        if (level() instanceof ServerLevel l) l.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY(0.5), getZ(), 12, 0.25, 0.15, 0.25, 0.04);
+        playSound(SoundEvents.ENDER_EYE_DEATH, 0.25F, 1.4F);
+        still = 80;
+    }
 
     /** From far away, with a Throwing Arm. It winds up again before it does anything else. */
     public void fling(BlockPos to, ItemStack item, int ticks) {
@@ -1612,7 +1631,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public int crankSpeed(WorkCard card) { return Math.min(card.speed(), CoglingsConfig.fastestCrank(has(Upgrade.SPEEDOMETER))); }
 
     /** For anything: the one for equipment comes on top. */
-    public int slots() { return Upgrade.slots(); }
+    public int slots() { return Upgrade.slots(upgrades()); }
 
     /** Returns false when it doesn't fit, after telling the player why. A specialty takes the place of the one before, or of the plain equipment that it is made from. */
     private boolean build(Player player, ItemStack held, Upgrade u) {
@@ -1635,6 +1654,12 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         AllSoundEvents.WRENCH_ROTATE.playOnServer(level(), blockPosition(), 0.8F, 1.3F);
         Component said = Component.translatable(used == before ? "create_coglings.cogling.equipped" : "create_coglings.cogling.upgraded", u.item().getDescription(), used, slots()).withStyle(ChatFormatting.GREEN);
         if (u.others().stream().anyMatch(out::contains)) said = Component.translatable("create_coglings.cogling.swapped", u.item().getDescription(), out.get(0).item().getDescription()).withStyle(ChatFormatting.GREEN);
+        if (u == Upgrade.CASING) said = Component.translatable("create_coglings.cogling.cased", getDisplayName(), slots()).withStyle(ChatFormatting.GREEN);
+        if (u == Upgrade.LAMPS) said = Component.translatable("create_coglings.belt.fill", getDisplayName()).withStyle(ChatFormatting.GREEN);
+        if (u == Upgrade.TETHER) {
+            if (tether.home() == null) tether.settle();
+            said = tether.home() == null ? Component.translatable("create_coglings.tether.none", getDisplayName()).withStyle(ChatFormatting.GOLD) : Component.translatable("create_coglings.tether.tied", getDisplayName(), tether.home().pos().getX(), tether.home().pos().getY(), tether.home().pos().getZ()).withStyle(ChatFormatting.GREEN);
+        }
         if (specialist() instanceof Specialty s && s.item == u) said = Component.translatable("create_coglings.cogling.specialized", getDisplayName(), callingAndRank()).withStyle(ChatFormatting.GREEN);
         player.displayClientMessage(said, true);
         for (Upgrade o : out) ItemHandlerHelper.giveItemToPlayer(player, asItem(o, old), player.getInventory().selected);
@@ -1691,9 +1716,14 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     boolean takeOff(Player player, Upgrade u, boolean sure) {
         if (!u.isItselfIn(upgrades())) return false;
         if (isFull(player, u, null, sure) || holdsTogether(player, u, null)) return false;
+        if (u == Upgrade.CASING && Upgrade.holdsMore(upgrades())) return refuse(player, Component.translatable("create_coglings.cogling.casing_holds", getDisplayName()));
         boolean second = u == Upgrade.ROSTER && !other.isEmpty();
         if (u == Upgrade.ROSTER) dropSpare(player);
         if (u == Upgrade.JUKEBOX) jukebox.take(player);
+        if (u == Upgrade.LAMPS && !belt.lights().isEmpty()) {
+            player.getInventory().placeItemBackInInventory(belt.lights());
+            belt.set(ItemStack.EMPTY);
+        }
         Training old = training();
         if (Specialty.of(u) != null) setTraining(Training.NONE);
         setUpgrade(u, false);
@@ -2186,6 +2216,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             if (!client) build(player, held, part);
             return InteractionResult.sidedSuccess(client);
         }
+        if (has(Upgrade.LAMPS) && LampBelt.isLight(held) && (client ? lights() < LampBelt.ROOM : belt.put(player, held))) return InteractionResult.sidedSuccess(client);
         if (!held.is(Tags.Items.TOOLS_SHEAR) && !held.is(net.minecraft.world.item.Items.EMERALD) && asksGuest(player)) return InteractionResult.sidedSuccess(client);
         if (trade() == Trade.QUARTERMASTER && held.isDamaged()) { // to be mended, whatever it is
             if (!client && job instanceof net.coglings.entity.job.MaintainJob m) m.accept(player, held);
@@ -2385,6 +2416,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (whirling > 0) t.putInt("Whirling", whirling);
         if (upgrades() != 0) t.put("Upgrades", Upgrade.save(upgrades()));
         if (antenna.channel() != null) net.coglings.Channel.CODEC.encodeStart(registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), antenna.channel()).ifSuccess(x -> t.put("Channel", x));
+        if (!belt.lights().isEmpty()) t.put("Lights", belt.lights().save(registryAccess()));
+        if (tether.home() != null) t.put("Home", tether.home().save());
         training().save(t);
         packs.save(t);
         party.save(t);
@@ -2402,6 +2435,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         setTraining(Training.load(t));
         antenna.tune(t.contains("Channel") ? net.coglings.Channel.CODEC.parse(registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), t.get("Channel")).result().orElse(null) : null);
         setUpgrades(Upgrade.load(t));
+        belt.set(ItemStack.parseOptional(registryAccess(), t.getCompound("Lights")));
+        tether.setHome(t.contains("Home") ? Tether.Home.load(t.getCompound("Home")) : null);
         setHat(Hat.byName(t.getString("Hat")));
         setBadge(t.getInt("Badge"));
         setBuildDay(t.getInt("BuildDay"));
@@ -2501,6 +2536,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         List<ItemStack> all = new java.util.ArrayList<>(List.of(toItem()));
         all.addAll(load.removeAllItems());
         all.addAll(otherLoad.removeAllItems());
+        if (tether.takes(level, source, all)) return;
         if (getY() < level.getMinBuildHeight()) { // nothing that lies there is ever found again
             if (getOwnerUUID() != null && level.getServer().getPlayerList().getPlayer(getOwnerUUID()) instanceof Player p && p.isAlive()) {
                 p.sendSystemMessage(Component.translatable("create_coglings.cogling.fell", getDisplayName()));

@@ -226,6 +226,7 @@ final class WalkJob extends RouteJob {
             c.setAt(Component.translatable("create_coglings.goggles.world_ends"));
             return CoglingStatus.STANDBY;
         }
+        c.belt().light();
         switch (c.travel().near(goal, to == 0 ? 1.5 : 1)) {
             case ARRIVED -> {
                 if (to == 0) return arrive();

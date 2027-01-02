@@ -14,6 +14,6 @@ final class Awards {
     static void give(ServerLevel level, @Nullable UUID owner, String name) {
         ServerPlayer p = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
         AdvancementHolder a = p == null ? null : level.getServer().getAdvancements().get(Coglings.id(name));
-        if (a != null) p.getAdvancements().award(a, "done"); // does nothing the second time
+        if (a != null) for (String c : p.getAdvancements().getOrStartProgress(a).getRemainingCriteria()) p.getAdvancements().award(a, c); // nothing is left the second time
     }
 }

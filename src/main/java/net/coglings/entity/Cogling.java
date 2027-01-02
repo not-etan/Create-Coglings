@@ -2036,6 +2036,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (!held.isEmpty()) {
             if (client || !party.isLedBy(player)) return InteractionResult.PASS;
             if (!carryFor(held)) tell(player, "arms_full");
+            else if (isPorter()) award("job/carry"); // for a quest
             return InteractionResult.SUCCESS;
         }
         if (player.isShiftKeyDown()) {

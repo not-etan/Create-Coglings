@@ -163,6 +163,12 @@ Right-click a Cogling with a Brush and choose **Upgrades**. Without a specialty 
 | Spudslinger | Long Barrel | Sharpshooter | Stays at its post and hits 2.5 times as hard from up to 24 blocks away |
 | Spudslinger | Wide Barrel | Scattershot | One shot hits up to four monsters within 7 blocks, with a potato for each |
 | Spudslinger | Glue Pot | Gluethrower | Its shots do half the damage and glue a monster to the ground for three seconds |
+| Medic | Doctor's Bag | Field Medic | Packs two potions and eight meals from its chests and goes on treating you with them, also in a traveling party |
+| Medic | Hot Water Bottle | Nurse | Everybody who stays within 4 blocks slowly gets well, and nobody needs a bandage |
+| Medic | Flask Sling | Battle Medic | Packs three potions and throws them to whoever is hurt, up to 8 blocks away. By hand when a monster is too close |
+| Tide Watcher | Diving Bell | Bell Diver | Stays beside whoever dives, and everybody within 6 blocks can breathe, also in a traveling party. Needs air from a Backtank |
+| Tide Watcher | Life Ring | Lifeguard | Pulls whoever runs out of air up to the surface. Under a roof, or if you sneak, it brings air instead |
+| Deckhand | Life Ring | Lifesaver | Brings back on deck whoever falls off the ship, unless they sneak |
 
 **Ranks.** Only the time at its own trade counts, short waits included (five minutes for a guard, a driver or an operator, one or two for others). Whoever stands around learns nothing. With the default of ten hours (`minutesToRankFive`, 0 = all at once):
 
@@ -178,16 +184,23 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 
 | Specialty | II | III | IV | V |
 | --- | --- | --- | --- | --- |
-| Bulwark | Tough or Tinkerer | Spiked Rim or Wide Rim | Teacher or To the Rescue | Shield Slam |
-| Ram Plate | Brisk or Tough | Long Run-Up or Second Wind | To the Rescue or Watchful | Strike! |
-| Whirligig | Thrifty or Tough | Long Fins or Steady Top | Teacher or To the Rescue | Arrow Bouncer |
-| Long Barrel | Thrifty or Tinkerer | Long Scope or Spud Saver | Watchful or Teacher | Skewer |
-| Wide Barrel | Tough or Brisk | Full Load or Spud Saver | To the Rescue or Teacher | Blast Back |
-| Glue Pot | Thrifty or Brisk | Thick Glue or Easy Target | Watchful or Teacher | Splash |
+| Bulwark | Counterblow or Tinkerer | Spiked Rim or Wide Rim | Teacher or To the Rescue | Shield Slam |
+| Ram Plate | Hard Head or Light Feet | Long Run-Up or Second Wind | To the Rescue or Watchful | Strike! |
+| Whirligig | Free Wheel or Hard to Hit | Long Fins or One More Turn | Teacher or To the Rescue | Arrow Bouncer |
+| Long Barrel | Opening Shot or Clear Shot | Long Scope or Spud Saver | Watchful or Teacher | Skewer |
+| Wide Barrel | Point Blank or Quick Hands | Full Load or Spud Saver | To the Rescue or Teacher | Blast Back |
+| Glue Pot | Gummed Up or Grounded | Thick Glue or Easy Target | Watchful or Teacher | Splash |
+| Doctor's Bag | On the Double or Deep Pockets | Roll of Gauze or Antidote | Helping Hand or Watchful | Smelling Salts |
+| Hot Water Bottle | Hot Cocoa or Warm Gears | Warm Room or Deep Rest | Teacher or Helping Hand | Golden Glow |
+| Flask Sling | Bitter Pill or Sweet Aftertaste | Strong Arm or Two from One | Teacher or Watchful | Battle Brew |
+| Diving Bell | Bubble Curtain or Good Fins | Big Bell or Spare Air | Teacher or Watchful | Clear Water |
+| Life Ring | Soft Landing or Fish It Out | Long Line or Warm Towel | Teacher or Helping Hand | Every Soul |
+
+**What goes well together.** The two talents of a rank are two ways to work, and the ones after it build on them. Point at a talent, and a line says what it goes well with. It lights up with a star once you have both. Some of that is between mates: whoever glues, stuns or lights up a monster makes it an easy mark for a Sharpshooter with Clear Shot, and everybody hits harder what is stuck in the glue of a Gluethrower with Easy Target. However much comes together, a monster never takes more than half as much damage again for it. A stunned monster can't strike for a second and a half.
 
 **What is kept.** Everything, however you move a Cogling: with a Wrench, in a chest or a package, through a portal, on a ship, and also when it is destroyed. What it leaves behind doesn't burn, blow up or vanish with time, and if it falls out of the world you get it back, or it lies where it last stood. Only taking the specialty off costs half of what it has learnt (`rankKeptWhenTakenOff`). The other half stays on the item, for this Cogling or another, and you are warned first. Changing one specialty for another does the same. A Deployer never does it.
 
-**In a fight.** A Whirler, and a Shieldbearer of a high rank, hold out against ten zombies, while a plain guard often falls to seven. A Tackler is the quickest against archers, and a Sharpshooter fells a vindicator before it arrives. Spudslingers of any kind belong behind a guard: alone, five zombies are too many for them.
+**In a fight.** A Whirler, and a Shieldbearer of a high rank, hold out against ten zombies, while a plain guard often falls to seven. A Tackler is the quickest against archers and small groups, and a Sharpshooter fells a vindicator before it arrives. Spudslingers of any kind belong behind a guard: alone, five zombies are too many for them.
 
 **What you can see.** Upgrades show on the body. A pack is a pair of cylinders on its back, with the winding key between them (on top of the shell of a Scuttler): the tank shows its fluid and how full it is, the Winding Pack shows two steel springs, which are pressed together as they are wound. The Cargo Frame is an open crate on its back with the load looking out, covered with a cloth while it is empty. The Speedometer is worn on the right wrist, the Lens over the right eye. Under a low ceiling a Cogling ducks, so its hat fits through where it does. With a Duty Roster, the card that waits for its turn sticks out of a belt pocket, with a stripe in the colour of its job. A Pocket Jukebox is a little box with a brass horn, and its record turns while it plays.
 

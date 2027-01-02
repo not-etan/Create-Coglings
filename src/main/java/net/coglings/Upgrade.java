@@ -28,6 +28,8 @@ public enum Upgrade {
     SEED_DRILL("seed_drill"), COMPOST_DRUM("compost_drum"), WICKER_BASKET("wicker_basket"), FEEDING_BOTTLE("feeding_bottle"), HAND_BELL("hand_bell"), LASSO("lasso"), FISHING_NET("fishing_net"), SALVAGE_HOOK("salvage_hook"), LOG_TONGS("log_tongs"),
     // upkeep and machines
     // deliver and serve
+    // medics and tide watchers
+    DOCTORS_BAG("doctors_bag"), HOT_WATER_BOTTLE("hot_water_bottle"), FLASK_SLING("flask_sling"), DIVING_BELL("diving_bell"), LIFE_RING("life_ring"),
     // transport
     ;
 

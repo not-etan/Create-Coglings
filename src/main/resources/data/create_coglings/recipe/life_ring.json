@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["WRW", "SJS", "WRW"], "key": {"W": {"item": "minecraft:white_wool"}, "R": {"item": "minecraft:red_wool"}, "S": {"tag": "c:strings"}, "J": {"item": "create_coglings:sealed_joints"}}, "result": {"id": "create_coglings:life_ring", "count": 1}}

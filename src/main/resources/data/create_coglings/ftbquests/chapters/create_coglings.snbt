@@ -739,6 +739,17 @@
 			y: 0.0d
 		},
 		{
+			dependencies: ["4C0672DAC9658FAD"],
+			hide_until_deps_complete: true,
+			icon: { count: 1, id: "minecraft:bell" },
+			id: "4C0644DA6B26131C",
+			optional: true,
+			tasks: [{ id: "4C06F80A30F4F41B", type: "advancement", advancement: "create_coglings:step/on_call", criterion: "", icon: { count: 1, id: "minecraft:bell" } }],
+			rewards: [{ id: "4C0653753FC07BC8", type: "xp", xp: 75 }],
+			x: -1.5d,
+			y: 0.0d
+		},
+		{
 			dependencies: ["4C063A0DAFD182F5"],
 			hide_until_deps_complete: true,
 			icon: { count: 1, id: "create_coglings:punch_card" },
@@ -799,6 +810,17 @@
 			tasks: [{ id: "4C06E9B66171F0D7", type: "checkmark" }],
 			rewards: [{ id: "4C06D19184463355", type: "xp", xp: 100 }],
 			x: -6.0d,
+			y: -3.0d
+		},
+		{
+			dependencies: ["4C06D59C9606BC6F"],
+			hide_until_deps_complete: true,
+			icon: { count: 1, id: "create:brass_hand" },
+			id: "4C06B75647E763D7",
+			optional: true,
+			tasks: [{ id: "4C06FA1A84281026", type: "advancement", advancement: "create_coglings:step/fitting", criterion: "", icon: { count: 1, id: "create:brass_hand" } }],
+			rewards: [{ id: "4C06DBD3223A599C", type: "xp", xp: 75 }],
+			x: -7.75d,
 			y: -3.0d
 		},
 		{
@@ -979,6 +1001,17 @@
 			tasks: [{ id: "4C06369BB4FA21C9", type: "advancement", advancement: "create_coglings:step/ferryman", criterion: "", icon: { count: 1, id: "create_coglings:ticket_punch" } }],
 			rewards: [{ id: "4C06ADA91E7637F3", type: "item", item: { count: 1, id: "minecraft:paper" }, count: 8 }, { id: "4C06ACA91E763980", type: "xp", xp: 100 }],
 			x: -0.1d,
+			y: 10.25d
+		},
+		{
+			dependencies: ["4C067CC511475044"],
+			hide_dependency_lines: true,
+			hide_until_deps_complete: true,
+			icon: { count: 1, id: "create_coglings:torch_quiver" },
+			id: "4C06483B1E6E40A9",
+			tasks: [{ id: "4C06870F9BC872EC", type: "advancement", advancement: "create_coglings:step/caves", criterion: "", icon: { count: 1, id: "create_coglings:torch_quiver" } }],
+			rewards: [{ id: "4C06FE9C051F65EE", type: "item", item: { count: 1, id: "minecraft:torch" }, count: 32 }, { id: "4C06FD9C051F673D", type: "xp", xp: 100 }],
+			x: -5.6d,
 			y: 10.25d
 		},
 		{

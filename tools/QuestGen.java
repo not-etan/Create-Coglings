@@ -346,6 +346,9 @@ public class QuestGen {
         quest("duty_roster", -3, 0, "Something on the Side", "A second job for spare time.",
             "With a Duty Roster built in, a Cogling takes a second card. Open the three dots on a Punch Card and tick \"Only in spare time\". It turns to that whenever there is nothing to do on the first.")
             .after("job_board").optional().have("create_coglings:duty_roster").xp(75).add();
+        quest("on_call", -1.5, 0, "Coming!", "Called back from a second job.",
+            "Whoever is busy with a spare-time job comes back as soon as it is needed: when a guest wants to order, when somebody is hurt, when something burns or when a monster shows up. So a Medic can sweep the yard until you need a bandage.")
+            .after("duty_roster").optional().icon("minecraft:bell").deed("step/on_call", "Have a Cogling called back from its spare-time job").xp(75).add();
         quest("card_rack", -3, -3, "Cards on the Table", "Keep your spare cards on the board.",
             "Set a card on the Job Board to 0 hands, and the board only keeps it. Name your cards on an anvil, and you can read on the board which is which.")
             .after("job_board").optional().icon("create_coglings:punch_card").tick("Keep a card on the Job Board").xp(50).add();
@@ -364,6 +367,9 @@ public class QuestGen {
         quest("off_the_line", -6, -3, "Off the Line", "Coglings at half the cost.",
             "For a big crew, build Coglings by Sequenced Assembly: a brass sheet on a belt, four Deployers and a Mechanical Press. Your recipe viewer shows the steps, and it takes half the brass.")
             .after("roll_call").optional().icon("create:deployer").tick("Build a Cogling on an assembly line").xp(100).add();
+        quest("fitting", -7.75, -3, "Factory Fitted", "Upgrades straight off the line.",
+            "A Deployer that holds an upgrade builds it into every Cogling that comes by on a belt or lies on a Depot, if there is room. One that holds a Punch Card gives them their job and keeps the card.")
+            .after("off_the_line").optional().icon("create:brass_hand").deed("step/fitting", "Have a Deployer build an upgrade into a Cogling").xp(75).add();
         quest("pin", -7.75, -1.5, "Long Service", "A first service pin.",
             "Each Cogling counts what it has done, and wears pins of iron, gold and diamond for it. Sneak while you look at it with Engineer's Goggles to read its record. The first pin for hauling takes 1,000 items.")
             .after("roll_call").shape("hexagon", 1.5).icon("minecraft:gold_nugget").deed("pin", "Have a Cogling earn its first service pin").gift("create:brass_ingot", 4).xp(150).add();
@@ -431,6 +437,9 @@ public class QuestGen {
             "A Rower with a Ticket Punch is a Ferryman and goes by people, not by the clock. Wait at one of its stops, and it comes to you. Get in, and it takes you along. You sit behind it, and it keeps the oars.",
             "", "The same works for the Driver of a car and the Captain of a ship.")
             .after("ferry").apart().icon("create_coglings:ticket_punch").deed("step/ferryman", "Get on board with a Ferryman, Cabbie or Ferry Captain").gift("minecraft:paper", 8).xp(100).add();
+        quest("caves", -5.6, 10.25, "Light at the End of the Tunnel", "A specialty for Lamplighters.",
+            "With a Torch Quiver a Lamplighter becomes a Cave Lighter. Mark the floor at the mouth of a cave and a blue chest full of torches. It follows the cave up to 48 blocks into the dark and lights its way.")
+            .after("lamplighter").apart().icon("create_coglings:torch_quiver").deed("step/caves", "Have a Cogling light a cave").gift("minecraft:torch", 32).xp(100).add();
         quest("buyer", 1, 10.25, "Sent to the Shops", "A specialty for Merchants.",
             "With Brass Scales a Merchant becomes a Buyer and spends your emeralds instead of earning them. Put emeralds in the blue chest and what you want into the filter slot of the card. It buys that from villagers within 8 blocks of the orange chest and puts it in there.")
             .after("merchant").apart().icon("create_coglings:brass_scales").deed("job/buyer", "Have a Cogling buy something from a villager").gift("minecraft:emerald", 4).xp(100).add();

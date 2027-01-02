@@ -310,12 +310,23 @@ public class ArtGen {
         packs(g); trinkets(g);
         g.save("entity/cogling/upgrades");
         gear();
-        specialties();
+        specialtySheet();
+        guardSpecialties();
+        farmSpecialties();
+        machineSpecialties();
+        deliverSpecialties();
+        transportSpecialties();
     }
 
-    /** what makes a specialist: for guards a shield, a plate with horns and a whirligig; for spudslingers two barrels and a pot of glue */
-    static void specialties() throws IOException {
+    /** The letters for drawings of specialties: 0-7 brass, A-H iron, i-p copper, a-h wood. */
+    static Map<Character, Integer> letters() {
         Map<Character, Integer> p = new HashMap<>(); for (int i = 0; i < 8; i++) { p.put((char) ('0' + i), BRASS[i]); p.put((char) ('A' + i), IRON[i]); p.put((char) ('i' + i), COPPER[i]); p.put((char) ('a' + i), WOOD[i]); }
+        return p;
+    }
+
+    /** what makes a specialist of a guard: a shield, a plate with horns and a whirligig; of a spudslinger: two barrels and a pot of glue */
+    static void guardSpecialties() throws IOException {
+        Map<Character, Integer> p = letters();
         p.put('!', 0x2f7a35); p.put('@', 0x4fa845); p.put('#', 0x82cf5e); p.put('$', 0xc9f2a0); p.put('%', 0xdff3f2); p.put('&', 0x6f8f94);
         Img g = new Img(16, 16, 71); // bulwark: a round shield with a steel rim, a boss and four rivets
         disc(g, 8, 8, 0, 7.6, IRON, 5, 0); disc(g, 8, 8, 0, 6.1, BRASS, 4, 0); disc(g, 8, 8, 0, 2.6, IRON, 5, 0); g.px(7, 7, 0xe9ecef); for (int[] r : new int[][] {{7, 2}, {13, 7}, {8, 13}, {2, 8}}) { g.px(r[0], r[1], BRASS[7]); g.px(r[0] + (r[0] == 7 ? 1 : r[0] == 8 ? -1 : 0), r[1] + (r[1] == 7 ? 1 : r[1] == 8 ? -1 : 0), BRASS[1]); } g.save("item/bulwark");
@@ -330,11 +341,58 @@ public class ArtGen {
             g.save(k == 0 ? "item/long_barrel" : "item/wide_barrel"); }
         g = new Img(16, 16, 76); g.art(0, 0, p, // glue pot: a jar with a brush in it
             "...........hg...", "..........hgf...", ".........hgf....", "...000000gf000..", "...07665gf5430..", "...00000000000..", "..&%##@@@@@@!&..", ".&%$##@@@@@@!!&.", ".&%$#@@@@@@@!!&.", ".&%##@@@@@@@!!&.", ".&%#@@@@@@@!!!&.", ".&#@@@@@@@@!!!&.", ".&#@@@@@@@!!!!&.", "..&@@@@@!!!!!&..", "...&&&&&&&&&&...", "................"); g.save("item/glue_pot");
-        // what of them shows on a Cogling, for client/SpecialtyLayer.java: seven plain materials, 16 x 8 each, and the round face of the shield
-        g = new Img(64, 64, 77); int[] steel = {0x44474d, 0x5a5d62, 0x787c83, 0x969aa1, 0xb4b8be, 0xcfd3d8, 0xe6e9ec, 0xf6f8fa}, glue = {0x1d5526, 0x2f7a35, 0x3f9140, 0x4fa845, 0x66bd50, 0x82cf5e, 0xa6e27c, 0xc9f2a0};
-        int[][] plain = {steel, BRASS, COPPER, ANDESITE, glue, {0x6f8f94, 0x86a8ad, 0x9dc0c4, 0xb4d4d7, 0xc8e4e6, 0xdff3f2, 0xeefafa, 0xffffff}, WOOD};
+    }
+
+    /** what makes a specialist on a farm, on a building site or underground */
+    static void farmSpecialties() throws IOException {
+        Map<Character, Integer> p = letters(); int[] rope = {0x5d4a2c, 0x77603a, 0x8f7548, 0xa68a57, 0xbb9f68, 0xcdb37c, 0xddc693, 0xebd9ae};
+        Object[] more = {'q', 0x5f4216, 'w', 0x946c2b, 'x', 0xc49847, 'y', 0xe5c174, 'I', 0x33190b, 'J', 0x55301a, 'K', 0x7a4a26, 'L', 0x99643a, 'M', 0xb8854f, 'W', 0xffffff, 'V', 0xe7e4dd, 'U', 0xb2ada3, 'X', 0xdff3f2, 'Y', 0x9dc0c4, 'Z', 0x6f8f94, 'N', 0x305823, 'O', 0x4f8837, 'P', 0x79b458, 'Q', 0xb5db95, 'R', 0xa92b24, 'S', 0xe56f5a, 'T', 0x1a120c, '*', 0xe9ecef};
+        for (int i = 0; i < more.length; i += 2) p.put((Character) more[i], (Integer) more[i + 1]);
+        Img g = new Img(16, 16, 81); g.art(0, 0, p, // seed drill: a brass hopper full of seeds, with a spout
+            "....yPyxyPyy....", "..xyPyyxPyyyPx..", ".00000000000000.", "0766666555554430", ".00000000000000.", "..065555544320..", "..065555444320..", "...0655444320...", "....06544320....", ".....000000.....", "......AHFA......", "......AGEA......", "......AGDA......", "......AAAA..y...", ".....y..P.......", "..P....y....P..."); g.save("item/seed_drill");
+        g = new Img(16, 16, 82); g.art(0, 0, p, // compost drum: a lying barrel with a hatch, on two feet
+            "................", "...AAaaaaaaAA...", "..AGFahhhhgAGFA.", ".aAGEgggggfAGEAa", ".ahAFaaaaaaAFAga", "agfAFaQPPOaAFAfa", "ahgAFaPPONaAFAfa", "ahgAFaPONOaAFAea", "aggAFaPOONaAFAea", "agfAFaaaaaaAFAea", ".afAEffeeeeAEAda", ".aeAEeeeedddEAa.", "..aADddddccDAa..", "...AAaaaaaaAA...", "..0430....0430..", "..0000....0000.."); g.save("item/compost_drum");
+        g = new Img(16, 16, 83); g.art(0, 0, p, // wicker basket: mushrooms under its handle
+            ".....wwwwww.....", "...wwyyyyxxww...", "..wyxwwwwwwxxw..", "..wxw..RR..wxw..", ".wxwRSSSRRR.wxw.", ".wxwRSWRRSR.wxw.", ".wxwRRRRRRJLMLJ.", ".wxwJVVVUJLMMKKJ", "qqqqqqqqqqqqqqqq", "qyyxyyxyyxyyxxwq", ".qwxxwxxwxxwxwq.", ".qyxyyxyyxyyxwq.", ".qxwxxwxxwxxwwq.", "..qyyxyyxyyxwq..", "..qxxwxxwxxwwq..", "...qqqqqqqqqq..."); g.save("item/wicker_basket");
+        g = new Img(16, 16, 84); g.art(0, 0, p, // feeding bottle: milk, with a teat and a copper cap
+            ".......JJ.......", "......JMLJ......", "......JMLJ......", ".....iMLLKi.....", "....ipnmmlji....", "....ionmlkji....", ".....iiiiii.....", ".....ZXYYYZ.....", "....ZXWWVVYZ....", "....ZXWWVVUZ....", "....ZXWZZZUZ....", "....ZXWVVVUZ....", "....ZXWWZZUZ....", "....ZXWVVVUZ....", "....ZYVVVUUZ....", ".....ZZZZZZ....."); g.save("item/feeding_bottle");
+        g = new Img(16, 16, 85); g.art(0, 0, p, // hand bell: copper, with a wooden handle
+            ".......aa.......", "......ahga......", "......agfa......", "......agfa......", "......agea......", "......0650......", ".....ipnlji.....", "....ipnmmlki....", "....ionmmlki....", "....ionmmlki....", "...ipnnmmllji...", "...ionmmmllji...", "..ipnnmmmllkji..", ".ippponnmmllkji.", ".iiiiiii0iiiiii.", ".......0650....."); g.save("item/hand_bell");
+        g = new Img(16, 16, 86); // lasso: a coil of rope and the loop at its end
+        for (int k = 0; k < 2; k++) for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double dx = x + .5 - (k == 0 ? 10.6 : 6.4), dy = y + .5 - (k == 0 ? 5 : 9.6), d = Math.hypot(dx, dy), in = k == 0 ? 3 : 2.6, out = k == 0 ? 4.9 : 6.4; if (d < in || d > out) continue;
+            boolean edge = d < in + .5 || d > out - .6; int twist = (int) Math.floor((Math.atan2(dy, dx) * (k == 0 ? 3.2 : 4) + d * .9) % 2 + 2) % 2, strand = k == 1 && Math.abs(d - 4.5) < .45 ? 2 : 0; g.px(x, y, edge || strand > 0 ? rope[dx + dy < 0 ? 1 : 0] : rope[Math.max(1, (dx + dy < -2 ? 6 : dx + dy > 3 ? 3 : 5) - twist)]); }
+        g.art(10, 8, p, "IJJI", "JMLJ", "JLKJ", "IJJI"); g.save("item/lasso");
+        g = new Img(16, 16, 87); // fishing net: a hoop with a mesh, on a stick
+        for (int i = 0; i < 7; i++) { g.px(i, 15 - i, WOOD[6]); g.px(i + 1, 15 - i, WOOD[3]); g.px(i, 14 - i, WOOD[0]); }
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double dx = x + .5 - 9.9, dy = y + .5 - 6.1, d = Math.hypot(dx, dy); if (d < 4.9) { boolean a = Math.floorMod(x + y, 3) == 0, b = Math.floorMod(x - y, 3) == 0; if (a || b) g.px(x, y, a && b ? 0xffffff : a ? 0xd9d5cc : 0xb2ada3); } }
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double dx = x + .5 - 9.9, dy = y + .5 - 6.1, d = Math.hypot(dx, dy); if (d >= 4.9 && d < 6.2) g.px(x, y, COPPER[dx + dy < -4 ? 6 : dx + dy < 2 ? 4 : 2]); } g.save("item/fishing_net");
+        g = new Img(16, 16, 88); g.art(0, 0, p, // salvage hook: three steel claws on a chain
+            ".......AA.......", "......A..A......", "......A..A......", ".......AA.......", "......AHFA......", "......AGEA......", "A.....AGEA.....A", "HA....AGEA....AG", "AGA...AGEA...AGA", ".AFA..AGEA..AFA.", ".AGFA.AGEA.AFEA.", "..AGFAAGEAAFEA..", "...AGFFGFFFEA...", "....AAEFEDAA....", "......AEEA......", ".......AA......."); g.save("item/salvage_hook");
+        g = new Img(16, 16, 89); g.art(0, 0, p, // log tongs: two bent arms on a pin, with a log between them
+            ".AA..........AA.", "AHGA........AGFA", "AGFA........AFEA", ".AGFA......AFEA.", "..AGFA....AFEA..", "...AGFA..AFEA...", "....AGF0000A....", ".....A076530....", "....AFE5540GA...", "...AFEA000AGFA..", "..AFEA.aaaaAGFA.", "..AGEAahyyhaGFA.", "..AGFahywwyhaEA.", "...AGAhywwyhAA..", "....AaahyyhaA...", "......aaaaaa...."); g.save("item/log_tongs");
+    }
+
+    /** what makes a specialist in upkeep and at machines */
+    static void machineSpecialties() throws IOException {
+    }
+
+    /** what makes a specialist of those who deliver and serve */
+    static void deliverSpecialties() throws IOException {
+    }
+
+    /** what makes a specialist at sea, on the road and beside a sickbed */
+    static void transportSpecialties() throws IOException {
+    }
+
+    /** what of them shows on a Cogling, for client/Wear.java: plain materials, 16 x 8 each, in rows of four, and below them the round face of the shield */
+    static void specialtySheet() throws IOException {
+        Img g = new Img(64, 64, 77); int[] steel = {0x44474d, 0x5a5d62, 0x787c83, 0x969aa1, 0xb4b8be, 0xcfd3d8, 0xe6e9ec, 0xf6f8fa}, glue = {0x1d5526, 0x2f7a35, 0x3f9140, 0x4fa845, 0x66bd50, 0x82cf5e, 0xa6e27c, 0xc9f2a0};
+        int[][] plain = {steel, BRASS, COPPER, ANDESITE, glue, {0x6f8f94, 0x86a8ad, 0x9dc0c4, 0xb4d4d7, 0xc8e4e6, 0xdff3f2, 0xeefafa, 0xffffff}, WOOD, IRON,
+            {0x3b1d10, 0x532a17, 0x6b381f, 0x824729, 0x995734, 0xad6840, 0xc27d52, 0xd6966b} /* leather */, {0x5d4a2c, 0x77603a, 0x8f7548, 0xa68a57, 0xbb9f68, 0xcdb37c, 0xddc693, 0xebd9ae} /* rope */, {0x5f4216, 0x7a571f, 0x946c2b, 0xad8238, 0xc49847, 0xd6ad5a, 0xe5c174, 0xf1d594} /* wicker */, {0x4f1210, 0x6e1916, 0x8c211c, 0xa92b24, 0xc2392f, 0xd5503f, 0xe56f5a, 0xf19480} /* red */,
+            {0x9a958c, 0xb2ada3, 0xc8c3b9, 0xd9d5cc, 0xe7e4dd, 0xf0eee9, 0xf8f7f4, 0xffffff} /* white cloth */, {0xa8946a, 0xbfab80, 0xd2c096, 0xe0d0aa, 0xebdebc, 0xf2e8cd, 0xf8f1de, 0xfdf9ee} /* paper */, {0x7a4a0c, 0xa0660f, 0xc78614, 0xe3a41e, 0xf5bf33, 0xfdd655, 0xffe884, 0xfff6bd} /* gold */, {0x1b2f57, 0x25427a, 0x30569b, 0x3d6cb8, 0x4f84cf, 0x6a9ddf, 0x8bb7eb, 0xb0d1f4} /* blue */,
+            {0xb25a12, 0xcf7417, 0xe89023, 0xf7ab3a, 0xffc45a, 0xffd980, 0xffeaa9, 0xfff8d6} /* lamp */, {0x0e0e10, 0x16161a, 0x1f2024, 0x292a30, 0x34363d, 0x41434b, 0x50535c, 0x636670} /* coal */, {0x22401a, 0x305823, 0x3f702c, 0x4f8837, 0x629f45, 0x79b458, 0x95c873, 0xb5db95} /* green */, {0x5c6b64, 0x73847b, 0x8a9c92, 0xa0b2a7, 0xb4c5ba, 0xc7d6cc, 0xd9e5dd, 0xebf3ee} /* zinc */};
         for (int k = 0; k < plain.length; k++) for (int y = 0; y < 8; y++) for (int x = 0; x < 16; x++) g.px(16 * (k % 4) + x, 8 * (k / 4) + y, plain[k][Math.max(1, Math.min(7, 4 + (y % 5 == 0 ? 2 : y % 5 == 4 ? -1 : 0) + (g.r.nextInt(7) == 0 ? g.r.nextBoolean() ? 1 : -1 : 0)))]);
-        box(g, 0, 16, 1, 8, 8, (i, side, x, y, w, h) -> { i.rect(x, y, w, h, steel[3]); if (w == 8 && h == 8) { String[] face = {"..0sS10.", ".sbBBb1.", "sbBBBbb1", "SBBSSbd1", "sBBS1bd0", "1bbbbdd0", ".1bddd0.", "..1100.."}; i.art(x, y, Map.of('s', steel[5], 'S', steel[6], '1', steel[2], '0', steel[1], 'b', BRASS[4], 'B', BRASS[5], 'd', BRASS[3]), face); for (int b = 0; b < 8; b++) for (int q = 0; q < 8; q++) if (face[b].charAt(q) == '.') i.clear(x + q, y + b); } });
+        box(g, 0, 48, 1, 8, 8, (i, side, x, y, w, h) -> { i.rect(x, y, w, h, steel[3]); if (w == 8 && h == 8) { String[] face = {"..0sS10.", ".sbBBb1.", "sbBBBbb1", "SBBSSbd1", "sBBS1bd0", "1bbbbdd0", ".1bddd0.", "..1100.."}; i.art(x, y, Map.of('s', steel[5], 'S', steel[6], '1', steel[2], '0', steel[1], 'b', BRASS[4], 'B', BRASS[5], 'd', BRASS[3]), face); for (int b = 0; b < 8; b++) for (int q = 0; q < 8; q++) if (face[b].charAt(q) == '.') i.clear(x + q, y + b); } });
         g.save("entity/cogling/specialties");
     }
 

@@ -67,7 +67,10 @@ public class CoglingsClient {
 
     private static void setup() {
         java.util.List<Item> items = new java.util.ArrayList<>(java.util.List.of(ModRegistry.COGLING_ITEM.get(), ModRegistry.WINDING_DOCK_ITEM.get(), ModRegistry.PUNCH_CARD.get(), ModRegistry.JOB_BOARD_ITEM.get(), ModRegistry.HANDBOOK.get(), ModRegistry.ORDER_PAD.get(), ModRegistry.BRASS_POLE_ITEM.get()));
-        for (net.coglings.Upgrade u : net.coglings.Upgrade.values()) items.add(u.item());
+        for (net.coglings.Upgrade u : net.coglings.Upgrade.values()) {
+            items.add(u.item());
+            if (net.coglings.Specialty.of(u) != null) ItemDescription.useKey(u.item(), () -> "create_coglings.specialty"); // the same for all: what each makes of whom is said above it
+        }
         items.addAll(java.util.List.of(net.coglings.record.Records.BLANK.get(), net.coglings.record.Records.RECORD.get()));
         items.addAll(java.util.List.of(ModRegistry.CUBBY_ITEM.get()));
         for (Item i : items)

@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["S S", "T T", "SSS"], "key": {"S": {"item": "minecraft:stick"}, "T": {"item": "minecraft:string"}}, "result": {"id": "create_coglings:wicker_basket", "count": 1}}

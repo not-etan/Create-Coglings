@@ -220,7 +220,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private void fitBody() {
         float lost = getMaxHealth() - getHealth(), before = getMaxHealth();
         boolean plated = has(Upgrade.PLATING);
-        fit(Attributes.MAX_HEALTH, Math.min(1024, CoglingsConfig.HEALTH.get() + (plated ? CoglingsConfig.PLATING_HEALTH.get() : 0) + (specialty() instanceof Specialty s && s.has(training(), Talent.TOUGH) ? 10 : 0))); // whatever it is doing: a dent is not to come and go with its card
+        fit(Attributes.MAX_HEALTH, Math.min(1024, CoglingsConfig.HEALTH.get() + (plated ? CoglingsConfig.PLATING_HEALTH.get() : 0))); // whatever it is doing: a dent is not to come and go with its card
         fit(Attributes.ARMOR, Math.min(30, CoglingsConfig.ARMOR.get() + (plated ? CoglingsConfig.PLATING_ARMOR.get() : 0)));
         fit(Attributes.MOVEMENT_SPEED, CoglingsConfig.SPEED.get() * Math.sqrt(haste())); // a mob's real speed goes with the square of this
         fit(Attributes.FOLLOW_RANGE, Math.max(64, workRange() * 4 / 3)); // how far it looks for a way
@@ -234,7 +234,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     /** How many times as fast as a plain one it walks. */
-    double haste() { return (has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1) * (knows(Talent.BRISK) ? 1.15 : 1); }
+    double haste() { return has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1; }
 
     private void fit(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> what, double value) {
         var a = getAttribute(what);
@@ -1060,7 +1060,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** The game pushes the one behind the shield. That is no good for somebody who has to hold a place. */
     @Override
-    protected void blockUsingShield(LivingEntity attacker) { if (knows(Talent.SPIKED_RIM)) attacker.hurt(damageSources().thorns(this), 3); }
+    protected void blockUsingShield(LivingEntity attacker) {
+        if (knows(Talent.SPIKED_RIM)) attacker.hurt(damageSources().thorns(this), 3);
+        if (job instanceof net.coglings.entity.job.GuardJob g) g.moves().blocked();
+    }
 
     @Override
     protected void hurtCurrentlyUsedShield(float amount) {
@@ -1214,7 +1217,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** Pays for its work. Tension comes in whole numbers, some costs don't: the rest is owed until it adds up. */
     public void spend(double amount) {
-        owed += jukebox.save(amount) * (knows(Talent.THRIFTY) ? 0.8 : 1);
+        owed += jukebox.save(amount);
         setTension(tension - (int) owed);
         owed -= (int) owed;
     }
@@ -1533,7 +1536,6 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         Training t = training();
         if (specialty() == null || rank < 2 || rank >= Training.RANKS || rank > t.rank() || t.pick(rank) != 0 || side < 1 || side > 2) return;
         setTraining(t.with(rank, side));
-        award("step/talent");
         fitBody();
         level().broadcastEntityEvent(this, EVENT_SALUTE);
         AllSoundEvents.WRENCH_ROTATE.playOnServer(level(), blockPosition(), 0.8F, 1.5F);
@@ -2474,7 +2476,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     @Override
     public boolean isInvulnerableTo(DamageSource s) {
-        return super.isInvulnerableTo(s) || (isTuckedIn() || lost) && !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || s.is(HARMLESS) || s.getEntity() instanceof Player p && !obeys(p);
+        return super.isInvulnerableTo(s) || (isTuckedIn() || lost) && !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || s.is(HARMLESS) || !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && job instanceof net.coglings.entity.job.GuardJob g && g.moves().isCharging() && knows(Talent.HARD_HEAD) || s.getEntity() instanceof Player p && !obeys(p);
     }
 
     /** On a chain it swings right through the edge of each wheel on the way, which must not choke it. */

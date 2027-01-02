@@ -16,7 +16,10 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.phys.Vec3;
 
 /** The tide watcher with a diving bell: it stays with a diver, and everybody close to it can breathe. The air comes from what {@link Breath} has filled in. */
 final class Bell {
@@ -49,12 +52,20 @@ final class Bell {
         for (Player p : all) {
             p.setAirSupply(p.getMaxAirSupply());
             if (c.knows(Talent.CLEAR_WATER)) p.addEffect(new MobEffectInstance(MobEffects.CONDUIT_POWER, 100, 0, true, false, true), c);
+            if (c.knows(Talent.GOOD_FINS)) p.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 40, 0, true, false, true), c);
             if (!divers.add(p.getUUID())) continue;
             c.service().add(Job.MAINTAIN, 1);
             c.award("job/air");
             level.playSound(null, p.blockPosition(), SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.NEUTRAL, 0.6F, 1.2F);
         }
         c.mastery().learn(Job.MAINTAIN);
+        if (c.knows(Talent.BUBBLE_CURTAIN)) for (Mob m : level.getEntities(EntityTypeTest.forClass(Mob.class), c.getBoundingBox().inflate(r + 1), m -> m.isInWater() && GuardJob.isFoe(c, m) && m.distanceToSqr(c) < (r + 1) * (r + 1))) { // nobody swims in through it, and whoever is in is washed out
+            Vec3 out = m.position().subtract(c.position()).normalize().scale(0.55);
+            m.setDeltaMovement(out.x, out.y + 0.05, out.z);
+            m.hurtMarked = true;
+            m.stopUsingItem();
+            level.sendParticles(ParticleTypes.BUBBLE, m.getX(), m.getY() + 0.8, m.getZ(), 12, 0.3, 0.5, 0.3, 0.05);
+        }
         half += all.size();
         breath.air = Math.max(0, breath.air - half / 2);
         half %= 2;

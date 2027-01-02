@@ -127,6 +127,8 @@ public class GuardJob extends WorkJob {
 
     public CoglingStatus defend() { return isSpinning() ? spin() : fight(); }
 
+    public Moves moves() { return moves; }
+
     public boolean isSpinning() { return moves.isSpinning(); }
 
     private CoglingStatus spin() {
@@ -231,7 +233,7 @@ public class GuardJob extends WorkJob {
     private double rank(LivingEntity e) {
         double d = c.distanceToSqr(e);
         if (c.is(Specialty.RAM_PLATE) && Moves.isArcher(e)) return 0.1 * d;
-        if (isGunner() && c.is(Specialty.GLUE_POT) && !Blows.canStick(e)) d = 4 * d + 50; // somebody else first
+        if (isGunner() && c.is(Specialty.GLUE_POT) && !Plight.canStick(e)) d = 4 * d + 50; // somebody else first
         return d < 2.2 * 2.2 ? Math.min(d, 0.02 * e.getHealth()) : e instanceof Mob m && threatens(m) ? 0.25 * d : d;
     }
 
@@ -282,6 +284,7 @@ public class GuardJob extends WorkJob {
         c.setAt(e.getDisplayName());
         if (c.isPassenger()) c.stopRiding();
         if (isGunner() && supply.held(this::isAmmo) > 0 && shoot(e) instanceof CoglingStatus s) return s;
+        if (moves.slips(e)) return CoglingStatus.FIGHTING;
         Travel.Result way = approach.to(e, REACH);
         if (way == Travel.Result.FAILED) {
             ignored.put(e.getId(), c.level().getGameTime() + IGNORE);
@@ -301,7 +304,7 @@ public class GuardJob extends WorkJob {
             if (swing > 0) return CoglingStatus.FIGHTING;
             if (moves.whirl()) return CoglingStatus.FIGHTING;
             swing = moves.pause();
-            if (!moves.slam()) c.strike(e);
+            if (!moves.slam()) c.strike(e, moves.payBack());
         }
         c.spend(CoglingsConfig.BLOW_COST.get());
         if (!e.isAlive()) {
@@ -314,7 +317,7 @@ public class GuardJob extends WorkJob {
     // ------------------------------------------------------------------------------------------------ with a Potato Cannon
 
     private static final double RANGE = 10, RANGE_WIDE = 7, RANGE_LONG = 24, RANGE_SCOPE = 32;
-    private static final int ROUNDS = 16, SLOWER = 3, FEWEST = 30, CAREFUL = 60, WIDE = 45, PASSES = 40;
+    private static final int ROUNDS = 16, SLOWER = 3, FEWEST = 30, CAREFUL = 60, WIDE = 45, PASSES = 40, CROWD = 3;
     private boolean noAmmo;
     /** With Spud Saver every other shot is free, and this one is. */
     private boolean free;
@@ -357,13 +360,17 @@ public class GuardJob extends WorkJob {
             n++;
         }
         if (n == 0) return null;
-        if (blasts) for (LivingEntity one : all) if (one.distanceToSqr(c) < 3 * 3) one.knockback(1.2, c.getX() - one.getX(), c.getZ() - one.getZ());
+        if (blasts) for (LivingEntity one : all) if (one.distanceToSqr(c) < 3 * 3) {
+            one.knockback(1.2, c.getX() - one.getX(), c.getZ() - one.getZ());
+            Plight.stun(one);
+        }
         if (wide && c.level() instanceof net.minecraft.server.level.ServerLevel s) s.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, from.x, from.y - 0.1, from.z, 6, 0.1, 0.1, 0.1, 0.05);
         c.tool().hurtAndBreak(1, c, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
         c.swing(e.blockPosition().above());
         c.spend(CoglingsConfig.BLOW_COST.get() * (sharp || c.is(Specialty.GLUE_POT) ? 2 : n));
         c.mastery().learn(net.coglings.card.Job.GUARD);
         swing = Math.max(sharp ? CAREFUL : wide ? WIDE : FEWEST, SLOWER * pause);
+        if (n >= CROWD && c.knows(Talent.QUICK_HANDS)) swing /= 2;
         return CoglingStatus.FIGHTING;
     }
 
@@ -412,8 +419,11 @@ public class GuardJob extends WorkJob {
         shot.setPos(from.x + 0.5 * aim.x, from.y - 0.1, from.z + 0.5 * aim.z);
         shot.setDeltaMovement(aim.scale(speed));
         shot.setOwner(c);
-        Blows.mark(shot, sharp ? Blows.SHARP | (c.knows(Talent.SKEWER) ? Blows.SKEWER : 0)
-            : c.is(Specialty.GLUE_POT) ? Blows.GLUE | (c.knows(Talent.SPLASH) ? Blows.SPLASH : 0) | (c.knows(Talent.THICK_GLUE) ? Blows.THICK : 0) | (c.knows(Talent.EASY_TARGET) ? Blows.EASY : 0) : 0);
+        int bits = 0;
+        if (sharp) bits = Blows.SHARP | bit(Talent.SKEWER, Blows.SKEWER) | bit(Talent.OPENING_SHOT, Blows.OPENING) | bit(Talent.CLEAR_SHOT, Blows.CLEAR);
+        else if (c.is(Specialty.GLUE_POT)) bits = Blows.GLUE | bit(Talent.SPLASH, Blows.SPLASH) | bit(Talent.THICK_GLUE, Blows.THICK) | bit(Talent.EASY_TARGET, Blows.EASY) | bit(Talent.GUMMED_UP, Blows.GUMS) | bit(Talent.GROUNDED, Blows.GROUNDS);
+        else if (c.is(Specialty.WIDE_BARREL)) bits = bit(Talent.POINT_BLANK, Blows.CLOSE);
+        Blows.mark(shot, bits);
         c.level().addFreshEntity(shot);
         com.simibubi.create.content.equipment.potatoCannon.PotatoProjectileEntity.playLaunchSound(c.level(), from, type.soundPitch() * (sharp ? 0.7F : 1));
         free = !free && c.knows(Talent.SPUD_SAVER);
@@ -421,6 +431,8 @@ public class GuardJob extends WorkJob {
         if (!free) supply.use(s -> ItemStack.isSameItemSameComponents(s, same), 1);
         return type.reloadTicks();
     }
+
+    private int bit(Talent t, int bit) { return c.knows(t) ? bit : 0; }
 
     /** Null when it is whole again, or there is nothing to mend it with. */
     @Nullable

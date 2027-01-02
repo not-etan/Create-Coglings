@@ -51,6 +51,7 @@ final class SafetyLine {
             ship = on;
             if (on == null) return;
         }
+        Ring.fish(c);
         ServerLevel level = (ServerLevel) c.level();
         long now = level.getGameTime();
         if (c.tickCount % SOULS_EVERY == 0) {

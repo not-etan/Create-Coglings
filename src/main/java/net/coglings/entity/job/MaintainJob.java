@@ -198,6 +198,7 @@ public class MaintainJob extends WorkJob {
             if (task == null) {
                 CoglingStatus s = rebuild.tick();
                 if (s != null) return s;
+                if (Ring.fish(c)) return CoglingStatus.WORKING;
                 s = does(Trade.TIDE_WATCHER) ? breath.prepare(level) : null;
                 if (s != null) return s;
                 s = does(Trade.MOPPER) ? sponges.tick(level) : null;

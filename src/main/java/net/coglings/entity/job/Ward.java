@@ -3,6 +3,7 @@ package net.coglings.entity.job;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import net.coglings.Talent;
 import net.coglings.card.Job;
@@ -15,16 +16,17 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /** The nurse with a hot water bottle: it goes to nobody, but whoever rests beside it slowly gets well. */
 final class Ward {
-    private static final int SECOND = 20, BEAT = 80, MOST = 6, COST = 40, GLOW = 6000, GLOW_REST = 12000;
+    private static final int SECOND = 20, BEAT = 80, MOST = 6, COST = 40, GLOW = 6000, GLOW_REST = 12000, FED = 14;
     private static final double NEAR = 4, WIDE = 8;
     private static final String GLOWED = "create_coglings:glowed";
     private final Cogling c;
     /** Who is there: where, seen from the nurse, since when, and when they got something last. */
-    private static final class Guest { Vec3 at; long since, got; boolean ill; }
+    private static final class Guest { Vec3 at; long since, got, sipped; boolean ill; }
     private final Map<UUID, Guest> guests = new HashMap<>();
     private boolean busy;
 
@@ -44,6 +46,13 @@ final class Ward {
         guests.keySet().removeIf(id -> there.stream().noneMatch(e -> e.getUUID().equals(id)));
         busy = false;
         int n = 0;
+        if (c.knows(Talent.WARM_GEARS) && c.tickCount % BEAT == 0) for (Cogling o : level.getEntitiesOfClass(Cogling.class, c.getBoundingBox().inflate(r, 2, r), o -> o.isAlive() && o.getHealth() < o.getMaxHealth() && Objects.equals(o.getOwnerUUID(), c.getOwnerUUID()))) {
+            busy = true;
+            o.patch(1);
+            c.spend(COST);
+            c.mastery().learn(Job.MAINTAIN);
+            level.sendParticles(ParticleTypes.CLOUD, o.getX(), o.getY() + 0.6, o.getZ(), 3, 0.2, 0.2, 0.2, 0.01);
+        }
         for (LivingEntity e : there) {
             Vec3 at = e.position().subtract(c.position()); // both may be on a ship
             Guest g = guests.computeIfAbsent(e.getUUID(), x -> new Guest());
@@ -53,6 +62,14 @@ final class Ward {
                 g.since = now;
             }
             if (e.getLastDamageSource() != null) g.since = now; // forgotten after two seconds
+            if (e instanceof Player p && c.knows(Talent.HOT_COCOA) && p.getFoodData().getFoodLevel() < FED && now - g.since >= BEAT && now - g.sipped >= (settled && c.knows(Talent.DEEP_REST) ? BEAT / 2 : BEAT)) {
+                g.sipped = now;
+                p.getFoodData().eat(1, 0.5F);
+                c.spend(COST);
+                busy = true;
+                level.playSound(null, p.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.NEUTRAL, 0.4F, 1);
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, p.getX(), p.getY() + 1.2, p.getZ(), 3, 0.3, 0.3, 0.3, 0);
+            }
             if (e.getHealth() >= e.getMaxHealth()) {
                 if (g.ill) well(level, e, now);
                 g.ill = false;

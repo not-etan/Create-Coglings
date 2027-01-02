@@ -5,6 +5,7 @@ import net.coglings.Talent;
 import net.coglings.card.Job;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
+import net.coglings.entity.Toss;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -15,14 +16,19 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 
 /** The tide watcher with a life ring: whoever is running out of air is pulled up to the surface. Sneaking says no, and whoever swims down on purpose sneaks anyway. */
 public final class Ring {
-    private static final int LONG = 160, COST = 100, ROOF = 64;
-    private static final double REACH = 4, REACH_LONG = 14, PULL = 0.3, UP = 0.42;
+    private static final int LONG = 160, COST = 100, ROOF = 64, LAND_COST = 150, LAND_REST = 60, FISH_COST = 20, FLOATS = 100;
+    private static final double REACH = 4, REACH_LONG = 14, PULL = 0.3, UP = 0.42, LANDS = 8, FISHES = 12, BRINGS = 32;
+    /** On whoever has been caught: until when nobody does it again. */
+    private static final String LANDED = "create_coglings:landed";
     private final Cogling c;
     private int pulling;
 
@@ -80,6 +86,48 @@ public final class Ring {
         pulling = 0;
         saved(c, e, COST);
         return CoglingStatus.WORKING;
+    }
+
+    /** The ring is there before they hit the ground. */
+    public static void lands(LivingFallEvent e) {
+        LivingEntity v = e.getEntity();
+        if (!(v.level() instanceof ServerLevel level) || e.getDistance() < 4 || v.getPersistentData().getLong(LANDED) > level.getGameTime()) return;
+        for (Cogling c : level.getEntitiesOfClass(Cogling.class, v.getBoundingBox().inflate(2 * LANDS), c -> c.knows(Talent.SOFT_LANDING) && c.isAwake())) {
+            double r = c.knows(Talent.LONG_LINE) ? 2 * LANDS : LANDS;
+            if (!isInNeed(c, v) || c.distanceToSqr(v) > r * r) continue;
+            e.setCanceled(true);
+            v.fallDistance = 0;
+            v.getPersistentData().putLong(LANDED, level.getGameTime() + LAND_REST);
+            Toss.show(c, v.blockPosition(), new ItemStack(net.coglings.Upgrade.LIFE_RING.item()), false);
+            c.lookAt(v, 90, 60);
+            c.spend(LAND_COST);
+            if (c.trade() != null && c.trade().job != null) c.service().add(c.trade().job, 1);
+            c.award("job/rescue");
+            level.playSound(null, v.blockPosition(), SoundEvents.WOOL_FALL, SoundSource.NEUTRAL, 1, 0.8F);
+            level.sendParticles(ParticleTypes.POOF, v.getX(), v.getY() + 0.1, v.getZ(), 12, 0.5, 0.05, 0.5, 0.03);
+            return;
+        }
+    }
+
+    /** What has been floating in the water for a while goes to the nearest player of its crew. What a stream carries along is meant to go where it goes. */
+    public static boolean fish(Cogling c) {
+        if (!c.knows(Talent.FISH_IT_OUT) || c.tickCount % 10 != 0) return false;
+        ServerLevel level = (ServerLevel) c.level();
+        double r = c.knows(Talent.LONG_LINE) ? 2 * FISHES : FISHES;
+        for (ItemEntity i : level.getEntitiesOfClass(ItemEntity.class, c.getBoundingBox().inflate(r, 6, r), i -> i.isAlive() && i.isInWater() && i.getAge() > FLOATS && !i.hasPickUpDelay() && i.getDeltaMovement().horizontalDistanceSqr() < 1e-3 && c.hasLineOfSight(i))) {
+            if (!(level.getNearestPlayer(c.getX(), c.getY(), c.getZ(), BRINGS, p -> p instanceof Player q && !q.isSpectator() && c.obeys(q)) instanceof Player p)) return false;
+            Toss.show(c, i.blockPosition(), i.getItem(), true);
+            level.sendParticles(ParticleTypes.SPLASH, i.getX(), i.getY() + 0.3, i.getZ(), 10, 0.2, 0.1, 0.2, 0.1);
+            i.teleportTo(p.getX(), p.getY() + 0.3, p.getZ());
+            i.setDeltaMovement(Vec3.ZERO);
+            c.lookAt(p, 90, 60);
+            c.swing(p.blockPosition());
+            c.spend(FISH_COST);
+            if (c.trade() != null && c.trade().job != null) c.mastery().learn(c.trade().job);
+            level.playSound(null, p.blockPosition(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.NEUTRAL, 0.6F, 1.1F);
+            return true;
+        }
+        return false;
     }
 
     /** What comes after every rescue, here and overboard. */

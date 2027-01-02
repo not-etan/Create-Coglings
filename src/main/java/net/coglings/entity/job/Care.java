@@ -65,10 +65,11 @@ public final class Care {
     static final String WARMED = "create_coglings:warmed";
     /** On the player: when smelling salts can bring them back again. */
     private static final String SALTS = "create_coglings:salts", BREWED = "create_coglings:brewed";
-    private static final Predicate<ItemStack> POTIONS = Care::heals, MEALS = Care::isMeal, BREWS = Care::strengthens, MEDICINE = s -> heals(s) || isMeal(s), SHOTS = s -> heals(s) || strengthens(s);
+    private static final Predicate<ItemStack> POTIONS = Care::heals, MEALS = Care::isMeal, BREWS = Care::strengthens, MEDICINE = s -> heals(s) || isMeal(s), SHOTS = s -> heals(s) || strengthens(s), STINGS = s -> heals(s) && has(s, MobEffects.HEAL);
     /** What is in the bag when it sets out. */
-    private static final int FLASKS = 2, MEALS_ALONG = 8, SLUNG = 3;
-    private static final int ALONG = 10, AROUND = 4, THROWS = 8, THROWS_FAR = 16, FLING = 10, FLING_REST = 40, FLING_COST = 60, FIGHT = 100, BREW_REST = 1200, DAY = 24000, SALTS_COST = 400;
+    private static final int FLASKS = 2, FLASKS_DEEP = 3, MEALS_ALONG = 8, MEALS_DEEP = 12, SLUNG = 3;
+    private static final int ALONG = 10, AROUND = 4, THROWS = 8, THROWS_FAR = 16, FLING = 10, FLING_REST = 40, FLING_COST = 60, FIGHT = 100, BREW_REST = 1200, DAY = 24000, SALTS_COST = 400, AFTERTASTE = 200;
+    private static final double DASH = 1.4;
     private final Cogling c;
     private final WorkJob job;
     private final List<WorkPoint> work;
@@ -81,6 +82,8 @@ public final class Care {
     @Nullable private Player along;
     private boolean calm = true, halfLeft;
     private int rest;
+    /** One of the undead that is about to get a flask it won't like. */
+    @Nullable private Mob aim;
     @Nullable private Case now;
     private int age, hands, look, stalled;
     private double nearest = Double.MAX_VALUE;
@@ -104,6 +107,11 @@ public final class Care {
     }
 
     private static BlockPos key(LivingEntity e) { return new BlockPos(e.getId(), -100001, 0); }
+
+    private static boolean has(ItemStack s, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> what) {
+        for (MobEffectInstance e : s.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getAllEffects()) if (e.is(what)) return true;
+        return false;
+    }
 
     private static boolean heals(ItemStack s) {
         if (!s.is(Items.POTION) && !s.is(Items.SPLASH_POTION)) return false;
@@ -233,7 +241,7 @@ public final class Care {
             choose(level);
         }
         if (rest > 0) rest--;
-        if (now == null) return along != null ? null : c.is(Specialty.DOCTORS_BAG) ? pack(MEDICINE, FLASKS, MEALS_ALONG) : c.is(Specialty.FLASK_SLING) ? pack(SHOTS, SLUNG, 0) : supply.giveBack(s -> true);
+        if (now == null) return along != null ? null : c.is(Specialty.DOCTORS_BAG) ? c.knows(Talent.DEEP_POCKETS) ? pack(MEDICINE, FLASKS_DEEP, MEALS_DEEP) : pack(MEDICINE, FLASKS, MEALS_ALONG) : c.is(Specialty.FLASK_SLING) ? pelts(level) ? CoglingStatus.FIGHTING : pack(SHOTS, SLUNG, 0) : supply.giveBack(s -> true);
         if (++age > PATIENCE) {
             giveUp(level);
             return CoglingStatus.WORKING;
@@ -266,6 +274,7 @@ public final class Care {
                     nearest = d;
                     stalled = 0;
                 } else if (++stalled > STALLED) giveUp(level); // somebody who can't be pushed is in the way: first the others, and from there it may be easier
+                if (now != null && c.knows(Talent.ON_THE_DOUBLE) && health(now.who) < BAD) dash(level);
                 return CoglingStatus.WALKING;
             }
             case FAILED -> { giveUp(level); return CoglingStatus.UNREACHABLE; }
@@ -304,8 +313,7 @@ public final class Care {
 
     /** Near enough, in sight, and nobody beside them whom a healing potion would do good as well. What makes stronger goes only to the one it is for. */
     private boolean mayThrow(ServerLevel level, LivingEntity e, boolean brew) {
-        double far = c.knows(Talent.LONG_THROW) ? THROWS_FAR : THROWS;
-        return c.distanceToSqr(e) <= far * far && c.hasLineOfSight(e) && (brew || level.getEntities(EntityTypeTest.forClass(Mob.class), e.getBoundingBox().inflate(4, 2, 4), m -> GuardJob.isFoe(c, m) && !m.isInvertedHealAndHarm()).isEmpty());
+        return reaches(e) && (brew || level.getEntities(EntityTypeTest.forClass(Mob.class), e.getBoundingBox().inflate(4, 2, 4), m -> GuardJob.isFoe(c, m) && !m.isInvertedHealAndHarm()).isEmpty());
     }
 
     private void fling(ServerLevel level, Case now) {
@@ -335,6 +343,29 @@ public final class Care {
         double t = Math.clamp(way.horizontalDistance() / 0.6, 8, 28), s = (1 - Math.pow(0.99, t)) * 100;
         p.setDeltaMovement(way.x / s, (way.y + 5 * (t - s)) / s, way.z / s);
         level.addFreshEntity(p);
+    }
+
+    /** With nobody to look after it spends its flasks on the undead, who get hurt by what heals others. One it keeps. */
+    private boolean pelts(ServerLevel level) {
+        if (!c.knows(Talent.BITTER_PILL)) return false;
+        if (aim != null && (!aim.isAlive() || !reaches(aim))) aim = null;
+        if (aim == null && look == LOOK_EVERY) for (Mob m : level.getEntities(EntityTypeTest.forClass(Mob.class), c.getBoundingBox().inflate(reach(), 6, reach()), m -> m.isInvertedHealAndHarm() && GuardJob.isFoe(c, m) && reaches(m))) if (aim == null || c.distanceToSqr(m) < c.distanceToSqr(aim)) aim = m;
+        if (aim == null || supply.held(STINGS) < 2 && !(c.knows(Talent.HALF_FLASKS) && !halfLeft && supply.held(STINGS) > 0)) return false;
+        c.travel().stop();
+        c.lookAt(aim, 90, 60);
+        if (rest > 0 || ++hands < FLING) return true;
+        hands = 0;
+        fling(level, new Case(aim, Cure.POTION));
+        aim = null;
+        return true;
+    }
+
+    private double reach() { return c.knows(Talent.LONG_THROW) ? THROWS_FAR : THROWS; }
+    private boolean reaches(LivingEntity e) { return c.distanceToSqr(e) <= reach() * reach() && c.hasLineOfSight(e); }
+
+    private void dash(ServerLevel level) {
+        c.getNavigation().setSpeedModifier(DASH);
+        if (c.tickCount % 3 == 0) level.sendParticles(ParticleTypes.CLOUD, c.getX(), c.getY() + 0.1, c.getZ(), 1, 0.1, 0, 0.1, 0.01);
     }
 
     /** They catch it and drink it up, in the middle of a fight: in a cloud it would do the foes around them good as well. */
@@ -412,6 +443,11 @@ public final class Care {
 
     private void done(ServerLevel level, LivingEntity e) {
         c.act(Ships.blockAt(e));
+        if (!isPatient(e)) { // one of the undead
+            c.mastery().learn(Job.MAINTAIN);
+            return;
+        }
+        if (c.knows(Talent.SWEET_AFTERTASTE)) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, AFTERTASTE, 0), c);
         c.service().add(Job.MAINTAIN, 1);
         c.award("job/medic");
     }

@@ -37,6 +37,10 @@ final class Plan {
     private ItemStack read = ItemStack.EMPTY;
     private final List<Lost> todo = new ArrayList<>();
     private final Set<BlockPos> wanted = new HashSet<>();
+    /** For those who dig: what the plan wants empty, and the lowest blocks of it in each column. */
+    private final Set<BlockPos> hollow = new HashSet<>();
+    private final List<BlockPos> under = new ArrayList<>();
+    private static final int MOST_DUG = 8192;
     private int all, left, inTheWay, skipped;
     private boolean broken, done;
 
@@ -71,6 +75,8 @@ final class Plan {
         read = tool.copy();
         todo.clear();
         wanted.clear();
+        hollow.clear();
+        under.clear();
         all = left = inTheWay = skipped = 0;
         broken = done = false;
         if (!is(tool) || !net.coglings.CoglingsConfig.PLANS.get()) return;
@@ -85,6 +91,7 @@ final class Plan {
             long now = level.getGameTime();
             while (todo.size() < MOST && printer.advanceCurrentPos() && printer.getPrintStage() != SchematicPrinter.PrintStage.ENTITIES)
                 printer.handleCurrentTarget((pos, state, be) -> {
+                    if (state.isAir() && hollow.size() < MOST_DUG) hollow.add(pos.immutable());
                     if (state.isAir() || state.is(Wreckage.LEFT_ALONE) || isSecondHalf(state)) return;
                     List<ItemStack> cost = be == null ? costs.computeIfAbsent(state, s -> orNone(Wreckage.cost(level, pos, s, null))) : orNone(Wreckage.cost(level, pos, state, be));
                     if (cost.isEmpty()) { // nothing a Cogling could hold in its arms: fluids, fire, a belt
@@ -100,6 +107,7 @@ final class Plan {
         }
         todo.sort(Comparator.comparingInt(l -> l.pos().getY()));
         for (Lost l : todo) wanted.add(l.pos());
+        if (!todo.isEmpty()) for (Lost l : todo) if (l.pos().getY() == todo.get(0).pos().getY() && l.state().isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) under.add(l.pos());
         all = left = todo.size();
     }
 
@@ -119,6 +127,18 @@ final class Plan {
         }
     }
 
+    List<BlockPos> under() { return under; }
+
+    /** Earth and rock where the plan wants something else, or nothing. */
+    List<BlockPos> natural(ServerLevel level) {
+        List<BlockPos> l = new ArrayList<>();
+        for (BlockPos p : hollow) if (level.isLoaded(p) && isNatural(level, p)) l.add(p);
+        for (Lost t : todo) if (level.isLoaded(t.pos()) && isNatural(level, t.pos()) && !level.getBlockState(t.pos()).is(t.state().getBlock())) l.add(t.pos());
+        return l;
+    }
+
+    private static boolean isNatural(ServerLevel level, BlockPos p) { return level.getBlockState(p).is(Ground.NATURAL) || level.getBlockState(p).is(Ground.ORES); }
+
     /** What is still to be built, the lowest first. Looks at the world for each block, so it is asked every two seconds and not every tick. */
     List<Lost> pending(ServerLevel level) {
         read(level);
@@ -135,7 +155,7 @@ final class Plan {
                 continue;
             }
             BlockState now = level.getBlockState(l.pos());
-            if (now.is(l.state().getBlock())) { // there it is, however it got there
+            if (now.is(l.state().getBlock()) || Weathering.is(now, l.state())) { // there it is, however it got there
                 it.remove();
                 wanted.remove(l.pos());
                 continue;

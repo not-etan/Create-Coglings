@@ -51,7 +51,7 @@ final class Relics {
     }
 
     @Nullable
-    private static Direction bare(Level level, BlockPos pos) {
+    static Direction bare(Level level, BlockPos pos) {
         for (Direction d : new Direction[] {Direction.UP, Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST}) if (!level.getBlockState(pos.relative(d)).isSolidRender(level, pos.relative(d))) return d;
         return null;
     }

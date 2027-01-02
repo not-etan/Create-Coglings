@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import net.coglings.entity.Cogling;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -37,6 +38,25 @@ public final class Tended {
     /** Raised on the bottle by somebody who knows how: it gives more all its life. And one that finds its way home. */
     public static final String RAISED = "create_coglings.well_raised", HOMEBODY = "create_coglings.homebody";
 
+    private static final int CREW = 10, ASK_EVERY = 40;
+    private record Asked(long when, java.util.List<Cogling> mates) {}
+    private static final Map<Cogling, Asked> ASKED = new WeakHashMap<>();
+
+    /** Others of its own crew in the same field: what they can do is good for the field, not only for the plants that they see to themselves. */
+    static java.util.List<Cogling> mates(Cogling c) {
+        long now = c.level().getGameTime();
+        Asked a = ASKED.get(c);
+        if (a == null || now - a.when >= ASK_EVERY || now < a.when) ASKED.put(c, a = new Asked(now, c.level().getEntitiesOfClass(Cogling.class, c.getBoundingBox().inflate(CREW, 3, CREW), o -> o != c && (o.is(net.coglings.Specialty.SEED_DRILL) || o.is(net.coglings.Specialty.COMPOST_DRUM)) && java.util.Objects.equals(o.getOwnerUUID(), c.getOwnerUUID()))));
+        return a.mates;
+    }
+
+    /** By itself or with the help of a mate. */
+    static boolean knows(Cogling c, net.coglings.Talent t) {
+        if (c.knows(t)) return true;
+        for (Cogling o : mates(c)) if (o.isAlive() && !o.isPaused() && o.tension() > 0 && o.knows(t)) return true;
+        return false;
+    }
+
     static boolean grows(BlockState s) {
         return s.getBlock() instanceof CropBlock || s.getBlock() instanceof StemBlock || s.getBlock() instanceof NetherWartBlock || s.getBlock() instanceof CocoaBlock || s.getBlock() instanceof SweetBerryBushBlock || s.is(BlockTags.SAPLINGS);
     }
@@ -50,8 +70,11 @@ public final class Tended {
     }
 
     /** Water for a plant and the eight around it. */
-    static void water(ServerLevel level, BlockPos at) {
-        for (BlockPos p : BlockPos.betweenClosed(at.offset(-1, 0, -1), at.offset(1, 0, 1))) nudge(level, p);
+    static void water(ServerLevel level, BlockPos at) { water(level, at, 1); }
+
+    /** What a mate has planted only gets a little of it. */
+    static void water(ServerLevel level, BlockPos at, int wide) {
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-wide, 0, -wide), at.offset(wide, 0, wide))) nudge(level, p);
         level.sendParticles(ParticleTypes.SPLASH, at.getX() + 0.5, at.getY() + 0.3, at.getZ() + 0.5, 12, 0.7, 0.1, 0.7, 0);
     }
 

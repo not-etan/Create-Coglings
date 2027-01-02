@@ -107,7 +107,11 @@ The averages were measured in the game over 21,000 ticks each. None of them ran 
 - A player who takes over the crank gets the player's 32 RPM and 256 SU.
 
 ## Upgrades
-Right-click a Cogling with an upgrade to build it in. It has three slots (`slots`). Shears take the last one off again and give it back. A pack that isn't empty only comes off while you sneak, and what is in it is lost. A herder without Shears keeps the first pair for the sheep, also when herding is its spare-time job. They show on the body, in goggles, Jade and the item's tooltip.
+Right-click a Cogling with an upgrade to build it in. It has three slots (`slots`), and **one more just for equipment** (`equipmentSlot`).
+
+Equipment is what some trades can't work without, such as Brass Plating for a Guard, so needing it costs nobody an upgrade. A second piece of equipment takes one of the three slots. A Cogling that lacks its equipment stands still and names it, in the goggles, in Jade and when you right-click it with an empty hand.
+
+With an upgrade in your hand, a line above the hotbar says whether it fits the Cogling you look at, and with Shears which one would come off (display setting `cardHints`). Shears take the last one off again and give it back. A pack that isn't empty only comes off while you sneak, and what is in it is lost. A herder without Shears keeps the first pair for the sheep, also when herding is its spare-time job. All of them show on the body, in goggles, Jade and the item's tooltip.
 
 | Upgrade | Effect | Made of |
 | --- | --- | --- |
@@ -116,18 +120,21 @@ Right-click a Cogling with an upgrade to build it in. It has three slots (`slots
 | Crank Speedometer | cranks at up to 64 RPM instead of 32 | Speedometer, 3 brass sheets, electron tube |
 | Farsight Lens | works up to 96 blocks away instead of 48, looks 64 blocks far for a dock instead of 32 | spyglass, polished rose quartz, 2 brass sheets |
 | Quickstep Gears | walks 50% faster, for 25% more winding per second, so 17% less per block | cogwheel, large cogwheel, copper sheet, brass sheet |
-| Brass Plating | +6 hearts, +5 armor; needed for guards | 7 brass sheets, iron sheet |
+| Signal Whistle | calls guards and mechanics from up to 32 blocks away; in your hand it works like a bell | 3 brass sheets, copper sheet, string |
+| Duty Roster | holds a second card, for when there is nothing to do on the first | 2 Punch Cards, Clipboard, brass sheet |
+| Pocket Jukebox | plays records; your Coglings within 12 blocks walk 10% faster and use 10% less winding ([Music](#music)) | jukebox, 2 brass sheets, copper sheet, cogwheel |
+| Equipment | Effect | Made of |
+| --- | --- | --- |
+| Brass Plating | +6 hearts, +5 armor; every Guard and Spudslinger needs it | 7 brass sheets, iron sheet |
+| Crafting Kit | makes what you order with an [Order Pad](#orders-and-packages), at the benches marked on its card; every Cook and Crafter needs it | Crafting Table, Brass Hand, 2 brass sheets, cogwheel |
+| Sealed Joints | swims, up and down as well, as fast as it walks; works at marks in open water; no current moves it; every Mopper and Tide Watcher needs them | 4 dried kelp, 2 copper sheets, slimeball |
 | Tank Pack | carries fluids for a Hauler: 12 buckets of one kind | Fluid Tank, 2 copper sheets, 2 leather |
 | Winding Pack | for a Mechanic: holds 48,000 winding from a dock and winds others with it where they work, about four of them from half to full | copper ingot, zinc ingot, 4 brass sheets, block of redstone, electron tube |
 | Grip Soles (only with Sable) | holds on to a deck tilted up to 70 degrees and works what it reaches from there; no knockback | 2 leather, 2 slimeballs, copper sheet |
-| Sealed Joints | swims, up and down as well, as fast as it walks; works at marks in open water; no current moves it | 4 dried kelp, 2 copper sheets, slimeball |
-| Signal Whistle | calls guards and mechanics from up to 32 blocks away; in your hand it works like a bell | 3 brass sheets, copper sheet, string |
-| Duty Roster | holds a second card, for when there is nothing to do on the first | 2 Punch Cards, Clipboard, brass sheet |
-| Crafting Kit | makes what you order with an [Order Pad](#orders-and-packages), at the benches marked on its card | Crafting Table, Brass Hand, 2 brass sheets, cogwheel |
 
 There is only room for one pack: Tank or Winding.
 
-Good pairs: Speedometer + Mainspring for a cranker (half the trips to the dock, about 9% more power on average at 32 RPM and 17% at 64), Frame + Gears for a carrier, Lens + Gears for a big farm, Soles + Plating for a deckhand.
+Good pairs: Speedometer + Mainspring for a cranker (half the trips to the dock, about 9% more power on average at 32 RPM and 17% at 64), Frame + Gears for a carrier, Lens + Gears for a big farm, Sealed Joints + Brass Plating for a wet and dangerous place (one of them in the slot for equipment).
 
 **Winding Pack.** It makes a Mechanic the one who keeps a crew running. When there is nothing else to do it goes to a Winding Dock and fills the pack, then winds everyone around its mark who is down to half a spring, whoever has least left first. They go on working meanwhile; someone who is walking stops for a moment. Crankers need not leave the crank for a dock any more: measured in the game over 20 minutes, four crankers with one mechanic and a dock at 64 RPM were at work 98 to 99.9% of the time, and 86% without the pack.
 - **What it holds:** 48,000 winding, two full springs (`packWinding`). Four crankers at 32 RPM use that up in a little over 2 minutes, so the mechanic is back at the dock regularly, and a Precision Mainspring takes twice as much to fill.
@@ -407,7 +414,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | Group | What can be set (default) |
 | --- | --- |
 | `power` | Strength at a crank `crankOutput` (2 = 512 SU at 32 RPM, a player makes 256), cost of cranking (4), fastest speed without a Speedometer (32), how quickly the cost grows with speed `costOfSpeed` (1) |
-| `upgrades` | Slots (3), and what each upgrade does: winding (x2), items per trip (64), fastest cranking (64), range (x2), walking speed (x1.5) and its cost (x1.25), tank (12,000 mB), Winding Pack (48,000 winding), extra health (12) and armor (5), steepest deck (70), how far music reaches (12) and what it does (+10% walking speed, -10% winding), how far the whistle calls (32), swimming speed (x1) |
+| `upgrades` | Slots (3), one more for equipment (on), and what each upgrade does: winding (x2), items per trip (64), fastest cranking (64), range (x2), walking speed (x1.5) and its cost (x1.25), tank (12,000 mB), Winding Pack (48,000 winding), extra health (12) and armor (5), steepest deck (70), how far music reaches (12) and what it does (+10% walking speed, -10% winding), how far the whistle calls (32), swimming speed (x1) |
 | `windingDock` | Winding time `windingTime` (45 seconds), stress `stressImpact` (2 SU per RPM), what rotation (0.25) and fuel (12, 0 = no fuel) store, the dock's own spring (48,000) |
 | `spring` | Full spring (24,000), when they look for a dock (20%), winding by hand (240 per turn, so 20 seconds for a full spring; 0 = docks only) and its hunger, cost of walking (1), driving (2), steering (1) and each action (10), what Maintenance gives (3,000) |
 | `body` | Items per trip (16), walking speed (0.25), health (20), armor (8), repair per alloy (5) |

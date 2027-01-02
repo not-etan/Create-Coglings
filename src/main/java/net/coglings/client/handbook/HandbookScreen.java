@@ -342,9 +342,13 @@ public class HandbookScreen extends Screen {
         for (int i = 0; i < hits.size() && y + 21 <= top + BOTTOM; i++, y += 21) addRenderableWidget(new Row(r, y, hits.get(i)));
     }
 
+    private static String about(Chapter c) {
+        return say("chapter." + c.name().toLowerCase(Locale.ROOT) + ".text" + (c == Chapter.UPGRADES && !net.coglings.Upgrade.hasEquipmentSlot() ? ".same" : ""));
+    }
+
     private void contents(Chapter c) {
         int x = px(0), y = heading(c.title(), 0, top + TOP);
-        y = write(say("chapter." + c.name().toLowerCase(Locale.ROOT) + ".text"), x, y, WIDE) + 6;
+        y = write(about(c), x, y, WIDE) + 6;
         if (c.isWork()) { // everybody who does this kind of work, side by side
             int py = y;
             List<Trade> crew = c.entries.stream().map(e -> e.trade).filter(t -> t != null && t.hasHat()).toList();
@@ -367,28 +371,17 @@ public class HandbookScreen extends Screen {
         if (!c.isWork() && c.entries.get(c == Chapter.CREWS ? 2 : 0).scene instanceof Diorama d) picture(d, x, y);
     }
 
-    /** Fourteen are too many for one list: in three families, by who can use them, and by name only. */
+    /** On the left what some trades can't do without, on the right what anyone is better with. By name only. */
     private void upgrades(Chapter c, int x, int y) {
-        String[] families = {"any", "work", "crew"};
-        int page = 0;
-        for (int f = 0; f < 3; f++) {
-            int family = f;
-            List<Entry> in = c.entries.stream().filter(e -> family(e.upgrade) == family).toList();
-            if (f == 1) {
-                page = 1;
-                y = top + TOP;
-            }
-            y = heading(Component.translatable(Handbook.KEY + "chapter.upgrades." + families[f]), page, y) - 1;
-            for (Entry e : in) {
+        for (int page = 0; page < 2; page++) {
+            boolean equipment = page == 0;
+            y = heading(Component.translatable(Handbook.KEY + "chapter.upgrades." + (equipment ? "equipment" : "any")), page, equipment ? y : top + TOP) - 1;
+            for (Entry e : c.entries) {
+                if (e.upgrade.isEquipment() != equipment) continue;
                 addRenderableWidget(new Row(px(page), y, e, 17));
                 y += 17;
             }
-            y += 7;
         }
-    }
-
-    private static int family(net.coglings.Upgrade u) {
-        return switch (u) { case FRAME, SPEEDOMETER, TANK, BATTERY, KIT -> 1; case ROSTER, WHISTLE, JUKEBOX -> 2; default -> 0; };
     }
 
     private void picture(Diorama d, int x, int y) {
@@ -637,7 +630,7 @@ public class HandbookScreen extends Screen {
         Group(int x, int y, Chapter c) {
             super(x, y, 66, 33, c.title(), () -> go(new Spread(c, null, 0)));
             chapter = c;
-            setTooltip(Tooltip.create(Component.literal(Words.plain(say("chapter." + c.name().toLowerCase(Locale.ROOT) + ".text")))));
+            setTooltip(Tooltip.create(Component.literal(Words.plain(about(c)))));
         }
 
         @Override

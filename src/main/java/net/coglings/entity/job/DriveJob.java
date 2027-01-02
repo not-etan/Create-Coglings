@@ -124,7 +124,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
     @Override
     public CoglingStatus tick() {
         if (track == null) return CoglingStatus.NOTHING;
-        if (!Cars.exist() || !mayDrive()) return CoglingStatus.UNFIT;
+        if (!Cars.exist() || !mayDrive()) return CoglingStatus.FORBIDDEN;
         Entity v = c.getVehicle();
         if (!Cars.isCar(v)) return board();
         if (v.getFirstPassenger() != c) { // someone took the wheel

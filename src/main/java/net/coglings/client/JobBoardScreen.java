@@ -1,8 +1,11 @@
 package net.coglings.client;
 
+import javax.annotation.Nullable;
+import net.coglings.Upgrade;
 import net.coglings.board.JobBoardBlockEntity;
 import net.coglings.board.JobBoardMenu;
 import net.coglings.card.PunchCardItem;
+import net.coglings.card.Trade;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -48,8 +51,28 @@ public class JobBoardScreen extends AbstractContainerScreen<JobBoardMenu> {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
+        for (int i = 0; i < JobBoardBlockEntity.SLOTS; i++) {
+            Upgrade u = asked(i);
+            int x = partX(i), y = rowY(i) + 9;
+            if (u == null) continue;
+            g.pose().pushPose();
+            g.pose().translate(x, y, 0);
+            g.pose().scale(0.625F, 0.625F, 1);
+            g.renderItem(u.item().getDefaultInstance(), 0, 0);
+            g.pose().popPose();
+            if (mx >= x && mx < x + 10 && my >= y && my < y + 10) g.renderTooltip(font, Component.translatable("create_coglings.board.needs", u.item().getDescription()), mx, my);
+        }
         renderTooltip(g, mx, my);
     }
+
+    /** What a Cogling must have built in to take this card, as long as a place is open. */
+    @Nullable
+    private Upgrade asked(int i) {
+        ItemStack card = menu.getSlot(i).getItem();
+        return card.isEmpty() || menu.taken(i) >= menu.wanted(i) ? null : Trade.part(PunchCardItem.read(card));
+    }
+
+    private int partX(int i) { return leftPos + 33 + font.width(Component.translatable("create_coglings.board.hands", menu.taken(i), menu.wanted(i))); }
 
     @Override
     protected void renderBg(GuiGraphics g, float pt, int mx, int my) {

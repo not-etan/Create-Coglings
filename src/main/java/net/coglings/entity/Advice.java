@@ -2,6 +2,7 @@ package net.coglings.entity;
 
 import javax.annotation.Nullable;
 import net.coglings.Coglings;
+import net.coglings.CoglingsConfig;
 import net.coglings.Upgrade;
 import net.coglings.card.Job;
 import net.coglings.card.PointMode;
@@ -25,11 +26,18 @@ public final class Advice {
     public static MutableComponent on(Cogling c) {
         if (c.onDuty()) return null;
         return switch (c.status()) {
-            case UNREACHABLE -> line("unreachable", c.workRange());
-            case UNWOUND, PAUSED, IDLE, BLOCKED, UNFIT, GONE, DRY, NO_ROD, WAITING, LEFT_BEHIND -> line(c.status().name().toLowerCase(java.util.Locale.ROOT));
+            case UNREACHABLE -> c.has(Upgrade.LENS) ? line("unreachable", c.workRange()) : line("unreachable.lens", c.workRange(), CoglingsConfig.workRange(true), Upgrade.LENS.item().getDescription());
+            case UNFIT -> missing(c) instanceof Object part ? line("fit", part) : line("unfit");
+            case UNWOUND, PAUSED, IDLE, BLOCKED, GONE, DRY, NO_ROD, WAITING, LEFT_BEHIND -> line(c.status().name().toLowerCase(java.util.Locale.ROOT));
             default -> null;
         };
     }
+
+    /** What it says it can't work without, or null. */
+    @Nullable
+    public static Object missing(Cogling c) { return c.status() == CoglingStatus.UNFIT ? Upgrade.missing(c.at()) : null; }
+
+    static MutableComponent fit(Upgrade u) { return line("fit", u.item().getDescription()); }
 
     /** Why it won't start on the card it has just been given, or null if it will. Only what can be told at once. */
     @Nullable
@@ -37,10 +45,10 @@ public final class Advice {
         if (c.tension() <= 0) return line("wind_first");
         if (c.isPaused()) return line("paused");
         WorkCard card = c.workCard();
-        if (card.job() == Job.GUARD && !c.has(Upgrade.PLATING)) return line("fit", Upgrade.PLATING.item().getDescription());
+        if (c.lacks(card) instanceof Upgrade u) return fit(u);
         if (card.job() == Job.FISH && !FishJob.isRod(c.tool()) && card.points(PointMode.DEPOSIT).isEmpty()) return line("no_rod"); // there can be one in the chest
         if (card.job() != Job.ROUTE) for (WorkPoint p : card.points())
-            if (p.mode() != PointMode.WATCH && p.isHere(c.level()) && !c.inWorkRange(p.pos())) return line("too_far", Words.name(c.level(), p), c.workRange());
+            if (p.mode() != PointMode.WATCH && p.isHere(c.level()) && !c.inWorkRange(p.pos())) return c.has(Upgrade.LENS) ? line("too_far", Words.name(c.level(), p), c.workRange()) : line("too_far.lens", Words.name(c.level(), p), c.workRange(), CoglingsConfig.workRange(true), Upgrade.LENS.item().getDescription());
         return null;
     }
 

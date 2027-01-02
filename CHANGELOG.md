@@ -10,6 +10,9 @@
 - A hat for each trade, worn from the start. Dye colors the trim of most of them, and the Operator's lamps show whether it is at work. A hat you chose stays. "No hat" has to be chosen once more on Coglings from before this version
 - The Punch Card shows eight groups (Farm, Build & Dig, Upkeep, Serve, Transport, Guard, Deliver, Machines) and in each a hat for every trade. The text below says what that trade does and needs. Rare choices are a list to tick behind three dots, and a kind of mark that is still missing is named in red. Cards you already have work as before
 - New on the lists: Crafter (makes what you order on an Order Pad; the Cook keeps to the kitchen), and two that need no card, Conductor and Stock Keeper, with how to get one. Driver and Captain only show when there are cars or ships
+- Upgrades: one more slot, just for equipment. Brass Plating, the Crafting Kit, Sealed Joints, both packs and Grip Soles go there first, so what a trade needs takes no slot from the other three. Coglings from older worlds keep everything they have. Setting `equipmentSlot`
+- A Cogling that lacks equipment for its trade stands still and names it, and no longer takes such a card from a Job Board. The board shows what a card asks for
+- With an upgrade or Shears in your hand, a line says what it would do to the Cogling you look at: whether it fits, what comes off first, and what has no use there. Display setting: `cardHints`
 - On the day it was built a Cogling with a job keeps its work hat. Only those without one put on the party hat
 - Neck gear for the crews of vehicles with a Winding Dock aboard: flying scarf, diving collar, sailor collar or checked cloth, by the kind of vehicle. Display setting: `crewGear`
 - Medic, a new trade: looks after hurt players, pets and villagers around its mark with potions and food from marked chests, or with a bandage that costs only winding

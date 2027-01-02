@@ -274,9 +274,6 @@ public class QuestGen {
         quest("duty_roster", -3, 0, "Something on the Side", "A second job for spare time.",
             "With a Duty Roster built in, a Cogling takes a second card. Press the small card button on a Punch Card to make it a spare-time card. It turns to that whenever there is nothing to do on the first.")
             .after("job_board").optional().have("create_coglings:duty_roster").xp(75).add();
-        quest("card_rack", -3, -3, "Cards on the Table", "Keep your cards on the wall.",
-            "A Card Rack holds eight Punch Cards that are not in use. Name your cards on an anvil, and you can read on the rack and on the Job Board which is which.")
-            .after("job_board").optional().have("create_coglings:card_rack").xp(50).add();
         quest("crew_ledger", -4.5, -1.5, "Everyone Accounted For", "A book about your crew.",
             "The Crew Ledger lists every Cogling you own: what it does, how far its spring is wound and where it is. Those that need you come first. Click a line, and that Cogling glows through walls for a while.")
             .after("job_board").have("create_coglings:crew_ledger").xp(75).add();

@@ -285,13 +285,13 @@ Coglings use the interfaces that mods share: item storage, block states, Create'
 - Pack makers: Mindful Darkness needs `!create_coglings:textures/gui/punch_card.png`, `!create_coglings:textures/gui/player_inventory.png` and font blacklist `item.create_coglings.punch_card` and `create_coglings.screen.records`. Mob Plaques: `create_coglings:cogling` in `no_plaque_mobs`. Better Combat: `"create_coglings:cogling": "NEUTRAL"` in `player_relations`.
 
 ## The chapter in FTB Quests
-With FTB Quests installed, its quest book gets a chapter "Create: Coglings": the first Cogling, each job, the upgrades and a few things to do with a crew. Most quests notice by themselves that something has been done. The two about crews on ships are only there with Sable. Without FTB Quests nothing changes.
+With FTB Quests installed, its quest book gets a chapter "Create: Coglings": six first steps, and then eight kinds of work to choose from, with the upgrades where they come in handy, and a few things to do with a big crew. Only the first steps are in sight at the start, and the rest turns up as you go. Most quests notice by themselves that something has been done. The two about crews on ships are only there with Sable. Without FTB Quests nothing changes.
 
 For pack makers:
 - The chapter comes from the mod's jar and is not written into `config/ftbquests`, so it grows with the mod. It stands behind your own chapters.
 - Edit it in the game like any other (`/ftbquests editing_mode`). From then on your book has its own copy, `chapters/create_coglings.snbt`, and that is the one that counts. Delete the file to get the mod's chapter back.
 - To do without it, turn off `questChapter`, and delete that file if there is one. The setting is in `config/create_coglings-server.toml` and goes for every world of the pack.
-- For quests of your own there is an advancement for each job, given when one of a player's Coglings has done something in it: `create_coglings:job/haul`, `crank`, `harvest`, `gather`, `operate`, `maintain`, `guard`, `herd`, `route` and `fish`. Players don't see them.
+- For quests of your own there is an advancement for each job, given when one of a player's Coglings has done something in it: `create_coglings:job/haul`, `crank`, `harvest`, `gather`, `operate`, `maintain`, `guard`, `herd`, `route` and `fish`, and for some trades `serve`, `cook`, `craft`, `tickle` (squid), `air` and `dry`. `create_coglings:step/ride` is for riding a Chain Conveyor. Players don't see them.
 
 ## For other mods and data packs
 - Block capabilities `create_coglings:control` (`CoglingControl`) and `create_coglings:gauge` (`CoglingGauge`) in `net.coglings.api`: a machine offers its own settings or a value to watch.

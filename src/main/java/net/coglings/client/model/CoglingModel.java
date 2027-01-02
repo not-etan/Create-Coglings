@@ -400,6 +400,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         float amount = Math.min(1, swingAmount * 1.6F);
         if (rightLeg != null) amount *= 1 - swim; // legs kick instead of walking
         amount *= 1 - climb;
+        if (!rolls) amount *= 1 - 0.9F * Mth.lerp(pt, c.glidesO, c.glides);
         float step = Mth.sin(swing * 1.5F);
         if (rightLeg != null && leftLeg != null) {
             rightLeg.xRot = step * 0.55F * amount;

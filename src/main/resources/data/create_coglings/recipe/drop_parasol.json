@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" W ", "WFW", " K "], "key": {"W": {"tag": "minecraft:wool"}, "F": {"item": "minecraft:feather"}, "K": {"item": "minecraft:stick"}}, "result": {"id": "create_coglings:drop_parasol", "count": 1}}

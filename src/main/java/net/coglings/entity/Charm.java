@@ -58,7 +58,8 @@ public final class Charm {
         if (!c.isAddedToLevel()) return; // in screens and Ponder scenes it only shows what it was told to
         if ((c.tickCount + c.getId()) % 10 == 0) wet = CoglingsConfig.CLIENT.isLoaded() && CoglingsConfig.UMBRELLAS.get() && c.isLoitering() && s != CoglingStatus.PAUSED && !c.isPassenger() && !c.isAfloat()
             && c.level().isRainingAt(BlockPos.containing(c.getX(), c.getBoundingBox().maxY, c.getZ()));
-        brolly = ease(brolly, wet, 0.2F);
+        boolean drops = Parasol.isOpen(c);
+        brolly = ease(brolly, wet || drops, drops ? 0.45F : 0.2F);
         whirl = ease(whirl, s == CoglingStatus.OVERWOUND, 0.3F);
         dizzy = ease(dizzy, s == CoglingStatus.DIZZY, 0.15F);
         warm = ease(warm, s == CoglingStatus.BY_THE_FIRE, 0.1F);

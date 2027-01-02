@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["BPB", " X "], "key": {"B": {"tag": "c:plates/brass"}, "P": {"item": "create:precision_mechanism"}, "X": {"item": "create_coglings:throwing_arm"}}, "result": {"id": "create_coglings:precision_throwing_arm", "count": 1}}

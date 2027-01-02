@@ -2,6 +2,7 @@ package net.coglings.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.List;
 import java.util.Map;
 import net.coglings.Upgrade;
 import net.coglings.client.model.CoglingModel;
@@ -21,7 +22,7 @@ class GadgetLayer extends RenderLayer<Cogling, CoglingModel> {
     GadgetLayer(RenderLayerParent<Cogling, CoglingModel> parent) { super(parent); }
 
     /** Made to measure for one body. The magnet is worn like a watch, the coil a little above it, the glowing spring behind the back. */
-    private record Fitted(ModelPart magnet, ModelPart coil, ModelPart spring, ModelPart steel, ModelPart[] heels, ModelPart rod, ModelPart tip, ModelPart[] collars, float hand, float[] palm) {}
+    private record Fitted(ModelPart magnet, ModelPart coil, ModelPart spring, ModelPart steel, ModelPart[] heels, ModelPart rod, ModelPart tip, ModelPart[] collars, float hand, float[] palm, ModelPart[] rollers, ModelPart fineMagnet, ModelPart fineCoil, ModelPart buckler) {}
     private static final float TURN = 0.62F;
     /** One crossing of the long arm, folded out, and how wide its bars are. */
     private static final float STEP = 3.1F, BAR = 0.3F;
@@ -119,14 +120,70 @@ class GadgetLayer extends RenderLayer<Cogling, CoglingModel> {
             hand = all[4] - 0.4F;
             palm = new float[] {(all[0] + all[3]) / 2, (all[2] + all[5]) / 2};
         }
-        return new Fitted(magnet, Fit.part(rings), spring, steel, heels, rod, tip, collars, hand, palm);
+
+        // wheels for a rail: a pair at the outside of each foot, or a rim beside each wheel of those who have some
+        ModelPart[] rollers = new ModelPart[heels.length];
+        for (int i = 0; i < rollers.length; i++) {
+            List<ModelPart.Cube> l = new java.util.ArrayList<>();
+            if (rolls) {
+                float d = on.get(i).side(), from = on.get(i).at() * d, r = Math.min(1.9F, on.get(i).r());
+                disc(l, Wear.STEEL, from, from + 0.3F * d, 0, 0, r);
+                disc(l, Wear.BRASS, from, from + 0.55F * d, 0, 0, r * 0.45F);
+            } else {
+                float[] f = m.tip(m.feet().get(i));
+                float d = m.feet().get(i).getInitialPose().x + (f[0] + f[3]) / 2 > 0 ? 1 : -1, edge = d > 0 ? f[3] : f[0], r = Math.clamp((f[5] - f[2]) * 0.24F, 0.7F, 1.05F), y0 = f[4] - r;
+                l.add(Wear.box(Wear.IRON, Math.min(edge - 0.3F * d, edge + 0.25F * d), y0 - 0.3F, f[2] + r, Math.max(edge - 0.3F * d, edge + 0.25F * d), y0 + 0.3F, f[5] - r));
+                for (float z : new float[] {f[2] + r + 0.1F, f[5] - r - 0.1F}) {
+                    disc(l, Wear.STEEL, edge + 0.2F * d, edge + 0.75F * d, y0, z, r);
+                    disc(l, Wear.BRASS, edge + 0.2F * d, edge + 0.95F * d, y0, z, r * 0.45F);
+                }
+            }
+            rollers[i] = new ModelPart(l, Map.of());
+        }
+
+        // the better ones: a magnet in brass with glowing tips, and a coil of gold
+        ModelPart fineMagnet = Fit.part(
+            Wear.box(Wear.LEATHER, x, wrist - 0.5F, a[2] - g, a[3] + g, wrist + 0.5F, a[5] + g),
+            Wear.box(Wear.BRASS, x - 0.72F, wrist - 1.7F, mid - w + 0.3F, x + 0.02F, wrist - 0.7F, mid + w - 0.3F),
+            Wear.box(Wear.BRASS, x - 0.72F, wrist - 1.2F, mid - w - 0.1F, x + 0.02F, wrist + 0.9F, mid - w + 0.85F), Wear.box(Wear.BRASS, x - 0.72F, wrist - 1.2F, mid + w - 0.85F, x + 0.02F, wrist + 0.9F, mid + w + 0.1F),
+            Wear.box(Wear.PEARL, x - 0.76F, wrist + 0.9F, mid - w - 0.14F, x + 0.02F, wrist + 1.7F, mid - w + 0.89F), Wear.box(Wear.PEARL, x - 0.76F, wrist + 0.9F, mid + w - 0.89F, x + 0.02F, wrist + 1.7F, mid + w + 0.14F),
+            Wear.box(Wear.COPPER, x - 0.9F, wrist - 1.78F, mid - 0.4F, x + 0.02F, wrist - 0.62F, mid + 0.4F));
+        ModelPart.Cube[] fine = new ModelPart.Cube[layers.length + 1];
+        y = wrist - 2.75F;
+        for (int i = 0; i < layers.length; i++) {
+            float end = y + layers[i][1], h = layers[i][2] + 0.06F;
+            float[] s = m.slice(m.arm(true), y, end);
+            fine[i] = Wear.box(i % 2 == 0 ? i == 2 ? Wear.PEARL : Wear.COPPER : Wear.GOLD, s[0] - h, y, s[2] - h, s[3] + h, end, s[5] + h);
+            if (i == 2) fine[layers.length] = Wear.box(Wear.BRASS, s[0] - 1, y - 0.5F, mid - 0.3F, s[0] - h + 0.1F, end + 0.5F, mid + 0.3F);
+            y = end;
+        }
+
+        // the shield: round, on the outside of the forearm, over whatever else is there
+        List<ModelPart.Cube> round = new java.util.ArrayList<>();
+        float sy = wrist - 0.9F;
+        float[] fore = m.slice(m.arm(true), sy - 0.5F, sy + 0.5F);
+        round.add(Wear.box(Wear.LEATHER, fore[0] - 0.24F, sy - 0.4F, fore[2] - 0.24F, fore[3] + 0.24F, sy + 0.4F, fore[5] + 0.24F));
+        float out = fore[0] - 0.2F;
+        disc(round, Wear.IRON, out, out - 0.35F, sy, (fore[2] + fore[5]) / 2, 2.35F);
+        disc(round, Wear.WOOD, out, out - 0.5F, sy, (fore[2] + fore[5]) / 2, 1.95F);
+        disc(round, Wear.BRASS, out, out - 0.95F, sy, (fore[2] + fore[5]) / 2, 0.7F);
+        return new Fitted(magnet, Fit.part(rings), spring, steel, heels, rod, tip, collars, hand, palm, rollers, fineMagnet, Fit.part(fine), new ModelPart(round, Map.of()));
+    }
+
+    /** Round, standing upright, seen from the side. */
+    private static void disc(List<ModelPart.Cube> to, int of, float x0, float x1, float y, float z, float r) {
+        float s = r * 0.62F, lo = Math.min(x0, x1), hi = Math.max(x0, x1);
+        to.add(Wear.box(of, lo, y - r, z - s, hi, y + r, z + s));
+        to.add(Wear.box(of, lo + 0.01F, y - s, z - r, hi - 0.01F, y + s, z + r));
+        float q = r * 0.83F;
+        to.add(Wear.box(of, lo + 0.005F, y - q, z - q, hi - 0.005F, y + q, z + q));
     }
 
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
         CoglingModel m = getParentModel();
-        boolean magnet = c.has(Upgrade.MAGNET), arm = c.has(Upgrade.ARM), hasty = c.has(Upgrade.HASTY), steel = Upgrade.SPRING.isItselfIn(c.upgrades()), heels = c.has(Upgrade.HEELS), antenna = c.has(Upgrade.ANTENNA), far = c.has(Upgrade.EXTENDO);
-        if (c.isInvisible() || m.covered && !heels || !(magnet || arm || hasty || steel || heels || antenna || far)) return;
+        boolean magnet = c.has(Upgrade.MAGNET), arm = c.has(Upgrade.ARM), hasty = c.has(Upgrade.HASTY), steel = Upgrade.SPRING.isItselfIn(c.upgrades()), heels = c.has(Upgrade.HEELS), antenna = c.has(Upgrade.ANTENNA), far = c.has(Upgrade.EXTENDO), rollers = c.has(Upgrade.ROLLERS), shield = c.has(Upgrade.SHIELD);
+        if (c.isInvisible() || m.covered && !heels && !rollers || !(magnet || arm || hasty || steel || heels || antenna || far || rollers || shield)) return;
         Fitted f = fitted.computeIfAbsent(m, GadgetLayer::fit);
         VertexConsumer out = buf.getBuffer(RenderType.entityCutoutNoCull(Wear.SHEET));
         int over = LivingEntityRenderer.getOverlayCoords(c, 0);
@@ -135,6 +192,12 @@ class GadgetLayer extends RenderLayer<Cogling, CoglingModel> {
             m.toFoot(ms, m.feet().isEmpty() ? Fit.gears(m).get(i).wheel() : i);
             f.heels[i].yScale = m.feet().isEmpty() ? 1 : m.spring(c, pt);
             f.heels[i].render(ms, out, light, over);
+            ms.popPose();
+        }
+        if (rollers) for (int i = 0; i < f.rollers.length; i++) {
+            ms.pushPose();
+            m.toFoot(ms, m.feet().isEmpty() ? Fit.gears(m).get(i).wheel() : i);
+            f.rollers[i].render(ms, out, light, over);
             ms.popPose();
         }
         if (m.covered) return; // only its feet show
@@ -155,8 +218,12 @@ class GadgetLayer extends RenderLayer<Cogling, CoglingModel> {
         }
         ms.pushPose();
         m.toArm(ms, true);
-        if (magnet) f.magnet.render(ms, out, light, over);
-        if (arm) f.coil.render(ms, out, light, over);
+        if (magnet) (c.has(Upgrade.PRECISION_MAGNET) ? f.fineMagnet : f.magnet).render(ms, out, light, over);
+        if (arm) (c.has(Upgrade.PRECISION_ARM) ? f.fineCoil : f.coil).render(ms, out, light, over);
+        if (shield) {
+            ms.translate((magnet || c.has(Upgrade.PRESS) ? -0.8F : arm ? -0.5F : 0) / 16, 0, 0);
+            f.buckler.render(ms, out, light, over);
+        }
         ms.popPose();
         if (!hasty && !steel) return;
         ms.pushPose();

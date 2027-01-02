@@ -34,7 +34,27 @@ final class Slinger {
     }
 
     private double far(BlockPos pos) { return Math.sqrt(pos.distToCenterSqr(c.travel().seenFrom(pos).add(0, 0.8, 0))); }
-    private boolean sees(WorkPoint p) { return far(p.pos()) <= CoglingsConfig.ARM_RANGE.get() && c.travel().sees(p.pos()); }
+    private boolean sees(WorkPoint p) {
+        boolean fine = c.has(Upgrade.PRECISION_ARM);
+        return far(p.pos()) <= (fine ? CoglingsConfig.PRECISION_ARM_RANGE : CoglingsConfig.ARM_RANGE).get() && (c.travel().sees(p.pos()) || fine && lobs(p.pos()));
+    }
+
+    /** The last place it has looked for an arc from, and to, and whether there was one. */
+    private BlockPos lobFrom, lobTo;
+    private boolean lob;
+    private long lobUntil;
+
+    /** Over a wall, with the better arm. It doesn't look again at every step. */
+    private boolean lobs(BlockPos pos) {
+        Vec3 eye = net.coglings.ships.Ships.toLocal(c.level(), pos, c.getEyePosition());
+        BlockPos at = BlockPos.containing(eye);
+        long now = c.level().getGameTime();
+        if (at.equals(lobFrom) && pos.equals(lobTo) && now < lobUntil) return lob;
+        lobFrom = at;
+        lobTo = pos.immutable();
+        lobUntil = now + 40;
+        return lob = net.coglings.entity.Lob.high(c.level(), c, eye, pos) > 0;
+    }
 
     /** Whether it throws from here. Only once it knows whether there is a way: then it can tell what is quicker. */
     boolean throwsTo(WorkPoint p) {

@@ -386,6 +386,25 @@ public class ArtGen {
             "...AAAAAAAAAA...", "...AHGGFFEEDA...", "...AAAAAAAAAA...", "......0650......", "......0540......", "......0650......", "..000000000000..", "..076665555430..", "..000000000000..", "....AHGFFEDA....", "....AAAAAAAA....", "....ipnnmlki....", "....iiiiiiii....", ".AAAAAAAAAAAAAA.", ".AHGGGFFFFEEEDA.", ".AAAAAAAAAAAAAA."); g.save("item/hand_press");
         g = new Img(16, 16, 112); g.art(0, 0, p,
             "..........0000..", ".......0007650..", "....00076665540.", ".00076666555540.", ".07666655554430.", ".0666555544300..", "..0555443000....", "..05443000......", "..0000..........", ".AAAAAAAAAAAAAA.", ".AHGGGGFFFFFEEA.", ".AG**********EA.", ".AF**********DA.", ".AE**********DA.", ".AEEEEDDDDDCCCA.", ".AAAAAAAAAAAAAA."); g.save("item/scrap_hatch");
+        // two flanged wheels on a rail, a red parasol, a small round shield, bellows with a breath of wind, a cat of tin
+        p = letters(); for (int i = 0; i < red.length; i++) p.put("qrstu".charAt(i), red[i]);
+        p.put('!', 0xf0eee9); p.put('@', 0xd9d5cc); p.put('#', 0xa39d93); p.put('$', 0x9fd8ec); p.put('%', 0xdff3f8); p.put('&', 0x5c9fc0); p.put('*', 0x2b2f35); p.put('+', 0x5c646c); p.put('-', 0x8a949c); p.put('=', 0xb4bec5); p.put('_', 0xdde4e8); p.put('/', 0x6b4a33); p.put(':', 0x8f6a4a); p.put(';', 0x3f2a1c);
+        g = new Img(16, 16, 113); g.art(0, 0, p,
+            "................", "................", "..000000000000..", ".06665555444430.", ".00000000000000.", "..AAAA....AAAA..", ".AHGGFA..AHGGFA.", "AHG00FEAAHG00FEA", "AGF65EEAAGF65EEA", "AGF54EDAAGF54EDA", "AFE00DDAAFE00DDA", ".AEEDDA..AEEDDA.", "..AAAA....AAAA..", "AAAAAAAAAAAAAAAA", "HGGFFFFFFEEEEEDD", ".aga..afa..aea.."); g.save("item/rail_rollers");
+        g = new Img(16, 16, 114); g.art(0, 0, p,
+            ".......00.......", ".....qqttqq.....", "...qq!uutt@qq...", "..qt!!uttt@@sq..", ".qtt!!uttt@@ssq.", ".qtt!!uttt@@ssq.", "qttt!uutts@@sssq", "qqqq##qqqq##qqqq", "q..q..ahga..q..q", "......agfa......", "......agfa......", "......agfa......", "......agea......", "......agea..aa..", "......agfaaaea..", ".......affeea..."); g.save("item/drop_parasol");
+        g = new Img(16, 16, 115); disc(g, 8, 8, 0, 7.4, IRON, 5, 0); disc(g, 8, 8, 0, 5.9, WOOD, 5, 0);
+        for (int y = 3; y < 14; y++) for (int x : new int[] {5, 10}) if (Math.hypot(x + .5 - 8, y + .5 - 8) < 5.6) g.px(x, y, WOOD[1]);
+        disc(g, 8, 8, 0, 2.4, BRASS, 5, 0); g.px(7, 7, BRASS[7]); for (int[] r : new int[][] {{7, 1}, {14, 7}, {8, 14}, {1, 8}, {3, 3}, {12, 12}}) g.px(r[0], r[1], IRON[7]);
+        g.save("item/wrist_shield");
+        g = new Img(16, 16, 116); g.art(0, 0, p,
+            "..........%.....", ".%%..%..%%.%....", "%..%%.%%...%....", ".........%%.....", ".......00...$$..", "..%$..0650.$..$.", ".$..$$0650..$$..", ".....000000.....", "....ahggffea....", "....;;;;;;;;....", "...:://////;;...", "....;;;;;;;;....", "...:://////;;...", "....;;;;;;;;....", "....ahgffeea....", "...aaaaaaaaaa..."); g.save("item/breeze_bellows");
+        g = new Img(16, 16, 117); g.art(0, 0, p,
+            "..**....**......", ".*_=*..*=-*.....", ".*==****=-*.....", ".*_=======-*....", ".*=00==00=-*..**", ".*=06==06=-*.*=*", ".*===**===-*.*-*", "..*=====--*..*-*", "..*qqqqqqq*..*-*", ".*_=s06s=--*.*-*", ".*=====---+**-*.", ".*====----+*-+*.", ".*=-==-----+-*..", ".*=-*=--*-++**..", ".*=-*=-*--+*....", "..********.*...."); g.save("item/tin_cat");
+        g = new Img(16, 16, 118); g.art(0, 0, p, // the better magnet: of brass, with glowing ends
+            "................", ".....00iiii.....", "...0057ionm00...", "..05775ionm550..", ".057533innm3330.", ".057300iiii0330.", ".07530....05330.", ".05530....05330.", "iiiiiii..iiiiiii", "ioonnmi..ioonnmi", "iiiiiii..iiiiiii", ".05530....05330.", ".*****....*****.", ".*%$$*....*%$$*.", ".*%$$*....*$$$*.", ".*****....*****."); g.save("item/precision_magnet_coil");
+        g = new Img(16, 16, 119); g.art(0, 0, p, // the better arm: with glowing coils and a cog at the shoulder
+            ".........00.00..", "........065065..", ".....00.064064..", "....0650064064..", "....065006555400", ".....06555554460", ".....0555554440.", "......0555440...", ".....0000000....", "....*%%%$&*.....", "...*00000*......", "..*%%%$&*.......", ".0000000........", "0665430.........", "0554330.........", ".00000.........."); g.art(9, 9, p, "...00..", ".007500", ".06**50", "005**40", ".044430", "..00.0."); g.save("item/precision_throwing_arm");
     }
 
     /** The letters for drawings of specialties: 0-7 brass, A-H iron, i-p copper, a-h wood. */

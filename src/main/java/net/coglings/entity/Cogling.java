@@ -2467,6 +2467,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         CompoundTag t = new CompoundTag();
         writeSelf(t);
         if (board != null && other.isEmpty()) t.remove("Card"); // the board's card stays with the board
+        if (lentBy != null) t.remove("Spare"); // and so does one it was only lent
         boolean swapped = spareTime && hasTwoTools(); // the item starts with its first job again
         ItemStack first = swapped ? otherTool : tool(), second = swapped ? tool() : otherTool;
         if (!first.isEmpty()) t.put("Tool", first.save(registryAccess()));

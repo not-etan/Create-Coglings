@@ -55,7 +55,7 @@ class BadgeLayer extends RenderLayer<Cogling, CoglingModel> {
             ms.translate(at[0] / 16F, at[1] / 16F, at[2] / 16F);
             ms.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90)); // face up, its top towards the back: read from the front, looking down
         }
-        float w = PLATE_W * SIZE / 32F, h = PLATE_H * SIZE / 32F, u0 = (n - 1) * STEP / (float) SHEET_W, u1 = u0 + PLATE_W / (float) (fresh ? 8 : SHEET_W), v1 = PLATE_H / (float) SHEET_H;
+        float size = at.length > 4 ? SIZE * at[4] : SIZE, w = PLATE_W * size / 32F, h = PLATE_H * size / 32F, u0 = (n - 1) * STEP / (float) SHEET_W, u1 = u0 + PLATE_W / (float) (fresh ? 8 : SHEET_W), v1 = PLATE_H / (float) SHEET_H;
         VertexConsumer v = buf.getBuffer(RenderType.entityCutoutNoCull(fresh ? LEARNER : SHEET));
         PoseStack.Pose p = ms.last();
         // seen from the front, its left is on the right: the plate reads the right way round

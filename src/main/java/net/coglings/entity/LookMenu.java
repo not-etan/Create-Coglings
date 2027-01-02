@@ -93,6 +93,7 @@ public class LookMenu extends AbstractContainerMenu {
             copy.setTool(cogling.tool());
             copy.setHat(cogling.hat());
             copy.showTrade(cogling.trade());
+            copy.showCraft(cogling.craft());
         } else {
             CustomData d = held().get(ModRegistry.COGLING_DATA.get());
             if (d == null) return;

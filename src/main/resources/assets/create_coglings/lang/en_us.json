@@ -392,6 +392,7 @@
   "create_coglings.team.board_everyone" : "This board hires any colour again",
   "create_coglings.team.board_line" : "For the %s ones",
   "create_coglings.configuration.paintTeams" : "Paint is the team",
+  "create_coglings.configuration.crewGear" : "Neck gear of vehicle crews",
   "create_coglings.configuration.cubbies" : "Cubbies",
   "create_coglings.configuration.lostCoglings" : "Lost Coglings (percent)",
   "create_coglings.configuration.rideChains" : "Ride Chain Conveyors",

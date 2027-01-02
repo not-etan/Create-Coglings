@@ -191,6 +191,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
         addLayer(new TrinketLayer(this));
         addLayer(new BadgeLayer(this));
         addLayer(new ToolLayer(this, ctx));
+        addLayer(new NeckLayer(this));
         addLayer(new HatLayer(this, ctx));
         addLayer(new CharmLayer(this));
         addLayer(new BoxLayer(this));

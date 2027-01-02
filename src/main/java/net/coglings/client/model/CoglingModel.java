@@ -384,7 +384,10 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
             fineKey.z += out;
         }
 
-        if (collar != null) collar.yRot = turn * 0.8F;
+        if (collar != null) {
+            collar.yRot = turn * 0.8F;
+            collar.visible = net.coglings.client.NeckLayer.craft(c) == null; // makes room for what its crew wears
+        }
         needle.zRot = Mth.lerp(Mth.clamp(c.wound(), 0, 1), -1.9F, 1.9F) + awake * 0.05F * Mth.sin(age * 0.9F);
 
         // short, stiff steps with a little waddle
@@ -942,6 +945,19 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     public void toHead(PoseStack ms) {
         toBody(ms);
         head.translateAndRotate(ms);
+    }
+
+    /**
+     * For what lies round the neck: turned with the head, but only so much of the way. From the head's own joint if it hangs on the head, otherwise from the body.
+     * It gives way at the sides to an arm that goes up past the shoulder.
+     */
+    public void toNeck(PoseStack ms, boolean onHead, float yaw, float pitch) {
+        toBody(ms);
+        ms.translate(head.x / 16F, head.y / 16F, head.z / 16F);
+        ms.mulPose(new Quaternionf().rotationZYX(head.zRot * pitch, head.yRot * yaw, head.xRot * pitch));
+        float up = Mth.clamp(Math.max(Mth.cos(rightArm.xRot) < 0 ? 1 : Math.abs(Mth.sin(rightArm.xRot)), Mth.cos(leftArm.xRot) < 0 ? 1 : Math.abs(Mth.sin(leftArm.xRot))) * 2 - 1, 0, 1);
+        ms.scale(1 - 0.09F * up, 1, 1);
+        if (!onHead) ms.translate(-head.getInitialPose().x / 16F, -head.getInitialPose().y / 16F, -head.getInitialPose().z / 16F);
     }
 
     public void toArm(PoseStack ms, boolean right) {

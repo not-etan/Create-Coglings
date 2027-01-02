@@ -1,0 +1,2 @@
+{"parent": "create_coglings:root", "display": {"icon": {"id": "create:hand_crank"}, "title": {"translate": "advancement.create_coglings.wound"}, "description": {"translate": "advancement.create_coglings.wound.desc"}},
+ "criteria": {"done": {"trigger": "minecraft:impossible"}}}

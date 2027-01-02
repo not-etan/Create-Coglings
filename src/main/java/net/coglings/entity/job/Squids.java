@@ -112,6 +112,7 @@ final class Squids {
         if (!over.isEmpty()) c.spawnAtLocation(over);
         c.act(Ships.blockAt(squid));
         c.service().add(net.coglings.card.Job.HERD, 1);
+        c.award("job/tickle");
         interrupt();
         look = 10;
         return CoglingStatus.WORKING;

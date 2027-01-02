@@ -22,6 +22,10 @@
 - Job Board: pin up to six Punch Cards to it, and your Coglings without a job nearby take one by themselves. Each card asks for one to eight hands. The card stays pinned, so the next free Cogling takes over when one is sent elsewhere
 - Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
+- Easier to start with: until one of your Coglings has done its first work, the Punch Card says what to click next. A Cogling that stands still says what would help, in the goggles, in Jade and when you right-click it with an empty hand, and when it gets a card it says at once if it has to be wound first, lacks something or is too far away. Two new advancements lead from the first winding to the first job
+- On a Haul card the second container you click is where things go, so two clicks make a complete card. Clicking a mark again still changes it
+- A small sign floats over a Cogling of yours that needs you: a key when it has run down, an exclamation mark when it is stuck. Display setting: `stuckMarks`
+- Goggles on a Winding Dock say how long the winding for one Cogling takes at its speed or on fuel, and that it can be turned faster when that is slow
 - `/coglings crew` prints the crew list into the chat
 - Card Rack: a wall rack for eight Punch Cards that shows what each is called. Cards named on an anvil show their name on the Job Board too
 - Chain Conveyor rides: on a long way a Cogling hangs on to a turning chain from wheel to wheel, which costs its spring nothing. Setting `rideChains`
@@ -91,7 +95,7 @@
 - Saplings are no longer cut as if they were ripe crops
 - New display settings: `wornItems`, `holidayHats`, `duckAndCover`
 - Coglings can be named without a name tag, at the top of the screen where you choose a look
-- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 47 quests. Setting: `questChapter`
+- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 68 quests. It opens with six first steps, and the rest turns up as you go. Setting: `questChapter`
 - Coglings can be heard: the key ratchets up as the spring tightens, a low spring ticks slower and slower until it runs down, a new card is greeted, a name is celebrated, and one that can't do its job asks "mwah?"
 - Three new Ponder scenes: jobs that are done in an area, feeding Blaze Burners, and Coglings as Stock Keepers and train conductors. The guide covers them too
 - A pilot that is picked up at the helm puts the controls back to rest, so the ship no longer goes on without it

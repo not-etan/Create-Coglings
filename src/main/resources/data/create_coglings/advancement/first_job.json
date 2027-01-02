@@ -1,0 +1,2 @@
+{"parent": "create_coglings:wound", "display": {"icon": {"id": "create_coglings:punch_card"}, "title": {"translate": "advancement.create_coglings.first_job"}, "description": {"translate": "advancement.create_coglings.first_job.desc"}},
+ "criteria": {"done": {"trigger": "minecraft:impossible"}}}

@@ -253,6 +253,7 @@ public final class Serving {
         c.loadChanged();
         job.give(p, shown);
         c.service().add(job.card.job(), n);
+        c.award("job/serve");
         p.level().playSound(null, p.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.3F, 1.2F);
         tell(p, Component.translatable("create_coglings.menu.served", shown.getHoverName()), ChatFormatting.GREEN);
         seen.put(p.getUUID(), c.level().getGameTime());

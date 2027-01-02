@@ -350,6 +350,21 @@ public class ArtGen {
         for (int k = 0; k < 16; k++) { int x = k * 8; g.rect(x, 0, 5, 7, 0x2a2420); for (int i = 0; i < 5; i++) { g.px(x + i, 0, 0x3a322c); g.px(x + i, 6, 0x1c1815); }
             for (int r = 0; r < 5; r++) for (int q = 0; q < 3; q++) if (glyph[k][r].charAt(q) == '1') g.px(x + 1 + q, 1 + r, r < 2 ? 0xf4e6c2 : 0xe3cf9f); }
         g.save("entity/cogling/badges");
+        signs();
+    }
+
+    /** The two signs over Coglings that need their owner: round brass plates of 11 x 11, 16 apart. An exclamation mark, and a key. */
+    static void signs() throws IOException {
+        String[] plate = {"...ooooo...", "..olllllo..", ".olbbbbbmo.", "olbbbbbbbmo", "olbbbbbbbmo", "olbbbbbbbmo", "olbbbbbbbmo", "olbbbbbbbmo", ".olbbbbbmo.", "..ommmmmo..", "...ooooo..."};
+        String[][] on = {
+            {"", "", "....rrr....", "....rrr....", "....rrr....", "....rrr....", "", "....rrr....", "....rrr....", "", ""},
+            {"", "", "....kkk....", "...kk.kk...", "....kkk....", ".....k.....", ".....kkk...", ".....k.....", ".....kkk...", "", ""}};
+        BufferedImage i = new BufferedImage(32, 16, BufferedImage.TYPE_INT_ARGB);
+        for (int s = 0; s < 2; s++) for (int y = 0; y < 11; y++) for (int x = 0; x < 11; x++) {
+            char c = on[s][y].length() > x && on[s][y].charAt(x) != '.' ? on[s][y].charAt(x) : plate[y].charAt(x);
+            if (c != '.') i.setRGB(16 * s + x, y, 0xFF000000 | switch (c) { case 'o' -> 0x3A2A1C; case 'l' -> 0xF7DE9A; case 'b' -> 0xE0B45C; case 'm' -> 0xB07F3A; case 'r' -> 0xA8321E; default -> 0x4A3426; });
+        }
+        ImageIO.write(i, "png", new File(RES + "textures/entity/cogling/signs.png"));
     }
     /** The umbrella of a Cogling in the rain: a brass stick with its tip, and the cloth in three rings, white so that it takes the paint. */
     static void umbrella() throws IOException {

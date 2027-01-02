@@ -60,14 +60,14 @@ public final class Stride {
         return c.party().isIn() ? plain : atMost(plain, plain * turns() * spring() * c.throttle().pace() * music);
     }
 
-    /** What a tick on foot costs, as a share of what it costs a plain one. Speed from a wheel or a spring is paid for by the block. */
+    /** What a tick on foot costs, as a share of what it costs a plain one. Speed from a wheel, a spring or lively music is paid for by the block. */
     public double cost() {
         if (c.party().isIn()) return 1;
         return (c.has(Upgrade.GEARS) ? CoglingsConfig.GEARS_COST.get() : 1) * extra() * c.throttle().pace(); // a valve is open or shut: each block costs as much more as it is faster
     }
 
-    /** How much of its speed comes from a wheel or a spring. */
-    public double extra() { return c.party().isIn() ? 1 : light() / atMost(plain(), plain() * music); }
+    /** How much of its speed comes from a wheel, a spring, a valve or lively music. */
+    public double extra() { return c.party().isIn() ? 1 : light() / plain(); }
 
     /** What the gears alone do has always counted in full, however they are set. */
     private static double atMost(double plain, double all) { return Math.min(Math.max(plain, CoglingsConfig.FASTEST_WALK.get()), all); }

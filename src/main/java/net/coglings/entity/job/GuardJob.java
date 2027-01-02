@@ -314,7 +314,7 @@ public class GuardJob extends WorkJob {
     // ------------------------------------------------------------------------------------------------ with a Potato Cannon
 
     private static final double RANGE = 10, RANGE_WIDE = 7, RANGE_LONG = 24, RANGE_SCOPE = 32;
-    private static final int ROUNDS = 16, SLOWER = 3, FEWEST = 30, CAREFUL = 60, PASSES = 40;
+    private static final int ROUNDS = 16, SLOWER = 3, FEWEST = 30, CAREFUL = 60, WIDE = 45, PASSES = 40;
     private boolean noAmmo;
     /** With Spud Saver every other shot is free, and this one is. */
     private boolean free;
@@ -342,7 +342,7 @@ public class GuardJob extends WorkJob {
             if (way == Travel.Result.MOVING) return CoglingStatus.FIGHTING;
         }
         boolean blasts = wide && c.knows(Talent.BLAST_BACK);
-        if (from.distanceToSqr(at) < (sharp ? 5 * 5 : blasts ? 0 : 2 * 2)) return null; // too close for that
+        if (from.distanceToSqr(at) < (sharp ? 5 * 5 : wide ? 0 : 2 * 2)) return null; // too close for that, but a wide barrel is made for it
         if (!isClear(from, e)) return sharp ? pass(e) : null;
         c.travel().stop();
         c.faceTo(at);
@@ -363,7 +363,7 @@ public class GuardJob extends WorkJob {
         c.swing(e.blockPosition().above());
         c.spend(CoglingsConfig.BLOW_COST.get() * (sharp || c.is(Specialty.GLUE_POT) ? 2 : n));
         c.mastery().learn(net.coglings.card.Job.GUARD);
-        swing = Math.max(sharp || wide ? CAREFUL : FEWEST, SLOWER * pause);
+        swing = Math.max(sharp ? CAREFUL : wide ? WIDE : FEWEST, SLOWER * pause);
         return CoglingStatus.FIGHTING;
     }
 

@@ -27,8 +27,8 @@ import net.minecraft.world.phys.Vec3;
 /** What guards with a specialty do otherwise than the plain one: hide behind a shield, run at somebody, spin like a top. Nothing of it is saved, a fight is soon over. */
 final class Moves {
     private static final int TURNED = 6, TURN_COST = 5, SLAM_COST = 100, SLAM_REST = 160;
-    private static final int RUN_FROM = 5, RUN_TO = 16, RUN_LONG = 24, RUN_REST = 100, RUN_MOST = 100;
-    private static final int SPIN = 30, SPIN_COST = 90;
+    private static final int RUN_FROM = 5, RUN_TO = 16, RUN_LONG = 24, RUN_REST = 60, RUN_MOST = 100;
+    private static final int SPIN = 30, SPIN_COST = 140;
     private static final double RUN_PACE = 1.45;
 
     private final Cogling c;

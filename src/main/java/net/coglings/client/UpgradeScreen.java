@@ -223,7 +223,7 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
             if (s != null && t.waiting() > 0) {
                 text = Component.translatable("create_coglings.screen.upgrades.pick", Training.numeral(t.waiting()));
                 colour = GOLD;
-            } else if (s != null) text = t.rank() == Training.RANKS ? Component.translatable("create_coglings.screen.upgrades.keep") : Component.translatable("create_coglings.screen.upgrades.learns", Math.max(1, Math.ceilDiv(Training.until(t.rank() + 1) - t.worked(), 60)), Training.numeral(t.rank() + 1));
+            } else if (s != null) text = t.rank() == Training.RANKS ? Component.translatable("create_coglings.screen.upgrades.keep") : Component.translatable("create_coglings.screen.upgrades.learns", time(Training.until(t.rank() + 1) - t.worked()), Training.numeral(t.rank() + 1));
             else if (!Specialty.of(cogling.trade()).isEmpty()) text = Component.translatable("create_coglings.screen.upgrades.craft");
         }
         if (text == null) return;
@@ -339,7 +339,7 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
 
         @Override public int button() { return isOpen() ? LookMenu.TALENTS + 2 * (rank - 2) + side - 1 : -1; }
         @Override public Component told() { return Component.empty().append(talent.title().withStyle(ChatFormatting.GOLD)).append(": ").append(talent.text()); }
-        @Override public Component question() { return Component.empty().append(told()).append(" ").append(Component.translatable("create_coglings.screen.upgrades.again").withStyle(ChatFormatting.GREEN)); }
+        @Override public Component question() { return Component.empty().append(told()).append(" ").append(Component.translatable("create_coglings.screen.upgrades.choose").withStyle(ChatFormatting.GREEN)); }
         @Override public void onPress() { if (isOpen()) askOr(button()); }
 
         @Override
@@ -443,5 +443,10 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
         }
 
         @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
+    }
+
+    /** So many seconds of work, in minutes or hours. */
+    private static Component time(int seconds) {
+        return seconds < 5400 ? Component.translatable("create_coglings.screen.upgrades.minutes", Math.max(2, Math.ceilDiv(seconds, 60))) : Component.translatable("create_coglings.screen.upgrades.hours", Math.round(seconds / 3600F));
     }
 }

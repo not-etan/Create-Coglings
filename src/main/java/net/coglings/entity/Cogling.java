@@ -1036,7 +1036,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     // the shield of a Shieldbearer, and the spin of a Whirler
 
-    private static final int BLOCK_COST = 60;
+    private static final int BLOCK_COST = 30;
 
     /** What comes from the front stops at the shield. It has to be awake for that. */
     @Override

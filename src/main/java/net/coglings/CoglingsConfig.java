@@ -75,7 +75,7 @@ public final class CoglingsConfig {
         b.pop().comment("What can be built into a Cogling. Each upgrade takes one slot, and Shears take the last one off again. No more than 8 fit in all.").push("upgrades");
         SLOTS = b.comment("How many upgrades fit into one Cogling. 0 = none. Those already built in stay.").defineInRange("slots", 3, 0, 8);
         EQUIPMENT_SLOT = b.comment("Whether every Cogling has one more slot that only takes equipment: Brass Plating, Crafting Kit, Sealed Joints, Tank Pack, Winding Pack, Grip Soles, and everything that makes a specialist. None with 0 slots.").define("equipmentSlot", true);
-        MASTERY = b.comment("Specialists: how many minutes one has to work to get from rank I to rank V. Rank II takes a thirtieth of that, rank III two fifteenths, rank IV two fifths. 0 = everyone is on rank V from the start.").defineInRange("minutesToRankFive", 300, 0, 100_000);
+        MASTERY = b.comment("Specialists: how many minutes one has to work to get from rank I to rank V. Rank II takes a thirtieth of that, rank III two fifteenths, rank IV two fifths. 0 = everyone is on rank V from the start.").defineInRange("minutesToRankFive", 600, 0, 100_000);
         KEPT = b.comment("Specialists: the share of that work that is left once their equipment has been taken off them. 1 = nothing is lost.").defineInRange("rankKeptWhenTakenOff", 0.5, 0.0, 1.0);
         SPRING_FACTOR = b.comment("Precision Mainspring: how many times as much tension the spring holds.").defineInRange("mainspringFactor", 2.0, 1.0, 100.0);
         LOAD_FRAME = b.comment("Cargo Frame: items carried per trip.").defineInRange("carryLimitWithCargoFrame", 64, 1, 256);

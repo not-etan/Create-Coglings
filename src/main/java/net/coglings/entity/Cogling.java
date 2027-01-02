@@ -2154,6 +2154,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         return super.isInvulnerableTo(s) || isTuckedIn() && !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || s.is(HARMLESS) || s.getEntity() instanceof Player p && !obeys(p);
     }
 
+    /** On a chain it swings right through the edge of each wheel on the way, which must not choke it. */
+    @Override public boolean isInWall() { return (travel == null || !travel.chain().isOn()) && super.isInWall(); }
+
     /** Scaffolding lets through whoever means to go down. A player sneaks for that; a Cogling's way says so. */
     @Override public boolean isDescending() { return !level().isClientSide && Climb.goesDown(this); }
     /** Sable asks this, not isDescending, before it lets anyone down through a ship's scaffolding. */

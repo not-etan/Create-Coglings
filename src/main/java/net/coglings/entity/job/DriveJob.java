@@ -308,6 +308,8 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         return false;
     }
 
+    @Override protected boolean hasTraded() { return freight.loading; }
+
     private int blocked, back, tries, slow, aground, fails;
     /** Where it was stuck the last time: how far from the next stop. */
     private double stuckAt;

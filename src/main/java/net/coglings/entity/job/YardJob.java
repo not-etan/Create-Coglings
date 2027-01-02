@@ -14,12 +14,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * The yardmaster: its marks are berths, for cars, boats, and ships on, above and under the water. It gives each vehicle that comes one of them, goes there to wave it in, and waves it out again once
+ * The yardmaster: its marks are berths, for cars, boats, and ships on, above and under the water. It gives each vehicle that comes one of them, waves it in, and out again once
  * its cargo is done. Who has which berth is kept in {@link Yards}.
  */
 final class YardJob extends WorkJob {
-    private static final int HANDS = 16, WAY = 160;
-    private static final double NEAR = 5;
+    private static final int HANDS = 12, WAY = 100;
+    private static final double NEAR = 12;
     @Nullable private Yards.Berth berth;
     private int walked, hands;
 
@@ -40,10 +40,6 @@ final class YardJob extends WorkJob {
         walked = hands = 0;
     }
 
-    @Override public boolean mayLeave() { return berth == null && Yards.berths(c).stream().allMatch(b -> b.state() == Yards.State.FREE); }
-
-    @Override public boolean calls() { return super.calls() || !mayLeave(); }
-
     @Override
     public CoglingStatus tick() {
         ServerLevel level = (ServerLevel) c.level();
@@ -51,11 +47,11 @@ final class YardJob extends WorkJob {
         if (work.isEmpty()) return CoglingStatus.NOTHING;
         if (all.isEmpty()) return unreachableOr(CoglingStatus.STANDBY); // somebody else looks after them
         if (berth == null || hands == 0 && c.tickCount % 20 == 0) {
-            Yards.Berth next = Yards.next(level, c);
+            Yards.Berth next = Yards.next(c);
             if (next != berth) walked = hands = 0;
             berth = next;
         }
-        if (berth == null || berth.state() != Yards.State.ASKS && berth.state() != Yards.State.DONE) {
+        if (berth == null || berth.state() == Yards.State.FREE) {
             berth = null;
             hands = 0;
             long free = all.stream().filter(b -> b.state() == Yards.State.FREE).count();
@@ -63,7 +59,7 @@ final class YardJob extends WorkJob {
             c.setAt(waiting > 0 ? Component.translatable("create_coglings.goggles.berths_waiting", free, all.size(), waiting) : Component.translatable("create_coglings.goggles.berths", free, all.size()));
             return CoglingStatus.WATCHING;
         }
-        c.setAt(Component.translatable("create_coglings.goggles." + (berth.state() == Yards.State.ASKS ? "waves_in" : "waves_out"), berth.who()));
+        c.setAt(Component.translatable("create_coglings.goggles." + (berth.state() != Yards.State.LEAVING ? "waves_in" : "waves_out"), berth.who()));
         // from further off it will do as well, if it can't get there
         if (hands == 0 && !c.travel().isAvoided(berth.at) && ++walked < WAY && c.travel().near(berth.at, NEAR) == Travel.Result.MOVING) return CoglingStatus.WALKING;
         c.travel().stop();
@@ -71,7 +67,7 @@ final class YardJob extends WorkJob {
         if (++hands < HANDS) return CoglingStatus.WORKING;
         c.act(berth.at);
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 4, 0.25, 0.1, 0.25, 0);
-        Yards.signal(level, berth);
+        Yards.waved(berth);
         c.service().add(Job.MAINTAIN, 1);
         c.award("yardmaster");
         c.award("job/yardmaster");

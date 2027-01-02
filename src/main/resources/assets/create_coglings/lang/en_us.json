@@ -2022,8 +2022,8 @@
   "create_coglings.goggles.berths_waiting" : "Free berths: %s of %s, waiting outside: %s",
   "create_coglings.goggles.waves_in" : "Waves in: %s",
   "create_coglings.goggles.waves_out" : "Sends off: %s",
-  "create_coglings.goggles.for_berth" : "Waiting for the Yardmaster's signal",
-  "create_coglings.goggles.at_stop.yard" : "At %s, waiting for the Yardmaster's signal",
+  "create_coglings.goggles.for_berth" : "Waiting for a free berth",
+  "create_coglings.goggles.at_stop.yard" : "At %s, waiting until the way out is clear",
   "advancement.create_coglings.yardmaster" : "Right This Way",
   "advancement.create_coglings.yardmaster.desc" : "Have a Yardmaster wave in a vehicle",
   "create_coglings.handbook.yardmaster.line" : "Directs the traffic",
@@ -2034,6 +2034,6 @@
   "create_coglings.handbook.yardmaster.tip" : "Haulers see to the vehicle at a berth first.",
   "create_coglings.handbook.yardmaster.words" : "berth dock harbor harbour port parking station ship boat car airship submarine dispatcher dockmaster",
   "create_coglings.handbook.yardmaster.more1" : "_The other berths._ A vehicle leaves its recorded way a little before the stop if its usual berth is taken. It needs open road or water to get there, and at least 64 blocks to the next stop.",
-  "create_coglings.handbook.yardmaster.more2" : "_All full?_ Then it waits outside, and whoever came first goes first. Ships move one at a time, and those that wait pull over.",
+  "create_coglings.handbook.yardmaster.more2" : "_All full?_ Then it waits outside, and whoever came first goes first. Of ships, one moves at a time, and those that wait pull over.",
   "create_coglings.handbook.yardmaster.more3" : "_Nobody gets stuck._ If the Yardmaster is paused or has run down, everyone drives on as without one."
 }

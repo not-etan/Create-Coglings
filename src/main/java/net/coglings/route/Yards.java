@@ -22,7 +22,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 /**
- * The berths that yardmasters look after, and who has which. A vehicle with a stop near a berth asks before it comes in, and again before it leaves; the yardmaster gives the signal.
+ * The berths that yardmasters look after, and who has which. A vehicle with a stop near a berth comes straight in when that is free, and waits outside when it isn't. Of ships only one moves in front of the berths at a time.
+ * The yardmaster waves to all of them, but nobody has to wait for that.
  * Nothing of this is saved: whoever is there reports within seconds. And nobody has to wait for a yardmaster who doesn't report any more: then everything goes as it does without one.
  */
 public final class Yards {
@@ -30,7 +31,9 @@ public final class Yards {
     public static final int MOST = 8;
     /** How near a stop has to be to a berth to belong to it. */
     private static final double HOME = 32;
-    private static final int STALE = 100, GONE = 200, UNHEARD = 1200, QUIET = 60, CROSSING = 1200, AROUND = 48;
+    private static final int STALE = 100, GONE = 200, UNHEARD = 1200, QUIET = 20, CROSSING = 1200, AROUND = 48;
+    /** With only this far to go, a ship is out of the way of the next one. */
+    private static final double NEARLY = 24;
 
     public enum State { FREE, ASKS, COMING, DOCKED, DONE, LEAVING }
 
@@ -41,6 +44,10 @@ public final class Yards {
         @Nullable private UUID vehicle, pilot;
         private Component name = Component.empty();
         private boolean ship;
+        /** Somebody has come, or goes, and nobody has waved yet. */
+        private boolean wave;
+        /** How far it still has to come. */
+        private double left;
         private long since, seen, moved;
 
         private Berth(BlockPos at) { this.at = at; }
@@ -50,6 +57,7 @@ public final class Yards {
         private void set(State s, long now) {
             state = s;
             since = now;
+            wave = s == State.COMING || s == State.LEAVING || wave && s == State.DOCKED;
             if (s == State.FREE) vehicle = pilot = null;
         }
     }
@@ -110,23 +118,26 @@ public final class Yards {
         return y == null ? 0 : y.queue.size();
     }
 
-    /** Who should get a signal next: those that want to leave first, they make room. Ships need the water, or the air, in front of the berths for themselves, so one of them moves at a time. */
+    /** Whom to wave to next: those that leave first, they are gone sooner. */
     @Nullable
-    public static Berth next(ServerLevel level, Cogling master) {
+    public static Berth next(Cogling master) {
         Berth best = null;
-        long now = level.getGameTime();
-        List<Berth> all = berths(master);
-        for (Berth b : all) {
-            if (b.state != State.DONE && b.state != State.ASKS) continue;
-            if (b.ship && all.stream().anyMatch(o -> o.ship && o != b && (o.state == State.COMING || o.state == State.LEAVING) && now - o.since < CROSSING)) continue;
-            if (best == null || b.state != best.state && b.state == State.DONE || b.state == best.state && b.since < best.since) best = b;
-        }
+        for (Berth b : berths(master)) if (b.wave && (best == null || b.state != best.state && b.state == State.LEAVING || b.state == best.state && b.since < best.since)) best = b;
         return best;
     }
 
-    public static void signal(ServerLevel level, Berth b) {
-        if (b.state == State.ASKS) b.set(State.COMING, level.getGameTime());
-        else if (b.state == State.DONE) b.set(State.LEAVING, level.getGameTime());
+    public static void waved(Berth b) { b.wave = false; }
+
+    /** Ships need the water, or the air, in front of the berths for themselves. Those that want to leave go first, they make room; of the others, whoever asked first. */
+    private static boolean isClear(Yard y, Berth b, long now) {
+        if (!b.ship) return true;
+        for (Berth o : y.berths) {
+            if (!o.ship || o == b) continue;
+            boolean moves = o.state == State.LEAVING || o.state == State.COMING && (o.left > NEARLY || b.state != State.ASKS);
+            if (moves && now - o.since < CROSSING) return false;
+            if (b.state == State.ASKS && (o.state == State.DONE || o.state == State.ASKS && o.since < b.since)) return false;
+        }
+        return true;
     }
 
     // ------------------------------------------------------------------------------------------------ for whoever drives
@@ -152,7 +163,7 @@ public final class Yards {
 
     /** On the way to a stop, a little before it. Null when nobody looks after that place. Asked again every now and then until it may go in. */
     @Nullable
-    public static Answer hail(ServerLevel level, Guest g, Vec3 stop) {
+    public static Answer hail(ServerLevel level, Guest g, Vec3 stop, double left) {
         var home = home(level, g.pilot.getOwnerUUID(), stop);
         if (home == null) return null;
         Yard y = home.getKey();
@@ -160,7 +171,8 @@ public final class Yards {
         long now = level.getGameTime();
         for (Berth b : y.berths) if (g.id.equals(b.vehicle) && b.state != State.LEAVING) {
             b.seen = now;
-            if (b.state == State.ASKS && now - b.since > UNHEARD) b.set(State.COMING, now); // the yardmaster has its hands full, or can't get on
+            b.left = left;
+            if (b.state == State.ASKS && (isClear(y, b, now) || now - b.since > UNHEARD)) b.set(State.COMING, now);
             return new Answer(b.state != State.ASKS, shift(usual, b));
         }
         List<Berth> free = new ArrayList<>(y.berths);
@@ -177,9 +189,11 @@ public final class Yards {
             b.ship = g.ship;
             b.name = g.pilot.getDisplayName();
             b.seen = b.moved = now;
+            b.left = left;
             b.set(State.ASKS, now);
+            if (isClear(y, b, now)) b.set(State.COMING, now);
             y.queue.remove(g.id);
-            return new Answer(false, shift(usual, b));
+            return new Answer(b.state == State.COMING, shift(usual, b));
         }
         y.queue.put(g.id, now);
         return new Answer(false, Vec3.ZERO);
@@ -228,9 +242,10 @@ public final class Yards {
         Berth b = YARDS.isEmpty() ? null : of(vehicle);
         if (b == null) return false;
         long now = level.getGameTime();
-        if (YARDS.values().stream().noneMatch(y -> isOpen(level, y) && y.berths.contains(b))) return false;
-        if (b.state == State.DOCKED && (now - b.moved > QUIET || now - b.since > 20L * CoglingsConfig.YARD_HOLD.get())) b.set(State.DONE, now);
-        if (b.state == State.DONE && now - b.since > UNHEARD) b.set(State.LEAVING, now);
+        Yard yard = YARDS.values().stream().filter(y -> isOpen(level, y) && y.berths.contains(b)).findFirst().orElse(null);
+        if (yard == null) return false;
+        if (b.state == State.DOCKED && (!b.ship || now - b.moved > QUIET || now - b.since > 20L * CoglingsConfig.YARD_HOLD.get())) b.set(State.DONE, now);
+        if (b.state == State.DONE && (isClear(yard, b, now) || now - b.since > UNHEARD)) b.set(State.LEAVING, now);
         return b.state != State.LEAVING;
     }
 

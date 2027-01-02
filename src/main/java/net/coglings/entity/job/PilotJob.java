@@ -235,7 +235,7 @@ final class PilotJob extends RouteJob {
             tell(Component.translatable("create_coglings.route.ran_down", c.getDisplayName(), p.getX(), p.getY(), p.getZ()));
         }
         double length = Ships.length(level(), ship);
-        if (c.tickCount % 10 == 0 && aground == 0) {
+        if (c.tickCount % 10 == 0 && (aground == 0 || queues && halting)) { // also when it got stuck while it waited
             Yards.sails(level(), ship, leg - helm.left > length + 8 && !Yards.isMeeting(level(), ship, at));
             if (helm.goal() >= 0) {
                 line = length / 2 + MOST + 4 + (length + 12) * Yards.ahead(level(), c.getOwnerUUID(), ship, track.at(helm.goal()));

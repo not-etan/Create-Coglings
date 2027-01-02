@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 /** Goes along the route on its card, from stop to stop. What is the same by car, by ship and on foot: the stops, and when to leave them. */
 abstract class RouteJob extends WorkJob {
     /** How long it stays awake at a stop where it only waits for something, with nobody around, and how long it then sleeps until it looks again. */
-    private static final int AWAKE = 200, NAP = 1200;
+    private static final int AWAKE = 200, NAP = 1200, SENT = 10;
     /** The way, this time: at a yard it may lead to another berth. And as it is on the card. */
     @Nullable protected Track track;
     @Nullable private final Track usual;
@@ -44,6 +44,9 @@ abstract class RouteJob extends WorkJob {
     protected ServerLevel level() { return (ServerLevel) c.level(); }
     @Override public boolean wantsFull() { return hold == Hold.WINDING; }
 
+    /** Whether anything was loaded or unloaded at this stop, and nobody else does that for it. */
+    protected boolean hasTraded() { return false; }
+
     /** What keeps it at this stop; null when it can go. */
     enum Hold { BUSY, TIME, SIGNAL, WINDING, OWNER, CONTROLS, YARD }
 
@@ -53,7 +56,7 @@ abstract class RouteJob extends WorkJob {
         here++;
         idle = busy ? 0 : idle + 1;
         if (busy) return Hold.BUSY;
-        if (!ready && here < card.interval() * 20) return Hold.TIME;
+        if (!ready && here < card.interval() * 20 && !(idle >= SENT && hasTraded() && vehicle != null && Yards.isDocked(vehicle))) return Hold.TIME; // a yardmaster sends it off as soon as its cargo is done
         ready = true;
         int signal = signal();
         if (signal == UNKNOWN || signal >= 0 && !says(lookout, signal)) return Hold.SIGNAL; // one out of its range is about another stop
@@ -88,7 +91,7 @@ abstract class RouteJob extends WorkJob {
             if (aside) straighten();
             return;
         }
-        Yards.Answer a = Yards.hail(level(), new Yards.Guest(vehicle, c, ship, by -> isBlocked(by.lengthSqr() < 0.01 ? usual : way(goal, by), goal, by.lengthSqr() < 0.01)), usual.at(goal));
+        Yards.Answer a = Yards.hail(level(), new Yards.Guest(vehicle, c, ship, by -> isBlocked(by.lengthSqr() < 0.01 ? usual : way(goal, by), goal, by.lengthSqr() < 0.01)), usual.at(goal), left);
         queues = a != null && !a.go();
         if (a == null) {
             if (aside) straighten();

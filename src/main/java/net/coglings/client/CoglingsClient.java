@@ -52,7 +52,7 @@ public class CoglingsClient {
         net.coglings.client.music.TuneSounds.init();
         Noises noises = Noises.init();
         bus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(CoglingsClient::setup));
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> { CardOutlines.tick(); TossView.tick(); CharmView.tick(); noises.tick(); });
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> { CardOutlines.tick(); UpgradeHints.tick(); TossView.tick(); CharmView.tick(); noises.tick(); });
         NeoForge.EVENT_BUS.addListener(TossView::render);
         NeoForge.EVENT_BUS.addListener(CharmView::render);
         NeoForge.EVENT_BUS.addListener(CardOutlines::scroll);

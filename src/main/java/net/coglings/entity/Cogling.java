@@ -114,7 +114,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Integer> BADGE = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> BUILT = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     public static final int BADGES = 16;
-    private static final EntityDataAccessor<Integer> UPGRADES = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> UPGRADES = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<ItemStack> SHOWN = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Optional<BlockPos>> CRANK = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     /** For goggles: what it works on and what it watches, in words, and the name of its ship. */
@@ -238,7 +238,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(BUILD, Build.FIRST.bits()).define(HAT, Hat.USUAL.ordinal()).define(UPGRADES, 0)
+        b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(BUILD, Build.FIRST.bits()).define(HAT, Hat.USUAL.ordinal()).define(UPGRADES, 0L)
             .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(TRADE, -1).define(STEWARD, false).define(OWNER, Optional.empty())
             .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0).define(ON_HEAD, ItemStack.EMPTY);
         b.define(BADGE, 0).define(BUILT, 0).define(AHEAD, 0);
@@ -421,7 +421,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 travel.stop();
             } else {
                 held = 0;
-                CoglingStatus s = work();
+                CoglingStatus s = unlessUnfit(work());
                 if (s == CoglingStatus.WALKING && ride.isDriver()) s = CoglingStatus.DRIVING;
                 setStatus(s == CoglingStatus.UNWOUND || s == CoglingStatus.PAUSED ? CoglingStatus.NOTHING : s); // awake again, even if still looking for work
             }
@@ -1310,9 +1310,24 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         return isAlive() && card.isEmpty() && other.isEmpty() && !paused && !calledOff && !packed && tension > 0 && boardShy <= 0 && !isPassenger() && !isCarrying() && !isAtDock() && !party.isIn();
     }
 
+    /** The part without which it can do nothing that this card asks for, or null if it has all it takes. */
+    @Nullable
+    public Upgrade lacks(WorkCard w) {
+        Upgrade u = Trade.part(w);
+        return u == null || has(u) ? null : u;
+    }
+
+    /** "Nothing to do" is for those who could if there were something. */
+    private CoglingStatus unlessUnfit(CoglingStatus s) {
+        Upgrade u = s != CoglingStatus.NOTHING || job instanceof net.coglings.entity.job.HaulJob h && h.isSteward() ? null : lacks(workCard()); // a Cook can serve without a kit
+        if (u == null) return s;
+        setAt(u.needed());
+        return CoglingStatus.UNFIT;
+    }
+
     /** Whether it has what the job takes, and the job is allowed at all. */
     public boolean fits(WorkCard w) {
-        if (!CoglingsConfig.allows(w.job()) || w.job() == Job.GUARD && !has(Upgrade.PLATING)) return false;
+        if (!CoglingsConfig.allows(w.job()) || lacks(w) != null) return false;
         boolean fluid = false, items = false;
         for (net.coglings.card.WorkPoint p : w.points()) {
             if (p.mode() == net.coglings.card.PointMode.WATCH) continue;
@@ -1393,11 +1408,11 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     /** All of them in one number, see {@link Upgrade}. */
-    public int upgrades() { return entityData.get(UPGRADES); }
+    public long upgrades() { return entityData.get(UPGRADES); }
     public boolean has(Upgrade u) { return u.isIn(upgrades()); }
     public boolean wearsPack() { return has(Upgrade.TANK) || has(Upgrade.BATTERY); }
 
-    public void setUpgrades(int packed) {
+    public void setUpgrades(long packed) {
         entityData.set(UPGRADES, packed);
         if (level().isClientSide) return;
         fitBody();
@@ -1423,26 +1438,31 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** RPM at a Hand Crank: what the card says, as far as it can. */
     public int crankSpeed(WorkCard card) { return Math.min(card.speed(), CoglingsConfig.fastestCrank(has(Upgrade.SPEEDOMETER))); }
 
+    /** For anything: the one for equipment comes on top. */
+    public int slots() { return Upgrade.slots(); }
+
     /** Returns false when it doesn't fit, after telling the player why. */
     private boolean build(Player player, ItemStack held, Upgrade u) {
-        int used = Upgrade.list(upgrades()).size(), slots = Upgrade.slots();
-        Upgrade rival = u.rival();
+                Upgrade rival = u.rival();
         if (rival != null && has(rival)) {
             AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
             player.displayClientMessage(Component.translatable("create_coglings.cogling.one_pack", getDisplayName(), rival.item().getDescription()), true);
             return false;
         }
-        if (has(u) || used >= slots) {
+        if (has(u) || !u.fitsBeside(upgrades(), slots())) {
             AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
             player.displayClientMessage(has(u) ? Component.translatable("create_coglings.cogling.has_upgrade", getDisplayName(), u.item().getDescription())
-                : Component.translatable(slots == 0 ? "create_coglings.cogling.no_upgrades" : "create_coglings.cogling.slots_full", used, slots), true);
+                : Component.translatable(slots() == 0 ? "create_coglings.cogling.no_upgrades" : "create_coglings.cogling.slots_full", Upgrade.used(upgrades()), slots()), true);
             return false;
         }
         held.consume(1, player);
+        int before = Upgrade.used(upgrades());
         setUpgrade(u, true);
+        int used = Upgrade.used(upgrades());
+        if (status() == CoglingStatus.UNFIT) setAt(Component.empty()); // where it said what is missing
         AllSoundEvents.WRENCH_ROTATE.playOnServer(level(), blockPosition(), 0.8F, 1.3F);
-        player.displayClientMessage(Component.translatable("create_coglings.cogling.upgraded", u.item().getDescription(), used + 1, slots).withStyle(ChatFormatting.GREEN), true);
-        if (used + 1 >= slots && slots > 0) award("specialist");
+        player.displayClientMessage(Component.translatable(used == before ? "create_coglings.cogling.equipped" : "create_coglings.cogling.upgraded", u.item().getDescription(), used, slots()).withStyle(ChatFormatting.GREEN), true);
+        if (Upgrade.list(upgrades()).size() >= slots()) award("specialist");
         return true;
     }
 
@@ -1461,13 +1481,14 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             tell(player, "plating_holds");
             return;
         }
+        boolean second = last == Upgrade.ROSTER && !other.isEmpty();
         if (last == Upgrade.ROSTER) dropSpare(player);
         if (last == Upgrade.JUKEBOX) jukebox.take(player);
         setUpgrade(last, false);
         ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(last.item()));
         shears.hurtAndBreak(1, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
         level().playSound(null, blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 0.8F, 1.1F);
-        player.displayClientMessage(Component.translatable("create_coglings.cogling.stripped", last.item().getDescription(), l.size() - 1, Upgrade.slots()), true);
+        player.displayClientMessage(Component.translatable(second ? "create_coglings.cogling.stripped_job" : "create_coglings.cogling.stripped", last.item().getDescription(), Upgrade.used(upgrades()), slots()), true);
     }
     public int paint() { return entityData.get(PAINT); }
     public void setPaint(int rgb) { entityData.set(PAINT, rgb); }
@@ -1918,7 +1939,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                     if (no == null) say(Noise.NEW_JOB);
                     else AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
                     if (no != null) player.displayClientMessage(Component.translatable("create_coglings.cogling." + no, getDisplayName(), Upgrade.ROSTER.item().getDescription()).withStyle(ChatFormatting.RED), true);
-                    else player.displayClientMessage(Component.translatable("create_coglings.cogling.new_spare_job", getDisplayName(), PunchCardItem.read(held).calling().title()).withStyle(ChatFormatting.GREEN), true);
+                    else player.displayClientMessage(Advice.behind(Component.empty().append(Component.translatable("create_coglings.cogling.new_spare_job", getDisplayName(), PunchCardItem.read(held).calling().title()).withStyle(ChatFormatting.GREEN)), lacks(PunchCardItem.read(held)) instanceof Upgrade u ? Advice.fit(u) : null), true);
                 } else if (!other.isEmpty() && PunchCardItem.read(held).job() == Job.ROUTE) {
                     AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
                     tell(player, "route_alone");
@@ -2072,7 +2093,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     private void tellStatus(Player p) {
         MutableComponent said = Component.empty().append(doing()), advice = Advice.on(this);
-        if (!at().getString().isEmpty() && (status() == CoglingStatus.UNFIT || status() == CoglingStatus.NOTHING || status() == CoglingStatus.STUCK)) said.append(Component.literal(" (").append(at()).append(")").withStyle(ChatFormatting.GRAY)); // that is where it says what is missing
+        if (!at().getString().isEmpty() && Advice.missing(this) == null && (status() == CoglingStatus.UNFIT || status() == CoglingStatus.NOTHING || status() == CoglingStatus.STUCK)) said.append(Component.literal(" (").append(at()).append(")").withStyle(ChatFormatting.GRAY)); // that is where it says what is missing
         p.displayClientMessage(advice != null ? Advice.behind(said, advice) : said.append(Component.translatable("create_coglings.cogling.status_wound", Math.round(wound() * 100)).withStyle(ChatFormatting.GRAY)), true);
     }
 

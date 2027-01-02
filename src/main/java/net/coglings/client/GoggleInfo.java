@@ -44,14 +44,13 @@ public final class GoggleInfo {
         tip.add(row("create_coglings.goggles.status").append(c.doing()));
         if (net.coglings.entity.Advice.on(c) instanceof MutableComponent advice) tip.add(Component.literal("    ").append(advice.withStyle(ChatFormatting.YELLOW)));
         if (net.coglings.CoglingsConfig.BUILD_DAY.get() && Season.isToday(c.buildDay())) tip.add(Component.literal("    ").append(Component.translatable("create_coglings.goggles.build_day").withStyle(ChatFormatting.GOLD)));
-        if (!c.at().getString().isEmpty()) tip.add(row("create_coglings.goggles.at").append(c.at().copy().withStyle(ChatFormatting.WHITE)));
+        if (!c.at().getString().isEmpty() && net.coglings.entity.Advice.missing(c) == null) tip.add(row("create_coglings.goggles.at").append(c.at().copy().withStyle(ChatFormatting.WHITE)));
         if (!c.seen().getString().isEmpty()) tip.add(row("create_coglings.goggles.watching").append(c.seen().copy().withStyle(ChatFormatting.WHITE)));
         if (!c.shipName().getString().isEmpty()) tip.add(row("create_coglings.goggles.ship").append(c.shipName().copy().withStyle(ChatFormatting.WHITE)));
         tip.add(row("create_coglings.goggles.spring").append(net.coglings.entity.CoglingStatus.bar(c.wound())));
-        if (c.upgrades() != 0) {
-            net.minecraft.network.chat.MutableComponent parts = Component.empty();
-            for (net.coglings.Upgrade u : net.coglings.Upgrade.list(c.upgrades())) parts.append(parts.getSiblings().isEmpty() ? "" : ", ").append(u.item().getDescription());
-            tip.add(row("create_coglings.goggles.upgrades").append(parts.withStyle(ChatFormatting.DARK_AQUA)));
+        for (boolean equipment : new boolean[] {false, true}) {
+            MutableComponent names = names(net.coglings.Upgrade.list(c.upgrades()).stream().filter(u -> u.isEquipment() == equipment).toList());
+            if (!names.getSiblings().isEmpty()) tip.add(row(equipment ? "create_coglings.goggles.equipment" : "create_coglings.goggles.upgrades").append(names.withStyle(ChatFormatting.DARK_AQUA)));
         }
         if (c.has(net.coglings.Upgrade.TANK)) tip.add(row("create_coglings.goggles.tank").append(c.shownFluid().isEmpty() ? Component.translatable("create_coglings.goggles.empty").withStyle(ChatFormatting.DARK_GRAY)
             : Component.translatable("create_coglings.goggles.share", c.shownFluid().getHoverName(), Math.round(100 * c.tankShare())).withStyle(ChatFormatting.WHITE)));
@@ -69,6 +68,12 @@ public final class GoggleInfo {
             } else tip.add(Component.literal("    ").append(Component.translatable("create_coglings.goggles.service_hint").withStyle(ChatFormatting.DARK_GRAY)));
         }
         return tip;
+    }
+
+    static MutableComponent names(List<net.coglings.Upgrade> l) {
+        MutableComponent t = Component.empty();
+        for (net.coglings.Upgrade u : l) t.append(t.getSiblings().isEmpty() ? "" : ", ").append(u.item().getDescription());
+        return t;
     }
 
     private static MutableComponent row(String key) {

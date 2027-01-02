@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
+import net.coglings.Upgrade;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -73,6 +74,22 @@ public enum Trade implements StringRepresentable {
     public boolean isSpecialist() { return this == LAMPLIGHTER || this == FIREFIGHTER || this == MOPPER || this == TIDE_WATCHER; }
     /** Those whose cards have to sort. */
     public boolean sorts() { return this == STEWARD || this == COOK || this == POSTIE || this == CRAFTER; }
+
+    /** The equipment without which it can do nothing at all. Null for everyone else, also where a part only helps. */
+    @Nullable
+    public Upgrade part() {
+        return switch (this) {
+            case GUARD, SPUDSLINGER -> Upgrade.PLATING;
+            case COOK, CRAFTER -> Upgrade.KIT;
+            case MOPPER -> net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.SPONGES) ? Upgrade.SEALS : null;
+            case TIDE_WATCHER -> net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.BREATH) ? Upgrade.SEALS : null;
+            default -> null;
+        };
+    }
+
+    /** What whoever works on this card needs: by what was chosen on it, never by what it only seems to be. */
+    @Nullable
+    public static Upgrade part(WorkCard card) { return card.job() == Job.GUARD ? Upgrade.PLATING : card.trade() == null ? null : card.trade().part(); }
 
     /** The card leaves out what follows from the place someone works at, who comes along without a card, and what needs a mod that is not there. */
     public boolean isListed() {

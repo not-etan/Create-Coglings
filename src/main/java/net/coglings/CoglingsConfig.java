@@ -28,7 +28,7 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
         WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
-    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, GIVE_HANDBOOK;
+    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, GIVE_HANDBOOK, EQUIPMENT_SLOT;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
     public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER, BUILD_DAY, UMBRELLAS;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
@@ -69,8 +69,9 @@ public final class CoglingsConfig {
         ACTION_COST = b.comment("Tension used by each harvest, pickup, delivery or button press. Hull repairs use 5 times as much, climbing back aboard 10 times as much.").defineInRange("actionCost", 10, 0, 100_000);
         GIFT = b.comment("Tension a Mechanic gives to one that ran down. It comes out of its own spring, and is never more than an eighth of a full one.").defineInRange("maintainGift", 3000, 50, 10_000_000);
 
-        b.pop().comment("What can be built into a Cogling. Each upgrade takes one slot, and Shears take the last one off again.").push("upgrades");
+        b.pop().comment("What can be built into a Cogling. Each upgrade takes one slot, and Shears take the last one off again. No more than 8 fit in all.").push("upgrades");
         SLOTS = b.comment("How many upgrades fit into one Cogling. 0 = none. Those already built in stay.").defineInRange("slots", 3, 0, 8);
+        EQUIPMENT_SLOT = b.comment("Whether every Cogling has one more slot that only takes equipment: Brass Plating, Crafting Kit, Sealed Joints, Tank Pack, Winding Pack and Grip Soles. None with 0 slots.").define("equipmentSlot", true);
         SPRING_FACTOR = b.comment("Precision Mainspring: how many times as much tension the spring holds.").defineInRange("mainspringFactor", 2.0, 1.0, 100.0);
         LOAD_FRAME = b.comment("Cargo Frame: items carried per trip.").defineInRange("carryLimitWithCargoFrame", 64, 1, 256);
         CRANK_FASTEST = b.comment("Crank Speedometer: the highest speed in RPM at a Hand Crank, in steps of 8. This is also as far as the slider on a Punch Card goes.").defineInRange("fastestCrankWithSpeedometer", 64, 8, 256);
@@ -189,7 +190,7 @@ public final class CoglingsConfig {
         GOGGLE_MARKS = b.comment("Light up the places a Cogling works at when you look at it with Engineer's Goggles.").define("goggleMarks", true);
         STUCK_MARKS = b.comment("Show a small sign over a Cogling of yours that needs you, because it has run down or is stuck.").define("stuckMarks", true);
         CARD_OUTLINES = b.comment("Outline the marked blocks while you hold a Punch Card.").define("cardOutlines", true);
-        CARD_HINTS = b.comment("Show what the card says about a machine when you look at it with a Punch Card in hand.").define("cardHints", true);
+        CARD_HINTS = b.comment("Show what the card says about a machine when you look at it with a Punch Card in hand, and what is built into a Cogling when you look at it with an upgrade or Shears.").define("cardHints", true);
         IDLE_POSES = b.comment("Coglings with nothing to do sit down, look around, stretch, nod off, or dance to a jukebox. Only a picture: it changes nothing about their work.").define("idlePoses", true);
         SERVICE_PINS = b.comment("Coglings wear their best three service pins on the chest.").define("servicePins", true);
         NOISES = b.comment("How loud Coglings are, in percent: winding, clicks at work, and what they say for themselves. 0 = silent. Work songs and records go by the volume of Jukebox/Note Blocks instead.").defineInRange("noiseVolume", 100, 0, 100);

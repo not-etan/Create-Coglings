@@ -40,6 +40,6 @@ class PartItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tip, TooltipFlag flag) {
         tip.add(upgrade.effect().withStyle(ChatFormatting.GRAY));
-        tip.add(Component.translatable("create_coglings.part.slot", Upgrade.slots()).withStyle(ChatFormatting.DARK_GRAY));
+        tip.add(Component.translatable(upgrade.isEquipment() && Upgrade.hasEquipmentSlot() ? "create_coglings.part.slot.equipment" : "create_coglings.part.slot", Upgrade.slots()).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

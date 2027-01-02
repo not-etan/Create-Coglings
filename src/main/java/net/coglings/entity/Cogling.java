@@ -824,8 +824,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public Travel travel() { return travel; }
     public Aboard aboard() { return aboard; }
     public Post post() { return post; }
-    /** Client only: since when it needs its owner, or -1. */
-    public int stuckSince = -1;
+    /** Client only: since when it needs its owner, or -1, and when it last did for something other than winding. */
+    public int stuckSince = -1, stuckLast = -1;
     public CoglingStatus status() { return CoglingStatus.byId(entityData.get(STATUS)); }
     public void setStatus(CoglingStatus s) { entityData.set(STATUS, s.ordinal()); }
 
@@ -1484,6 +1484,15 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public void setBuildDay(int day) { entityData.set(BUILT, day); }
     private static int today() {
         java.time.LocalDate d = java.time.LocalDate.now();
+        return d.getMonthValue() * 100 + d.getDayOfMonth();
+    }
+
+    /** For one from before build days were kept: always the same day for the same Cogling, but never this one, or a whole crew would celebrate the update. */
+    private int someDay() {
+        java.time.LocalDate d = java.time.LocalDate.ofYearDay(2025, 1 + Math.floorMod(getUUID().hashCode(), 365));
+        int day = d.getMonthValue() * 100 + d.getDayOfMonth();
+        if (day != today()) return day;
+        d = d.plusDays(1);
         return d.getMonthValue() * 100 + d.getDayOfMonth();
     }
 
@@ -2158,6 +2167,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         super.readAdditionalSaveData(t);
         ItemStack hand = tool(); // saved as it was held, whichever card had its turn
         readSelf(t);
+        if (buildDay() == 0) setBuildDay(someDay());
         aboard.load(t);
         paused = t.getBoolean("Paused");
         if (t.getBoolean("Placed")) ride.put();

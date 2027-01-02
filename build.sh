@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Builds build/create_coglings-1.0.0.jar without Gradle or any download. Usage: bash build.sh
+# Builds build/create_coglings-<version>.jar without Gradle or any download. Usage: bash build.sh   (the version is the one in neoforge.mods.toml)
 set -e
 cd "$(dirname "$0")"; . tools/env.sh
+VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' src/main/resources/META-INF/neoforge.mods.toml); JAR=build/create_coglings-$VERSION.jar
 rm -rf build/classes build/nested; mkdir -p build/classes build/nested
 unzip -qoj "$CREATE" 'META-INF/jarjar/*.jar' -d build/nested   # Flywheel, Ponder and Registrate live inside Create's jar
 CP="$L/net/neoforged/neoforge/$NF/neoforge-$NF-client.jar;$L/net/neoforged/neoforge/$NF/neoforge-$NF-universal.jar;$L/net/minecraft/client/$V/client-$V-srg.jar;$(libs | paste -sd ';');$CREATE;$JADE;$JEI"
@@ -18,5 +19,5 @@ if grep -rlE '[0-9]\.[],}]' src/main/resources/assets/create_coglings/models; th
 find src/main/java -name '*.java' > build/sources.txt
 "$JDK/javac" -J-Xmx600m --release 21 -proc:none -encoding UTF-8 -Xlint:-options -Xmaxerrs 200 -cp "$CP" -d build/classes @build/sources.txt 2> build/javac.log || { grep -A3 'error:' build/javac.log; exit 1; }
 cp -r src/main/resources/. build/classes/; cp LICENSE build/classes/LICENSE_create_coglings
-"$JDK/jar" --create --file build/create_coglings-1.0.0.jar -C build/classes .
-ls -l build/create_coglings-1.0.0.jar
+"$JDK/jar" --create --file "$JAR" -C build/classes .
+ls -l "$JAR"

@@ -5,6 +5,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
 import net.coglings.Upgrade;
+import net.coglings.card.WorkPoint;
 import net.coglings.ships.Ships;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.chat.Component;
@@ -29,6 +30,8 @@ public final class Aboard {
     @Nullable private Vec3 hold;
     private boolean waiting;
     private int waited;
+    /** How long it has stood on a ship that it has no work on. */
+    private int astray;
     /** When it was last awake. The world can stand still around it for a moment while its ship flies on. */
     private long awake;
 
@@ -69,6 +72,17 @@ public final class Aboard {
         if (left && !waiting && ship != null && berth != null && CoglingsConfig.CLIMB_BACK.get() && Ships.ashore(c.level(), ship, berth) instanceof Vec3 was && was.distanceToSqr(c.position()) > 1.5 * 1.5) climbBack(was); // the ship went on without it
         UUID under = Ships.under(c);
         if (under == null && hold != null && c.has(Upgrade.SOLES) && !c.isPassenger() && Ships.ashore(c.level(), ship, hold) != null) under = ship; // hanging on by its feet counts as aboard
+        if (under != null && isAstray(under)) {
+            hold = null;
+            waiting = false;
+            if (++astray > 20 && astray % 20 == 1 && Ships.ashore(c.level(), ship, berth) instanceof Vec3 home && climbBack(home)) { // or its own ship is away, and it looks again when that is back
+                astray = 0;
+                c.spend(CoglingsConfig.ACTION_COST.get() * 10);
+                c.playSound(SoundEvents.CHAIN_PLACE, 1F, 0.8F);
+            }
+            return;
+        }
+        astray = 0;
         if (under != null) {
             if (!under.equals(ship)) hold = null;
             if (!under.equals(ship)) berth = null;
@@ -124,6 +138,17 @@ public final class Aboard {
         c.fallDistance = 0;
     }
 
+    /** Pushed over to another ship, or stepped across where two lie close together, while all its work is on its own. Not if someone leads it there. */
+    private boolean isAstray(UUID under) {
+        if (ship == null || berth == null || under.equals(ship) || c.isPassenger() || c.isLeashed() || c.party().isIn() || !CoglingsConfig.CLIMB_BACK.get()) return false;
+        boolean works = false;
+        for (WorkPoint p : c.workCard().points()) if (p.ship().isPresent()) {
+            if (p.ship().get().equals(under)) return false;
+            works |= p.ship().get().equals(ship);
+        }
+        return works;
+    }
+
     private boolean climbBack(Vec3 place) {
         BlockPos deck = BlockPos.containing(berth.x, berth.y + 0.05, berth.z);
         if (!c.isPassenger() && !Travel.canStand(c.level(), deck)) return false;
@@ -139,6 +164,7 @@ public final class Aboard {
         berth = null;
         waiting = false;
         waited = 0;
+        astray = 0;
     }
 
     void save(CompoundTag t) {

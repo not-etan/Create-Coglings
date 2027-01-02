@@ -35,6 +35,7 @@ Driver and Captain are only on the card when there is a mod with cars or ships f
 | | Forester | With an axe in its hand, fells whole trees and plants a sapling where each stood |
 | | Reefkeeper | With a Silk Touch tool, cuts coral where it stands close, and grows more with bone meal |
 | Build & Dig | Builder | Builds what a Schematic shows |
+| | Wrecker | Takes down what a Schematic shows and sorts the blocks into chests |
 | | Miner | With a pickaxe in its hand, digs out marked blocks that grow back |
 | | Paver | Turns a way you walked into a road, with lamps and small bridges |
 | | Relic Hunter | Brushes suspicious sand and gravel |
@@ -42,6 +43,8 @@ Driver and Captain are only on the card when there is a mod with cars or ships f
 | | Sweeper | Collects dropped items and packages around a mark |
 | | Lamplighter | Lights dark corners and does nothing else |
 | | Firefighter | Puts out fires and does nothing else |
+| | Gardener | Sweeps snow off paths, mends trampled fields, replants flower beds, feeds a Composter |
+| | Polisher | Scrapes copper clean and waxes it |
 | | Mopper | Dries flooded rooms and does nothing else |
 | | Quartermaster | Mends worn tools and armor at an Anvil and keeps the crew around it in tools |
 | Serve | Steward | Takes orders at a table and brings food and drink |
@@ -179,6 +182,8 @@ A Route card holds a way through the world and its stops. Choose Runner, Rower, 
 
 **Boats.** Needs nothing but Create, too. Record the way in a boat, mark chests within reach of the stops, put a boat on the water near the way and give the card to a Cogling beside it. It gets in and rows from stop to stop, a little slower than you would. With a Boat with Chest it fills the chest at the loading stops and empties it at the others; in a plain boat it carries what fits in its arms. It keeps to the water, rows round another boat on the right, backs out when it is stuck and gets out at a stop to wind itself at a dock near it. Rafts and the boats of other mods work as long as they are built on the game's own boat. Everything below about cars far from players holds for boats as well. Setting: `rowBoats`.
 
+**Taking a building down (Wrecker).** Save the building with Create's Schematic and Quill, and put the Schematic exactly where the building stands. Mark orange chests on the card, hand the Cogling the card and then the Schematic. It works from the top down and takes only blocks that are the same as in the Schematic, whole, as with Silk Touch. What is in a chest is carried off first. Each kind of block goes to the chest that has some of it already, then into a free slot. The chests on its card and Winding Docks stay. Put Scaffolding into one of the chests for walls that are higher than it can toss. Water and entities such as paintings and minecarts stay.
+
 **Roads (Paver).** Choose Paver on the card, press record, walk where the road should go, and press again. Set how wide it is (1, 3 or 5) and mark blue chests with the blocks to pave with. The Cogling lays them in place of the top layer of the ground, follows hills a step at a time, and mends holes later on.
 - **Paving:** any full blocks, and several kinds are mixed. Put one in the card's filter slot to use only that kind. Gravel, sand, dirt and dirt paths count as ground to dig up, so a road of those needs the filter.
 - **What it takes away:** only natural ground, such as dirt, sand, gravel and plain stone, and what it digs up goes into the chest. Whatever somebody has built stays. Block tag: `paver_ground`.
@@ -206,6 +211,14 @@ A Route card holds a way through the world and its stops. Choose Runner, Rower, 
 **Wrangler.** Mark a block in the middle of the pen and choose the size on the card, as for a Herder. It remembers who was in the pen within the last day of the game. Whoever gets out is walked back on a rope, one at a time, through the gate. It opens the gate, waits for the animal and shuts it again. It needs no Lead. Pets, and animals with a name, a saddle or a Lead of yours, are left alone.
 
 **Medic.** Mark the place to look after, and blue chests with potions and food if you like. Below half of its health a patient gets a potion of healing or regeneration, and a hungry player a plain meal. Everyone else who is hurt gets a bandage, which costs only winding: about 3 hearts over 15 seconds, then 15 seconds until the next one. It treats players, tamed animals, villagers and wandering traders. Coglings are for the Mechanic. Settings: `bandageHearts`, `bandageWait` and `bandageCost`.
+
+**Gardener.** Mark the middle of an area (green) and a blue chest with flowers and plant scraps. In that area it
+- sweeps snow off floors and paths that somebody built. On grass, sand, stone and leaves it stays (block tag `gardener_leaves_snow`),
+- turns trampled farmland back into a field, if there is water near it, and sows again what grew there, if the chest has the seeds,
+- puts back flowers that were picked or trampled, if the chest has some (block tag `gardener_flowers`). It remembers what grew where, so it never plants where nothing grew before. To move a bed, put a block there for a moment or take the flower out of the chest,
+- fills a Composter with leaves, grass and seeds (item tag `gardener_compost`) and puts the bone meal into the chest. Of each kind 16 stay in the chest.
+
+**Polisher.** Mark the middle of an area (green) and a blue chest with honeycomb. It scrapes old copper one age at a time until it is fresh, then waxes it, so that it is done for good. Want it green? Put a block of copper of the age you like into the card's filter slot: it then scrapes only what is older, waxes copper of that age, and leaves younger copper alone until it gets there. Copper that is waxed already stays as it is. Without honeycomb it only scrapes. For high roofs put Scaffolding into the chest.
 
 **Quartermaster.** Mark an Anvil (green) and blue chests with spare tools and with material, such as iron, diamonds or leather. Right-click it with a worn tool or piece of armor and it takes it to the anvil, mends it and brings it back. Worn gear that lies in its chests is mended too. Crewmates within 32 blocks whose tool is nearly used up get it mended or swapped, and who lacks the tool for its job is brought one. One material mends a quarter, as at an anvil, and costs winding. Enchantments stay, it takes no experience and the anvil doesn't wear. Settings: `mendCost`, `mendTime` and `mendRange`.
 

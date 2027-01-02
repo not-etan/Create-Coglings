@@ -146,10 +146,10 @@ public final class WorkCard {
     public List<WorkPoint> points() { return points; }
     public Optional<ResourceKey<Level>> dimension() { return dimension; }
     /** A wrangler knows its herd. */
-    public boolean takesFilter() { return job.usesFilter && trade != Trade.WRANGLER; }
+    public boolean takesFilter() { return job.usesFilter && trade != Trade.WRANGLER || trade == Trade.POLISHER; }
 
     /** What its first two keys change. A quartermaster's place is its anvil, and its crew is wherever it is. */
-    public Job.Setting setting() { return trade == Trade.QUARTERMASTER || trade == Trade.YARDMASTER ? Job.Setting.NONE : job.setting; }
+    public Job.Setting setting() { return trade == Trade.QUARTERMASTER || trade == Trade.YARDMASTER || trade == Trade.WRECKER ? Job.Setting.NONE : job.setting; }
 
     /** Half the width of a paver's road, counted from the middle and with it. It is kept where other jobs keep the size of their area. */
     private static final int USUAL_ROAD = 2, WIDEST_ROAD = 3;
@@ -249,6 +249,7 @@ public final class WorkCard {
             case HAUL -> sorts() ? List.of(PointMode.TAKE) : List.of(PointMode.TAKE, PointMode.DEPOSIT); // packages can go straight to a player
             case ROUTE -> trade == Trade.PAVER ? List.of(PointMode.TAKE) : List.<PointMode>of();
             case GATHER -> List.of(PointMode.WORK, PointMode.DEPOSIT);
+            case MAINTAIN -> List.of(trade == Trade.WRECKER ? PointMode.DEPOSIT : PointMode.WORK);
             default -> List.of(PointMode.WORK);
         }) if (points(m).isEmpty() || m == PointMode.WORK && hasCorners() && areas().isEmpty()) return m;
         return null;

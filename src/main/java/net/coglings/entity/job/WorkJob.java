@@ -49,7 +49,7 @@ public abstract class WorkJob {
             case HARVEST -> new HarvestJob(c, card);
             case GATHER -> new GatherJob(c, card);
             case OPERATE -> new OperateJob(c, card);
-            case MAINTAIN -> card.trade() == net.coglings.card.Trade.YARDMASTER ? new YardJob(c, card) : new MaintainJob(c, card);
+            case MAINTAIN -> card.trade() == net.coglings.card.Trade.YARDMASTER ? new YardJob(c, card) : card.trade() == net.coglings.card.Trade.WRECKER ? new WreckJob(c, card) : new MaintainJob(c, card);
             case GUARD -> new GuardJob(c, card);
             case HERD -> new HerdJob(c, card);
             case FISH -> new FishJob(c, card);
@@ -211,6 +211,9 @@ public abstract class WorkJob {
     /** A package for a player who is here, and whom it can bring it to. */
     protected boolean isForSomeone(ItemStack box) { return false; }
 
+    /** Whether each kind of thing goes where there is some of it already. */
+    protected boolean sorts() { return card.sorts(); }
+
     /** Where to bring what it carries. On a card that sorts: where there is some of it, then into something empty, then wherever there is room. */
     @Nullable
     protected WorkPoint choose(ItemStack stack, boolean counts) {
@@ -220,7 +223,7 @@ public abstract class WorkJob {
             WorkPoint p = deposits.get((nextDeposit + i) % deposits.size());
             ItemPort port = usable(p.pos()) ? c.port(p) : null;
             if (port == null || !accepts(port, stack) || counts && missing(p, port, stack) == 0) continue;
-            if (!card.sorts()) return p;
+            if (!sorts()) return p;
             int mail = mail(p, stack);
             if (mail > 0) return p;
             if (mail < 0) continue;
@@ -305,7 +308,7 @@ public abstract class WorkJob {
             ItemStack s = c.load().getItem(i);
             if (s.isEmpty() || holdBack.test(s) || !accepts(port, s)) continue;
             int most = tooMany ? s.getCount() : Math.min(s.getCount(), missing(dropOff, port, s));
-            if (most == 0 || card.sorts() && !dropOff.equals(choose(s, !tooMany))) continue;
+            if (most == 0 || sorts() && !dropOff.equals(choose(s, !tooMany))) continue;
             if (gave.isEmpty()) gave = s.copy();
             ItemStack kept = s.copyWithCount(s.getCount() - most);
             ItemStack rest = port.insert(s.copyWithCount(most), back -> { // something that can be put away is, the rest is litter anyway

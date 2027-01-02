@@ -36,7 +36,9 @@ public enum Noise {
     /** A foot comes down. Only from the nearest few, see Noises. */
     STEP("step", 0.1F, 6, 0),
     /** It turns its head to something. */
-    LOOK("look", 0.1F, 6, 40);
+    LOOK("look", 0.1F, 6, 40),
+    /** A blow in a fight: the same swoop as the swing of a tool, and louder. */
+    BLOW("blow", 0.32F, 16, 4);
 
     private static final int FIRST_EVENT = 80;
     private static final Noise[] VALUES = values();

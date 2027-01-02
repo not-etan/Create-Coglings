@@ -840,6 +840,7 @@
   "create_coglings.status.dry" : "Sees no open water to fish in",
   "create_coglings.status.fishing" : "Fishing",
   "create_coglings.status.no_rod" : "Needs a fishing rod",
+  "create_coglings.subtitle.blow" : "Cogling strikes",
   "create_coglings.subtitle.death" : "Cogling falls apart",
   "create_coglings.subtitle.dock" : "Cogling settles in at a dock",
   "create_coglings.subtitle.done" : "Cogling is done",

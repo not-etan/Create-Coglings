@@ -171,6 +171,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private final Service service = new Service(this);
     private final Mastery mastery = new Mastery(this);
     private final CrewTalents crewTalents = new CrewTalents(this);
+    private final Pace pace = new Pace(this);
+    private final Stride stride = new Stride(this);
     private final SafetyLine safetyLine = new SafetyLine(this);
     private final PocketJukebox jukebox = new PocketJukebox(this);
     private final Whistle whistle = new Whistle(this);
@@ -234,7 +236,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         boolean plated = has(Upgrade.PLATING);
         fit(Attributes.MAX_HEALTH, Math.min(1024, CoglingsConfig.HEALTH.get() + (plated ? CoglingsConfig.PLATING_HEALTH.get() : 0))); // whatever it is doing: a dent is not to come and go with its card
         fit(Attributes.ARMOR, Math.min(30, CoglingsConfig.ARMOR.get() + (plated ? CoglingsConfig.PLATING_ARMOR.get() : 0)));
-        fit(Attributes.MOVEMENT_SPEED, CoglingsConfig.SPEED.get() * Math.sqrt(haste())); // a mob's real speed goes with the square of this
+        fitPace(); // a mob's real speed goes with the square of this
         fit(Attributes.FOLLOW_RANGE, Math.max(64, workRange() * 4 / 3)); // how far it looks for a way
         fit(Attributes.KNOCKBACK_RESISTANCE, has(Upgrade.SOLES) ? 1 : 0.5);
         fit(Attributes.ATTACK_DAMAGE, CoglingsConfig.BLOW.get());
@@ -250,12 +252,14 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         fitBody();
         entityData.set(DRAGS, drags());
     }
-    private boolean drags() { return job instanceof net.coglings.entity.job.HarvestJob h && h.drags(); }
+    boolean drags() { return job instanceof net.coglings.entity.job.HarvestJob h && h.drags(); }
     /** It pulls a whole tree behind it. Available on both sides. */
     public boolean isDragging() { return entityData.get(DRAGS); }
 
-    /** How many times as fast as a plain one it walks. */
-    double haste() { return (has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1) * (drags() ? knows(Talent.EASY_LOAD) ? 0.85 : 0.6 : 1); }
+    void fitPace() { fit(Attributes.MOVEMENT_SPEED, CoglingsConfig.SPEED.get() * Math.sqrt(stride.haste())); }
+    public Stride stride() { return stride; }
+    public Pace pace() { return pace; }
+    CrewTalents crewTalents() { return crewTalents; }
 
     private void fit(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> what, double value) {
         var a = getAttribute(what);
@@ -419,6 +423,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         }
         if (song == null) WorkSong.maybe(this);
         else if (!song.tick(this)) song = null;
+        pace.tick();
+        stride.tick();
         if (tickCount == 1) tellTrade(); // a hat that came late would be seen popping up
         safetyLine.tick();
         if (tickCount % 20 == 0) {
@@ -476,7 +482,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             }
             if (otherJob != null) roster();
         }
-        if ((status() == CoglingStatus.WALKING || status() == CoglingStatus.FIGHTING) && !getNavigation().isDone()) spend(CoglingsConfig.WALK_COST.get() * (has(Upgrade.GEARS) && !party.isIn() ? CoglingsConfig.GEARS_COST.get() : 1) * (isDragging() ? 1.5 : 1)); // in a party everyone is as fast as the player, and pays the same
+        if ((status() == CoglingStatus.WALKING || status() == CoglingStatus.FIGHTING) && !getNavigation().isDone()) spend(CoglingsConfig.WALK_COST.get() * stride.cost() * (isDragging() ? 1.5 : 1)); // in a party everyone is as fast as the player, and pays the same
         if (tension <= 0) say(Noise.RUN_DOWN);
     }
 
@@ -720,9 +726,15 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             dazed--;
             return CoglingStatus.STUCK;
         }
+        if (still > 0) {
+            still--;
+            return CoglingStatus.WORKING;
+        }
         try {
             CoglingStatus s = post.tick();
-            return s != null ? s : job.tick();
+            if (s == null) s = job.tick();
+            net.coglings.entity.job.Magnet.tick(this, job);
+            return s;
         } catch (RuntimeException | LinkageError e) {
             fumble(e);
             return CoglingStatus.STUCK;
@@ -895,7 +907,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private void tellTrade() {
         Trade seat = seated();
         if (seat != null && seat != trade()) award("job/" + (seat == Trade.CONDUCTOR ? "conductor" : "stock_keeper")); // for quests
-        showTrade(seat != null ? seat : isPorter() && !isMechanic() && !(job instanceof net.coglings.entity.job.GuardJob) && !hasWorkOnTheRoad() ? Trade.PORTER : job == null ? null : tradeNow());
+        showTrade(seat != null ? seat : party.isIn() && (hasFrame() || specialty() instanceof Specialty s && s.serves(Trade.PORTER)) && !isMechanic() && !(job instanceof net.coglings.entity.job.GuardJob) && !hasWorkOnTheRoad() ? Trade.PORTER : job == null ? null : tradeNow());
         showCraft(job == null ? null : craftNow());
     }
 
@@ -932,6 +944,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (job instanceof net.coglings.entity.job.HaulJob h && h.isCook()) return Trade.withKit(w);
         Trade t = Trade.of(w, tool(), Ships.under(this) != null);
         if (t == Trade.DRIVER && (getVehicle() instanceof net.minecraft.world.entity.vehicle.Boat || getVehicle() == null && startsOnWater(w))) return Trade.ROWER;
+        if (t == Trade.FARMER && w.trade() == null && has(Upgrade.JACKHAMMER)) return Trade.MINER; // it does without the pickaxe that would tell
         return t == Trade.MECHANIC && CoglingsConfig.get(CoglingsConfig.SPONGES) && onHead().is(net.minecraft.world.item.Items.SPONGE) ? Trade.MOPPER : t;
     }
 
@@ -1062,6 +1075,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public void act(BlockPos pos) {
         face(pos);
         net.coglings.machine.Hatch.swing(level(), pos);
+        stride.brake();
         spend(CoglingsConfig.ACTION_COST.get());
         level().broadcastEntityEvent(this, EVENT_ACT);
         say(Noise.WORK);
@@ -1157,6 +1171,18 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public void toss(BlockPos to, ItemStack item, boolean back) {
         act(to);
         Toss.show(this, to, item, back);
+    }
+
+    /** Ticks until its hands are free again after a long throw. */
+    private int still;
+
+    /** From far away, with a Throwing Arm. It winds up again before it does anything else. */
+    public void fling(BlockPos to, ItemStack item, int ticks) {
+        travel.stop();
+        toss(to, item, false);
+        spend(Math.max(0, CoglingsConfig.ARM_COST.get() - CoglingsConfig.ACTION_COST.get()));
+        playSound(SoundEvents.CROSSBOW_SHOOT, 0.25F, 1.5F);
+        still = ticks;
     }
 
     public void rebuilt() {
@@ -1707,6 +1733,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (status() == CoglingStatus.UNFIT) setAt(Component.empty()); // where it said what is missing
         AllSoundEvents.WRENCH_ROTATE.playOnServer(level(), blockPosition(), 0.8F, 1.3F);
         Component said = Component.translatable(used == before ? "create_coglings.cogling.equipped" : "create_coglings.cogling.upgraded", u.item().getDescription(), used, slots()).withStyle(ChatFormatting.GREEN);
+        if (u.others().stream().anyMatch(out::contains)) said = Component.translatable("create_coglings.cogling.swapped", u.item().getDescription(), out.get(0).item().getDescription()).withStyle(ChatFormatting.GREEN);
         if (specialist() instanceof Specialty s && s.item == u) said = Component.translatable("create_coglings.cogling.specialized", getDisplayName(), callingAndRank()).withStyle(ChatFormatting.GREEN);
         player.displayClientMessage(said, true);
         for (Upgrade o : out) ItemHandlerHelper.giveItemToPlayer(player, Mastery.asItem(o, old.loosened()), player.getInventory().selected);
@@ -2255,6 +2282,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             if (!client) LookMenu.open(player, this);
             return InteractionResult.sidedSuccess(client);
         }
+        if (held.is(net.minecraft.world.item.Items.COMPASS) && is(Specialty.TRAIL_COMPASS) && (client || party.isLedBy(player))) { // "show me the way"
+            if (!client) party.trail().ask(player);
+            return InteractionResult.sidedSuccess(client);
+        }
         Upgrade part = Upgrade.of(held);
         if (part != null) {
             if (!client) build(player, held, part);
@@ -2403,7 +2434,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private void packUp(Player player) {
         if (packed) return;
         packed = true;
-        if (job != null) job.abandon();
+        if (job != null) {
+            job.abandon();
+            job.spill();
+        }
         halt();
         IWrenchable.playRemoveSound(level(), blockPosition());
         player.getInventory().placeItemBackInInventory(toItem());
@@ -2576,6 +2610,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         super.dropAllDeathLoot(level, source);
         if (packed) return;
         packed = true;
+        if (job != null) job.spill();
         List<ItemStack> all = new java.util.ArrayList<>(List.of(toItem()));
         all.addAll(load.removeAllItems());
         all.addAll(otherLoad.removeAllItems());

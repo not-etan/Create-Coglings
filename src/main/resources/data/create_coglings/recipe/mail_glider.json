@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["WWW", "SPS", " C "], "key": {"W": {"item": "create:white_sail"}, "S": {"tag": "c:strings"}, "P": {"item": "create:propeller"}, "C": {"item": "create:cardboard"}}, "result": {"id": "create_coglings:mail_glider", "count": 1}}

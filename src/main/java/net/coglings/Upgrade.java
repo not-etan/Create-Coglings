@@ -21,13 +21,16 @@ import net.minecraft.world.item.ItemStack;
 public enum Upgrade {
     // for anyone
     MAINSPRING("precision_mainspring"), FRAME("cargo_frame"), SPEEDOMETER("crank_speedometer"), LENS("farsight_lens"), GEARS("quickstep_gears"), PLATING("brass_plating"), SOLES("grip_soles"), TANK("tank_pack"), BATTERY("battery_pack"), ROSTER("duty_roster"), JUKEBOX("pocket_jukebox"), WHISTLE("signal_whistle"), SEALS("sealed_joints"), KIT("crafting_kit"),
+    MAGNET("magnet_coil"), ARM("throwing_arm"), FLYWHEEL("flywheel_drive"), HASTY("hasty_spring"),
     // what makes a specialist. Only the id is saved, so a new one goes to the others of its group
     // guard
     BULWARK("bulwark"), RAM_PLATE("ram_plate"), WHIRLIGIG("whirligig"), LONG_BARREL("long_barrel"), WIDE_BARREL("wide_barrel"), GLUE_POT("glue_pot"),
     // farm, build and dig
     SEED_DRILL("seed_drill"), COMPOST_DRUM("compost_drum"), WICKER_BASKET("wicker_basket"), FEEDING_BOTTLE("feeding_bottle"), HAND_BELL("hand_bell"), LASSO("lasso"), FISHING_NET("fishing_net"), SALVAGE_HOOK("salvage_hook"), LOG_TONGS("log_tongs"),
+    FOLDING_CRANE("folding_crane"), EARTH_SCOOP("earth_scoop"), TREASURE_COMPASS("treasure_compass"), JACKHAMMER("jackhammer"), WRECKING_BALL("wrecking_ball"), PRY_BAR("pry_bar"), MASON_CHISEL("mason_chisel"),
     // upkeep and machines
     // deliver and serve
+    CATCHERS_MITT("catchers_mitt"), SORTING_SATCHEL("sorting_satchel"), HOSE_REEL("hose_reel"), PARCEL_TWINE("parcel_twine"), MAIL_GLIDER("mail_glider"), TOOL_ROLL("tool_roll"), TRAIL_COMPASS("trail_compass"), CAMP_STOVE("camp_stove"), GUIDES_FLAG("guides_flag"),
     // medics and tide watchers
     DOCTORS_BAG("doctors_bag"), HOT_WATER_BOTTLE("hot_water_bottle"), FLASK_SLING("flask_sling"), DIVING_BELL("diving_bell"), LIFE_RING("life_ring"),
     // transport
@@ -96,6 +99,15 @@ public enum Upgrade {
     @Nullable
     public Upgrade rival() { return plain() == TANK ? BATTERY : plain() == BATTERY ? TANK : null; }
 
+    /** What does the same work as it in another way. There is only room for one of each. */
+    private static final List<List<Upgrade>> INSTEAD = List.of(List.of(MAINSPRING, HASTY), List.of(GEARS, FLYWHEEL));
+
+    /** Those it can't be together with, because they belong in the same place. */
+    public List<Upgrade> others() {
+        for (List<Upgrade> l : INSTEAD) if (l.contains(this)) return l.stream().filter(u -> u != this).toList();
+        return List.of();
+    }
+
     /** What it does, with the numbers from the config. */
     public MutableComponent effect() {
         String key = "create_coglings.part." + id;
@@ -114,6 +126,10 @@ public enum Upgrade {
             case BATTERY -> Component.translatable(key, Math.round(2.0 * CoglingsConfig.get(CoglingsConfig.PACK_WINDING) / CoglingsConfig.get(CoglingsConfig.MAX_TENSION)));
             case WHISTLE -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.WHISTLE_RANGE));
             case JUKEBOX -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.MUSIC_RANGE), Math.round(100 * CoglingsConfig.get(CoglingsConfig.MUSIC_SPEED) - 100), Math.round(100 * CoglingsConfig.get(CoglingsConfig.MUSIC_SAVING)));
+            case MAGNET -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.MAGNET_RANGE));
+            case ARM -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.ARM_RANGE));
+            case FLYWHEEL -> Component.translatable(key, Math.round(100 * CoglingsConfig.get(CoglingsConfig.FLYWHEEL_SPEED) - 100));
+            case HASTY -> Component.translatable(key, Math.round(100 * CoglingsConfig.get(CoglingsConfig.HASTY_SPEED) - 100), Math.round(100 - 100 * CoglingsConfig.get(CoglingsConfig.HASTY_SLOW)));
             default -> Component.translatable(key);
         };
     }
@@ -162,10 +178,12 @@ public enum Upgrade {
         return pack(l);
     }
 
-    /** What has to come out when this goes in: a Cogling has one specialty at a time, and it takes the place of the equipment it is made from. */
+    /** What has to come out when this goes in: a Cogling has one specialty at a time, and it takes the place of the equipment it is made from. It also has one spring and one drive for its legs. */
     public List<Upgrade> replaces(long packed) {
         List<Upgrade> out = new ArrayList<>(2);
-        if (Specialty.of(this) == null || isItselfIn(packed)) return out;
+        if (isItselfIn(packed)) return out;
+        for (Upgrade o : others()) if (o.isItselfIn(packed)) out.add(o);
+        if (Specialty.of(this) == null) return out;
         if (Specialty.in(packed) instanceof Specialty now) out.add(now.item);
         if (base() != null && base().isItselfIn(packed)) out.add(base());
         return out;

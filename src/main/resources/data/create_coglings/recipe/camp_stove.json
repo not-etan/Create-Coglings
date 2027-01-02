@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" B ", "SKS", "SCS"], "key": {"B": {"item": "minecraft:bowl"}, "S": {"tag": "c:plates/copper"}, "K": {"item": "create_coglings:crafting_kit"}, "C": {"item": "minecraft:campfire"}}, "result": {"id": "create_coglings:camp_stove", "count": 1}}

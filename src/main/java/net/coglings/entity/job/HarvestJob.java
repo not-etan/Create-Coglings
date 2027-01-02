@@ -103,11 +103,19 @@ public class HarvestJob extends WorkJob {
         byHand = 0;
     }
 
+    @Override public void spill() {
+        drum.spill();
+        digger.ground.spill();
+    }
+
     @Override public void save(net.minecraft.nbt.CompoundTag t) { forester.save(t); digger.save(t); drum.save(t); }
     @Override public void load(net.minecraft.nbt.CompoundTag t) { forester.load(t); digger.load(t); drum.load(t); }
     @Override public int loadLimit() { return Math.max(seeder.loadLimit(), forester.loadLimit()); }
     /** It has a whole tree behind it. */
     public boolean drags() { return forester.drags(); }
+
+    /** What falls beside a plant, and the saplings of leaves that wither. */
+    @Override boolean draws(net.minecraft.world.entity.Entity e) { return !Magnet.isThrown(e) && e instanceof ItemEntity i && !i.hasPickUpDelay() && Magnet.isAround(this, e, 4, 8); }
 
     Cogling who() { return c; }
     boolean brings() { return !deposits.isEmpty(); }
@@ -153,6 +161,7 @@ public class HarvestJob extends WorkJob {
                 return s;
             }
         }
+        if (crop == null && digger.bared() instanceof BlockPos p) crop = p;
         if (crop == null && digger.wantsPick()) {
             CoglingStatus s = forester.fetch(net.minecraft.tags.ItemTags.PICKAXES);
             if (s != null) return s;
@@ -188,7 +197,7 @@ public class HarvestJob extends WorkJob {
             if (s == CoglingStatus.UNREACHABLE) crop = null;
             return s;
         }
-        switch (c.travel().to(crop)) {
+        switch (relic ? digger.reach(crop) : c.travel().to(crop)) {
             case MOVING -> { return CoglingStatus.WALKING; }
             // a whole field behind a fence would otherwise mean one hopeless search for a path after another
             case FAILED -> { crop = null; rest = Math.min(200, 20 * ++fails); return CoglingStatus.UNREACHABLE; }
@@ -196,6 +205,8 @@ public class HarvestJob extends WorkJob {
         }
         if (relic) {
             if (!relics.brush(level, crop, found)) return CoglingStatus.WORKING;
+            BlockPos brushed = crop;
+            digger.ground.findsRelic(brushed, s -> store(level, brushed, s));
             c.act(crop);
             c.service().add(net.coglings.card.Job.HARVEST, 1);
             crop = null;
@@ -438,7 +449,7 @@ public class HarvestJob extends WorkJob {
             return;
         }
         BlockState young = rule != null ? rule.rest(state) : replanted(state);
-        if (young != null && c.knows(net.coglings.Talent.SPROUTED)) young = Tended.sprouted(young);
+        if (young != null && Tended.knows(c, net.coglings.Talent.SPROUTED)) young = Tended.sprouted(young);
         ItemStack seed = new ItemStack(state.getBlock()), fruit = seed; // what it is grown for
         if (young != null) {
             List<ItemStack> yield = new ArrayList<>(Block.getDrops(state, level, pos, level.getBlockEntity(pos), c.hands(), ItemStack.EMPTY));
@@ -473,7 +484,7 @@ public class HarvestJob extends WorkJob {
             return;
         }
         if (young != null && young.canSurvive(level, pos)) level.setBlockAndUpdate(pos, young);
-        if (young != null && c.knows(net.coglings.Talent.WELL_WATERED)) Tended.water(level, pos);
+        if (young != null && Tended.knows(c, net.coglings.Talent.WELL_WATERED)) Tended.water(level, pos, c.knows(net.coglings.Talent.WELL_WATERED) ? 1 : 0);
         if (Tended.wasFed(level, pos)) store(level, pos, fruit.copyWithCount(1));
     }
 
@@ -499,6 +510,7 @@ public class HarvestJob extends WorkJob {
 
     void store(ServerLevel level, BlockPos pos, ItemStack drop) {
         if (drop.isEmpty() || drum.takes(drop)) return;
+        if (!c.is(net.coglings.Specialty.COMPOST_DRUM)) for (Cogling o : Tended.mates(c)) if (o.isAlive() && !o.isPaused() && o.workJob() instanceof HarvestJob h && h.drum.takes(drop)) return; // seeds for a mate's drum
         ItemStack left = deposits.isEmpty() ? drop : c.pickUp(drop);
         if (!left.isEmpty()) Block.popResource(level, pos, left);
     }

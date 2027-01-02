@@ -26,13 +26,28 @@ public class GatherJob extends WorkJob {
     private Entity item;
     private boolean delivering;
     private int rest, fails;
+    /** How far around a chest it looks, for someone whose job has no area. */
+    private static final int AROUND = 4;
 
     public GatherJob(Cogling c, WorkCard card) { this(c, card, PointMode.DEPOSIT); }
 
-    /** With another kind of mark for where it puts things. */
-    public GatherJob(Cogling c, WorkCard card, PointMode to) {
+    private GatherJob(Cogling c, WorkCard card, PointMode to) {
         super(c, card, to);
         filter = CardFilter.of(card);
+    }
+
+    private GatherJob(Cogling c, WorkCard card, PointMode to, List<WorkPoint> at) {
+        super(c, card, to, at, at.stream().map(p -> new WorkCard.Area(p, p.pos().offset(-AROUND, 0, -AROUND), p.pos().offset(AROUND, 0, AROUND))).toList());
+        filter = CardFilter.of(card);
+    }
+
+    /** For someone with another job, who picks up what lies around it. What gets sorted goes back to where it comes from, and is then sorted like everything else. */
+    public static GatherJob beside(Cogling c, WorkCard card) {
+        PointMode to = card.points(PointMode.DEPOSIT).isEmpty() || card.sorts() ? PointMode.TAKE : PointMode.DEPOSIT;
+        if (card.job().hasArea()) return new GatherJob(c, card, to);
+        List<WorkPoint> at = new java.util.ArrayList<>(card.points(PointMode.TAKE));
+        at.addAll(card.points(PointMode.DEPOSIT));
+        return new GatherJob(c, card, to, at);
     }
 
     @Override
@@ -101,12 +116,15 @@ public class GatherJob extends WorkJob {
     }
 
     /** A package lies around as something of its own, not as an item. */
-    private static ItemStack stack(Entity e) { return e instanceof PackageEntity p ? p.getBox() : e instanceof ItemEntity i ? i.getItem() : ItemStack.EMPTY; }
+    static ItemStack stack(Entity e) { return e instanceof PackageEntity p ? p.getBox() : e instanceof ItemEntity i ? i.getItem() : ItemStack.EMPTY; }
 
     private boolean wanted(Entity e) {
         ItemStack s = stack(e);
         return e.isAlive() && !s.isEmpty() && !(e instanceof ItemEntity i && i.hasPickUpDelay()) && !e.isPassenger() && c.roomFor(s) > 0 && filter.test(c.level(), s);
     }
+
+    @Override boolean draws(Entity e) { return wanted(e) && Magnet.isAround(this, e, 0, 2); }
+    @Override void drew(int items) { c.service().add(net.coglings.card.Job.GATHER, items); }
 
     private Entity nearest() {
         Entity best = null;

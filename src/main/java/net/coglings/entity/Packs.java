@@ -41,13 +41,13 @@ public final class Packs {
 
     /** After an upgrade was built in or taken off, or the config has changed. */
     void fit() {
-        tank.setCapacity(c.has(Upgrade.TANK) ? CoglingsConfig.get(CoglingsConfig.TANK_SIZE) : 0);
-        if (tank.getFluidAmount() > tank.getCapacity()) tank.setFluid(tank.getFluid().copyWithAmount(tank.getCapacity()));
+        tank.setCapacity(c.has(Upgrade.TANK) ? CoglingsConfig.get(CoglingsConfig.TANK_SIZE) + (c.specialty() instanceof net.coglings.Specialty s && s.has(c.training(), net.coglings.Talent.BIG_TANK) ? 4000 : 0) : 0);
+        if (tank.getCapacity() == 0 && !tank.isEmpty()) tank.setFluid(FluidStack.EMPTY); // what is too much for a smaller one stays in until it is used
         setCharge(charge);
         c.packsChanged(); // neither of the two above tells anyone about the tank
     }
 
-    float fill() { return tank.getCapacity() == 0 ? 0 : tank.getFluidAmount() / (float) tank.getCapacity(); }
+    float fill() { return tank.getCapacity() == 0 ? 0 : Math.min(1F, tank.getFluidAmount() / (float) tank.getCapacity()); }
     float charged() { return chargeLimit() == 0 ? 0 : charge / (float) chargeLimit(); }
 
     /** How much of it the one who wears the pack can still wind itself with. */

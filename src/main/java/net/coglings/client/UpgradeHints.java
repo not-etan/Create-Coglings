@@ -46,11 +46,13 @@ final class UpgradeHints {
         if (!u.fitsBeside(c.upgrades(), c.slots())) return line("full", ChatFormatting.GOLD, last(c).item().getDescription());
         if (!out.isEmpty() && Specialty.of(out.get(0)) != null && !sneaks && loses(c)) return loss(c, out.get(0));
         if (Specialty.of(u) instanceof Specialty s) {
+            if (!s.serves(c.trade()) && s.trades.equals(List.of(net.coglings.card.Trade.PORTER))) return line("for_porter", ChatFormatting.GOLD);
             if (!s.serves(c.trade())) return line("only_for", ChatFormatting.GOLD, s.trades.get(0).title());
             return out.isEmpty() ? line("becomes", ChatFormatting.GREEN, s.calling(c.trade())) : line("becomes_for", ChatFormatting.GREEN, s.calling(c.trade()), out.get(0).item().getDescription());
         }
         MutableComponent no = idle(c, u);
         if (no != null) return no;
+        if (!out.isEmpty()) return line(out.contains(Upgrade.MAINSPRING) && c.wound() * CoglingsConfig.spring(true) > CoglingsConfig.spring(false) ? "swaps_spring" : "swaps", ChatFormatting.GREEN, out.get(0).item().getDescription());
         return Upgrade.used(u.addTo(c.upgrades())) == used ? line("equipment", ChatFormatting.GREEN) : line("fits", ChatFormatting.GREEN, used, c.slots());
     }
 
@@ -63,6 +65,8 @@ final class UpgradeHints {
             case KIT -> List.of(Job.HAUL);
             case TANK -> List.of(Job.HAUL, Job.HERD);
             case BATTERY -> List.of(Job.MAINTAIN);
+            case MAGNET -> List.of(Job.GATHER, Job.HARVEST, Job.HERD);
+            case ARM -> List.of(Job.HAUL, Job.GATHER, Job.HARVEST, Job.HERD, Job.FISH, Job.MAINTAIN);
             default -> List.of(job);
         };
         return use.contains(job) || other != null && use.contains(other) ? null : line("idle", ChatFormatting.GOLD, c.trade().title());

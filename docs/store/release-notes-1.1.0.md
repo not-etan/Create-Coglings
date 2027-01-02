@@ -1,4 +1,4 @@
-<!-- DRAFT for the "Changelog" box of the 1.1.0 file. The full list is in CHANGELOG.md. Add the job groups, hats, parts menu and guide journal when they are merged. -->
+<!-- DRAFT for the "Changelog" box of the 1.1.0 file. The full list is in CHANGELOG.md. Add the job groups, hats and guide journal when they are merged. -->
 
 # Coglings 1.1.0
 
@@ -16,6 +16,7 @@ The first public release. 1.0.0 was only passed around among friends.
 - Coglings climb ladders, scaffolding and Brass Poles, and ride Chain Conveyors and elevators
 
 **Nicer to have around**
+- Build your own look from 30 heads, 30 torsos, 30 legs and 30 arms, or start from a ready-made one
 - They have voices, with a volume of their own in the settings
 - Names, number plates, umbrellas, a Cubby to sleep in and games of catch
 - A chapter for FTB Quests

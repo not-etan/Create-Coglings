@@ -23,7 +23,7 @@ Nothing here happens by itself, and nothing is published without the owner's yes
 
 ## What was tested for 1.1.0
 On 2027-01-02, with main at 4b043d4:
-- A world made with 1.0.0: all 13 looks, 13 upgrades, 10 jobs, a Cogling with two jobs, a dock, and Coglings, cards and records in a chest. Everything was still there. Settings that were changed are kept.
+- A world made with 1.0.0: all 13 looks, 13 upgrades, 10 jobs, a Cogling with two jobs, a dock, and Coglings, cards and records in a chest. Everything was still there. Settings that were changed are kept. Loaded again on main at 5403174, with the look parts in: all 13 looks are still worn, also the three that are no longer offered.
 - Servers with NeoForge 21.1.219 (the oldest allowed) and 21.1.269 (the newest), each with only Create 6.0.10.
 - A server and a client with the newest versions of 22 mods at once (Sodium on the client as well), among them JEI, Jade, Sable 2.0.7, Aeronautics, Deep Seas 3.4.10, Create: Enchantment Industry 2.5.5 and Farmer's Delight.
 

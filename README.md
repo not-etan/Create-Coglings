@@ -1,6 +1,6 @@
 <h1 align="center">Create: Coglings</h1>
 
-<p align="center"><img src="docs/images/banner.png" alt="Thirteen brass and copper Coglings lined up under the title: Coglings, little wind-up workers for your Create builds"></p>
+<p align="center"><img src="docs/images/banner.png" alt="Brass and copper Coglings lined up under the title: Coglings, little wind-up workers for your Create builds"></p>
 
 <p align="center">
 <b>Minecraft 1.21.1 · NeoForge 21.1.219 or newer · Create 6.0.10 or a newer 6.0.x</b><br>
@@ -32,11 +32,13 @@ Ponder scenes in the game show how everything works, and Engineer's Goggles show
 
 The fourteenth, not in the picture yet, is the Crafting Kit: with it a Cogling makes what you order on an Order Pad. Recipes and exact numbers: [upgrades in the guide](docs/GUIDE.md#upgrades). The Pocket Jukebox also plays records you press yourself, with [five tunes of the Coglings' own](docs/GUIDE.md#music).
 
-## Thirteen looks
+## Build your own look
 
-<img src="docs/images/looks.png" alt="The thirteen looks, each plain and dyed: Original, Foreman, Apprentice, Old-timer, Kettle, Mantel, Unicog, Scuttler, Trundler, Diver, Paddler, Coiler and Crawler. Below them all sixteen dyes and six hats">
+<img src="docs/images/look-menu.png" alt="The look screen: a Cogling dressed as a squire beside a choice of heads, and the same Cogling beside the dyes and metals">
 
-Right-click the air with a Cogling in your hand, or a placed one with a Brush, to change its look or hat. Dye repaints it. They all work the same.
+Pick one of 16 ready-made looks or 21 sets, or mix your own from 30 heads, 30 torsos, 30 legs and 30 arms. Each part takes its own dye and metal, or Sync colors keeps them all in step.
+
+Right-click the air with a Cogling in your hand, or a placed one with a Brush, to open the screen. Looks cost nothing, and they all work the same.
 
 ## Crews and vehicles
 

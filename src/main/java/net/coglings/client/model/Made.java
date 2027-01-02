@@ -113,7 +113,7 @@ public final class Made {
             if (all[sheets] == null) all[sheets] = cube(b, b.v(), Parts.HEIGHT);
             ModelPart.Cube c = all[m];
             k.cubes.add(c);
-            grown.put(c, b.g());
+            grown.put(c, b.gy());
             flat.put(c, all[sheets]);
             if (slot != null) slots.put(c, slot);
         }
@@ -123,7 +123,7 @@ public final class Made {
     }
 
     private static ModelPart.Cube cube(Parts.Box b, int v, int height) {
-        return new ModelPart.Cube(b.u(), v, b.x(), b.y(), b.z(), b.w(), b.h(), b.d(), b.g(), b.g(), b.g(), false, Parts.WIDTH, height, EnumSet.allOf(Direction.class));
+        return new ModelPart.Cube(b.u(), v, b.x(), b.y(), b.z(), b.w(), b.h(), b.d(), b.gx(), b.gy(), b.gz(), false, Parts.WIDTH, height, EnumSet.allOf(Direction.class));
     }
 
     private ModelPart finish() {

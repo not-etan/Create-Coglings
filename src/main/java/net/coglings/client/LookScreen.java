@@ -146,7 +146,7 @@ public class LookScreen extends AbstractContainerScreen<LookMenu> {
         if (page == Page.DEFAULTS) {
             for (Look k : Look.OFFERED) l.add(new Choice(k.title(), k, b));
             for (Look k : shownLooks) l.add(new Choice(k.title(), k, b));
-        } else if (page == Page.SETS) for (Build.Set s : Build.SETS) l.add(new Choice(s.title(), Look.MIXED, b.takeParts(s.build())));
+        } else if (page == Page.SETS) for (Build.Set s : Build.SETS) l.add(new Choice(s.title(), Look.MIXED, b.takeSet(s)));
         else if (page.slot != null) for (Parts.Part p : Parts.of(page.slot)) l.add(new Choice(p.title(), Look.MIXED, b.with(p)));
         return l;
     }
@@ -514,7 +514,10 @@ public class LookScreen extends AbstractContainerScreen<LookMenu> {
                 choose(what.look.ordinal());
                 sync = base().isSynced();
                 fill();
-            } else send(what.build);
+            } else {
+                if (page == Page.SETS) sync = what.build.isSynced();
+                send(what.build);
+            }
         }
 
         private boolean chosen() {

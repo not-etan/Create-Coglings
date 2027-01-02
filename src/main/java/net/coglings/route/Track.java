@@ -62,6 +62,7 @@ public final class Track {
     public double length() { return far[far.length - 1]; }
     public boolean isRound() { return round; }
     public int stopCount() { return stops.length; }
+    public double[] stops() { return stops; }
 
     /** Exactly where the stop is that lies here, or the place itself when there is none. */
     public double stop(double s) {

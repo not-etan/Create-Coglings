@@ -128,7 +128,7 @@ final class Plugs {
         int n = 0;
         for (Hole h : needed) n += h.cells.size();
         if (n == 0 || n > (c.knows(Talent.WIDE_PLUGS) ? ALL_WIDE : ALL)) return false;
-        boolean hangs = c.knows(Talent.DOORMAN) && (supply.held(DOOR) > 0 || supply.with(DOOR) != null);
+        boolean hangs = c.knows(Talent.DOORMAN) && (supply.held(DOOR) > 0 || supply.any(DOOR));
         for (Hole h : needed) {
             if (hangs && door == null && isDoorway(level, h)) door = h;
             else plan.addAll(h.cells);
@@ -172,7 +172,7 @@ final class Plugs {
         for (Direction d : Direction.values()) {
             Item i = level.getBlockState(p.relative(d)).getBlock().asItem();
             Predicate<ItemStack> same = s -> s.is(i);
-            if (BLOCK.test(new ItemStack(i)) && (supply.held(same) > 0 || supply.with(same) != null)) return same;
+            if (BLOCK.test(new ItemStack(i)) && (supply.held(same) > 0 || supply.any(same))) return same;
         }
         return BLOCK;
     }

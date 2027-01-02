@@ -61,7 +61,7 @@ final class Polish extends Rounds {
     private boolean hasWax(ServerLevel level) {
         if (supply.held(WAX) > 0) return true;
         if (level.getGameTime() < noWaxUntil) return false;
-        if (supply.with(WAX) != null) return true;
+        if (supply.any(WAX)) return true;
         noWaxUntil = level.getGameTime() + NO_WAX;
         return false;
     }

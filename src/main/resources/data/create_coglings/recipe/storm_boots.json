@@ -1,0 +1,1 @@
+{"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "sable"}], "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["C C", "LGL"], "key": {"C": {"item": "minecraft:chain"}, "L": {"tag": "c:leathers"}, "G": {"item": "create_coglings:grip_soles"}}, "result": {"id": "create_coglings:storm_boots", "count": 1}}

@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["B", "L", "H"], "key": {"B": {"tag": "c:plates/brass"}, "L": {"item": "create:clipboard"}, "H": {"tag": "c:chests/wooden"}}, "result": {"id": "create_coglings:loading_list", "count": 1}}

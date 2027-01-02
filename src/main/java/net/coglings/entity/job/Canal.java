@@ -85,7 +85,7 @@ final class Canal {
             if (p.getY() != mark.getY() || !s.canBeReplaced() || isRoad(s)) return null;
             boolean gap = false;
             for (Direction d : new Direction[]{Direction.EAST, Direction.SOUTH}) gap |= level.getBlockState(p.relative(d)).is(road) && level.getBlockState(p.relative(d.getOpposite())).is(road);
-            return gap && (supply.held(i -> i.is(road.asItem())) > 0 || supply.with(i -> i.is(road.asItem())) != null) ? road.defaultBlockState() : null;
+            return gap && (supply.held(i -> i.is(road.asItem())) > 0 || supply.any(i -> i.is(road.asItem()))) ? road.defaultBlockState() : null;
         }
         if (isIce(s)) {
             for (Direction d : Direction.values()) if (d != Direction.UP && isWet(level, p.relative(d))) return Blocks.WATER.defaultBlockState();

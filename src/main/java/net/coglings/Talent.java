@@ -86,6 +86,12 @@ public enum Talent {
     BUBBLE_CURTAIN(() -> Items.NAUTILUS_SHELL), GOOD_FINS(() -> Items.TROPICAL_FISH), BIG_BELL(() -> AllBlocks.PECULIAR_BELL.get()), SPARE_AIR(() -> AllItems.COPPER_BACKTANK.get()), CLEAR_WATER(() -> Items.CONDUIT),
     SOFT_LANDING(() -> Items.HAY_BLOCK), FISH_IT_OUT(() -> Items.FISHING_ROD), LONG_LINE(() -> Items.LEAD), WARM_TOWEL(() -> Items.ORANGE_WOOL), EVERY_SOUL(() -> Items.NAME_TAG),
     // transport
+    SOFT_SEATS(() -> AllBlocks.SEATS.get(net.minecraft.world.item.DyeColor.RED).get()), HOP_OFF(() -> Items.OAK_TRAPDOOR), NON_STOP(() -> Items.STONE_BUTTON), LAST_CALL(() -> AllBlocks.STEAM_WHISTLE.get()), CATCH_A_RIDE(() -> Items.LEAD),
+    FAIR_SHARES(() -> AllItems.ATTRIBUTE_FILTER.get()), TWO_AT_A_TIME(() -> AllItems.BRASS_HAND.get()), FULL_ARMS(() -> Items.BARREL), RINGS_IN(() -> AllBlocks.DESK_BELL.get()), LONG_TOSS(() -> AllBlocks.WEIGHTED_EJECTOR.get()),
+    BULL_BAR(() -> Items.IRON_BARS), ROAD_SWEEPER(() -> Items.BRUSH), WIDE_BLADE(() -> AllBlocks.MECHANICAL_PLOUGH.get()), CLEAR_WAY(() -> Items.SNOW), ARMORED(() -> Items.IRON_BLOCK),
+    SEA_LEGS(() -> Items.LEATHER_BOOTS), BIRD_SCARER(() -> Items.PHANTOM_MEMBRANE), SHANTY(() -> Items.NOTE_BLOCK), REPEL_BOARDERS(() -> Items.IRON_SWORD), HOLD_FAST(() -> Items.CHAIN),
+    CALLS_OUT(() -> AllBlocks.TRACK_STATION.get()), TURNING_WHEELS(() -> AllBlocks.LARGE_COGWHEEL.get()),
+    FIRST_CLASS(() -> Items.GOLD_INGOT), TUNE_UP(() -> AllItems.WRENCH.get()), GREEN_FLAG(() -> Items.GREEN_BANNER),
     ;
 
     private final Supplier<ItemLike> icon;

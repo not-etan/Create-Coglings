@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
 public enum Upgrade {
     // for anyone
     MAINSPRING("precision_mainspring"), FRAME("cargo_frame"), SPEEDOMETER("crank_speedometer"), LENS("farsight_lens"), GEARS("quickstep_gears"), PLATING("brass_plating"), SOLES("grip_soles"), TANK("tank_pack"), BATTERY("battery_pack"), ROSTER("duty_roster"), JUKEBOX("pocket_jukebox"), WHISTLE("signal_whistle"), SEALS("sealed_joints"), KIT("crafting_kit"),
-    MAGNET("magnet_coil"), ARM("throwing_arm"), FLYWHEEL("flywheel_drive"), HASTY("hasty_spring"),
+    MAGNET("magnet_coil"), ARM("throwing_arm"), FLYWHEEL("flywheel_drive"), HASTY("hasty_spring"), HEELS("spring_heels"), RACK("sorting_rack"), ANTENNA("link_antenna"), EXTENDO("extendo_arms"), LAMPS("lamp_belt"), TETHER("ender_tether"), CASING("sturdy_casing"), POUCH("ender_pouch"), THROTTLE("throttle_valve"), WATER_WHEEL("little_water_wheel"), ROD("lightning_rod"), TOOLBOX("crew_toolbox"),
     // what makes a specialist. Only the id is saved, so a new one goes to the others of its group
     // guard
     BULWARK("bulwark"), RAM_PLATE("ram_plate"), WHIRLIGIG("whirligig"), LONG_BARREL("long_barrel"), WIDE_BARREL("wide_barrel"), GLUE_POT("glue_pot"),
@@ -36,6 +36,7 @@ public enum Upgrade {
     // medics and tide watchers
     DOCTORS_BAG("doctors_bag"), HOT_WATER_BOTTLE("hot_water_bottle"), FLASK_SLING("flask_sling"), DIVING_BELL("diving_bell"), LIFE_RING("life_ring"),
     // transport
+    TICKET_PUNCH("ticket_punch"), LOADING_LIST("loading_list"), PLOW("plow"), STORM_BOOTS("storm_boots"), RAILWAY_WATCH("railway_watch"), STARTING_HANDLE("starting_handle"),
     ;
 
     private static final Upgrade[] VALUES = values();
@@ -59,6 +60,9 @@ public enum Upgrade {
     /** What some work can't be done without, and what makes a specialist. The others make any work go better. */
     public boolean isEquipment() { return switch (this) { case PLATING, KIT, SEALS, TANK, BATTERY, SOLES -> true; default -> Specialty.of(this) != null; }; }
 
+    /** It belongs to Redstone Links, and has to learn first to which. */
+    public boolean isTuned() { return this == ANTENNA || this == THROTTLE; }
+
     /** What each of them is made from and does the work of, or null. Specialties know upgrades, so this is only put together once somebody asks. */
     private static final class Bases {
         static final Upgrade[] OF = new Upgrade[VALUES.length];
@@ -69,12 +73,18 @@ public enum Upgrade {
 
     /** Those for anything, in every Cogling. */
     public static int slots() { return CoglingsConfig.get(CoglingsConfig.SLOTS); }
+    /** The same for a Cogling with these: a Sturdy Casing makes room for one more. */
+    public static int slots(long packed) { return slots() == 0 ? 0 : slots() + (CASING.isItselfIn(packed) ? 1 : 0); }
     public static boolean hasEquipmentSlot() { return slots() > 0 && CoglingsConfig.get(CoglingsConfig.EQUIPMENT_SLOT); }
 
-    /** How many of the slots for anything are taken: the first piece of equipment sits in the one of its own. */
+    /** A Sturdy Casing whose slot is in use. It only comes off once there is room without it. */
+    public static boolean holdsMore(long packed) { return CASING.isItselfIn(packed) && used(packed) > slots(); }
+
+    /** How many of the slots for anything are taken: the first piece of equipment sits in the one of its own, and a Sturdy Casing takes none. */
     public static int used(long packed) {
         int all = 0, equipment = 0;
         for (Upgrade u : list(packed)) {
+            if (u == CASING) continue;
             all++;
             if (u.isEquipment()) equipment++;
         }
@@ -102,7 +112,7 @@ public enum Upgrade {
     public Upgrade rival() { return plain() == TANK ? BATTERY : plain() == BATTERY ? TANK : null; }
 
     /** What does the same work as it in another way. There is only room for one of each. */
-    private static final List<List<Upgrade>> INSTEAD = List.of(List.of(MAINSPRING, HASTY), List.of(GEARS, FLYWHEEL));
+    private static final List<List<Upgrade>> INSTEAD = List.of(List.of(MAINSPRING, HASTY), List.of(GEARS, FLYWHEEL, HEELS), List.of(FRAME, RACK));
 
     /** Those it can't be together with, because they belong in the same place. */
     public List<Upgrade> others() {
@@ -127,11 +137,18 @@ public enum Upgrade {
             case TANK -> Component.translatable(key, number(CoglingsConfig.get(CoglingsConfig.TANK_SIZE) / 1000.0));
             case BATTERY -> Component.translatable(key, Math.round(2.0 * CoglingsConfig.get(CoglingsConfig.PACK_WINDING) / CoglingsConfig.get(CoglingsConfig.MAX_TENSION)));
             case WHISTLE -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.WHISTLE_RANGE));
-            case JUKEBOX -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.MUSIC_RANGE), Math.round(100 * CoglingsConfig.get(CoglingsConfig.MUSIC_SPEED) - 100), Math.round(100 * CoglingsConfig.get(CoglingsConfig.MUSIC_SAVING)));
+            case JUKEBOX -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.MUSIC_RANGE));
             case MAGNET -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.MAGNET_RANGE));
             case ARM -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.ARM_RANGE));
             case FLYWHEEL -> Component.translatable(key, Math.round(100 * CoglingsConfig.get(CoglingsConfig.FLYWHEEL_SPEED) - 100));
             case HASTY -> Component.translatable(key, Math.round(100 * CoglingsConfig.get(CoglingsConfig.HASTY_SPEED) - 100), Math.round(100 - 100 * CoglingsConfig.get(CoglingsConfig.HASTY_SLOW)));
+            case HEELS -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.HEELS_HEIGHT));
+            case RACK -> Component.translatable(key, net.coglings.entity.Cogling.RACK_PLACES, CoglingsConfig.get(CoglingsConfig.LOAD_RACK));
+            case LAMPS -> Component.translatable(key, net.coglings.entity.LampBelt.ROOM);
+            case THROTTLE -> Component.translatable(key, Math.round(100 - 100 * CoglingsConfig.get(CoglingsConfig.THROTTLE_SLOW)), Math.round(100 * CoglingsConfig.get(CoglingsConfig.THROTTLE_FAST) - 100));
+            case ROD -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.ROD_RANGE), CoglingsConfig.get(CoglingsConfig.ROD_CREW));
+            case TOOLBOX -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.TOOLBOX_RANGE));
+            case EXTENDO -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.EXTENDO_RANGE));
             default -> Component.translatable(key);
         };
     }

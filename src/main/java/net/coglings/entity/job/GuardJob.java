@@ -473,7 +473,10 @@ public class GuardJob extends WorkJob {
             return CoglingStatus.WATCHING;
         }
         switch (c.travel().to(p.pos())) {
-            case MOVING -> { return CoglingStatus.WALKING; }
+            case MOVING -> {
+                c.belt().light();
+                return CoglingStatus.WALKING;
+            }
             case FAILED -> round++;
             case ARRIVED -> stay = STAY;
         }

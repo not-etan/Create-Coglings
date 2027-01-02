@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["E", "L", "B"], "key": {"E": {"item": "create:electron_tube"}, "L": {"item": "create:redstone_link"}, "B": {"tag": "c:plates/brass"}}, "result": {"id": "create_coglings:link_antenna", "count": 1}}

@@ -197,7 +197,7 @@ final class Caves {
     private static final Predicate<ItemStack> COAL = s -> s.is(Items.COAL) || s.is(Items.CHARCOAL), STICK = s -> s.is(Items.STICK);
 
     /** Whether there is coal and a stick for it to make torches of. */
-    boolean canMake() { return c.knows(Talent.OWN_TORCHES) && (supply.held(COAL) > 0 || supply.with(COAL) != null) && (supply.held(STICK) > 0 || supply.with(STICK) != null); }
+    boolean canMake() { return c.knows(Talent.OWN_TORCHES) && (supply.held(COAL) > 0 || supply.any(COAL)) && (supply.held(STICK) > 0 || supply.any(STICK)); }
 
     /** Null when it has made some. */
     @Nullable

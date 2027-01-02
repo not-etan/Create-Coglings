@@ -98,9 +98,9 @@ final class Lamps {
         if (spot == null) {
             if (now >= noneUntil) { // looking through the inventories takes a while, and whoever wants a lamplighter puts torches in once
                 noneUntil = now + ASK_AGAIN;
-                noDry = supply.held(DRY) == 0 && supply.with(DRY) == null && !(cave && caves.canMake()) && !(street && lanterns.hasAny());
+                noDry = supply.held(DRY) == 0 && !supply.any(DRY) && !(cave && caves.canMake()) && !(street && lanterns.hasAny());
                 if (noDry) Wishes.tell(c, net.minecraft.world.item.Items.TORCH, 2 * ARMFUL);
-                noWet = !c.swims() || supply.held(WET) == 0 && supply.with(WET) == null;
+                noWet = !c.swims() || supply.held(WET) == 0 && !supply.any(WET);
             }
             if (noDry && noWet) return null;
             spot = cave ? caves.search(level, p -> isDark(level, p) && level.getFluidState(p).isEmpty()) : search(level);
@@ -124,7 +124,7 @@ final class Lamps {
             spot = null;
             return CoglingStatus.WORKING;
         }
-        if (cave && !wet && supply.held(DRY) == 0 && supply.with(DRY) == null && caves.canMake()) {
+        if (cave && !wet && supply.held(DRY) == 0 && !supply.any(DRY) && caves.canMake()) {
             CoglingStatus made = caves.make(level);
             if (made != null) {
                 if (made == CoglingStatus.STUCK || made == CoglingStatus.UNREACHABLE) spot = null;

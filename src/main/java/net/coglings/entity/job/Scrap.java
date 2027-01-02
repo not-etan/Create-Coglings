@@ -88,7 +88,7 @@ final class Scrap {
     /** Worn and nobody's: whoever has given a thing a name wants to keep it. */
     private boolean isJunk(ItemStack s) {
         if (s.isEmpty() || !s.isDamageableItem() || !s.isDamaged() || s.has(DataComponents.CUSTOM_NAME) || s.is(ItemTags.TRIMMABLE_ARMOR) && s.has(DataComponents.TRIM)) return false;
-        if (s.isEnchanted() && !(c.knows(Talent.SAVES_BOOKS) && best(s) != null && (supply.held(BOOK) > 0 || supply.with(BOOK) != null))) return false;
+        if (s.isEnchanted() && !(c.knows(Talent.SAVES_BOOKS) && best(s) != null && (supply.held(BOOK) > 0 || supply.any(BOOK)))) return false;
         return pieces(s) > 0 && material(s) != Items.AIR || s.isEnchanted() || c.knows(Talent.HANDLES) && (isBow(s) || s.getItem() instanceof TieredItem);
     }
     private static final Predicate<ItemStack> BOOK = s -> s.is(Items.BOOK);

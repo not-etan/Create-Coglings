@@ -80,12 +80,8 @@ public final class Bundler {
 
     private boolean canStart(String name) {
         int own = 0;
-        boolean free = false;
-        for (ItemStack s : c.load().getItems()) {
-            free |= s.isEmpty();
-            if (isOpen(s, name)) own++;
-        }
-        return free && (!name.isEmpty() || own < (c.knows(Talent.TWO_PARCELS) ? 2 : 1));
+        for (ItemStack s : c.load().getItems()) if (isOpen(s, name)) own++;
+        return c.freePlaces() > 0 && (!name.isEmpty() || own < (c.knows(Talent.TWO_PARCELS) ? 2 : 1));
     }
 
     boolean hasRoom(ItemStack s, String name) {

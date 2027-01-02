@@ -6,6 +6,7 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.coglings.Specialty;
 import net.coglings.Talent;
+import net.coglings.Upgrade;
 import net.coglings.card.WorkPoint;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
@@ -14,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import com.simibubi.create.content.logistics.box.PackageItem;
 
-/** A Sorting Satchel: as many things as before, but of up to four kinds, so that there are fewer trips when there is a little of everything. */
+/** A Sorting Satchel or a Sorting Rack: things of more than one kind, so that there are fewer trips when there is a little of everything. Four kinds go into its arms, eight into the rack. */
 final class Satchel {
     /** How many slots it looks through in a tick when it puts things right, and how long it is content once everything is in its place. */
     private static final int SLOTS = 32, CONTENT = 400, CHEST = 5;
@@ -38,9 +39,7 @@ final class Satchel {
     }
 
     private boolean hasPlace() {
-        if (c.isFull()) return false;
-        for (ItemStack s : c.load().getItems()) if (s.isEmpty()) return true;
-        return false;
+        return !c.isFull();
     }
 
     private boolean holds(ItemStack what) {
@@ -54,7 +53,7 @@ final class Satchel {
     void fill(WorkPoint at, @Nullable ItemPort port) {
         boolean second = more, mail = holdsMail();
         more = false;
-        if (port == null || !c.is(Specialty.SORTING_SATCHEL)) return;
+        if (port == null || !c.is(Specialty.SORTING_SATCHEL) && (mail || !c.has(Upgrade.RACK) || !Specialty.SORTING_SATCHEL.trades.contains(c.trade()))) return; // a merchant or a cook has its own mind about what comes together
         Set<WorkJob.ItemKey> no = new HashSet<>();
         for (int i = 0; i < port.slots() && hasPlace(); i++) {
             ItemStack seen = port.peek(i, c.loadLimit());

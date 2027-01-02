@@ -96,7 +96,7 @@ final class Lanterns {
         return best;
     }
 
-    boolean hasAny() { return supply.held(LANTERN) > 0 || supply.with(LANTERN) != null; }
+    boolean hasAny() { return supply.held(LANTERN) > 0 || supply.any(LANTERN); }
 
     /** What belongs to a dark place: a lamp from the ceiling, a post, or a lantern on the floor. */
     void plan(ServerLevel level, BlockPos dark) {

@@ -59,6 +59,10 @@ public final class ModRegistry {
     public static final Supplier<DataComponentType<Training>> TRAINING = COMPONENTS.register("training", () ->
         DataComponentType.<Training>builder().persistent(Training.CODEC).networkSynchronized(Training.STREAM_CODEC).build());
 
+    /** What a Link Antenna was tuned to. */
+    public static final Supplier<DataComponentType<Channel>> CHANNEL = COMPONENTS.register("channel", () ->
+        DataComponentType.<Channel>builder().persistent(Channel.CODEC).networkSynchronized(Channel.STREAM_CODEC).build());
+
     public static final Supplier<DataComponentType<Look>> LOOK = COMPONENTS.register("look", () ->
         DataComponentType.<Look>builder().persistent(Look.CODEC).networkSynchronized(ByteBufCodecs.VAR_INT.map(Look::byId, Look::ordinal)).build());
     /** The parts of one whose look is MIXED. */
@@ -90,6 +94,7 @@ public final class ModRegistry {
     public static final DeferredItem<CoglingItem> COGLING_ITEM = ITEMS.registerItem("cogling", CoglingItem::new, new Item.Properties().stacksTo(1).fireResistant());
     /** What lies on the belt between the stations of the assembly line. */
     public static final DeferredItem<com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem> INCOMPLETE_COGLING = ITEMS.registerItem("incomplete_cogling", com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem::new, new Item.Properties().fireResistant());
+    public static final DeferredItem<com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem> INCOMPLETE_CASING = ITEMS.registerItem("incomplete_sturdy_casing", com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem::new, new Item.Properties());
     public static final DeferredItem<BlockItem> WINDING_DOCK_ITEM = ITEMS.registerSimpleBlockItem(WINDING_DOCK);
     public static final DeferredItem<BlockItem> JOB_BOARD_ITEM = ITEMS.registerSimpleBlockItem(JOB_BOARD);
     public static final DeferredItem<BlockItem> CUBBY_ITEM = ITEMS.registerSimpleBlockItem(CUBBY);
@@ -98,6 +103,8 @@ public final class ModRegistry {
     static { ITEMS.addAlias(Coglings.id("crew_ledger"), Coglings.id("handbook")); } // the crew list is a part of the handbook now
     public static final DeferredItem<net.coglings.order.OrderPadItem> ORDER_PAD = ITEMS.registerItem("order_pad", net.coglings.order.OrderPadItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<PunchCardItem> PUNCH_CARD = ITEMS.registerItem("punch_card", PunchCardItem::new, new Item.Properties().stacksTo(16));
+    /** Little presents. They are good for nothing but to be kept. */
+    public static final DeferredItem<Item> SHINY_PEBBLE = ITEMS.registerSimpleItem("shiny_pebble", new Item.Properties()), POSTCARD = ITEMS.registerSimpleItem("postcard", new Item.Properties().stacksTo(16));
     public static final Map<Upgrade, DeferredItem<PartItem>> UPGRADES = new EnumMap<>(Upgrade.class);
     static { for (Upgrade u : Upgrade.values()) UPGRADES.put(u, ITEMS.register(u.id, () -> new PartItem(u))); }
 
@@ -128,6 +135,8 @@ public final class ModRegistry {
             out.accept(BRASS_POLE_ITEM.get());
             out.accept(ORDER_PAD.get());
             for (Upgrade u : Upgrade.values()) if (u.isOfUse()) out.accept(u.item());
+            out.accept(SHINY_PEBBLE.get());
+            out.accept(POSTCARD.get());
             net.coglings.record.Records.show(out::accept);
         }).build());
 

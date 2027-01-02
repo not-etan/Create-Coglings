@@ -77,6 +77,12 @@ final class CharmView implements Charm.Show {
         c.level().addParticle(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, c.getX() + ahead.x, c.getY() + c.getBbHeight() * 0.65, c.getZ() + ahead.z, 0, 0.02, 0);
     }
 
+    @Override
+    public void clap(Cogling c) {
+        Vec3 ahead = Vec3.directionFromRotation(0, c.yBodyRot).scale(0.45);
+        for (int i = 0; i < 3; i++) c.level().addParticle(net.minecraft.core.particles.ParticleTypes.WAX_OFF, c.getX() + ahead.x, c.getY() + c.getBbHeight() * 0.85, c.getZ() + ahead.z, (c.getRandom().nextDouble() - 0.5) * 4, c.getRandom().nextDouble() * 4, (c.getRandom().nextDouble() - 0.5) * 4);
+    }
+
     static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != level) COGS.clear();

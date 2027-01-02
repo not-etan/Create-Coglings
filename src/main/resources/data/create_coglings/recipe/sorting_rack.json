@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PBP", "PCP", "PBP"], "key": {"P": {"tag": "minecraft:planks"}, "B": {"tag": "c:plates/brass"}, "C": {"tag": "c:chests/wooden"}}, "result": {"id": "create_coglings:sorting_rack", "count": 1}}

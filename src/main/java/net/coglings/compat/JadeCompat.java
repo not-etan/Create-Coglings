@@ -52,6 +52,7 @@ public class JadeCompat implements IWailaPlugin {
             tip.add(net.coglings.entity.CoglingStatus.bar(c.wound()));
             if (net.coglings.entity.Advice.on(c) instanceof net.minecraft.network.chat.MutableComponent advice) tip.add(advice.withStyle(ChatFormatting.YELLOW));
             if (c.isPlaying()) tip.add(Component.translatable("create_coglings.goggles.playing").append(" ").append(net.coglings.record.Records.title(c.registryAccess(), c.record())).withStyle(ChatFormatting.LIGHT_PURPLE));
+            if (c.mood() != null) tip.add(c.mood().effect());
             if (c.upgrades() == 0) return;
             net.minecraft.network.chat.MutableComponent parts = Component.empty();
             for (net.coglings.Upgrade u : net.coglings.Upgrade.list(c.upgrades())) parts.append(parts.getSiblings().isEmpty() ? "" : ", ").append(u.item().getDescription());

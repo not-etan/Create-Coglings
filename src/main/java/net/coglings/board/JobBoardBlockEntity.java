@@ -53,6 +53,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         @Override public int getSlotLimit(int slot) { return 1; }
         @Override public boolean isItemValid(int slot, ItemStack s) { return refusal(s) == null; }
         @Override protected void onContentsChanged(int slot) {
+            helpers.get(slot).clear();
             hands.get(slot).clear(); // another card is other work
             shift[slot] = 0;
             counted.values().removeIf(i -> i == slot);
@@ -71,6 +72,8 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
     public static final int LONGEST = 30;
     /** For each card, who took it and when each was last seen at it. */
     private final List<Map<UUID, Long>> hands = new ArrayList<>();
+    /** Who does this card in the spare time that a Duty Roster leaves, as long as nobody has it for a job of its own. */
+    private final List<Map<UUID, Long>> helpers = new ArrayList<>();
     /** What the other side knows of the above: only how many. */
     private final int[] taken = new int[SLOTS];
     @Nullable private UUID owner;
@@ -80,9 +83,9 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
     private static final int MISFIT = 6000;
 
     final ContainerData data = new ContainerData() {
-        @Override public int get(int i) { return i < SLOTS ? wanted[i] : i < 2 * SLOTS ? hands.get(i - SLOTS).size() : shift[i - 2 * SLOTS]; }
+        @Override public int get(int i) { return i < SLOTS ? wanted[i] : i < 2 * SLOTS ? hands.get(i - SLOTS).size() : i < 3 * SLOTS ? shift[i - 2 * SLOTS] : helpers.get(i - 3 * SLOTS).size(); }
         @Override public void set(int i, int v) { if (i < SLOTS) wanted[i] = v; }
-        @Override public int getCount() { return 3 * SLOTS; }
+        @Override public int getCount() { return 4 * SLOTS; }
     };
 
     public JobBoardBlockEntity(BlockPos pos, BlockState state) {
@@ -90,6 +93,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         for (int i = 0; i < SLOTS; i++) {
             wanted[i] = 1;
             hands.add(new LinkedHashMap<>());
+            helpers.add(new LinkedHashMap<>());
             misfits.add(new HashMap<>());
         }
         setLazyTickRate(40);
@@ -190,6 +194,12 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
     /** How many a card asks for at this time of the day. */
     private int needed(int slot) { return isOn(shift[slot], level) ? wanted[slot] : 0; }
 
+    /** Whether this one still lends a hand here. */
+    public boolean helps(UUID who) {
+        for (Map<UUID, Long> m : helpers) if (m.containsKey(who)) return true;
+        return false;
+    }
+
     /** Whether this one is off shift and comes back. */
     public boolean countsOn(UUID who) { return counted.containsKey(who); }
 
@@ -217,6 +227,14 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
             any |= b.counted.remove(who) != null;
             if (any) b.changed();
         }
+    }
+
+    /** It no longer does a card here in its spare time. */
+    public static void letGo(Level level, BlockPos board, UUID who) {
+        if (!level.isLoaded(board) || !(level.getBlockEntity(board) instanceof JobBoardBlockEntity b)) return;
+        boolean any = false;
+        for (Map<UUID, Long> m : b.helpers) any |= m.remove(who) != null;
+        if (any) b.changed();
     }
 
     private void changed() {
@@ -297,6 +315,20 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
                 any = true;
             }
         }
+        for (int i = 0; i < SLOTS; i++) {
+            Map<UUID, Long> m = helpers.get(i);
+            any |= m.entrySet().removeIf(e -> {
+                if (!(s.getEntity(e.getKey()) instanceof Cogling c)) return now - e.getValue() > UNSEEN || now < e.getValue();
+                e.setValue(now);
+                return !worldPosition.equals(c.lentBy()) || c.party().isIn();
+            });
+            while (!m.isEmpty() && hands.get(i).size() + m.size() > Math.max(needed(i), 0)) { // somebody has it for a job now
+                UUID last = null;
+                for (UUID id : m.keySet()) last = id;
+                m.remove(last);
+                any = true;
+            }
+        }
         any |= counted.keySet().removeIf(id -> s.getEntity(id) instanceof Cogling c && !worldPosition.equals(c.offShift().board()));
         return any;
     }
@@ -335,7 +367,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         net.minecraft.world.item.DyeColor only = team();
         int paint = only == null ? 0 : Cogling.dyeColor(only);
         List<Cogling> free = s.getEntitiesOfClass(Cogling.class, new AABB(worldPosition).inflate(r, Math.min(r, 12), r), c -> (c.offShift().isOn() ? c.mayStart(worldPosition, false) : c.isFree()) && (only == null || c.paint() == paint) && java.util.Objects.equals(owner, c.getOwnerUUID()));
-        if (free.isEmpty()) return any;
+        if (free.isEmpty()) return any | borrow(s, now, r);
         free.sort(Comparator.<Cogling, Boolean>comparing(c -> c.offShift().isOn()).thenComparingDouble(c -> c.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5)));
         for (Map<UUID, Long> m : misfits) m.values().removeIf(until -> until <= now || until > now + MISFIT);
         WorkCard[] read = new WorkCard[SLOTS];
@@ -356,6 +388,31 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
                 }
             }
         }
+        return any | borrow(s, now, r);
+    }
+
+    /** What nobody free could take is offered to those with a Duty Roster, for their spare time. */
+    private boolean borrow(ServerLevel s, long now, int r) {
+        List<Cogling> spare = null;
+        boolean any = false;
+        for (int i = 0; i < SLOTS; i++) {
+            ItemStack card = cards.getStackInSlot(i);
+            if (card.isEmpty() || hands.get(i).size() + helpers.get(i).size() >= needed(i)) continue;
+            WorkCard w = PunchCardItem.read(card);
+            if (spare == null) {
+                net.minecraft.world.item.DyeColor only = team();
+                spare = s.getEntitiesOfClass(Cogling.class, new AABB(worldPosition).inflate(r, Math.min(r, 12), r), c -> c.hasSpareTime() && (only == null || c.paint() == Cogling.dyeColor(only)) && java.util.Objects.equals(owner, c.getOwnerUUID()));
+                spare.sort(Comparator.comparingDouble(c -> c.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5)));
+            }
+            for (Iterator<Cogling> it = spare.iterator(); it.hasNext() && hands.get(i).size() + helpers.get(i).size() < needed(i); ) {
+                Cogling c = it.next();
+                if (misfits.get(i).containsKey(c.getUUID()) || !c.mayLend(w)) continue;
+                it.remove();
+                c.lend(worldPosition, card);
+                helpers.get(i).put(c.getUUID(), now);
+                any = true;
+            }
+        }
         return any;
     }
 
@@ -365,6 +422,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         for (int i = 0; i < SLOTS; i++) {
             cards.setStackInSlot(i, ItemStack.EMPTY);
             hands.get(i).clear();
+            helpers.get(i).clear();
         }
     }
 
@@ -376,6 +434,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         for (int i = 0; i < SLOTS; i++) {
             net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), cards.getStackInSlot(i));
             hands.get(i).clear();
+            helpers.get(i).clear();
         }
     }
 
@@ -424,6 +483,14 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
             h.putLong("Seen", e.getValue());
             all.add(h);
         }
+        for (int i = 0; i < SLOTS; i++) for (Map.Entry<UUID, Long> e : helpers.get(i).entrySet()) {
+            CompoundTag h = new CompoundTag();
+            h.putInt("Card", i);
+            h.putUUID("Id", e.getKey());
+            h.putLong("Seen", e.getValue());
+            h.putBoolean("Helps", true);
+            all.add(h);
+        }
         t.put("Hands", all);
         ListTag off = new ListTag();
         counted.forEach((id, i) -> {
@@ -456,11 +523,12 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         ListTag off = t.getList("OffShift", 10);
         for (int i = 0; i < off.size(); i++) if (off.getCompound(i).hasUUID("Id")) counted.put(off.getCompound(i).getUUID("Id"), Math.clamp(off.getCompound(i).getInt("Card"), 0, SLOTS - 1));
         for (Map<UUID, Long> m : hands) m.clear();
+        for (Map<UUID, Long> m : helpers) m.clear();
         ListTag all = t.getList("Hands", 10);
         for (int i = 0; i < all.size(); i++) {
             CompoundTag h = all.getCompound(i);
             int card = h.getInt("Card");
-            if (card >= 0 && card < SLOTS && h.hasUUID("Id")) hands.get(card).put(h.getUUID("Id"), h.getLong("Seen"));
+            if (card >= 0 && card < SLOTS && h.hasUUID("Id")) (h.getBoolean("Helps") ? helpers : hands).get(card).put(h.getUUID("Id"), h.getLong("Seen"));
         }
     }
 

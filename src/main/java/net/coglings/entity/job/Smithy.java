@@ -134,11 +134,11 @@ final class Smithy {
         return all.getInt(Items.IRON_INGOT) >= n;
     }
     private static int quarter(ItemStack gear) { return Math.max(1, gear.getMaxDamage() / 4); }
-    private int pieces(ItemStack gear) { return newer(gear) instanceof Newer n ? n.iron : nugget(gear) instanceof Item i && supply.held(s -> gear.getItem().isValidRepairItem(gear, s)) == 0 && supply.with(s -> gear.getItem().isValidRepairItem(gear, s)) == null ? Math.min(36, 9 * quarters(gear)) : Math.min(4, (gear.getDamageValue() + quarter(gear) - 1) / quarter(gear)); }
+    private int pieces(ItemStack gear) { return newer(gear) instanceof Newer n ? n.iron : nugget(gear) instanceof Item i && supply.held(s -> gear.getItem().isValidRepairItem(gear, s)) == 0 && !supply.any(s -> gear.getItem().isValidRepairItem(gear, s)) ? Math.min(36, 9 * quarters(gear)) : Math.min(4, (gear.getDamageValue() + quarter(gear) - 1) / quarter(gear)); }
     private static int quarters(ItemStack gear) { return Math.min(4, (gear.getDamageValue() + quarter(gear) - 1) / quarter(gear)); }
     private boolean isWorn(ItemStack s) { return isGear(s) && s.getMaxDamage() - s.getDamageValue() < (isField() ? HALF : WORN) * s.getMaxDamage(); }
 
-    private boolean hasFor(ItemStack gear) { return supply.held(s -> mends(gear, s)) > 0 || supply.with(s -> mends(gear, s)) != null; }
+    private boolean hasFor(ItemStack gear) { return supply.held(s -> mends(gear, s)) > 0 || supply.any(s -> mends(gear, s)); }
 
     /** One blow after the other, for three seconds. True when the piece is in. */
     private boolean hammer(ServerLevel level, ItemStack gear, BlockPos at) { return hammer(level, gear, at, s -> {}); }
@@ -514,7 +514,7 @@ final class Smithy {
         wanted = find(s -> isGear(s) && s.getDamageValue() >= quarter(s) && hasFor(s));
     }
 
-    private boolean hasAlloy() { return supply.held(AllItems.ANDESITE_ALLOY::isIn) > 0 || supply.with(AllItems.ANDESITE_ALLOY::isIn) != null; }
+    private boolean hasAlloy() { return supply.held(AllItems.ANDESITE_ALLOY::isIn) > 0 || supply.any(AllItems.ANDESITE_ALLOY::isIn); }
 
     private ItemStack find(Predicate<ItemStack> what) {
         for (WorkPoint p : stores) if (job.usable(p.pos()) && c.port(p) instanceof ItemPort port) for (int k = 0; k < port.slots(); k++) {

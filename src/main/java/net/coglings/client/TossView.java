@@ -46,6 +46,7 @@ final class TossView {
 
     static void add(Toss t) {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && t.item().isEmpty() && mc.level.getEntity(t.who()) instanceof Cogling c) c.stretch(t.block());
         if (mc.level != null && FLIGHTS.size() < MOST && !t.item().isEmpty() && mc.level.getEntity(t.who()) instanceof Cogling c) FLIGHTS.add(new Flight(t, hands(c, 1)));
     }
 

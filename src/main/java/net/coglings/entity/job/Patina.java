@@ -131,7 +131,7 @@ final class Patina {
     private boolean hasGreen(ServerLevel level) {
         if (level.getGameTime() >= greenAt) {
             greenAt = level.getGameTime() + 100;
-            green = supply.held(GREEN) > 0 || supply.with(GREEN) != null;
+            green = supply.held(GREEN) > 0 || supply.any(GREEN);
         }
         return green;
     }
@@ -145,7 +145,7 @@ final class Patina {
         if (c.knows(Talent.MENDS_ANVILS) && (b == Blocks.CHIPPED_ANVIL || b == Blocks.DAMAGED_ANVIL)) {
             if (level.getGameTime() >= ironAt) {
                 ironAt = level.getGameTime() + 100;
-                iron = supply.held(IRON) >= ANVIL || supply.with(IRON) != null;
+                iron = supply.held(IRON) >= ANVIL || supply.any(IRON);
             }
             return iron ? new Change((b == Blocks.DAMAGED_ANVIL ? Blocks.CHIPPED_ANVIL : Blocks.ANVIL).withPropertiesOf(s), IRON, ANVIL, ItemStack.EMPTY) : null;
         }
@@ -167,7 +167,7 @@ final class Patina {
             if (!all || !level.getBlockState(p.relative(Direction.get(Direction.AxisDirection.POSITIVE, a))).isAir() && !level.getBlockState(p.relative(Direction.get(Direction.AxisDirection.NEGATIVE, a))).isAir()) continue;
             net.minecraft.world.item.Item i = first.getBlock().asItem();
             Predicate<ItemStack> same = s -> s.is(i);
-            if (i != Items.AIR && (supply.held(same) > 0 || supply.with(same) != null)) return new Change(first, same, 1, ItemStack.EMPTY);
+            if (i != Items.AIR && (supply.held(same) > 0 || supply.any(same))) return new Change(first, same, 1, ItemStack.EMPTY);
         }
         return null;
     }

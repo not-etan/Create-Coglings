@@ -799,7 +799,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public void showCraft(@Nullable net.coglings.ships.Craft c) { entityData.set(CRAFT, c == null ? -1 : c.ordinal()); }
 
     private void tellTrade() {
-        showTrade(seated() instanceof Trade t ? t : isPorter() && !isMechanic() && !(job instanceof net.coglings.entity.job.GuardJob) ? Trade.PORTER : job == null ? null : tradeNow());
+        Trade seat = seated();
+        if (seat != null && seat != trade()) award("job/" + (seat == Trade.CONDUCTOR ? "conductor" : "stock_keeper")); // for quests
+        showTrade(seat != null ? seat : isPorter() && !isMechanic() && !(job instanceof net.coglings.entity.job.GuardJob) ? Trade.PORTER : job == null ? null : tradeNow());
         showCraft(job == null ? null : craftNow());
     }
 

@@ -67,6 +67,7 @@ public final class Service {
         done[i] += n;
         c.award("first_job");
         c.award("job/" + j.getSerializedName()); // not shown to anyone; for quests, its own and those of packs
+        if (c.trade() == net.coglings.card.Trade.STOKER) c.award("job/stoker");
         changed = true;
         int now = grade(j, done[i]);
         if (now > before) {

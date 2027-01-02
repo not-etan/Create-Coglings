@@ -100,7 +100,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         }
         rest.visible = switches.stream().anyMatch(w -> w.fits(c));
         if (!rest.visible) all = false;
-        less.visible = more.visible = c.job().setting != Job.Setting.NONE && !c.hasCorners();
+        less.visible = more.visible = c.setting() != Job.Setting.NONE && !c.hasCorners();
         clear.visible = !c.isBlank();
         String wipes = c.route().isEmpty() ? "clear" : c.keepsRoute() ? "clear_marks" : "clear_route";
         if (!wipes.equals(shownClear)) clear.setTooltip(Tooltip.create(Component.translatable("create_coglings.screen." + wipes)));
@@ -207,9 +207,9 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
             g.drawString(font, line, 10, y, FAINT, false);
             y += 9;
         }
-        Component setting = switch (c.job().setting) {
+        Component setting = switch (c.setting()) {
             case RADIUS -> c.hasCorners() ? corners(c) : Component.translatable("create_coglings.screen.radius", 2 * c.radius() + 1, 2 * c.radius() + 1);
-            case INTERVAL -> c.job() == Job.ROUTE ? Component.translatable("create_coglings.screen.wait", c.interval()) : c.lookout() == null ? Component.translatable("create_coglings.screen.interval", c.interval())
+            case INTERVAL -> c.trade() == Trade.PAVER ? Component.translatable("create_coglings.screen.road", c.roadWidth()) : c.job() == Job.ROUTE ? Component.translatable("create_coglings.screen.wait", c.interval()) : c.lookout() == null ? Component.translatable("create_coglings.screen.interval", c.interval())
                 : c.followsSignal() ? Component.translatable("create_coglings.screen.signal_follow")
                 : signal(c);
             case DIRECTION -> Component.translatable(c.reverse() ? "create_coglings.screen.backward" : "create_coglings.screen.forward");
@@ -347,7 +347,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
                 case PunchCardMenu.BUTTON_CORNERS -> c.canHaveCorners();
                 case PunchCardMenu.BUTTON_SPARE -> c.job() != Job.ROUTE;
                 default -> c.job() == Job.GATHER || c.job() == Job.HAUL && (c.trade() == null || c.trade() == Trade.HAULER || c.ordered() != c.trade().sorts()) || c.job() == Job.OPERATE && c.lookout() != null || c.job() == Job.HERD && c.trade() != Trade.WRANGLER
-                    || c.job() == Job.MAINTAIN && !(c.trade() != null && c.trade().isSpecialist()) || c.job() == Job.ROUTE && PunchCardMenu.mayRunAway();
+                    || c.job() == Job.MAINTAIN && !(c.trade() != null && c.trade().isSpecialist()) || c.job() == Job.ROUTE && c.trade() != Trade.PAVER && PunchCardMenu.mayRunAway();
             };
         }
         /** A mechanic's card notes that it should not rebuild. */

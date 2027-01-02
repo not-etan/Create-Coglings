@@ -13,6 +13,8 @@
 - Neck gear for the crews of vehicles with a Winding Dock aboard: flying scarf, diving collar, sailor collar or checked cloth, by the kind of vehicle. Display setting: `crewGear`
 - Medic, a new trade: looks after hurt players, pets and villagers around its mark with potions and food from marked chests, or with a bandage that costs only winding
 - Wrangler, a new trade: leads animals that got out back into their pen
+- Quartermaster, a new trade: mends worn tools and armor at an Anvil, yours too, and hands out tools to the crew around it
+- Paver, a new trade: turns a way you walked into a road, with lamps beside it and small bridges
 - A gate is shut again even if the world was closed while a Cogling was on its way through
 - The first block you click with an empty card chooses a fitting trade
 - Lamplighter, Firefighter, Mopper and Tide Watcher can be chosen by themselves and then do nothing else. A Mechanic still does it all

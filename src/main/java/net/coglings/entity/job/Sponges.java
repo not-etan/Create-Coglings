@@ -210,7 +210,7 @@ final class Sponges {
         for (BlockPos p : room) {
             if (n >= SOAK && (p.getX() != last.getX() || p.getY() != last.getY())) break;
             last = p;
-            if (level.mayInteract(c.hands(), p) && dry(level, p)) n++;
+            if (may(level, p) && dry(level, p)) n++;
             else stubborn.add(p.asLong());
         }
         if (n == 0) return;
@@ -221,6 +221,9 @@ final class Sponges {
         level.playSound(null, spot, SoundEvents.SPONGE_ABSORB, SoundSource.BLOCKS, 1F, 1F);
         c.service().add(net.coglings.card.Job.MAINTAIN, 1);
     }
+
+    /** Land claims have their say, as if a player took the water away. */
+    private boolean may(ServerLevel level, BlockPos p) { return level.mayInteract(c.hands(), p) && !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, p, level.getBlockState(p), c.hands())).isCanceled(); }
 
     /** As the sponge of the game does it. */
     private boolean dry(ServerLevel level, BlockPos p) {

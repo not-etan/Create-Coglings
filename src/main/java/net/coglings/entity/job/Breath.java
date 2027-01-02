@@ -33,7 +33,7 @@ import net.minecraft.world.phys.AABB;
 final class Breath {
     /** A full breath lasts as long as this much air from a tank. */
     private static final int BREATH = 15, SOME = 60, CARRY = 300, LOOK_EVERY = 10, TANKS_EVERY = 100, MISSED = 200, PATIENCE = 600;
-    private static final double REACH = 1.2, SHORT = 0.6;
+    private static final double REACH = 3, SHORT = 0.6;
     private final Cogling c;
     private final WorkJob job;
     private final List<WorkPoint> work;
@@ -176,7 +176,7 @@ final class Breath {
                 if (!level.hasChunk(x, z)) continue;
                 for (BlockEntity e : level.getChunk(x, z).getBlockEntities().values()) {
                     BlockPos p = e.getBlockPos();
-                    if (Math.abs(p.getX() - m.getX()) > radius || Math.abs(p.getZ() - m.getZ()) > radius || Math.abs(p.getY() - m.getY()) > radius || at(level, p) == null) continue;
+                    if (Math.abs(p.getX() - m.getX()) > radius || Math.abs(p.getZ() - m.getZ()) > radius || Math.abs(p.getY() - m.getY()) > radius || at(level, p) == null || !net.coglings.machine.Touch.allowed(level, p, net.minecraft.core.Direction.UP, c.hands())) continue;
                     double d = p.distToCenterSqr(c.travel().seenFrom(p));
                     if (d < least) {
                         least = d;

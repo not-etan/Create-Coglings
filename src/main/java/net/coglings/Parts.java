@@ -30,8 +30,8 @@ public final class Parts {
         public Component title() { return Component.translatable("create_coglings.slot." + id); }
     }
 
-    /** A box of w by h by d pixels, grown by g on every side, and where its picture is on the sheet. */
-    public record Box(int u, int v, float x, float y, float z, int w, int h, int d, float g) {}
+    /** A box of w by h by d pixels, and where its picture is on the sheet. It is grown by gx, gy and gz on its sides, which draws the picture out with it. */
+    public record Box(int u, int v, float x, float y, float z, int w, int h, int d, float gx, float gy, float gz) {}
     /** It turns as the Cogling rolls along, or with its key. */
     public record Spin(boolean key, char axis, float k) {}
     /** Something that moves as one. The rotation is in degrees. */
@@ -84,7 +84,8 @@ public final class Parts {
             List<Box> boxes = new ArrayList<>();
             for (var b : j.getAsJsonArray("c")) {
                 JsonArray a = b.getAsJsonArray();
-                boxes.add(new Box(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsFloat(), a.get(3).getAsFloat(), a.get(4).getAsFloat(), a.get(5).getAsInt(), a.get(6).getAsInt(), a.get(7).getAsInt(), a.get(8).getAsFloat()));
+                boxes.add(new Box(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsFloat(), a.get(3).getAsFloat(), a.get(4).getAsFloat(), a.get(5).getAsInt(), a.get(6).getAsInt(), a.get(7).getAsInt(),
+                    a.get(8).getAsFloat(), a.get(a.size() > 9 ? 9 : 8).getAsFloat(), a.get(a.size() > 9 ? 10 : 8).getAsFloat()));
             }
             List<Spin> spins = new ArrayList<>();
             if (j.has("a")) for (var s : j.getAsJsonArray("a")) {

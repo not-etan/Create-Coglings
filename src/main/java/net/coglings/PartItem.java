@@ -38,6 +38,7 @@ class PartItem extends Item {
     }
 
     /** One that somebody has worn for hours doesn't burn up. */
+    @Override public int getEntityLifespan(ItemStack stack, net.minecraft.world.level.Level level) { return stack.has(ModRegistry.TRAINING.get()) ? Integer.MAX_VALUE : super.getEntityLifespan(stack, level); }
     @Override public boolean canBeHurtBy(ItemStack stack, net.minecraft.world.damagesource.DamageSource source) { return !stack.has(ModRegistry.TRAINING.get()) && super.canBeHurtBy(stack, source); }
 
     @Override

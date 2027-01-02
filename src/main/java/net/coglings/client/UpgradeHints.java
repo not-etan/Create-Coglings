@@ -78,8 +78,8 @@ final class UpgradeHints {
         return full ? line(sneaks ? "spill" : "not_empty", ChatFormatting.GOLD, name) : line("shears", ChatFormatting.GRAY, name);
     }
 
-    private static boolean loses(Cogling c) { return c.training().rank() > c.training().loosened().rank(); }
-    private static MutableComponent loss(Cogling c, Upgrade u) { return line("loses", ChatFormatting.GOLD, u.item().getDescription(), Training.numeral(c.training().rank()), Training.numeral(c.training().loosened().rank())); }
+    private static boolean loses(Cogling c) { return c.training().matters(); }
+    private static MutableComponent loss(Cogling c, Upgrade u) { return line("loses", ChatFormatting.GOLD, u.item().getDescription(), c.training().loss()); }
 
     private static Upgrade last(Cogling c) {
         List<Upgrade> l = Upgrade.list(c.upgrades());

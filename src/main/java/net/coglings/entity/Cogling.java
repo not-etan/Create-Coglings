@@ -1594,8 +1594,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** Warns before a rank would be lost, unless the player sneaks. */
     private boolean unranks(Player player, Upgrade u) {
-        if (Specialty.of(u) == null || player.isShiftKeyDown() || training().rank() == training().loosened().rank()) return false;
-        refuse(player, Component.translatable("create_coglings.cogling.would_lose", u.item().getDescription(), Training.numeral(training().rank()), Training.numeral(training().loosened().rank())).withStyle(ChatFormatting.GOLD));
+        if (Specialty.of(u) == null || player.isShiftKeyDown() || !training().matters()) return false;
+        refuse(player, Component.translatable("create_coglings.cogling.would_lose", u.item().getDescription(), training().loss()).withStyle(ChatFormatting.GOLD));
         return true;
     }
 

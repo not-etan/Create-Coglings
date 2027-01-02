@@ -64,6 +64,14 @@ public record Training(int worked, int picks) {
         return t;
     }
 
+    /** Less than a few minutes isn't worth a word. */
+    public boolean matters() { return worked - loosened().worked >= 120; }
+    /** What taking it off would do, as the rest of a sentence. */
+    public Component loss() {
+        int before = rank(), after = loosened().rank();
+        return before > after ? Component.translatable("create_coglings.training.falls", numeral(before), numeral(after)) : Component.translatable("create_coglings.training.forgets");
+    }
+
     public Training untaught() { return new Training(worked, 0); }
 
     public static MutableComponent numeral(int rank) { return Component.translatable("create_coglings.rank." + Math.clamp(rank, 1, RANKS)); }

@@ -289,7 +289,7 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
 
         @Override public int button() { return upgrade == null ? -1 : LookMenu.TAKE_OFF + upgrade.ordinal(); }
 
-        private boolean loses() { return Specialty.of(upgrade) != null && cogling.training().rank() > cogling.training().loosened().rank(); }
+        private boolean loses() { return Specialty.of(upgrade) != null && cogling.training().matters(); }
         private boolean isFull() { return upgrade == Upgrade.TANK && !cogling.shownFluid().isEmpty() || upgrade == Upgrade.BATTERY && cogling.batteryShare() > 0; }
 
         @Override
@@ -300,7 +300,7 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
         @Override
         public Component question() {
             Training t = cogling.training();
-            return Component.translatable("create_coglings.screen.upgrades.loses", upgrade.item().getDescription(), Training.numeral(t.rank()), Training.numeral(t.loosened().rank()));
+            return Component.translatable("create_coglings.screen.upgrades.loses", upgrade.item().getDescription(), t.loss());
         }
 
         @Override

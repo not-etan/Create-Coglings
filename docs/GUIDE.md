@@ -185,9 +185,18 @@ Right-click a Cogling with a Brush and choose **Upgrades**. Without a specialty 
 | Wrecker | Wrecking Ball | Smasher | Smashes nine blocks at a blow, but half are lost |
 | Wrecker | Pry Bar | Salvager | Takes down a whole row of one kind at once |
 | Builder, Paver | Mason's Chisel | Stonemason, Stair Layer | Cuts stairs, slabs and walls itself out of whole blocks |
+| Operator, Engineer | Pantograph | Copyist, Throttle Hand | Sets all machines on its card like the first one |
+| Operator, Engineer | Signal Book | Dispatcher, Signalman | A signal of 3 turns on machine number 3 only |
+| Operator, Engineer, Cranker | Load Gauge | Load Watcher, Engine Watch, Reservist | Helps out when a shaft has too much to do |
+| Cranker | Racing Crank | Sprinter | Fast at the crank, and fast to its dock and back |
+| Cranker | Flywheel Hub | Flywheeler | The crank keeps turning while its Cogling is at the dock |
+| Stoker | Fire Tongs | Smelter | Fills, feeds and empties your furnaces by itself |
+| Stoker | Thermometer | Heat Keeper | Lights a burner only when there is something to heat |
+| Crafter | Tally Board | Restocker | Keeps as many in stock as you say, without being asked |
+| Crafter | Blueprint Roll | Outfitter | Makes what your crew runs out of |
 | Hauler, Postie, Deckhand | Catcher's Mitt | Catcher, Relay Postie, Catcher | Throws its load to the next one that has a mitt |
 | Hauler, Postie, Deckhand | Sorting Satchel | Sorter, Letter Carrier, Sorter | Takes up to four different things on one trip |
-| Hauler, Runner, Deckhand | Hose Reel | Tanker, Tank Runner, Tanker | Also carries fluids along a route. Counts as a Tank Pack |
+| Hauler, Runner, Deckhand, Herder | Hose Reel | Tanker, Tank Runner, Tanker, Milker | Also carries fluids along a route. Counts as a Tank Pack |
 | Postie | Parcel Twine | Packer | Packs what is in a chest with a name on a sign, and delivers it |
 | Postie | Mail Glider | Air Mail Pilot | Sends your package by air when you are outdoors |
 | Porter | Tool Roll | Squire | Hands you a new tool or more blocks when yours run out |
@@ -243,6 +252,15 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 | Wrecking Ball | Gravel or Clean Break | Stand Back or In the Swing | Tidy or Teacher | Big Swing |
 | Pry Bar | Strip Down or Behind the Wall | Fill In or In the Swing | Tidy or Helping Hand | Whole Wall |
 | Mason's Chisel | Carpenter or Weathered | Second Cut or Deep Pockets | Teacher or Tidy | Two Hands |
+| Pantograph | Filters Too or Long Reach | Last Touch or Mirror Image | Teacher or Speaks Up | All at Once |
+| Signal Book | Good Memory or Soft Change | Head Count or Step by Step | Teacher or Alarm | Long Arm |
+| Load Gauge | Foresight or Quick Study | Fair Turns or Emergency | Speaks Up or Teacher | Just Enough |
+| Racing Crank | Last Drop or Quick Sip | Run-Up or Fresh Start | Teacher or Helping Hand | Flying Change |
+| Flywheel Hub | Heavy Wheel or Quick Sip | Peak Power or Two Cranks | Helping Hand or Speaks Up | Long Swing |
+| Fire Tongs | Big Batch or Hot Hands | Flying Sparks or Scrap Iron | Teacher or Tidy | Charcoal Burner |
+| Thermometer | Odds and Ends or Good Aim | Ash Pan or Hot Spot | Speaks Up or Teacher | Steam Sense |
+| Tally Board | On the Dot or Saves Some | Best Sellers or Night Shift | Speaks Up or Teacher | Space Saver |
+| Blueprint Roll | Thinks Ahead or Saves Some | Spare Tool or Pattern Book | Teacher or Helping Hand | Hand Delivery |
 | Catcher's Mitt | Spring in Its Step or High Ball | Far Throw or In Stride | Teacher or Good Rhythm | Field Catch |
 | Sorting Satchel | Deep Pockets or Light Way Back | Two Stops or Short Way | Teacher or Tidy | Everything in Its Place |
 | Hose Reel | Strong Pump or Light Way Back | Big Tank or Wide Nozzle | Teacher or Fire Bucket | Long Hose |
@@ -277,6 +295,12 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 - **Storm Boots.** Hold at any tilt, also upside down, and count as Grip Soles. At rank V the whole crew holds.
 - **Railway Watch.** The train waits up to 15 seconds for whoever comes running from within 32 blocks, not for somebody who only stands there. The schedule stays in charge.
 - **Starting Handle.** The Yardmaster winds pilots at its berths with its own winding, one for one, and keeps a quarter for itself. It doesn't need to get aboard.
+
+**Machines and workshops.**
+- **Signal Book.** Mark a redstone source as what it watches. Its strength is the number of the machine on the card.
+- **Load Gauge.** Mark a Stressometer or any shaft as what it watches. The last machine on the card is the first to be switched off.
+- **Tally Board.** Put what you want in stock on the card's filter, and set the number on the mark of the Packager (64 if you set none). The Crafter starts again when a quarter is missing.
+- **Blueprint Roll.** The Crafter makes what other Coglings at the same chest run out of.
 
 **On the farm.** Crops in rows of different kinds grow faster. That is a rule of Minecraft, and a Sower with Straight Rows makes use of it. A Seed Drill and a Compost Drum in one field help each other.
 

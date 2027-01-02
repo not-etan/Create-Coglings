@@ -17,6 +17,7 @@
 - Specialties for the Farm trades: Seed Drill, Compost Drum, Wicker Basket, Feeding Bottle, Hand Bell, Lasso, Fishing Net, Salvage Hook and Log Tongs
 - Specialties for building and digging: Folding Crane, Earth Scoop, Treasure Compass, Jackhammer, Wrecking Ball, Pry Bar and Mason's Chisel
 - Specialties for deliverers: Catcher's Mitt, Sorting Satchel, Hose Reel, Parcel Twine, Mail Glider, Tool Roll, Trail Compass, Camp Stove and Guide's Flag
+- Specialties for machines and workshops: Pantograph, Signal Book, Load Gauge, Racing Crank, Flywheel Hub, Fire Tongs, Thermometer, Tally Board and Blueprint Roll
 - Specialties for boats, cars, ships and trains: Ticket Punch (waits for passengers and comes when you wait at a stop), Loading List, Plow, Storm Boots, Railway Watch and Starting Handle
 - New upgrades: the Magnet Coil draws in what lies around, the Throwing Arm throws what it delivers, the Flywheel Drive gets faster on long ways, and the Hasty Spring is quick while well wound. Put in another spring or other gears, and the old ones come back to you
 - Upgrades, music and talents together make a Cogling walk 2.1 times as fast at most. In a party, music no longer adds to the pace. Setting: `fastestWalk`

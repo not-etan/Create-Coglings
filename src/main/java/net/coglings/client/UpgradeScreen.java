@@ -391,13 +391,17 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
             boolean pulse = open && (System.currentTimeMillis() / 600) % 2 == 0;
             boolean meant = isMeant(talent);
             if (asks || has || pulse || meant || isHoveredOrFocused()) g.renderOutline(x, y, width, height, asks ? 0xFF7FCF5A : meant ? 0xFFFFEB94 : has ? CHOSEN : isHoveredOrFocused() ? HOVER : 0xFF957145);
-            if (has && Combo.of(talent).stream().anyMatch(c -> isThere(c.other(talent)))) g.drawString(font, "\u2726", x + width - 8, y + 1, 0xFFEB94, false);
+            boolean star = has && Combo.of(talent).stream().anyMatch(c -> isThere(c.other(talent)));
+            if (star) g.drawString(font, "\u2726", x + width - 8, y + 1, 0xFFEB94, false);
             g.renderItem(talent.icon(), x + 4, y + 6);
             if (!has && !open) g.fill(net.minecraft.client.renderer.RenderType.guiOverlay(), x + 1, y + 1, x + 22, y + height - 1, 0xA02E3034);
-            List<FormattedCharSequence> lines = font.split(getMessage(), width - 26);
+            int room = width - 26;
+            boolean isLong = java.util.Arrays.stream(getMessage().getString().split(" ")).anyMatch(w -> font.width(w) > room); // it would break in two
+            List<FormattedCharSequence> lines = font.split(getMessage(), isLong ? room + 4 : room);
+            int near = isLong || star && lines.size() > 1 && font.width(lines.get(0)) > room - 5 ? 2 : 0; // closer to the picture, and clear of the star
             int ty = mid - (lines.size() > 1 ? 9 : 4);
             for (FormattedCharSequence line : lines.stream().limit(2).toList()) {
-                g.drawString(font, line, x + 23, ty, has ? GOLD : open ? CREAM : reached ? 0x6E7177 : FAINT, false);
+                g.drawString(font, line, x + 23 - near, ty, has ? GOLD : open ? CREAM : reached ? 0x6E7177 : FAINT, false);
                 ty += 9;
             }
         }

@@ -333,19 +333,22 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
         waiting = true;
         super.render(c, yaw, pt, ms, buf, light);
         straighten(ms);
-        SignView.draw(c, pt, ms, buf, off, entityRenderDispatcher.cameraOrientation(), entityRenderDispatcher.distanceToSqr(c), shouldShowName(c));
+        SignView.draw(c, pt, ms, buf, off, entityRenderDispatcher.cameraOrientation(), entityRenderDispatcher.distanceToSqr(c), model, shouldShowName(c) ? higher(c) : -1);
         LineView.draw(c, pt, ms, buf, feet.add(turn == null ? off : new Vec3(turn.transform(off.toVector3f()))));
         ms.popPose();
         ms.popPose();
         if (!crew || !CoglingsConfig.BATCHES.get()) drawBatched();
     }
 
+    /** How much higher than usual its name is, in blocks. */
+    private float higher(Cogling c) { return Math.max(0, tall(c.look(), c.build()) - LOWEST_NAME) * SCALE / 16; }
+
     /** A name lies over everything that is in the picture so far. A Cogling still waiting, this one included, would come after it and over its panel. */
     @Override
     protected void renderNameTag(Cogling c, Component name, PoseStack ms, MultiBufferSource buf, int light, float pt) {
         drawBatched();
         Vec3 at = added == null ? null : c.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, c.getViewYRot(pt));
-        float higher = Math.max(0, tall(c.look(), c.build()) - LOWEST_NAME) * SCALE / 16;
+        float higher = higher(c);
         ms.pushPose();
         if (at != null) { // over its head, wherever that is, but level. Sable undoes its own part
             ms.translate(at.x, at.y, at.z);

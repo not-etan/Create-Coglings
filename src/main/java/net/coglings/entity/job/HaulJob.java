@@ -352,7 +352,7 @@ public class HaulJob extends WorkJob {
                 flows = false;
                 stuck = pack.isStuck();
                 needs = lacks();
-                noRoom = !kept.isEmpty() && (noRoom || rounds++ % 5 == 0 && isNoRoom(kept));
+                noRoom = !kept.isEmpty() && !tongs.isOn() && (noRoom || rounds++ % 5 == 0 && isNoRoom(kept));
                 c.setAt(needs != null ? needs.needed() : noRoom ? Component.translatable("create_coglings.goggles.no_room", kept.get(0).stack().getHoverName()) : parcels.trouble() != null ? parcels.trouble() : Component.empty());
                 return false;
             }

@@ -133,7 +133,7 @@ public enum Upgrade {
             case TANK -> Component.translatable(key, number(CoglingsConfig.get(CoglingsConfig.TANK_SIZE) / 1000.0));
             case BATTERY -> Component.translatable(key, Math.round(2.0 * CoglingsConfig.get(CoglingsConfig.PACK_WINDING) / CoglingsConfig.get(CoglingsConfig.MAX_TENSION)));
             case WHISTLE -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.WHISTLE_RANGE));
-            case JUKEBOX -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.MUSIC_RANGE), Math.round(100 * CoglingsConfig.get(CoglingsConfig.MUSIC_SPEED) - 100), Math.round(100 * CoglingsConfig.get(CoglingsConfig.MUSIC_SAVING)));
+            case JUKEBOX -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.MUSIC_RANGE));
             case MAGNET -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.MAGNET_RANGE));
             case ARM -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.ARM_RANGE));
             case FLYWHEEL -> Component.translatable(key, Math.round(100 * CoglingsConfig.get(CoglingsConfig.FLYWHEEL_SPEED) - 100));

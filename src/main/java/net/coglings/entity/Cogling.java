@@ -1201,8 +1201,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** With a Pocket Jukebox: it is playing at the moment. Available on both sides. */
     public boolean isPlaying() { return (entityData.get(MUSIC) & PocketJukebox.PLAYING) != 0; }
-    /** Music of its owner's crew is near: it walks a little faster and saves a little winding. Available on both sides. */
+    /** Music of its owner's crew is near. Available on both sides. */
     public boolean isInTime() { return (entityData.get(MUSIC) & PocketJukebox.IN_TIME) != 0; }
+    /** What that music does to it. Null when there is none. Available on both sides. */
+    @Nullable public net.coglings.record.Mood mood() { return PocketJukebox.mood(entityData.get(MUSIC)); }
     /** The record in its Pocket Jukebox. Available on both sides. */
     public ItemStack record() { return entityData.get(RECORD); }
     void showRecord(ItemStack s) { entityData.set(RECORD, s); }

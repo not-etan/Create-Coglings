@@ -62,6 +62,14 @@ public class CoglingsClient {
         NeoForge.EVENT_BUS.addListener(CoglingRenderer::step);
         NeoForge.EVENT_BUS.addListener(CoglingRenderer::beforeAnother);
         NeoForge.EVENT_BUS.addListener(CoglingRenderer::nameOfAnother);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, CoglingsClient::mood); // before the lines Create puts under the name
+    }
+
+    /** Every music disc says what its music does to a crew, below its title. */
+    private static void mood(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) {
+        if (!net.coglings.record.Records.isRecord(e.getItemStack())) return;
+        var mood = net.coglings.record.Mood.of(e.getContext().registries(), e.getItemStack());
+        e.getToolTip().add(Math.min(2, e.getToolTip().size()), net.minecraft.network.chat.Component.translatable("create_coglings.mood.of", mood.word()).withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
     public static net.minecraft.world.entity.player.Player player() { return net.minecraft.client.Minecraft.getInstance().player; }

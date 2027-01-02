@@ -3,8 +3,10 @@ package net.coglings.entity;
 import net.coglings.CoglingsConfig;
 import net.coglings.Talent;
 import net.coglings.Upgrade;
+import net.coglings.record.Mood;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import javax.annotation.Nullable;
 
 /**
  * How fast it walks, and what that takes out of its spring. Everything that makes it quicker meets here, so that together it never gets faster than the config allows.
@@ -38,9 +40,8 @@ public final class Stride {
     /** Whatever it does with its hands stops the wheel. */
     void brake() { way = still = 0; }
 
-    void setMusic(boolean on) {
-        music = on ? CoglingsConfig.MUSIC_SPEED.get() : 1;
-    }
+    /** Only lively music makes them quicker. */
+    void setMusic(@Nullable Mood mood) { music = mood == Mood.LIVELY ? CoglingsConfig.LIVELY_SPEED.get() : 1; }
 
     private double turns() { return turns(way); }
     private static double turns(int way) { return Math.min(CoglingsConfig.FLYWHEEL_SPEED.get(), 1 + EACH * (way / STEP)); }

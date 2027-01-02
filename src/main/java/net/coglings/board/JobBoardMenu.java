@@ -24,7 +24,7 @@ public class JobBoardMenu extends AbstractContainerMenu {
         this(id, inv, inv.player.level().getBlockEntity(buf.readBlockPos()) instanceof JobBoardBlockEntity b ? b : null, new ItemStackHandler(JobBoardBlockEntity.SLOTS) {
             @Override public int getSlotLimit(int slot) { return 1; }
             @Override public boolean isItemValid(int slot, ItemStack s) { return JobBoardBlockEntity.refusal(s) == null; }
-        }, new SimpleContainerData(3 * JobBoardBlockEntity.SLOTS));
+        }, new SimpleContainerData(4 * JobBoardBlockEntity.SLOTS));
     }
 
     JobBoardMenu(int id, Inventory inv, JobBoardBlockEntity board) {
@@ -45,6 +45,8 @@ public class JobBoardMenu extends AbstractContainerMenu {
     public int taken(int slot) { return data.get(JobBoardBlockEntity.SLOTS + slot); }
 
     public int shift(int slot) { return data.get(2 * JobBoardBlockEntity.SLOTS + slot); }
+    /** How many do it in their spare time. */
+    public int helpers(int slot) { return data.get(3 * JobBoardBlockEntity.SLOTS + slot); }
     public String name() { return board == null ? "" : board.name(); }
 
     public void rename(Player p, String typed) {

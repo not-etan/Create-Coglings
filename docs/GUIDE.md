@@ -378,6 +378,7 @@ Sneak-click a redstone source or gauge with the card. Most trades then only work
   - If the night card has nobody, those who are off the day shift take it after their break, so a small crew can do both. With enough Coglings each has its own shift.
   - One with a Duty Roster and a second card does that second job while it is off shift.
   - Hand it a card, ask it along or take the card off the board, and its place is free.
+- **Lending a hand:** when nobody is free for a card, a Cogling within `boardRange` that has a job, a Duty Roster and no second card takes it as its spare-time job, if its own marks and those of the card are near each other. It has to be fit for it, like anybody else. The screen shows it as "+1" behind the count. As soon as a free Cogling takes the card for a job, or you hand that one a second card of your own, it gives the card back.
 - **Tea break:** right after their shift two who are off together hold up tiny oil cans, clink them and take a sip, four times. Only a picture, at most four pairs at once (`teaBreaks`).
 - A board takes only its owner's Coglings. One that a Schematicannon or a command placed belongs to whoever uses it first. With `ownerOnly` it can also only be changed by its owner and the owner's team.
 

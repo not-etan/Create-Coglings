@@ -249,7 +249,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(1, new OpenDoorGoal(this, true) { @Override public boolean canUse() { return CoglingsConfig.OPEN_GATES.get() && super.canUse(); } });
+        // Only doors it finds shut: taking over an open one would close it behind whoever opened it.
+        goalSelector.addGoal(1, new OpenDoorGoal(this, true) { @Override public boolean canUse() { return CoglingsConfig.OPEN_GATES.get() && super.canUse() && !isOpen(); } });
         goalSelector.addGoal(1, gates = new GateGoal(this));
         goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6F) {
             @Override public boolean canUse() { return isLoitering() && super.canUse(); }

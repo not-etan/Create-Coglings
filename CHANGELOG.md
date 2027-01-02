@@ -16,6 +16,7 @@
 - At login you are told which of your Coglings are stuck or run down
 - `/coglings crew` prints the crew list into the chat
 - Fixed: a builder with its arms full of blocks found no room for Scaffolding and stopped below high spots
+- Fixed: a Cogling could shut a door that a player had opened. It now closes only the doors it opened itself
 - Fixed: the blank Clipboard opened when it was held out to a builder, and closing it wiped the list
 - Fixed: a lamplighter carried its torches back to the chest before it reached a dark spot further off
 - A Cogling remembers the scaffolding it put up through being picked up and through a new card, and takes it down the next time it has nothing left to build

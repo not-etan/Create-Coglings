@@ -4,6 +4,7 @@ import com.simibubi.create.AllSoundEvents;
 import com.simibubi.create.content.fluids.spout.SpoutBlockEntity;
 import com.simibubi.create.content.logistics.filter.FilterItemStack;
 import java.util.List;
+import net.coglings.Talent;
 import net.coglings.Upgrade;
 import net.coglings.card.WorkPoint;
 import net.coglings.entity.Cogling;
@@ -69,7 +70,7 @@ final class Pouring {
 
     @Nullable
     private Flow flow(WorkPoint p, boolean out) {
-        if (!job.usable(p.pos()) || job.isAcross(p)) return null; // items can be thrown, water can't
+        if (!job.usable(p.pos()) || job.isAcross(p) && !c.knows(Talent.HOSE)) return null; // items can be thrown, water can't, unless there is a hose for it
         IFluidHandler h = out ? Flow.source(c.level(), p.pos(), p.side()) : Flow.fluids(c.level(), p.pos(), p.side());
         return h == null ? null : new Flow.Fluid(h, f -> filter.test(c.level(), f));
     }
@@ -84,7 +85,7 @@ final class Pouring {
     CoglingStatus tick() {
         SpoutBlockEntity spout = filling && c.level().getBlockEntity(at.pos()) instanceof SpoutBlockEntity s ? s : null;
         BlockPos under = spout == null ? null : under(at.pos());
-        switch (under != null ? c.travel().onto(under) : c.travel().to(at.pos())) {
+        switch (under != null ? c.travel().onto(under) : walk()) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> {
                 if (under != null) c.travel().avoid(at.pos());
@@ -101,15 +102,43 @@ final class Pouring {
         if (under != null) {
             if (stepUnder(under) > 0.25 && spout.processingTicks < 0 && ++waited < 20) return CoglingStatus.WALKING; // not a drop before it stands right
         } else if (beat == 0) c.act(at.pos());
-        int moved = under != null ? spout(spout, flow) : filling ? flow.take(c.packs(), Math.max(1, limit() / TIME)) : flow.give(c.packs(), Math.max(1, limit() / TIME));
+        boolean far = under == null && !c.travel().inReach(at.pos());
+        int most = Math.max(1, limit() * (c.knows(Talent.STRONG_PUMP) ? 2 : 1) / TIME / (far ? 3 : 1));
+        int moved = under != null ? spout(spout, flow) : filling ? flow.take(c.packs(), most) : flow.give(c.packs(), most);
+        if (!filling && under == null && c.knows(Talent.WIDE_NOZZLE)) moved += others(flow, most);
+        if (far && moved > 0) Hose.show(c, at, filling, beat);
         if (moved > 0) {
             waited = 0;
             if (!filling) brought += moved;
-            if (under == null && beat % 15 == 0) splash(at.pos());
+            if (under == null && !far && beat % 15 == 0) splash(at.pos());
         } else waited++;
         if (beat++ % TELL_EVERY == 0) c.setAt(at(c.packs()));
         if (filling ? loaded() >= limit() || waited > PATIENCE : loaded() == 0 || waited > 5) done();
         return CoglingStatus.WORKING;
+    }
+
+    /** With a hose it needn't go all the way, if there is none or if it can see it from here. */
+    private Travel.Result walk() {
+        if (!c.knows(Talent.HOSE)) return c.travel().to(at.pos());
+        if (c.travel().inReach(at.pos())) return c.travel().to(at.pos());
+        return job.reach(at);
+    }
+
+    private static final int WIDE = 4;
+
+    /** A wide nozzle fills every tank around it at the same time. */
+    private int others(Flow first, int most) {
+        int all = 0;
+        for (WorkPoint p : deposits) {
+            if (p.equals(at) || loaded() == 0 || Ships.centre(c.level(), p.pos()).distanceToSqr(c.position().add(0, 0.5, 0)) > WIDE * WIDE) continue;
+            Flow f = flow(p, false);
+            if (f == null || f.storage() == first.storage() || f.room(c.packs()) <= 0) continue;
+            int n = f.give(c.packs(), most);
+            if (n <= 0) continue;
+            all += n;
+            if (beat % 15 == 7) splash(p.pos());
+        }
+        return all;
     }
 
     /** On this trip, in mB. */

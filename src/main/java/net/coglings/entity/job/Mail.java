@@ -54,11 +54,11 @@ final class Mail {
         if (name.isEmpty()) return null;
         ServerPlayer p = c.level().getServer().getPlayerList().getPlayerByName(name);
         if (p == null || p.level() != c.level() || !p.isAlive() || p.isSpectator()) return null;
-        return isNear(c, p, from) ? p : null;
+        return isWithin(c, p, from) || Glider.reaches(c, p) ? p : null;
     }
 
     /** Within its work range, seen from where the package comes from. */
-    static boolean isNear(Cogling c, ServerPlayer p, @Nullable BlockPos from) {
+    static boolean isWithin(Cogling c, ServerPlayer p, @Nullable BlockPos from) {
         double r = Math.max(1, c.workRange() - 2);
         return (from == null ? p.distanceToSqr(c) : p.distanceToSqr(net.coglings.ships.Ships.centre(c.level(), from))) <= r * r;
     }

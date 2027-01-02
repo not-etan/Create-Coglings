@@ -29,6 +29,7 @@ public enum Upgrade {
     // deliver and serve
     // medics and tide watchers
     DOCTORS_BAG("doctors_bag"), HOT_WATER_BOTTLE("hot_water_bottle"), FLASK_SLING("flask_sling"), DIVING_BELL("diving_bell"), LIFE_RING("life_ring"),
+    CATCHERS_MITT("catchers_mitt"), SORTING_SATCHEL("sorting_satchel"), HOSE_REEL("hose_reel"), PARCEL_TWINE("parcel_twine"), MAIL_GLIDER("mail_glider"), TOOL_ROLL("tool_roll"), TRAIL_COMPASS("trail_compass"), CAMP_STOVE("camp_stove"), GUIDES_FLAG("guides_flag"),
     // transport
     ;
 

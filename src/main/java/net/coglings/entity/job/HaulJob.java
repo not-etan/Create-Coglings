@@ -47,6 +47,10 @@ public class HaulJob extends WorkJob {
     private final Crafting kit;
     private final Serving serving;
     private final Trader trader;
+    private final Mitt mitt;
+    private final Parcels parcels;
+    private final Glider glider;
+    private final Satchel satchel;
     /** A merchant with too little in its arms for a trade. */
     private boolean saving;
 
@@ -59,6 +63,10 @@ public class HaulJob extends WorkJob {
         kit = new Crafting(this, c);
         serving = new Serving(this, c);
         trader = new Trader(c, this, deposits);
+        mitt = new Mitt(this, c);
+        parcels = new Parcels(this, c, sources);
+        glider = new Glider(this, c);
+        satchel = new Satchel(this, c, sources, deposits);
     }
 
     @Override
@@ -74,6 +82,9 @@ public class HaulJob extends WorkJob {
         pack.interrupt();
         serving.interrupt();
         trader.interrupt();
+        parcels.interrupt();
+        glider.interrupt();
+        satchel.interrupt();
     }
 
     @Override
@@ -87,8 +98,18 @@ public class HaulJob extends WorkJob {
         if (c.isCarrying() && sender != null) return putAway();
         sender = null;
         if (kit.isBusy()) return kit.tick();
+        if (glider.isFlying()) return glider.fly();
+        if (parcels.isBusy()) return parcels.tick();
+        if (c.isCarrying() && satchel.wantsMore(source)) {
+            if (source == null) source = satchel.next(from);
+            if (source != null) {
+                wanted = satchel.found();
+                return fetch();
+            }
+        }
         if (c.isCarrying()) {
             if (carriesMail()) return bringMail();
+            if (mitt.pass(heading(), null)) return CoglingStatus.WORKING;
             if (lacksPurse()) return CoglingStatus.UNFIT;
             CoglingStatus sold = trader.tick((net.minecraft.server.level.ServerLevel) c.level()); // with an emerald in its hand, villagers come before chests
             saving = trader.isSavingUp() && !c.isFull(); // too little for a trade: the goods stay in its arms and it goes back for more
@@ -117,20 +138,28 @@ public class HaulJob extends WorkJob {
         if (sources.isEmpty() || deposits.isEmpty() && !card.sorts()) return CoglingStatus.NOTHING;
         if (source == null && card.sorts() && !c.isCarrying()) {
             CoglingStatus s = fetchBack();
+            if (s == null) s = parcels.tick();
             if (s == null) s = serving.tick();
             if (s == null) s = kit.tick();
             if (s != null) return s;
         }
         if (source == null) {
+            if (rest > 0 && !saving && !c.isCarrying() && satchel.tidiesUp()) return satchel.putRight();
             if (rest-- > 0) return unreachableOr(needs != null ? CoglingStatus.UNFIT : stuck ? CoglingStatus.BLOCKED : CoglingStatus.NOTHING);
             if (!search()) {
+                if (rest > 0 && !saving && !c.isCarrying() && satchel.tidiesUp()) return satchel.putRight();
                 if (saving) c.setAt(Component.translatable("create_coglings.goggles.saving_up"));
                 return c.status().isStationed() || saving ? CoglingStatus.NOTHING : c.status();
             }
         }
+        return fetch();
+    }
+
+    /** Goes to the place it has chosen and takes from there what it wants, and with a satchel more. */
+    private CoglingStatus fetch() {
         switch (reach(source)) {
             case MOVING -> { return CoglingStatus.WALKING; }
-            case FAILED -> { source = null; return unreachableOr(CoglingStatus.UNREACHABLE); }
+            case FAILED -> { source = null; satchel.interrupt(); return unreachableOr(CoglingStatus.UNREACHABLE); }
             case ARRIVED -> { }
         }
         ItemPort port = c.port(source);
@@ -148,6 +177,8 @@ public class HaulJob extends WorkJob {
             took = true;
             from = source;
         }
+        if (took) satchel.fill(source, port);
+        else satchel.interrupt();
         if (took) {
             trader.lookAgain();
             noRoom = false;
@@ -219,6 +250,49 @@ public class HaulJob extends WorkJob {
         return penniless;
     }
 
+    // ------------------------------------------------------------------------------------------------ what its specialty asks
+
+    /** Could begin with something new. */
+    boolean isFree() { return throwing == 0 && sender == null && wish == null && !kit.isBusy() && !serving.holds() && !pack.isBusy() && !glider.isFlying() && !parcels.isBusy(); }
+
+    /** Something came flying into its arms. */
+    void caught(int still) {
+        source = null;
+        slot = sincePoint = 0;
+        forget();
+        throwing = Math.max(throwing, still);
+        trader.lookAgain();
+        satchel.interrupt();
+    }
+
+    void threw(int still) {
+        forget();
+        throwing = Math.max(throwing, still);
+        if (!c.isCarrying()) from = null;
+    }
+
+    /** Lets this through, and has a place for it. */
+    boolean hasUseFor(ItemStack s) { return filter.test(c.level(), s) && findDeposit(s, null) != null; }
+    boolean lets(ItemStack s) { return filter.test(c.level(), s); }
+    boolean keepsForPost(WorkPoint p, ItemStack s) { return parcels.isFor(p, s); }
+
+    /** Whether it delivers all of this to the same place. */
+    boolean takesTo(WorkPoint goal, List<ItemStack> what) {
+        if (!(card.pointAt(goal.pos()) instanceof WorkPoint p) || !deposits.contains(p) || !usable(p.pos())) return false;
+        for (ItemStack s : what) if (!s.isEmpty() && !hasUseFor(s)) return false;
+        return true;
+    }
+
+    boolean brings(List<ItemStack> what, ServerPlayer reader) {
+        for (ItemStack s : what) if (!s.isEmpty() && reader(s, null) != reader) return false;
+        return true;
+    }
+
+    @Override protected ItemStack open(WorkPoint at, ItemStack box) { return parcels.open(at, box); }
+
+    @Override
+    protected CoglingStatus deliver() { return glider.drops(heading()) ? CoglingStatus.WORKING : super.deliver(); }
+
     private boolean poured, flows, stuck;
     @Nullable private Upgrade needs;
 
@@ -255,7 +329,7 @@ public class HaulJob extends WorkJob {
                 stuck = pack.isStuck();
                 needs = lacks();
                 noRoom = !kept.isEmpty() && (noRoom || rounds++ % 5 == 0 && isNoRoom(kept));
-                c.setAt(needs != null ? needs.needed() : noRoom ? Component.translatable("create_coglings.goggles.no_room", kept.get(0).stack().getHoverName()) : Component.empty());
+                c.setAt(needs != null ? needs.needed() : noRoom ? Component.translatable("create_coglings.goggles.no_room", kept.get(0).stack().getHoverName()) : parcels.trouble() != null ? parcels.trouble() : Component.empty());
                 return false;
             }
             WorkPoint p = sources.get(point % sources.size());
@@ -265,7 +339,7 @@ public class HaulJob extends WorkJob {
                 continue;
             }
             ItemStack seen = port.peek(slot++, c.loadLimit());
-            if (seen.isEmpty() || !filter.test(c.level(), seen)) continue;
+            if (seen.isEmpty() || !filter.test(c.level(), seen) || parcels.isFor(p, seen)) continue;
             ItemKey key = new ItemKey(seen);
             if (refused.contains(key)) continue;
             if (p.amount() > 0) {
@@ -302,7 +376,7 @@ public class HaulJob extends WorkJob {
     protected boolean wants(WorkPoint p, ItemPort port, ItemStack stack) { return p.amount() == 0 || 4 * (long) missing(p, port, stack) >= p.amount(); }
 
     /** How many it may take with it: what the place can do without, and no more than is missing where it goes. */
-    private int spare(WorkPoint from, ItemPort port, ItemStack what) {
+    int spare(WorkPoint from, ItemPort port, ItemStack what) {
         int most = c.roomFor(what), there = from.amount();
         if (there > 0) most = Math.min(most, count(port, what, there + most) - there);
         if (reader(what, from) != null) return most;
@@ -328,7 +402,7 @@ public class HaulJob extends WorkJob {
 
     /** Whoever a package is for, unless a marked container has that address. They come before any container without one. */
     @Nullable
-    private ServerPlayer reader(ItemStack box, @Nullable WorkPoint from) { return card.sorts() ? Mail.reader(c, box, from == null ? null : from.pos()) : null; }
+    ServerPlayer reader(ItemStack box, @Nullable WorkPoint from) { return card.sorts() ? Mail.reader(c, box, from == null ? null : from.pos()) : null; }
 
     @Override protected boolean isForSomeone(ItemStack box) { return reader(box, from != null ? from : source) != null; }
 
@@ -348,12 +422,13 @@ public class HaulJob extends WorkJob {
 
     /** After its reader, wherever they go. If they are away for good, or can't be got at, the package goes back to where it was. */
     private CoglingStatus bringMail() {
-        int slot = 0;
-        while (c.load().getItem(slot).isEmpty()) slot++;
+        int slot = satchel.first();
         ItemStack box = c.load().getItem(slot);
         ServerPlayer p = reader(box, from);
         if (p == null || missed > AWAY) return bringBack(slot, box);
-        CoglingStatus s = after(p);
+        if (mitt.pass(null, p) || glider.flies(p, slot)) return CoglingStatus.WORKING;
+        CoglingStatus s = glider.stepOut(p);
+        if (s == null) s = after(p);
         if (s != null) return s;
         hand(p, slot, box);
         return CoglingStatus.WORKING;
@@ -422,6 +497,11 @@ public class HaulJob extends WorkJob {
         c.load().setItem(slot, ItemStack.EMPTY);
         c.loadChanged();
         give(p, shown);
+        receive(p, box);
+    }
+
+    /** It is theirs now. */
+    void receive(ServerPlayer p, ItemStack box) {
         if (!p.getInventory().add(box)) p.drop(box, false);
         p.displayClientMessage(Component.translatable("create_coglings.mail.here", c.getDisplayName()), true);
         p.level().playSound(null, p.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.3F, 1.2F);
@@ -429,7 +509,7 @@ public class HaulJob extends WorkJob {
         c.award("postman");
         missed = 0;
         aim = null;
-        from = null;
+        if (!c.isCarrying()) from = null;
         c.setAt(Component.empty());
     }
 
@@ -452,14 +532,14 @@ public class HaulJob extends WorkJob {
             if (c.tickCount % 10 != 0) return null;
             for (WorkPoint p : sources) {
                 if (wish != null || !usable(p.pos()) || !(c.level().getBlockEntity(p.pos()) instanceof PackagerBlockEntity)) continue;
-                wish = Returns.find(c, p.pos(), r -> Mail.isNear(c, r, p.pos()) && !c.travel().isAvoided(r.blockPosition()));
+                wish = Returns.find(c, p.pos(), r -> Mail.isWithin(c, r, p.pos()) && !c.travel().isAvoided(r.blockPosition()));
                 if (wish != null) from = p;
             }
             missed = 0;
             if (wish == null) return null;
         }
         ServerPlayer p = Returns.player(c, wish);
-        if (p == null || !Mail.isNear(c, p, from.pos()) || missed > AWAY / 3 || !Returns.hold(c, wish)) {
+        if (p == null || !Mail.isWithin(c, p, from.pos()) || missed > AWAY / 3 || !Returns.hold(c, wish)) {
             Returns.release(c, wish);
             wish = null;
             aim = null;
@@ -572,7 +652,7 @@ public class HaulJob extends WorkJob {
             c.loadChanged();
             handle(p, box, false);
             missed = 0;
-            from = null;
+            if (!c.isCarrying()) from = null;
             pause(100); // or it would be off again at once, after someone it can't get to
             return CoglingStatus.WORKING;
         }

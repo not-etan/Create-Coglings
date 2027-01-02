@@ -40,6 +40,9 @@ public final class Party {
     private boolean running, told, rests, lost, alarmed;
     private final Tending tending;
     private final Footsteps steps;
+    private final Squire squire;
+    private final Stove stove;
+    private final Trail trail;
     private List<Cogling> mates = List.of();
     /** Where the player stood still last, and since when. */
     private Vec3 spot = Vec3.ZERO;
@@ -57,10 +60,16 @@ public final class Party {
         this.c = c;
         tending = new Tending(c);
         steps = new Footsteps(c);
+        squire = new Squire(c);
+        stove = new Stove(c);
+        trail = new Trail(c);
     }
 
     public boolean isIn() { return leader != null; }
     public boolean isLedBy(Player p) { return p.getUUID().equals(leader); }
+    /** The others that come along with the same player. */
+    List<Cogling> mates() { return mates; }
+    Trail trail() { return trail; }
 
     // ------------------------------------------------------------------------------------------------ coming and going
 
@@ -119,6 +128,9 @@ public final class Party {
         running = told = rests = lost = alarmed = false;
         tending.stop();
         steps.forget();
+        squire.forget();
+        stove.forget();
+        trail.forget();
         failures = gone = 0;
         endLine();
     }
@@ -139,6 +151,7 @@ public final class Party {
         if (leader == null) return;
         t.putUUID("Leader", leader);
         if (told) t.putBoolean("LeaderTold", true);
+        trail.save(t);
     }
 
     void load(CompoundTag t) {
@@ -146,6 +159,7 @@ public final class Party {
         if (!t.hasUUID("Leader")) return;
         leader = t.getUUID("Leader");
         told = t.getBoolean("LeaderTold");
+        trail.load(t);
     }
 
     // ------------------------------------------------------------------------------------------------ on the way
@@ -186,6 +200,7 @@ public final class Party {
             spot = p.position();
             stood = now;
         }
+        if (c.tickCount % 20 == 0) trail.watch(p, rests);
         if (c.tickCount % 20 == 0) mates = c.level().getEntitiesOfClass(Cogling.class, p.getBoundingBox().inflate(24), o -> o.isAlive() && o.party().isLedBy(p));
         alarmed = c.tension() > 0 && !c.isPaused() && c.workJob() instanceof GuardJob g && g.watchOver(p, mates);
     }
@@ -194,7 +209,7 @@ public final class Party {
     boolean isHurryingWith(Cogling o) { return leader != null && leader.equals(o.party().leader) && (c.status() == CoglingStatus.WALKING || o.status() == CoglingStatus.WALKING); }
 
     /** No time for a dock: its player is on the move. */
-    boolean isOnTheMove() { return leader != null && !lost && (!rests || alarmed); }
+    boolean isOnTheMove() { return leader != null && !lost && (!rests || alarmed || trail.isLeading()); }
     boolean isTending() { return tending.isBusy(); }
     boolean isResting() { return leader != null && (rests || lost); }
 
@@ -219,6 +234,7 @@ public final class Party {
             return CoglingStatus.IDLE;
         }
         if (c.isPorter() && !c.hasWorkOnTheRoad() && (c.tickCount + c.getId()) % 10 == 0) gather(p);
+        if (c.trade() == net.coglings.card.Trade.PORTER && p instanceof ServerPlayer s) attend(s);
         if (alarmed && c.workJob() instanceof GuardJob g) {
             aim = null;
             return g.defend();
@@ -227,6 +243,10 @@ public final class Party {
         if (c.hasWorkOnTheRoad() && c.workJob() instanceof MaintainJob m && m.along(p, mates.stream().noneMatch(o -> o.party().alarmed)) instanceof CoglingStatus s) {
             aim = null;
             return s;
+        }
+        if (trail.isLeading() && !c.isPassenger() && p instanceof ServerPlayer s) {
+            aim = null;
+            return trail.lead(s);
         }
         if (c.isMechanic() && !c.isPassenger() && c.level().getGameTime() - stood >= 20 && p.distanceToSqr(c) < CAMP * CAMP && mates.stream().noneMatch(o -> o.party().alarmed)) {
             CoglingStatus s = tending.tick(mates);
@@ -258,6 +278,14 @@ public final class Party {
             aim = at;
         }
         return walk(Math.min(heel, 3) - 0.5, far);
+    }
+
+    /** What someone who comes along does on the side, each by its specialty. Coming along is its work, so it also learns from that. */
+    private void attend(ServerPlayer p) {
+        if (c.is(net.coglings.Specialty.TOOL_ROLL)) squire.tick(p);
+        stove.tick(p, rests && p.distanceToSqr(c) < CAMP * CAMP);
+        if (c.tickCount % 20 == 0) trail.light();
+        if (c.tickCount % 100 == 0 && !rests) c.mastery().learn(net.coglings.card.Job.HAUL);
     }
 
     /** Aboard a ship its player has left, or the other way round. */
@@ -308,7 +336,7 @@ public final class Party {
         for (ItemEntity e : c.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(1, 0.5, 1), e -> e.isAlive() && !e.hasPickUpDelay() && e.getOwner() != p)) {
             ItemStack s = e.getItem().copy();
             int before = s.getCount();
-            if (p.getInventory().getSlotWithRemainingSpace(s) >= 0 || !c.carryFor(s)) continue;
+            if (p.getInventory().getSlotWithRemainingSpace(s) >= 0 || !Squire.takes(c, s) || !c.carryFor(s)) continue;
             p.take(e, before - s.getCount());
             if (s.isEmpty()) e.discard();
             else e.setItem(s);

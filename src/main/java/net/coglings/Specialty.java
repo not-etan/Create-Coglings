@@ -30,6 +30,15 @@ public enum Specialty {
     FLASK_SLING(Upgrade.FLASK_SLING, null, List.of(Trade.MEDIC), Talent.BITTER_PILL, Talent.SWEET_AFTERTASTE, Talent.STRONG_ARM, Talent.HALF_FLASKS, Talent.TEACHER, Talent.WATCHFUL, Talent.BATTLE_BREW),
     DIVING_BELL(Upgrade.DIVING_BELL, Upgrade.SEALS, List.of(Trade.TIDE_WATCHER), Talent.BUBBLE_CURTAIN, Talent.GOOD_FINS, Talent.BIG_BELL, Talent.SPARE_AIR, Talent.TEACHER, Talent.WATCHFUL, Talent.CLEAR_WATER),
     LIFE_RING(Upgrade.LIFE_RING, Upgrade.SEALS, List.of(Trade.TIDE_WATCHER, Trade.DECKHAND), Talent.SOFT_LANDING, Talent.FISH_IT_OUT, Talent.LONG_LINE, Talent.WARM_TOWEL, Talent.TEACHER, Talent.HELPING_HAND, Talent.EVERY_SOUL),
+    CATCHERS_MITT(Upgrade.CATCHERS_MITT, null, List.of(Trade.HAULER, Trade.POSTIE, Trade.DECKHAND), Talent.SPRING_STEP, Talent.HIGH_BALL, Talent.LONG_THROW, Talent.IN_STRIDE, Talent.TEACHER, Talent.GOOD_RHYTHM, Talent.FIELD_CATCH),
+    SORTING_SATCHEL(Upgrade.SORTING_SATCHEL, null, List.of(Trade.HAULER, Trade.POSTIE, Trade.DECKHAND), Talent.DEEP_POCKETS, Talent.LIGHT_WAY_BACK, Talent.TWO_STOPS, Talent.SHORT_WAY, Talent.TEACHER, Talent.TIDY, Talent.PUTS_RIGHT),
+    HOSE_REEL(Upgrade.HOSE_REEL, Upgrade.TANK, List.of(Trade.HAULER, Trade.RUNNER, Trade.DECKHAND), Talent.STRONG_PUMP, Talent.LIGHT_WAY_BACK, Talent.BIG_TANK, Talent.WIDE_NOZZLE, Talent.TEACHER, Talent.FIRE_BUCKET, Talent.HOSE),
+    PARCEL_TWINE(Upgrade.PARCEL_TWINE, null, List.of(Trade.POSTIE), Talent.QUICK_KNOT, Talent.EXPRESS, Talent.TWO_PARCELS, Talent.ADDRESS_BOOK, Talent.TEACHER, Talent.TIDY, Talent.UNPACKS),
+    MAIL_GLIDER(Upgrade.MAIL_GLIDER, null, List.of(Trade.POSTIE), Talent.TAILWIND, Talent.EXPRESS, Talent.MAIL_DROP, Talent.CLEAR_VIEW, Talent.TEACHER, Talent.AIR_RESCUE, Talent.LONG_FLIGHT),
+    TOOL_ROLL(Upgrade.TOOL_ROLL, null, List.of(Trade.PORTER), Talent.DEEP_POCKETS, Talent.WHETSTONE, Talent.BOTH_HANDS, Talent.JUST_IN_TIME, Talent.FIELD_REPAIRS, Talent.HELPING_HAND, Talent.FIRST_AID),
+    TRAIL_COMPASS(Upgrade.TRAIL_COMPASS, null, List.of(Trade.PORTER), Talent.GOOD_PACE, Talent.SAFETY_LINE, Talent.TORCH_BEARER, Talent.OLD_CAMPS, Talent.WATCHFUL, Talent.HELPING_HAND, Talent.GLOWING_TRAIL),
+    CAMP_STOVE(Upgrade.CAMP_STOVE, Upgrade.KIT, List.of(Trade.PORTER), Talent.QUICK_FLAME, Talent.WELL_SEASONED, Talent.BIG_PAN, Talent.SIMMERING, Talent.PASS_IT_ROUND, Talent.HELPING_HAND, Talent.WARM_STOVE),
+    GUIDES_FLAG(Upgrade.GUIDES_FLAG, null, List.of(Trade.RUNNER), Talent.GOOD_PACE, Talent.TEA_BREAK, Talent.PATIENT, Talent.STORYTELLER, Talent.WATCHFUL, Talent.TEACHER, Talent.TOUR_GROUP),
     // transport
     ;
 

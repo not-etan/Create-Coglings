@@ -52,6 +52,7 @@ final class UpgradeHints {
         }
         MutableComponent no = idle(c, u);
         if (no != null) return no;
+        if (!out.isEmpty()) return line(out.contains(Upgrade.MAINSPRING) && c.wound() * CoglingsConfig.spring(true) > CoglingsConfig.spring(false) ? "swaps_spring" : "swaps", ChatFormatting.GREEN, out.get(0).item().getDescription());
         return Upgrade.used(u.addTo(c.upgrades())) == used ? line("equipment", ChatFormatting.GREEN) : line("fits", ChatFormatting.GREEN, used, c.slots());
     }
 
@@ -64,6 +65,8 @@ final class UpgradeHints {
             case KIT -> List.of(Job.HAUL);
             case TANK -> List.of(Job.HAUL, Job.HERD);
             case BATTERY -> List.of(Job.MAINTAIN);
+            case MAGNET -> List.of(Job.GATHER, Job.HARVEST, Job.HERD);
+            case ARM -> List.of(Job.HAUL, Job.GATHER, Job.HARVEST, Job.HERD, Job.FISH, Job.MAINTAIN);
             default -> List.of(job);
         };
         return use.contains(job) || other != null && use.contains(other) ? null : line("idle", ChatFormatting.GOLD, c.trade().title());

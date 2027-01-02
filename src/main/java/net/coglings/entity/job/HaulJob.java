@@ -50,13 +50,13 @@ public class HaulJob extends WorkJob {
     private final Crafting kit;
     private final Serving serving;
     private final Trader trader;
+    /** A smelter's furnaces. */
+    private final Furnaces tongs;
     private final Mitt mitt;
     private final Parcels parcels;
     private final Glider glider;
     private final Buyer buyer;
     private final Satchel satchel;
-    /** A smelter's furnaces. */
-    private final Furnaces tongs;
     /** A merchant with too little in its arms for a trade. */
     private boolean saving;
     /** With a Thermometer: what it carries isn't needed anywhere any more. */
@@ -71,12 +71,12 @@ public class HaulJob extends WorkJob {
         kit = new Crafting(this, c);
         serving = new Serving(this, c);
         trader = new Trader(c, this, deposits);
+        tongs = new Furnaces(this, c, sources, deposits);
         mitt = new Mitt(this, c);
         parcels = new Parcels(this, c, sources);
         glider = new Glider(this, c);
         buyer = new Buyer(this, c, sources, deposits);
         satchel = new Satchel(this, c, sources, deposits);
-        tongs = new Furnaces(this, c, sources, deposits);
     }
 
     @Override
@@ -92,11 +92,11 @@ public class HaulJob extends WorkJob {
         pack.interrupt();
         serving.interrupt();
         trader.interrupt();
+        tongs.interrupt();
         parcels.interrupt();
         glider.interrupt();
         buyer.interrupt();
         satchel.interrupt();
-        tongs.interrupt();
     }
 
     @Override
@@ -123,7 +123,6 @@ public class HaulJob extends WorkJob {
         }
         if (c.isCarrying()) {
             if (carriesMail()) return bringMail();
-            if (mitt.pass(heading(), null)) return CoglingStatus.WORKING;
             if (c.is(Specialty.THERMOMETER) && (tooHot || c.tickCount % 10 == 0)) { // fuel that no fire needs goes back, or the wrong kind would be in its arms when one does
                 int slot = -1;
                 for (int i = 0; i < c.load().getContainerSize(); i++) if (!c.load().getItem(i).isEmpty()) {
@@ -135,6 +134,7 @@ public class HaulJob extends WorkJob {
                 tooHot = slot >= 0;
                 if (tooHot) return bringBack(slot, c.load().getItem(slot));
             }
+            if (mitt.pass(heading(), null)) return CoglingStatus.WORKING;
             if (lacksPurse()) return CoglingStatus.UNFIT;
             CoglingStatus sold = trader.tick((net.minecraft.server.level.ServerLevel) c.level()); // with an emerald in its hand, villagers come before chests
             saving = trader.isSavingUp() && !c.isFull(); // too little for a trade: the goods stay in its arms and it goes back for more
@@ -246,6 +246,8 @@ public class HaulJob extends WorkJob {
         if (r == Travel.Result.FAILED) gaps.remove(p.pos());
         return r;
     }
+
+    @Override boolean walksTo(WorkPoint p) { return !isAcross(p) && gaps.getOrDefault(p.pos(), 0L) < c.level().getGameTime(); }
 
     @Override
     protected void handle(WorkPoint p, ItemStack what, boolean taken) {

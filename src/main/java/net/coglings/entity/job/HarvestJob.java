@@ -114,6 +114,9 @@ public class HarvestJob extends WorkJob {
     /** It has a whole tree behind it. */
     public boolean drags() { return forester.drags(); }
 
+    /** What falls beside a plant, and the saplings of leaves that wither. */
+    @Override boolean draws(net.minecraft.world.entity.Entity e) { return !Magnet.isThrown(e) && e instanceof ItemEntity i && !i.hasPickUpDelay() && Magnet.isAround(this, e, 4, 8); }
+
     Cogling who() { return c; }
     boolean brings() { return !deposits.isEmpty(); }
     java.util.List<net.coglings.card.WorkPoint> stores() { return deposits; }

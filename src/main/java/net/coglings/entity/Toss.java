@@ -19,6 +19,8 @@ public record Toss(int who, BlockPos block, ItemStack item, boolean back) implem
     /** Set by the client. */
     public static Consumer<Toss> shown = t -> {};
     public static final int TIME = 12;
+    /** How long it is in the air. Up to nine blocks is a toss, after that it is a throw. */
+    public static int time(double far) { return TIME + (int) Math.clamp(far - 9, 0, 16); }
 
     @Override public Type<Toss> type() { return TYPE; }
 

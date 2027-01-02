@@ -228,7 +228,8 @@ public final class Travel {
         return !any && c.blockPosition().distSqr(there) <= HARBOUR * HARBOUR;
     }
 
-    private boolean sees(BlockPos pos) {
+    /** Nothing in the way of a throw. */
+    public boolean sees(BlockPos pos) {
         BlockHitResult hit = c.level().clip(new ClipContext(Ships.toLocal(c.level(), pos, c.getEyePosition()), Vec3.atCenterOf(pos), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c));
         return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos);
     }

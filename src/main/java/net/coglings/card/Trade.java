@@ -22,8 +22,8 @@ import net.minecraft.world.level.ItemLike;
  */
 public enum Trade implements StringRepresentable {
     FARMER("farmer", Group.FARM, Job.HARVEST), HERDER("herder", Group.FARM, Job.HERD), WRANGLER("wrangler", Group.FARM, Job.HERD), ANGLER("angler", Group.FARM, Job.FISH), FORESTER("forester", Group.FARM, Job.HARVEST), REEFKEEPER("reefkeeper", Group.FARM, Job.HARVEST),
-    BUILDER("builder", Group.BUILD, Job.MAINTAIN), MINER("miner", Group.BUILD, Job.HARVEST), PAVER("paver", Group.BUILD, Job.ROUTE), RELIC_HUNTER("relic_hunter", Group.BUILD, Job.HARVEST),
-    MECHANIC("mechanic", Group.UPKEEP, Job.MAINTAIN), SWEEPER("sweeper", Group.UPKEEP, Job.GATHER), LAMPLIGHTER("lamplighter", Group.UPKEEP, Job.MAINTAIN), FIREFIGHTER("firefighter", Group.UPKEEP, Job.MAINTAIN), MOPPER("mopper", Group.UPKEEP, Job.MAINTAIN), QUARTERMASTER("quartermaster", Group.UPKEEP, Job.MAINTAIN),
+    BUILDER("builder", Group.BUILD, Job.MAINTAIN), WRECKER("wrecker", Group.BUILD, Job.MAINTAIN), MINER("miner", Group.BUILD, Job.HARVEST), PAVER("paver", Group.BUILD, Job.ROUTE), RELIC_HUNTER("relic_hunter", Group.BUILD, Job.HARVEST),
+    MECHANIC("mechanic", Group.UPKEEP, Job.MAINTAIN), SWEEPER("sweeper", Group.UPKEEP, Job.GATHER), LAMPLIGHTER("lamplighter", Group.UPKEEP, Job.MAINTAIN), FIREFIGHTER("firefighter", Group.UPKEEP, Job.MAINTAIN), GARDENER("gardener", Group.UPKEEP, Job.MAINTAIN), POLISHER("polisher", Group.UPKEEP, Job.MAINTAIN), MOPPER("mopper", Group.UPKEEP, Job.MAINTAIN), QUARTERMASTER("quartermaster", Group.UPKEEP, Job.MAINTAIN),
     STEWARD("steward", Group.SERVE, Job.HAUL), COOK("cook", Group.SERVE, Job.HAUL), MERCHANT("merchant", Group.SERVE, Job.HAUL), STOCK_KEEPER("stock_keeper", Group.SERVE, null),
     CONDUCTOR("conductor", Group.TRANSPORT, null), DRIVER("driver", Group.TRANSPORT, Job.ROUTE), ROWER("rower", Group.TRANSPORT, Job.ROUTE), CAPTAIN("captain", Group.TRANSPORT, Job.ROUTE), ENGINEER("engineer", Group.TRANSPORT, Job.OPERATE), DECKHAND("deckhand", Group.TRANSPORT, Job.HAUL), YARDMASTER("yardmaster", Group.TRANSPORT, Job.MAINTAIN),
     GUARD("guard", Group.GUARD, Job.GUARD), SPUDSLINGER("spudslinger", Group.GUARD, Job.GUARD), TIDE_WATCHER("tide_watcher", Group.GUARD, Job.MAINTAIN), MEDIC("medic", Group.GUARD, Job.MAINTAIN),
@@ -71,7 +71,7 @@ public enum Trade implements StringRepresentable {
     @Nullable public static Trade byId(String id) { return CODEC.byName(id); }
 
     /** Those that look after one thing only. A mechanic does all of it. */
-    public boolean isSpecialist() { return this == LAMPLIGHTER || this == FIREFIGHTER || this == MOPPER || this == TIDE_WATCHER || this == MEDIC || this == QUARTERMASTER || this == YARDMASTER; }
+    public boolean isSpecialist() { return this == LAMPLIGHTER || this == FIREFIGHTER || this == MOPPER || this == TIDE_WATCHER || this == MEDIC || this == QUARTERMASTER || this == YARDMASTER || this == GARDENER || this == POLISHER || this == WRECKER; }
     /** Those whose cards have to sort. */
     public boolean sorts() { return this == STEWARD || this == COOK || this == POSTIE || this == CRAFTER; }
 

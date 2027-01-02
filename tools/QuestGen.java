@@ -151,6 +151,10 @@ public class QuestGen {
         quest("beekeeper", -5.9, 6, "Bee Kind", "Honey without stings.",
             "A Herder looks after full hives around its mark as well. It bottles the honey if there are glass bottles in a blue chest, or cuts the combs with its Shears. The bees stay calm, even without a campfire.")
             .after("herd").icon("minecraft:honeycomb").deed("beekeeper", "Have a Cogling empty a full hive").gift("minecraft:glass_bottle", 8).xp(75).add();
+        quest("wrangler", -4.7, 3, "Home on the Range", "Farm, then Wrangler, on the card.",
+            "Mark a block in the middle of a pen, and set the size of the pen on the card. Animals that get out are walked home on a rope, one by one. The Wrangler shuts the gate behind them, too.",
+            "", "It only knows animals that were in the pen within the last day, so let it settle in first.")
+            .after("harvest").icon("minecraft:hay_block").deed("job/wrangler", "Have a Cogling bring a stray animal home").gift("minecraft:oak_fence", 8).xp(75).add();
         quest("fish", -4.9, 4.5, "Gone Fishing", "Farm, then Angler, on the card.",
             "Hand a Cogling a fishing rod, mark a block by open water and a chest for the catch. It lands about one bite in three, and never gets bored.")
             .after("harvest").icon("minecraft:fishing_rod").deed("fisher", "Have a Cogling land a fish").xp(75).add();
@@ -202,6 +206,10 @@ public class QuestGen {
         quest("quickstep_gears", 1, 4.5, "Quick March", "Walks half as fast again.",
             "With Quickstep Gears, each second of walking costs 25% more winding, but a Cogling gets so much further that every block is cheaper.")
             .after("gather").have("create_coglings:quickstep_gears").xp(75).add();
+        quest("quartermaster", -1, 4.5, "Mend and Make Do", "Upkeep, then Quartermaster, on the card.",
+            "Mark an Anvil, and a blue chest with iron or whatever your gear is made of. Hand the Quartermaster a worn tool or piece of armor, and it brings it back mended. Enchantments stay, and it costs you no experience.",
+            "", "It also brings tools from its chest to Coglings nearby that lack one for their job.")
+            .after("gather").icon("minecraft:anvil").deed("job/quartermaster", "Have a Cogling mend worn gear").gift("minecraft:iron_ingot", 4).xp(75).add();
         quest("maintain", 0, 4.5, "Turn the Key for a Friend", "Upkeep, then Mechanic, on the card.",
             "The Mechanic winds Coglings that ran down around its mark, and repairs damaged ones with andesite alloy from a blue chest. It puts out fires, too.")
             .after("gather").icon("create:wrench").deed("job/maintain", "Have a Cogling help another, or mend something").gift("create:andesite_alloy", 8).xp(75).add();
@@ -229,6 +237,11 @@ public class QuestGen {
             "A Cogling with a Signal Whistle blows it when a monster comes close, and up to three Guards within 32 blocks come running. It also calls a Mechanic when it has run down.")
             .after("guard").icon("create_coglings:signal_whistle").deed("whistle", "Have a Cogling call for help").xp(100).add();
 
+        quest("medic", 4.1, 3, "Just a Scratch", "Guard, then Medic, on the card.",
+            "Mark a place you often come home to. Hurt players, pets and villagers near it get a bandage, which heals about three hearts and costs only winding. With healing potions and food in a blue chest, the Medic can do more.",
+            "", "It needs no Brass Plating, because it doesn't fight.")
+            .after("brass_plating").icon("minecraft:glistering_melon_slice").deed("job/medic", "Have a Cogling treat somebody who is hurt").gift("minecraft:bread", 8).xp(75).add();
+
         // ---- build and dig
         quest("digger", 5.1, 3, "Build and Dig: It Grows Back", "Build and Dig, then Miner, on the card.",
             "Hand a Cogling with a Miner card a pickaxe, and mark the block that a cobblestone or basalt generator makes. Each time it is there again, the Miner digs it out and brings it in.",
@@ -241,6 +254,11 @@ public class QuestGen {
         quest("relic", 5.5, 4.5, "Brush With History", "The Relic Hunter finds old things.",
             "Mark suspicious sand or gravel on a Relic Hunter card, and put a brush into the orange chest. With empty hands, the Cogling brushes out what is hidden. With Sealed Joints it searches ocean ruins, too.")
             .after("digger").icon("minecraft:brush").deed("relic", "Have a Cogling brush out a find").xp(75).add();
+
+        quest("paver", 5.05, 6, "Paved With Good Intentions", "Build and Dig, then Paver, on the card.",
+            "Press record on the card, walk where the road should go, and press it again. Mark a blue chest with blocks to pave with, and hand over the card at the start. Lanterns and fences in the chest become lamps, and planks become small bridges.",
+            "", "It only digs up natural ground. What somebody has built stays.")
+            .after("digger").icon("minecraft:stone_bricks").deed("job/paver", "Have a Cogling lay a piece of road").gift("minecraft:lantern", 2).xp(100).add();
 
         // ---- transport
         quest("route", 7.4, 3, "Transport: Next Stop", "Deliver, then Runner, on the card.",

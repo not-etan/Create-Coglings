@@ -230,6 +230,16 @@
 		{
 			dependencies: ["4C062FF07435BFEE"],
 			hide_until_deps_complete: true,
+			icon: { count: 1, id: "minecraft:hay_block" },
+			id: "4C06E256E177117A",
+			tasks: [{ id: "4C063A2CDD7154B4", type: "advancement", advancement: "create_coglings:job/wrangler", criterion: "", icon: { count: 1, id: "minecraft:hay_block" } }],
+			rewards: [{ id: "4C06971F39655F2A", type: "item", item: { count: 1, id: "minecraft:oak_fence" }, count: 8 }, { id: "4C06961F39655D5D", type: "xp", xp: 75 }],
+			x: -4.7d,
+			y: 3.0d
+		},
+		{
+			dependencies: ["4C062FF07435BFEE"],
+			hide_until_deps_complete: true,
 			icon: { count: 1, id: "minecraft:fishing_rod" },
 			id: "4C061678EFE298D8",
 			tasks: [{ id: "4C06AAAE68F24EE0", type: "advancement", advancement: "create_coglings:fisher", criterion: "" }],
@@ -369,6 +379,16 @@
 		{
 			dependencies: ["4C06ECA8D9ACC087"],
 			hide_until_deps_complete: true,
+			icon: { count: 1, id: "minecraft:anvil" },
+			id: "4C064EA7FD59B04D",
+			tasks: [{ id: "4C06C0815ECA412B", type: "advancement", advancement: "create_coglings:job/quartermaster", criterion: "", icon: { count: 1, id: "minecraft:anvil" } }],
+			rewards: [{ id: "4C06B382BC10EDD7", type: "item", item: { count: 1, id: "minecraft:iron_ingot" }, count: 4 }, { id: "4C06B282BC101384", type: "xp", xp: 75 }],
+			x: -1.0d,
+			y: 4.5d
+		},
+		{
+			dependencies: ["4C06ECA8D9ACC087"],
+			hide_until_deps_complete: true,
 			icon: { count: 1, id: "create:wrench" },
 			id: "4C06E186C2EECFFB",
 			tasks: [{ id: "4C06CBF4A0DD89AB", type: "advancement", advancement: "create_coglings:job/maintain", criterion: "", icon: { count: 1, id: "create:wrench" } }],
@@ -444,6 +464,16 @@
 			y: 6.0d
 		},
 		{
+			dependencies: ["4C06CDDAE7D8C9C2"],
+			hide_until_deps_complete: true,
+			icon: { count: 1, id: "minecraft:glistering_melon_slice" },
+			id: "4C06BAC7B84601DA",
+			tasks: [{ id: "4C069BE2B9C6C210", type: "advancement", advancement: "create_coglings:job/medic", criterion: "", icon: { count: 1, id: "minecraft:glistering_melon_slice" } }],
+			rewards: [{ id: "4C06E9A66216AB75", type: "item", item: { count: 1, id: "minecraft:bread" }, count: 8 }, { id: "4C06E8A66216AAC6", type: "xp", xp: 75 }],
+			x: 4.1d,
+			y: 3.0d
+		},
+		{
 			dependencies: ["4C06D66BD336A757"],
 			hide_until_deps_complete: true,
 			icon: { count: 1, id: "minecraft:iron_pickaxe" },
@@ -472,6 +502,16 @@
 			rewards: [{ id: "4C063601E3D0DDD5", type: "xp", xp: 75 }],
 			x: 5.5d,
 			y: 4.5d
+		},
+		{
+			dependencies: ["4C0694A994110E7D"],
+			hide_until_deps_complete: true,
+			icon: { count: 1, id: "minecraft:stone_bricks" },
+			id: "4C063AA7B3E53B95",
+			tasks: [{ id: "4C06D7C27D8C47C7", type: "advancement", advancement: "create_coglings:job/paver", criterion: "", icon: { count: 1, id: "minecraft:stone_bricks" } }],
+			rewards: [{ id: "4C06A8E7FA2CD559", type: "item", item: { count: 1, id: "minecraft:lantern" }, count: 2 }, { id: "4C06A7E7FA2CCB26", type: "xp", xp: 100 }],
+			x: 5.05d,
+			y: 6.0d
 		},
 		{
 			dependencies: ["4C06D66BD336A757"],

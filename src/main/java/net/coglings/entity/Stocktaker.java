@@ -51,6 +51,8 @@ final class Stocktaker {
     private long quiet, day = -1;
     private int total = -1;
     private boolean low, shows;
+    /** Something is low, or is about to be. */
+    private boolean presses;
 
     Stocktaker(Cogling c) { this.c = c; }
 
@@ -61,7 +63,7 @@ final class Stocktaker {
             if (shows || low) rest();
             return;
         }
-        if (low && c.knows(Talent.RUSH_ORDER)) for (Cogling o : c.level().getEntitiesOfClass(Cogling.class, c.getBoundingBox().inflate(RUSH), o -> Objects.equals(o.getOwnerUUID(), c.getOwnerUUID()) && o.trade() != null && o.trade().job == Job.HAUL)) o.pace().hurry();
+        if (presses && c.knows(Talent.RUSH_ORDER)) for (Cogling o : c.level().getEntitiesOfClass(Cogling.class, c.getBoundingBox().inflate(RUSH), o -> Objects.equals(o.getOwnerUUID(), c.getOwnerUUID()) && o.trade() != null && o.trade().job == Job.HAUL)) o.pace().hurry();
         if ((c.tickCount + c.getId() / 20 * 20) % EVERY != 0) return;
         BlockPos at = StockTickerInteractionHandler.getStockTickerPosition(c);
         if (at == null || !(c.level().getBlockEntity(at) instanceof StockTickerBlockEntity t) || t.behaviour == null || t.behaviour.freqId == null) return;
@@ -76,7 +78,7 @@ final class Stocktaker {
     }
 
     private void rest() {
-        low = false;
+        low = presses = false;
         show(ItemStack.EMPTY);
         c.setAt(Component.empty());
     }
@@ -99,6 +101,7 @@ final class Stocktaker {
         all.forEach((k, n) -> { if (n >= plenty && !marks.containsKey(k)) marks.put(k, new Mark()); });
         List<BigItemStack> out = new ArrayList<>(), tell = new ArrayList<>();
         Map<Mark, Integer> soon = new LinkedHashMap<>();
+        List<BigItemStack> ends = new ArrayList<>();
         Map<Mark, Key> names = new HashMap<>();
         marks.forEach((k, m) -> {
             m.now = all.getOrDefault(k, 0);
@@ -110,9 +113,10 @@ final class Stocktaker {
             if (m.now <= LOW) {
                 out.add(new BigItemStack(k.s, m.now));
                 if (!m.told) tell.add(new BigItemStack(k.s, m.now));
-            } else if (!m.warned && c.knows(Talent.FORECAST) && m.past.size() > PAST) {
+            } else if (c.knows(Talent.FORECAST) && m.past.size() > PAST) {
                 int gone = m.past.get(0) - m.now, left = gone <= 0 ? SOON : (int) ((long) m.now * PAST * EVERY / 20 / gone);
-                if (left < SOON) {
+                if (left < SOON) ends.add(new BigItemStack(k.s, m.now));
+                if (left < SOON && !m.warned) {
                     soon.put(m, Math.max(1, left / 60));
                     names.put(m, k);
                 }
@@ -120,9 +124,10 @@ final class Stocktaker {
         });
         if (marks.size() > KINDS) marks.entrySet().stream().sorted(Comparator.comparingInt(e -> e.getValue().now <= LOW ? Integer.MAX_VALUE : e.getValue().most)).limit(marks.size() - KINDS).map(Map.Entry::getKey).toList().forEach(marks::remove);
         low = !out.isEmpty();
+        presses = low || !ends.isEmpty();
         show(low ? out.get(0).stack.copyWithCount(1) : ItemStack.EMPTY);
         c.setAt(low ? Component.translatable("create_coglings.stock.out", Crafting.names(out)) : Component.empty());
-        if (c.knows(Talent.HAS_IT_MADE)) for (BigItemStack b : out) if (Crafting.more(c, network, b.stack, MORE)) {
+        if (c.knows(Talent.HAS_IT_MADE)) for (BigItemStack b : java.util.stream.Stream.concat(out.stream(), ends.stream()).toList()) if (Crafting.more(c, network, b.stack, MORE)) {
             c.act(c.blockPosition().above());
             break; // one thing at a time
         }

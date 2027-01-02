@@ -21,6 +21,7 @@ class SpecialtyLayer extends RenderLayer<Cogling, CoglingModel> {
         FarmWear.add(ALL);
         MachineWear.add(ALL);
         DeliverWear.add(ALL);
+        MedicWear.add(ALL);
         // transport
     }
     private final Map<CoglingModel, Map<Specialty, Wear>> fitted = new java.util.WeakHashMap<>();

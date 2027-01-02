@@ -253,12 +253,18 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (!level().isClientSide && why.shouldDestroy()) {
             if (board != null) net.coglings.board.JobBoardBlockEntity.release(level(), board, getUUID());
             Roster.forget(this);
-        } else if (!level().isClientSide && isAlive()) {
-            Roster.note(this); // as it goes to sleep with its chunk
-            if (why == RemovalReason.UNLOADED_TO_CHUNK) party.asleep();
         }
         join(null);
         super.remove(why);
+    }
+
+    /** As it goes to sleep with its chunk: the game doesn't call {@link #remove} for that. */
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        if (level().isClientSide || !isAlive()) return;
+        Roster.note(this);
+        party.asleep();
     }
 
     /** Whoever gets off lets go of the pedals first, or a car with someone else in it drives on by itself. */

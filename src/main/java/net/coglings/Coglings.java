@@ -58,6 +58,7 @@ public class Coglings {
         modBus.addListener(net.coglings.entity.MarksPacket::register);
         modBus.addListener(net.coglings.order.OrderPacket::register);
         modBus.addListener(net.coglings.order.MenuPacket::register);
+        modBus.addListener(net.coglings.entity.BuildPacket::register);
         modBus.addListener(net.coglings.entity.NamePacket::register);
         modBus.addListener(net.coglings.entity.Toss::register);
         modBus.addListener(net.coglings.machine.Offers::register);

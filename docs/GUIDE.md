@@ -362,7 +362,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | `power` | Strength at a crank `crankOutput` (2 = 512 SU at 32 RPM, a player makes 256), cost of cranking (4), fastest speed without a Speedometer (32), how quickly the cost grows with speed `costOfSpeed` (1) |
 | `upgrades` | Slots (3), and what each upgrade does: winding (x2), items per trip (64), fastest cranking (64), range (x2), walking speed (x1.5) and its cost (x1.25), tank (12,000 mB), Winding Pack (48,000 winding), extra health (12) and armor (5), steepest deck (70), how far music reaches (12) and what it does (+10% walking speed, -10% winding), how far the whistle calls (32), swimming speed (x1) |
 | `windingDock` | Winding time `windingTime` (45 seconds), stress `stressImpact` (2 SU per RPM), what rotation (0.25) and fuel (12, 0 = no fuel) store, the dock's own spring (48,000) |
-| `spring` | Full spring (24,000), when they look for a dock (20%), winding by hand (120 per turn, 0 = docks only) and its hunger, cost of walking (1), driving (2), steering (1) and each action (10), what Maintenance gives (3,000) |
+| `spring` | Full spring (24,000), when they look for a dock (20%), winding by hand (240 per turn, so 20 seconds for a full spring; 0 = docks only) and its hunger, cost of walking (1), driving (2), steering (1) and each action (10), what Maintenance gives (3,000) |
 | `body` | Items per trip (16), walking speed (0.25), health (20), armor (8), repair per alloy (5) |
 | `range` | Work (48), dock search (32), Job Board (24), bell (32), roll call (15 s), marks per card (16), largest area (8), longest pause (60 s) |
 | `jobs` | Each of the ten jobs on or off |

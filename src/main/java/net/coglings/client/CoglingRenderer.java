@@ -2,18 +2,23 @@ package net.coglings.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.coglings.Coglings;
 import net.coglings.CoglingsConfig;
+import net.coglings.Build;
 import net.coglings.Look;
+import net.coglings.Parts.Slot;
 import net.coglings.client.model.CoglingModel;
+import net.coglings.client.model.Made;
 import net.coglings.client.model.Patches;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
@@ -48,33 +53,131 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
     private static final Map<Look, Outfit> OUTFITS = new EnumMap<>(Look.class);
     static { for (Look l : Look.values()) OUTFITS.put(l, new Outfit(sheet(l, ""), sheet(l, "_paint"), sheet(l, "_eyes"))); }
     public static final float SCALE = 0.85F;
+    /** How tall one is, in pixels, that still fits under its name with a hat on. */
+    private static final float LOWEST_NAME = 23;
     private static final Matrix4f STRAIGHT = new Matrix4f();
     private final Map<Look, CoglingModel> models = new EnumMap<>(Look.class);
     /** For each look, the few boxes that its paint and its eyes are on. */
     private final Map<Look, Patches> painted = new EnumMap<>(Look.class), lit = new EnumMap<>(Look.class);
 
+    /** One put together from parts, with the paint of each slot on its own, since each may have another dye. */
+    private static final class Mix {
+        final long key;
+        final CoglingModel model;
+        final Patches[] painted;
+        final Patches lit;
+        long seen;
+
+        Mix(long key, CoglingModel model, Patches[] painted, Patches lit) {
+            this.key = key;
+            this.model = model;
+            this.painted = painted;
+            this.lit = lit;
+        }
+    }
+    private final Patches.Sheet paint, eyes;
+    /** One that nobody has seen for a minute goes when another is made. However many there are in view, they stay. */
+    private static final int KEPT = 3000;
+    private static final long FORGOTTEN = 60_000;
+    private final Map<Long, Mix> mixes = new LinkedHashMap<>(64, 0.75F, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<Long, Mix> e) { return size() > KEPT || net.minecraft.Util.getMillis() - e.getValue().seen > FORGOTTEN; }
+    };
+    /** The one asked for last: body, paint and eyes of a Cogling follow each other. */
+    @Nullable private Mix recent;
+
+    private Mix mix(Build b) {
+        long key = b.undyed(); // dyes are put on while drawing
+        if (recent != null && recent.key == key) return recent;
+        recent = mixes.get(key);
+        if (recent == null) {
+            Made made = new Made(new Build(key));
+            CoglingModel m = new CoglingModel(made);
+            Patches[] own = new Patches[Slot.ALL.size()];
+            for (Slot s : Slot.ALL) own[s.ordinal()] = new Patches(m.root(), paint, c -> made.flat(c, s));
+            recent = new Mix(key, m, own, new Patches(m.root(), eyes, c -> made.flat(c, null)));
+            recent.seen = net.minecraft.Util.getMillis();
+            mixes.put(key, recent);
+        }
+        recent.seen = net.minecraft.Util.getMillis();
+        return recent;
+    }
+
+    /** The one in use. The game makes a new one whenever resources are loaded again. */
+    @Nullable private static CoglingRenderer latest;
+    @Nullable static CoglingRenderer get() { return latest; }
+
+    private CoglingModel model(Look look, Build build) { return look == Look.MIXED ? mix(build).model : models.get(look); }
+
+    /** How tall one is that stands still, in pixels of its model. */
+    float tall(Look look, Build build) { return 24 - span(look, build, null)[0]; }
+
+    private final Map<CoglingModel, Map<Slot, float[]>> spans = new java.util.WeakHashMap<>();
+
+    /** Where a slot of a model begins and ends when it stands still: from the top down, then half its width. Without a slot all of it, apart from the key. */
+    float[] span(Look look, Build build, @Nullable Slot slot) {
+        CoglingModel m = model(look, build);
+        return spans.computeIfAbsent(m, k -> new java.util.HashMap<>()).computeIfAbsent(slot, k -> {
+            float[] b = {24, 0, 0};
+            m.root().getAllParts().forEach(net.minecraft.client.model.geom.ModelPart::resetPose);
+            m.root().visit(new PoseStack(), (pose, path, i, cube) -> {
+                if (path.contains("key") || slot != null && slot != (path.contains("/head") ? Slot.HEAD : path.contains("_arm") ? Slot.ARMS : path.startsWith("/body") ? Slot.TORSO : Slot.LEGS)) return;
+                for (int c = 0; c < 8; c++) {
+                    Vector3f v = pose.pose().transformPosition((c & 1) == 0 ? cube.minX / 16 : cube.maxX / 16, (c & 2) == 0 ? cube.minY / 16 : cube.maxY / 16, (c & 4) == 0 ? cube.minZ / 16 : cube.maxZ / 16, new Vector3f());
+                    b[0] = Math.min(b[0], 16 * v.y);
+                    b[1] = Math.max(b[1], 16 * v.y);
+                    b[2] = Math.max(b[2], 16 * (0.8F * Math.max(Math.abs(v.x), Math.abs(v.z)) + 0.35F * Math.min(Math.abs(v.x), Math.abs(v.z)))); // as it turns
+                }
+            });
+            return b;
+        });
+    }
+
+    /** Without an entity, for its item. */
+    void drawAtRest(Look look, Build build, int paint, PoseStack ms, MultiBufferSource buf, int light, int overlay) {
+        CoglingModel m = model(look, build);
+        m.rest();
+        Outfit o = OUTFITS.get(look);
+        m.root().render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(o.skin)), light, overlay, -1);
+        drawPaint(look, build, paint, ms, buf, light, overlay);
+        (look == Look.MIXED ? mix(build).lit : lit.get(look)).render(ms, buf.getBuffer(RenderType.eyes(o.eyes)), 0xF00000, OverlayTexture.NO_OVERLAY, -1);
+        waiting = true;
+        if (!crew || !CoglingsConfig.BATCHES.get()) drawBatched();
+    }
+
+    private void drawPaint(Look look, Build build, int paint, PoseStack ms, MultiBufferSource buf, int light, int overlay) {
+        Patches all = look == Look.MIXED ? null : painted.get(look);
+        if (all != null && all.isEmpty()) return;
+        VertexConsumer out = buf.getBuffer(RenderType.entityCutoutNoCull(OUTFITS.get(look).paint));
+        if (all != null) all.render(ms, out, light, overlay, 0xFF000000 | paint);
+        else for (Slot s : Slot.ALL) mix(build).painted[s.ordinal()].render(ms, out, light, overlay, 0xFF000000 | (build.dye(s) == Build.Dye.CREW ? paint : build.dye(s).rgb));
+    }
+
     private record Outfit(ResourceLocation skin, ResourceLocation paint, ResourceLocation eyes) {}
-    private static ResourceLocation sheet(Look l, String layer) { return Coglings.id("textures/entity/cogling/" + l.getSerializedName() + layer + ".png"); }
+    private static ResourceLocation sheet(Look l, String layer) { return Coglings.id("textures/entity/cogling/" + (l.isMade() ? "parts" : l.getSerializedName()) + layer + ".png"); }
 
     public CoglingRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new CoglingModel(Look.ORIGINAL, ctx.bakeLayer(CoglingModel.layer(Look.ORIGINAL))), 0.32F);
-        for (Look l : Look.values()) models.put(l, l == Look.ORIGINAL ? model : new CoglingModel(l, ctx.bakeLayer(CoglingModel.layer(l))));
+        latest = this;
+        paint = read(ctx.getResourceManager(), OUTFITS.get(Look.MIXED).paint);
+        eyes = read(ctx.getResourceManager(), OUTFITS.get(Look.MIXED).eyes);
         for (Look l : Look.values()) {
-            painted.put(l, new Patches(models.get(l).root(), read(ctx.getResourceManager(), OUTFITS.get(l).paint)));
-            lit.put(l, new Patches(models.get(l).root(), read(ctx.getResourceManager(), OUTFITS.get(l).eyes)));
+            if (l == Look.MIXED) continue;
+            Made made = l.isMade() ? new Made(l) : null;
+            CoglingModel m = l == Look.ORIGINAL ? model : made != null ? new CoglingModel(made) : new CoglingModel(l, ctx.bakeLayer(CoglingModel.layer(l)));
+            models.put(l, m);
+            painted.put(l, made != null ? new Patches(m.root(), paint, b -> made.flat(b, null)) : new Patches(m.root(), read(ctx.getResourceManager(), OUTFITS.get(l).paint)));
+            lit.put(l, made != null ? new Patches(m.root(), eyes, b -> made.flat(b, null)) : new Patches(m.root(), read(ctx.getResourceManager(), OUTFITS.get(l).eyes)));
         }
         addLayer(new RenderLayer<>(this) {
             @Override
             public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
-                Patches paint = painted.get(c.look());
-                if (c.isInvisible() || paint.isEmpty()) return;
-                paint.render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(OUTFITS.get(c.look()).paint)), light, LivingEntityRenderer.getOverlayCoords(c, 0), 0xFF000000 | c.paint());
+                if (!c.isInvisible()) drawPaint(c.look(), c.build(), c.paint(), ms, buf, light, LivingEntityRenderer.getOverlayCoords(c, 0));
             }
         });
         addLayer(new RenderLayer<>(this) {
             @Override
             public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
-                Patches eyes = lit.get(c.look());
+                Patches eyes = c.look() == Look.MIXED ? mix(c.build()).lit : lit.get(c.look());
                 if (c.isInvisible() || eyes.isEmpty() || c.status() == CoglingStatus.UNWOUND || c.idle.now[Idle.NOD] > 0.8F) return;
                 eyes.render(ms, buf.getBuffer(RenderType.eyes(OUTFITS.get(c.look()).eyes)), 0xF00000, OverlayTexture.NO_OVERLAY, -1);
             }
@@ -124,7 +227,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
     private static boolean crew;
 
     static void batch(RegisterRenderBuffersEvent e) {
-        List<RenderType> sheets = new ArrayList<>();
+        LinkedHashSet<RenderType> sheets = new LinkedHashSet<>(); // those from parts share theirs
         for (Look l : Look.values()) sheets.add(RenderType.entityCutoutNoCull(OUTFITS.get(l).skin));
         for (Look l : Look.values()) sheets.add(RenderType.entityCutoutNoCull(OUTFITS.get(l).paint));
         for (Look l : Look.values()) sheets.add(RenderType.eyes(OUTFITS.get(l).eyes));
@@ -218,7 +321,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
     @Override
     public void render(Cogling c, float yaw, float pt, PoseStack ms, MultiBufferSource buf, int light) {
         if (c.isTuckedIn()) return; // inside its cubby: the block shows its eyes
-        model = models.get(c.look());
+        model = c.look() == Look.MIXED ? mix(c.build()).model : models.get(c.look());
         ms.pushPose();
         Vec3 feet = stand(c, pt, ms), off = model.besideCrank(c, pt);
         model.onRungs(c, pt);
@@ -241,14 +344,14 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
     protected void renderNameTag(Cogling c, Component name, PoseStack ms, MultiBufferSource buf, int light, float pt) {
         drawBatched();
         Vec3 at = added == null ? null : c.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, c.getViewYRot(pt));
-        if (at == null) {
-            super.renderNameTag(c, name, ms, buf, light, pt);
-            return;
+        float higher = Math.max(0, tall(c.look(), c.build()) - LOWEST_NAME) * SCALE / 16;
+        ms.pushPose();
+        if (at != null) { // over its head, wherever that is, but level. Sable undoes its own part
+            ms.translate(at.x, at.y, at.z);
+            ms.mulPose(added.invert(new Quaternionf()));
+            ms.translate(-at.x, -at.y, -at.z);
         }
-        ms.pushPose(); // over its head, wherever that is, but level. Sable undoes its own part
-        ms.translate(at.x, at.y, at.z);
-        ms.mulPose(added.invert(new Quaternionf()));
-        ms.translate(-at.x, -at.y, -at.z);
+        ms.translate(0, higher, 0);
         super.renderNameTag(c, name, ms, buf, light, pt);
         ms.popPose();
     }

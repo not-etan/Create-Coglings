@@ -4,11 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.coglings.Coglings;
-import net.coglings.Look;
 import net.coglings.Upgrade;
 import net.coglings.client.model.CoglingModel;
 import net.coglings.entity.Cogling;
@@ -30,7 +28,7 @@ public class PackLayer extends RenderLayer<Cogling, CoglingModel> {
     /** How thick the wire of the spring is, and the plate on top of it. */
     private static final float WIRE = 0.5F, PLATE = 0.4F;
     private static final int PIECES = 8;
-    private final Map<Look, Fitted> fitted = new EnumMap<>(Look.class);
+    private final Map<CoglingModel, Fitted> fitted = new java.util.WeakHashMap<>();
 
     PackLayer(RenderLayerParent<Cogling, CoglingModel> parent) {
         super(parent);
@@ -55,27 +53,27 @@ public class PackLayer extends RenderLayer<Cogling, CoglingModel> {
         }
     }
 
-    static Fitted fit(CoglingModel m, Look look) { return fit(m, look, false); }
+    static Fitted fit(CoglingModel m) { return fit(m, false); }
 
     /** @param crate the shaft is made longer for a crate */
-    static Fitted fit(CoglingModel m, Look look, boolean crate) {
-        Fit f = Fit.of(look);
+    static Fitted fit(CoglingModel m, boolean crate) {
+        Fit f = Fit.of(m);
         Fit.Pack r = f.pack();
         List<ModelPart.Cube> belt = new ArrayList<>(), tank = new ArrayList<>(), battery = new ArrayList<>(), both = new ArrayList<>();
         float x = r.x(), in = r.r() - 0.22F, s = in * 0.86F, low = -CAP, high = -r.h() + CAP, front = -r.r() - 0.25F;
         if (r.straps()) {
             List<float[]> round = m.around(r.belt());
-            float top = 99, back = -99;
+            float top = 99, back = -99, e = m.made == null ? 0 : 0.06F; // a little more on mixed ones, or it flickers against what stands out from their chests as far as a belt
             for (float[] c : round) {
-                belt.add(Fit.box(0, 48, 8, 1, 6, c[0] - 0.2F, r.belt() - 0.5F, c[2] - 0.2F, c[3] + 0.2F, r.belt() + 0.5F, c[5] + 0.2F));
+                belt.add(Fit.box(0, 48, 8, 1, 6, c[0] - 0.2F - e, r.belt() - 0.5F - e, c[2] - 0.2F - e, c[3] + 0.2F + e, r.belt() + 0.5F + e, c[5] + 0.2F + e));
                 top = Math.min(top, c[1]);
                 back = Math.max(back, c[5]);
             }
             belt.add(Fit.box(0, 0, 2, 2, 3, -0.7F, m.keyAt().y - 0.7F, back - 0.1F, 0.7F, m.keyAt().y + 0.7F, m.keyAt().z + m.keyOut(crate) + 0.3F)); // a sleeve for the longer shaft
-            for (Fit.Spot p : new Fit.Spot[] {f.strap(), f.pins()}) belt.add(Fit.box(48, 24, 1, 3, 1, p.x() - 0.6F, top, p.z() - 0.22F, p.x() + 0.6F, r.belt() + 0.45F, p.z() + 0.1F)); // the pins sit on the left one
-            both.add(Fit.box(48, 24, 1, 3, 1, -x - 1, -r.h() + 0.5F, back - r.z() - 0.05F, x + 1, -0.5F, front + 0.35F)); // the board they are fastened to
+            for (Fit.Spot p : new Fit.Spot[] {f.strap(), f.pins()}) belt.add(Fit.box(48, 24, 1, 3, 1, p.x() - 0.6F, top, p.z() - 0.22F - e, p.x() + 0.6F, r.belt() + 0.45F, p.z() + 0.1F + e)); // the pins sit on the left one
+            both.add(Fit.box(48, 24, 1, 3, 1, -x - 1, -r.h() + 0.5F, back - r.z() - 0.05F, x + 1, -0.5F, front + 0.35F + e)); // the board they are fastened to
         } else {
-            if (!look.carriesOnTop()) belt.add(Fit.box(0, 0, 2, 2, 3, -0.62F, m.keyAt().y - 0.62F, m.keyAt().z - 0.3F, 0.62F, m.keyAt().y + 0.62F, m.keyAt().z + m.keyOut(crate) + 0.3F));
+            if (!m.look().carriesOnTop()) belt.add(Fit.box(0, 0, 2, 2, 3, -0.62F, m.keyAt().y - 0.62F, m.keyAt().z - 0.3F, 0.62F, m.keyAt().y + 0.62F, m.keyAt().z + m.keyOut(crate) + 0.3F));
             both.add(Fit.box(20, 22, 1, 1, 1, -x - r.r() - 0.3F, -0.5F, -r.r() - 0.2F, x + r.r() + 0.3F, 0.35F, r.r() + 0.2F)); // a tray
         }
 
@@ -126,8 +124,8 @@ public class PackLayer extends RenderLayer<Cogling, CoglingModel> {
     }
 
     /** To where the pack stands on the body; returns how high it reaches from there. */
-    public static float toPeak(PoseStack ms, Look look) {
-        Fit.Pack p = Fit.of(look).pack();
+    public static float toPeak(PoseStack ms, CoglingModel m) {
+        Fit.Pack p = Fit.of(m).pack();
         ms.translate(0, p.y() / 16, p.z() / 16);
         ms.mulPose(Axis.XP.rotation(p.lean()));
         return -p.h() - 0.4F;
@@ -154,7 +152,7 @@ public class PackLayer extends RenderLayer<Cogling, CoglingModel> {
         boolean tank = c.has(Upgrade.TANK);
         if (!tank && !c.has(Upgrade.BATTERY) || c.isInvisible() || getParentModel().covered) return;
         CoglingModel m = getParentModel();
-        Fitted f = fitted.computeIfAbsent(c.look(), l -> fit(m, l));
+        Fitted f = fitted.computeIfAbsent(m, PackLayer::fit);
         ms.pushPose();
         m.toBody(ms);
         draw(ms, buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), light, LivingEntityRenderer.getOverlayCoords(c, 0), f, tank, c.batteryShare());

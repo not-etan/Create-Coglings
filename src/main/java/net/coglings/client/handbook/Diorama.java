@@ -166,6 +166,11 @@ public final class Diorama {
         }
     }
 
+    void forget() {
+        builtFor = null;
+        cast.clear();
+    }
+
     private static void turn(Cogling c, float yaw) {
         c.faceYaw(yaw);
         c.yRotO = c.yBodyRotO = c.yHeadRotO = yaw;

@@ -10,7 +10,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Client-side only: how much room there is above a Cogling, so that its model can duck. Its hitbox fits under one block, the hats don't. */
 public final class Headroom {
-    private static final double FROM = 0.9, TO = 1.95;
+    private static final double FROM = 0.9, TO = 1.95, TALL = 2.3; // some that are put together from parts are taller
     private static final int AHEAD = 6; // ticks: long enough to be down before it gets there
     private static final int RARELY = 4;
     private float low, lowO;
@@ -18,10 +18,11 @@ public final class Headroom {
     private float roof = 2;
 
     /** Where it stood when the ceiling was last looked at, and what was found. */
-    private double x = Double.NaN, y, z, found;
+    private double x = Double.NaN, y, z, found, limit = TO;
 
     void tick(Cogling c) {
         lowO = low;
+        limit = c.look().isMade() ? TALL : TO;
         // Most of a crew stands still most of the time. Then the ceiling only changes when someone builds, and a look every few ticks is soon enough for that.
         boolean still = c.getX() == x && c.getY() == y && c.getZ() == z && c.getX() == c.xo && c.getZ() == c.zo && !c.isPassenger();
         if (still && (c.tickCount + c.getId()) % RARELY != 0) {
@@ -54,14 +55,14 @@ public final class Headroom {
     }
 
     private void settle(double over) {
-        boolean under = over < TO;
+        boolean under = over < limit;
         if (under) roof = low < 0.01F || over < roof ? (float) over : Mth.lerp(0.3F, roof, (float) over);
         low = Mth.clamp(low + (under ? 0.25F : -0.2F), 0, 1);
     }
 
-    private static double ceiling(Cogling c, AABB feet) {
-        double y = feet.minY - 0.05, lowest = TO;
-        AABB above = new AABB(feet.minX, y + FROM, feet.minZ, feet.maxX, y + TO, feet.maxZ);
+    private double ceiling(Cogling c, AABB feet) {
+        double y = feet.minY - 0.05, lowest = limit;
+        AABB above = new AABB(feet.minX, y + FROM, feet.minZ, feet.maxX, y + limit, feet.maxZ);
         for (VoxelShape s : c.level().getBlockCollisions(null, above)) for (AABB b : s.toAabbs())
             if (b.intersects(above)) lowest = Math.min(lowest, Math.max(FROM, b.min(Direction.Axis.Y) - y));
         return lowest;

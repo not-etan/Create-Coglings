@@ -1,6 +1,6 @@
 <h1 align="center">Create: Coglings</h1>
 
-<p align="center"><img src="docs/images/banner.png" alt="Thirteen brass and copper Coglings lined up under the title: Coglings, little wind-up workers for your Create builds"></p>
+<p align="center"><img src="docs/images/banner.png" alt="Brass and copper Coglings lined up under the title: Coglings, little wind-up workers for your Create builds"></p>
 
 <p align="center">
 <b>Minecraft 1.21.1 · NeoForge 21.1.219 or newer · Create 6.0.10 or a newer 6.0.x</b><br>
@@ -32,11 +32,13 @@ The Cogling Handbook, a picture book you get with your first Cogling, explains e
 
 The fourteenth, not in the picture yet, is the Crafting Kit: with it a Cogling makes what you order on an Order Pad. Recipes and exact numbers: [upgrades in the guide](docs/GUIDE.md#upgrades). The Pocket Jukebox also plays records you press yourself, with [five tunes of the Coglings' own](docs/GUIDE.md#music).
 
-## Thirteen looks
+## Build your own look
 
-<img src="docs/images/looks.png" alt="The thirteen looks, each plain and dyed: Original, Foreman, Apprentice, Old-timer, Kettle, Mantel, Unicog, Scuttler, Trundler, Diver, Paddler, Coiler and Crawler. Below them all sixteen dyes and six hats">
+<img src="docs/images/look-menu.png" alt="The look screen: a Cogling dressed as a squire beside a choice of heads, and the same Cogling beside the dyes and metals">
 
-Right-click the air with a Cogling in your hand, or a placed one with a Brush, to change its look or hat. Dye repaints it. They all work the same.
+Pick one of 16 ready-made looks or 21 sets, or mix your own from 30 heads, 30 torsos, 30 legs and 30 arms. Each part takes its own dye and metal, or Sync colors keeps them all in step.
+
+Right-click the air with a Cogling in your hand, or a placed one with a Brush, to open the screen. Looks cost nothing, and they all work the same.
 
 ## Crews and vehicles
 
@@ -48,7 +50,13 @@ Apart from trains, vehicles come from other mods, listed under [Works well with]
 Nearly everything can be changed in the game: Mods, Create: Coglings, Config. All of it is listed [in the guide](docs/GUIDE.md#settings).
 
 ## Works well with
-None of these are needed. JEI and Jade; Sable with Create: Aeronautics and Simulated (moving ships); Deep Seas; High Seas; Let It Walk; Dash Panels; Automobility; TFMG; Create: New Age; Steam 'n' Rails; Create: Enchantment Industry; Immersive Melodies; Ribbits; Tide. With FTB Quests, the quest book gets a [chapter about Coglings](docs/GUIDE.md#the-chapter-in-ftb-quests). Machines of other mods mostly work without special support, through their levers, buttons, number boxes and block states.
+None of these are needed. JEI and Jade; Sable with Create: Aeronautics and Simulated (moving ships); Deep Seas; High Seas; Let It Walk; Dash Panels; Automobility; TFMG; Create: New Age; Steam 'n' Rails; Create: Enchantment Industry; Create Big Cannons; CC: Tweaked; Farmer's Delight; Open Parties and Claims; Xaero's Minimap and JourneyMap; Immersive Melodies; Ribbits; Tide. With FTB Quests, the quest book gets a [chapter about Coglings](docs/GUIDE.md#the-chapter-in-ftb-quests). Machines of other mods mostly work without special support, through their levers, buttons, number boxes and block states.
+
+## Updating
+Worlds from 1.0.0 load as they are: Coglings keep their cards, looks, upgrades and cargo. Energy left in a Battery Pack becomes winding, and two settings start over under a new name (see the [changelog](CHANGELOG.md)). Make a backup first, as with any mod. The server and every player need the same version.
+
+## Something wrong?
+Please [open an issue](https://github.com/not-etan/Create-Coglings/issues) with the version of this mod, of NeoForge and of Create, what you did, and `logs/latest.log`.
 
 ## For other mods and data packs
 Machines can offer their own settings to Coglings through the capabilities in `net.coglings.api`. Data maps and block tags cover the rest, see the [guide](docs/GUIDE.md#for-other-mods-and-data-packs).
@@ -61,5 +69,7 @@ The build is a Bash script (Git Bash on Windows) and downloads nothing. It needs
 
 Textures, models and Ponder scenes are drawn by the Java programs in `tools/`, and `tools/QuestGen.java` writes the quest chapter. Change them there, not in the pictures: the build writes the Cogling's models and sheets and the Ponder scenes again each time.
 
-## License
-[MIT](LICENSE). Coglings is an add-on and is not affiliated with the Create team.
+## License and credits
+[MIT](LICENSE): use it in any modpack, change it, share it. All textures, models, sounds and tunes were made for this mod by the programs in `tools/` and the code itself; nothing is taken from Create, from other mods or from resource packs.
+
+The mod was written with the help of Claude, an AI model. Coglings is an add-on and is not affiliated with the Create team.

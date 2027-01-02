@@ -298,7 +298,7 @@ public class QuestGen {
 
         // ---- looks and fun
         quest("looks", 3, -1.5, "Dressed for Work", "Just for fun: names, looks and colors.",
-            "Right-click a Cogling with a Brush to choose its look, put a hat on it, give it a name or a number plate. No name tag needed. Dye repaints it.",
+            "Right-click a Cogling with a Brush to choose one of 16 looks, or build your own from heads, torsos, legs and arms. Put a hat on it, give it a name or a number plate. No name tag needed. Dye repaints it.",
             "", "They all work the same, so choose the one you like.")
             .after("winding_dock").optional().icon("minecraft:brush").tick("Give a Cogling a look of its own").gift("minecraft:orange_dye", 4).xp(25).add();
         quest("headwear", 3, -3, "Flowerpot Fashion", "Nearly anything can be a hat.",

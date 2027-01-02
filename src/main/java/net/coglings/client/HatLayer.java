@@ -88,12 +88,12 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
         ms.pushPose();
         if (look == Look.SCUTTLER) getParentModel().toBody(ms); // its face is far too low for a hat
         else getParentModel().toHead(ms);
-        ms.translate(0, (bare ? model.stand(slight(worn)) : top(look) - lift(look, model.hatFold)) / 16F, back(look) / 16F);
+        ms.translate(0, (bare ? model.stand(slight(worn)) : top(model) - lift(model, model.hatFold)) / 16F, back(model) / 16F);
         if (model.hatTip > 0) { // lifted to someone
             ms.translate(0, -1.8F * model.hatTip / 16F, -0.6F * model.hatTip / 16F);
             ms.mulPose(com.mojang.math.Axis.XP.rotationDegrees(14 * model.hatTip));
         }
-        float size = size(look);
+        float size = size(model);
         if (bare) {
             ms.scale(1, model.hatFold, 1);
             wear(worn, ms, buf, light, c, size);
@@ -150,30 +150,34 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
     public static boolean bare(CoglingModel m) { return !hatted(m) && worn(m).isEmpty(); }
 
     /** How tall whatever it wears is, before it is folded. */
-    public static float tall(CoglingModel m, Look look) {
-        if (m.festive == Season.WINTER) return 7.4F * size(look) * HIGH;
-        if (m.festive == Season.PARTY) return 7 * size(look) * HIGH;
-        if (m.onHead.is(Items.BUCKET)) return 5 * size(look) * HIGH;
+    public static float tall(CoglingModel m) {
+        if (m.festive == Season.WINTER) return 7.4F * size(m) * HIGH;
+        if (m.festive == Season.PARTY) return 7 * size(m) * HIGH;
+        if (m.onHead.is(Items.BUCKET)) return 5 * size(m) * HIGH;
         ItemStack worn = worn(m);
-        if (own(m) instanceof TradeHat h) return h.tall() * size(look) * TradeHat.HIGH;
-        if (worn.isEmpty()) return tall(look, m.hat);
+        if (own(m) instanceof TradeHat h) return h.tall() * size(m) * TradeHat.HIGH;
+        if (worn.isEmpty()) return tall(m, m.hat);
         VoxelShape s = shape(worn);
-        return s.isEmpty() ? 1 : 16 * (float) s.max(Direction.Axis.Y) * size(look) * (slight(worn) ? SMALL : LARGE);
+        return s.isEmpty() ? 1 : 16 * (float) s.max(Direction.Axis.Y) * size(m) * (slight(worn) ? SMALL : LARGE);
     }
 
     /** What folding it all the way would save. */
-    public static float gives(CoglingModel m, Look look) { return tall(m, look) - (!hatted(m) ? 0 : lift(look, 0)); }
+    public static float gives(CoglingModel m) { return tall(m) - (!hatted(m) ? 0 : lift(m, 0)); }
 
     /** Its highest point, from the origin of the part it is on. */
-    public static float peak(CoglingModel m, Look look) { return (!hatted(m) ? m.stand(slight(worn(m))) : top(look) - lift(look, m.hatFold)) - tall(m, look) * m.hatFold; }
+    public static float peak(CoglingModel m) { return (!hatted(m) ? m.stand(slight(worn(m))) : top(m) - lift(m, m.hatFold)) - tall(m) * m.hatFold; }
 
-    private static float tall(Look look, Hat hat) {
+    private static float tall(CoglingModel m, Hat hat) {
         float tall = switch (hat) { case STRAW -> 4; case TOP -> 7; case HARD -> 4.6F; case HELMET -> 4.7F; case CAPTAIN, ENGINEER -> 3.8F; default -> 0; };
-        return tall * size(look) * HIGH;
+        return tall * size(m) * HIGH;
     }
 
     /** How much higher a folded one stands: its brim gets too thin to cover the top of the head, which would show through it. */
-    public static float lift(Look look, float fold) { return (1 - fold) * size(look) * HIGH; }
+    public static float lift(CoglingModel m, float fold) { return (1 - fold) * size(m) * HIGH; }
+
+    public static float top(CoglingModel m) { return m.made == null ? top(m.look()) : -m.made.hat[0]; }
+    static float size(CoglingModel m) { return m.made == null ? size(m.look()) : m.made.hat[1]; }
+    static float back(CoglingModel m) { return m.made == null ? back(m.look()) : m.made.hat[2]; }
 
     /** Where it stands, from the origin of the part it is on. */
     public static float top(Look l) {
@@ -184,5 +188,5 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
     static float size(Look l) { return switch (l) { case MANTEL -> 1.17F; case UNICOG -> 1.12F; case SCUTTLER, PADDLER -> 0.8F; case COILER, CRAWLER -> 0.85F; case DIVER -> 1.12F; default -> 1.05F; }; }
 
     /** How far behind the origin its middle is. */
-    static float back(Look l) { return switch (l) { case SCUTTLER -> 1.7F; case MANTEL -> -0.5F; case TRUNDLER -> -1.5F; case PADDLER -> -3.2F; case COILER -> -1.2F; case CRAWLER -> -1.6F; default -> 0; }; }
+    static float back(Look l) { return switch (l) { case SCUTTLER -> 1.65F; case MANTEL -> -0.5F; case TRUNDLER -> -1.5F; case PADDLER -> -3.2F; case COILER -> -1.2F; case CRAWLER -> -1.6F; default -> 0; }; }
 }

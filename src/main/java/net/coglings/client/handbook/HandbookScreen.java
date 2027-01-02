@@ -140,12 +140,12 @@ public class HandbookScreen extends Screen {
     private void go(Spread s) {
         if (s.equals(at)) return;
         past.push(at);
+        if (s == HOME) sought = "";
         turn(s);
     }
 
     private void turn(Spread s) {
         at = s;
-        sought = "";
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1F, 0.6F));
         lay();
     }
@@ -211,6 +211,9 @@ public class HandbookScreen extends Screen {
         else if (sy != 0) leaf(sy > 0 ? -1 : 1);
         return true;
     }
+
+    /** The pictures hold on to the world they were made in. */
+    @Override public void removed() { for (Entry e : Handbook.all()) if (e.scene != null) e.scene.forget(); }
 
     @Override public boolean isPauseScreen() { return false; }
 
@@ -350,8 +353,7 @@ public class HandbookScreen extends Screen {
             addRenderableWidget(new Row(px(1), ry, e));
             ry += 21;
         }
-        if (c.entries.size() < 7 && c.entries.getFirst().scene != null && !c.isWork()) picture(c.entries.get(c == Chapter.HELP ? 3 : c == Chapter.CREWS ? 2 : 0).scene, x, y);
-        if (c == Chapter.HELP) picture(c.entries.getFirst().scene, x, y);
+        if (!c.isWork() && c.entries.get(c == Chapter.CREWS ? 2 : 0).scene instanceof Diorama d) picture(d, x, y);
     }
 
     /** Fourteen are too many for one list: in three families, by who can use them, and by name only. */

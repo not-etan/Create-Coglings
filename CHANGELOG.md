@@ -29,6 +29,10 @@
 - Job Board: pin up to six Punch Cards to it, and your Coglings without a job nearby take one by themselves. Each card asks for one to eight hands. The card stays pinned, so the next free Cogling takes over when one is sent elsewhere
 - Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
+- Easier to start with: until one of your Coglings has done its first work, the Punch Card says what to click next. A Cogling that stands still says what would help, in the goggles, in Jade and when you right-click it with an empty hand, and when it gets a card it says at once if it has to be wound first, lacks something or is too far away. Two new advancements lead from the first winding to the first job
+- On a Hauler card the second container you click is where things go, so two clicks make a complete card. Clicking a mark again still changes it
+- A small sign floats over a Cogling of yours that needs you: a key when it has run down, an exclamation mark when it is stuck. Display setting: `stuckMarks`
+- Goggles on a Winding Dock say how long the winding for one Cogling takes at its speed or on fuel, and that it can be turned faster when that is slow
 - `/coglings crew` prints the crew list into the chat
 - Winding a Cogling by hand is twice as quick and half as tiring: 20 seconds for a full spring. A world or server that already has a settings file keeps its old `handWind` of 120 until you change it to 240
 - The Cogling recipe turns up in the recipe book with your first brass ingot instead of your first clock, and the Winding Dock follows with your first Cogling
@@ -60,6 +64,7 @@
 - Ferry: a Cogling with a Route recorded in a boat rows a boat along it, and loads and unloads a Boat with Chest at its stops. The Route job now has two ways to be useful with only Create: on foot and by boat
 - New setting: `rowBoats`
 - Fixed: a builder with its arms full of blocks found no room for Scaffolding and stopped below high spots
+- Fixed: after the update from 1.0.0 a whole crew wore party hats and would have shared one build day. Each now gets a day of its own
 - Fixed: a Cogling could shut a door that a player had opened. It now closes only the doors it opened itself
 - Fixed: the blank Clipboard opened when it was held out to a builder, and closing it wiped the list
 - Fixed: a lamplighter carried its torches back to the chest before it reached a dark spot further off

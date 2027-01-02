@@ -13,6 +13,8 @@ Extra support when present: Jade, JEI, Sable with Create: Aeronautics/Simulated 
 
 Driver and Captain are only on the card when there is a mod with cars or ships for them.
 
+**Marks.** The colour of a mark says what it is for. Blue: things are taken from here. Orange: things are brought here. Green: work is done here, or around here. Red: a signal to watch. Purple: a seat. On a Hauler card the first container you click turns blue and the second orange, and further ones turn blue. Click a mark again to change its colour, and once more to take it off; sneak and click takes it off at once. On the jobs with an area, mark one block in the middle and choose the size on the card; to mark a container as the middle, sneak while you click.
+
 | Group | Trade | What it does |
 | --- | --- | --- |
 | Farm | Farmer | Cuts and replants ripe crops around a mark, picks berries and leaves the plant, cuts kelp and sea pickles |
@@ -51,8 +53,6 @@ Driver and Captain are only on the card when there is a mod with cars or ships f
 
 Some trades share one kind of job, so a tool still says more: hand a Farmer an axe and it becomes a Forester. Cards written before the groups existed go on working.
 
-**Marks.** The colour of a mark says what it is for. Blue: things are taken from here. Orange: things are brought here. Green: work is done here, or around here. Red: a signal to watch. Purple: a seat. On a Hauler card the first click on a block makes it blue, the second orange, the third takes the mark off. On the jobs with an area, mark one block in the middle and choose the size on the card; to mark a container as the middle, sneak while you click.
-
 **Amounts.** Hold a Hauler card, sneak and turn the mouse wheel over a mark. On an orange mark the number is how many of each item the Cogling keeps there: it stops at that number and comes back once a quarter of it is gone. On a blue mark it is how many of each item it leaves behind. Down to nothing again means no limit. A chest with 16 coal beside the furnace, or the last stack of wheat left for the bread: that is what it is for.
 
 **Sorting.** Tick "Sort things" behind the three dots of a Hauler or Sweeper card; Postie, Steward, Cook and Crafter always do it. Each item then goes to the marked container that already has some of it, a new kind of item gets an empty container, and only when there is neither does it go wherever there is room.
@@ -60,6 +60,8 @@ Some trades share one kind of job, so a tool still says more: hand a Farmer an a
 **Two corners.** Tick "Area between two marks" behind the three dots of a Farmer, Sweeper or Herder card. Instead of a middle and a size you mark two opposite corners, and the area is exactly what lies between them, even long and narrow. A card can hold several such areas, two marks each. Taking off one corner takes off its partner too.
 
 **Seeing the marks.** Look at a Cogling with Engineer's Goggles on, and the places it works at light up as they do with the card in hand (display setting `goggleMarks`).
+
+**When a Cogling just stands there.** Right-click it with an empty hand, or look at it with Engineer's Goggles on: it says what is wrong and what would help. Most often it is wound down, a mark is more than 48 blocks away, or the place it delivers to is full. A small sign floats over your own Coglings when they need you: a key over one that has run down, an exclamation mark over one that is stuck (display setting `stuckMarks`).
 
 The card stays with you: it copies its job into the Cogling, so one card can brief any number of them. Sneak + card copies a Cogling's job onto the card.
 
@@ -195,7 +197,7 @@ All of them ask land claims in their owner's name, as harvesting does.
 ## Stokers, conductors, shopkeepers, merchants and porters
 All of these need only Create.
 
-**Blaze Burners.** Give a Cogling a Hauler card, mark a container with fuel once and the Blaze Burner twice. It brings more whenever the burner has room for it, and never so much that fuel is wasted. One card can hold several burners. Blaze Cakes are delivered as well, so keep them out of that container if the burner shouldn't be superheated. Winding Docks are fed the same way.
+**Blaze Burners.** Give a Cogling a Hauler card, mark a container with fuel and then the Blaze Burner, so that the burner is orange. It brings more whenever the burner has room for it, and never so much that fuel is wasted. One card can hold several burners. Blaze Cakes are delivered as well, so keep them out of that container if the burner shouldn't be superheated. Winding Docks are fed the same way.
 
 **Trains.** Lead a Cogling with a Lead onto the seat at the train's controls, before the train is assembled or while it stands at a station. Once it is assembled, click the Cogling with a Create Schedule. It conducts like any other mob, whatever its card says, and that uses none of its winding. Handcars are different, see [other mods](#what-works-with-other-mods-and-what-doesnt).
 
@@ -370,7 +372,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | `trades` | Guards' damage (4) and its cost, how often an animal is milked (300 s), how long a bite takes (20 s) and how often it is landed (35%), rebuilding (on) and how long damage is remembered (7 days), putting out fires (on), how far they toss (9) |
 | `routes` | Longest route (20,000 blocks), cars (8) and ships (2) per player under way, cars travel unseen (on), going on while the owner is away (as the card says) |
 | `behavior` | Open doors and gates (on), drive vehicles (on), climb back aboard (on), owners only `ownerOnly` (off; whoever is on the owner's scoreboard team or in their party of Open Parties and Claims, and operators, may too), Coglings per player (0 = no limit), work songs (on), a chapter in FTB Quests `questChapter` (on), and the small things they do for fun, each with a switch: `pats`, `overwinding`, `hatTips`, `welcomeBack`, `gamesOfCatch`, `campfires` (all on), riding Chain Conveyors `rideChains` and elevators `rideElevators` (on) |
-| Display (client) | Goggle information, outlines and hints of the card, a Cogling's marks seen through goggles `goggleMarks` (on), idle poses, service pins on the chest (on), how loud Coglings are `noiseVolume` (100%), ticking of low springs `ticking` (on), things worn on the head `wornItems`, holiday hats `holidayHats`, cardboard boxes `duckAndCover`, build day hats `buildDayHats` and umbrellas `umbrellas` (all on) |
+| Display (client) | Goggle information, outlines and hints of the card, a Cogling's marks seen through goggles `goggleMarks` (on), signs over stuck Coglings `stuckMarks` (on), idle poses, service pins on the chest (on), how loud Coglings are `noiseVolume` (100%), ticking of low springs `ticking` (on), things worn on the head `wornItems`, holiday hats `holidayHats`, cardboard boxes `duckAndCover`, build day hats `buildDayHats` and umbrellas `umbrellas` (all on) |
 
 All costs at 0 means they never need winding again.
 

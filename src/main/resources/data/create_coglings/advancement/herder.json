@@ -1,1 +1,1 @@
-{"parent": "create_coglings:taught", "display": {"icon": {"id": "minecraft:wheat"}, "title": {"translate": "advancement.create_coglings.herder"}, "description": {"translate": "advancement.create_coglings.herder.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}
+{"parent": "create_coglings:first_job", "display": {"icon": {"id": "minecraft:wheat"}, "title": {"translate": "advancement.create_coglings.herder"}, "description": {"translate": "advancement.create_coglings.herder.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

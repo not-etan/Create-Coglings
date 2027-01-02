@@ -142,7 +142,7 @@ final class CoglingScenes {
         scene.overlay().showControls(util.vector().topOf(to), Pointing.DOWN, 40).rightClick().withItem(card);
         scene.idle(5);
         scene.overlay().showOutline(PonderPalette.OUTPUT, "to", util.select().position(to), 90);
-        scene.overlay().showText(60).text("...and click a second time to deliver there. Anything a Mechanical Arm can use will work too").colored(PonderPalette.OUTPUT).pointAt(util.vector().centerOf(to)).placeNearTarget();
+        scene.overlay().showText(60).text("...and the next one is where they go. Click a mark again to change it").colored(PonderPalette.OUTPUT).pointAt(util.vector().centerOf(to)).placeNearTarget();
         scene.idle(75);
         ElementLink<EntityElement> bot = spawn(scene, 2.5, 3.5, 180, CoglingStatus.IDLE, 1);
         scene.idle(10);
@@ -606,7 +606,7 @@ final class CoglingScenes {
         scene.idle(70);
         scene.overlay().showControls(util.vector().of(4.5, 1.5, 3), Pointing.RIGHT, 40).rightClick().withItem(card);
         scene.overlay().showOutline(PonderPalette.OUTPUT, "to", util.select().position(burner), 80);
-        scene.overlay().showText(70).text("...and the Blaze Burner twice, so that it is delivered there").colored(PonderPalette.OUTPUT).pointAt(util.vector().centerOf(burner)).placeNearTarget();
+        scene.overlay().showText(70).text("...and then the Blaze Burner, so that it is delivered there").colored(PonderPalette.OUTPUT).pointAt(util.vector().centerOf(burner)).placeNearTarget();
         scene.idle(80);
         walk(scene, bot, 2.5, 2.5, 1.5, 2.5);
         change(scene, bot, c -> { c.faceYaw(90); c.handleEntityEvent((byte) 71); c.showItem(new ItemStack(Items.COAL)); });

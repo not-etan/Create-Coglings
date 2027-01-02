@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 import net.coglings.ModRegistry;
+import net.coglings.entity.Advice;
 import net.coglings.entity.Flow;
 import net.coglings.entity.ItemPort;
 import net.minecraft.ChatFormatting;
@@ -191,7 +192,7 @@ public class PunchCardItem extends Item {
                     break;
                 }
                 if (!goods && !fed) return deny(level, pos, Hatch.at(level, pos, state) != null ? "create_coglings.card.hatch_bare" : "create_coglings.card.needs_inventory");
-                next = fed ? PointMode.DEPOSIT : old == null ? PointMode.TAKE : old.mode() == PointMode.TAKE ? PointMode.DEPOSIT : null;
+                next = fed ? PointMode.DEPOSIT : turn(card, old);
             }
             case CRANK -> {
                 if (old == null && !isCrank(state)) return deny(level, pos, "create_coglings.card.needs_crank");
@@ -224,7 +225,8 @@ public class PunchCardItem extends Item {
             List<WorkCard.Area> all = read(stack).areas();
             return (second && !all.isEmpty() ? Component.translatable("create_coglings.card.corner_2", all.get(all.size() - 1).wide(), all.get(all.size() - 1).deep()) : Component.translatable("create_coglings.card.corner_1")).withColor(PointMode.WORK.color);
         }
-        return put(stack, card, level, WorkPoint.at(level, pos, side, next), next != PointMode.DEPOSIT);
+        Component said = put(stack, card, level, WorkPoint.at(level, pos, side, next), next != PointMode.DEPOSIT);
+        return Advice.isNew(player) ? Component.empty().append(said).append(". ").append(nextStep(read(stack)).withStyle(ChatFormatting.GOLD)) : said;
     }
 
     /** Route cards for ships: each click shows how the next order is carried out. What goes without saying, such as keys let go, is filled in. */
@@ -256,6 +258,26 @@ public class PunchCardItem extends Item {
         Order next = Order.next(read(stack));
         said.withColor(PointMode.WORK.color).append(". ");
         return next == null ? said.append(Component.translatable("create_coglings.card.route_done")) : next == Order.UP ? said.append(Component.translatable("create_coglings.card.route_enough")) : said.append(next.ask());
+    }
+
+    /**
+     * What the next click makes of a mark on a Haul card. The first container is where things come from and the second where they go, which is all that most
+     * cards need. More clicks on a mark go through the other colour and then take it off. Null: it comes off.
+     */
+    @Nullable
+    private static PointMode turn(WorkCard card, @Nullable WorkPoint old) {
+        boolean elsewhere = card.points(PointMode.TAKE).stream().anyMatch(p -> p != old), only = card.points(PointMode.DEPOSIT).stream().allMatch(p -> p == old);
+        if (old == null) return elsewhere && only ? PointMode.DEPOSIT : PointMode.TAKE;
+        if (elsewhere && only) return old.mode() == PointMode.DEPOSIT ? PointMode.TAKE : null; // this one began as the place to deliver to
+        return old.mode() == PointMode.TAKE ? PointMode.DEPOSIT : null;
+    }
+
+    /** For a first card: what to click now. */
+    private static MutableComponent nextStep(WorkCard card) {
+        PointMode lacks = card.lacks();
+        if (lacks == null) return Advice.line("next.give");
+        if (lacks == PointMode.DEPOSIT) return Advice.line(card.job() != Job.HAUL ? "next.store" : "next.deposit");
+        return Advice.line(lacks == PointMode.TAKE ? "next.take" : "next.work");
     }
 
     private static boolean holdsKeysElsewhere(WorkCard card, Level level, BlockPos pos) {

@@ -50,6 +50,7 @@ public class CoglingItem extends Item {
         ctx.getItemInHand().shrink(1);
         AllSoundEvents.WRENCH_ROTATE.playOnServer(level, pos, 0.8F, 0.8F);
         level.gameEvent(player, GameEvent.ENTITY_PLACE, pos);
+        if (c.tension() <= 0 && Advice.isNew(player)) player.displayClientMessage(Advice.line("unwound").withStyle(ChatFormatting.GOLD), true);
         return InteractionResult.CONSUME;
     }
 

@@ -181,6 +181,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private final Service service = new Service(this);
     private final Mastery mastery = new Mastery(this);
     private final CrewTalents crewTalents = new CrewTalents(this);
+    private final Stocktaker stocktaker = new Stocktaker(this);
     private final Pace pace = new Pace(this);
     private final Stride stride = new Stride(this);
     private final Leap leap = new Leap(this);
@@ -414,6 +415,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if ((tickCount + getId()) % 10 == 0 && status() == CoglingStatus.WALKING && tipShy <= tickCount && CoglingsConfig.HAT_TIPS.get()) tipHat();
         jukebox.tick();
         whistle.tick();
+        stocktaker.tick();
         chatter.tick();
         if (isPassenger() && net.coglings.route.Cars.isCar(getVehicle()) && getVehicle().getFirstPassenger() == this && (job == null || !job.steers()) && getNavigation().isDone()) net.coglings.route.Cars.park(getVehicle()); // or it would go on with what was pressed last. With a Mob Controller the car follows the way of its driver by itself
     }
@@ -1362,7 +1364,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public static void beforeShop(PlayerInteractEvent.EntityInteractSpecific e) {
         Player p = e.getEntity();
         ItemStack held = e.getItemStack();
-        if (p.isSpectator() || !(e.getTarget() instanceof Cogling c) || !c.isPassenger() || !(held.getItem() instanceof PunchCardItem || held.is(Tags.Items.TOOLS_WRENCH) || held.is(Tags.Items.TOOLS_BRUSH))) return;
+        if (p.isSpectator() || !(e.getTarget() instanceof Cogling c) || !c.isPassenger() || !(held.getItem() instanceof PunchCardItem || held.is(Tags.Items.TOOLS_WRENCH) || held.is(Tags.Items.TOOLS_BRUSH) || Upgrade.of(held) != null || isShears(held) && c.upgrades() != 0)) return;
         InteractionResult said = net.neoforged.neoforge.common.CommonHooks.onInteractEntity(p, c, e.getHand()); // claims have their say, as with any other click
         e.setCancellationResult(said != null ? said : c.interact(p, e.getHand()));
         e.setCanceled(true);
@@ -2615,9 +2617,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         training().save(t);
         packs.save(t);
         party.save(t);
+        stocktaker.save(t);
         service.save(t);
         friends.save(t);
-        pool.save(t);
         if (!record().isEmpty()) t.put("Record", record().save(registryAccess()));
         if (!onHead().isEmpty()) t.put("OnHead", onHead().save(registryAccess()));
         ItemStack first = spareTime ? other : card, second = spareTime ? card : other;
@@ -2646,7 +2648,6 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         packs.load(t);
         service.load(t);
         friends.load(t);
-        pool.load(t);
         jukebox.set(ItemStack.parseOptional(registryAccess(), t.getCompound("Record")));
         setOnHead(ItemStack.parseOptional(registryAccess(), t.getCompound("OnHead")));
         setCard(ItemStack.parseOptional(registryAccess(), t.getCompound("Card")));
@@ -2666,6 +2667,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         // the game saves a passenger at its vehicle's x and z but its own height; a seat on a ship is somewhere else entirely, and the mix ended up below the world
         if (getVehicle() != null && getVehicle().distanceToSqr(this) > 64 * 64) t.put("Pos", newDoubleList(getVehicle().getX(), getVehicle().getY(), getVehicle().getZ()));
         gates.save(t);
+        pool.save(t); // not for its item: wherever that is put down is its place then
         writeSelf(t);
         t.putBoolean("Paused", paused);
         if (lost) t.putBoolean("Lost", true);
@@ -2695,8 +2697,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         gates.load(t);
         ItemStack hand = tool(); // saved as it was held, whichever card had its turn
         readSelf(t);
+        pool.load(t);
         if (buildDay() == 0) setBuildDay(someDay());
         aboard.load(t);
+        stocktaker.load(t);
         paused = t.getBoolean("Paused");
         lost = t.getBoolean("Lost");
         lastGround = t.contains("Ground") ? BlockPos.of(t.getLong("Ground")) : null;

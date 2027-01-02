@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" B ", "SHS", "P P"], "key": {"B": {"tag": "c:ingots/brass"}, "S": {"tag": "c:strings"}, "H": {"item": "create:shaft"}, "P": {"tag": "c:plates/brass"}}, "result": {"id": "create_coglings:brass_scales", "count": 1}}

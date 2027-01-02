@@ -64,6 +64,10 @@ public enum Talent {
     LIGHT_WAY_BACK(() -> Items.BUCKET), QUICK_KNOT(() -> Items.STRING), EXPRESS(() -> Items.FIREWORK_ROCKET), TAILWIND(() -> Items.WIND_CHARGE),
     AIR_RESCUE(() -> Items.ELYTRA), GOOD_PACE(() -> Items.SUGAR), QUICK_FLAME(() -> Items.BLAZE_POWDER), WELL_SEASONED(() -> Items.GLISTERING_MELON_SLICE),
     WHETSTONE(() -> Items.GRINDSTONE), SAFETY_LINE(() -> Items.LEAD), TEA_BREAK(() -> AllItems.BUILDERS_TEA.get()),
+    HOT_SERVICE(() -> Items.RABBIT_STEW), ROOM_SERVICE(() -> Items.BELL), SECOND_PLATE(() -> Items.PUMPKIN_PIE), FAVOURITES(() -> Items.CAKE),
+    KNOWS_EVERYONE(() -> Items.PLAYER_HEAD), REGULAR(() -> Items.POPPY), BARGAIN_HUNTER(() -> Items.EMERALD), WANDERERS(() -> Items.LEAD), TWO_PRICES(() -> Items.ENCHANTED_BOOK),
+    USE_IT_UP(() -> Items.MELON), DISH_OF_THE_DAY(() -> Items.SUSPICIOUS_STEW), FULL_MENU(() -> Items.COOKED_CHICKEN),
+    FORECAST(() -> Items.RECOVERY_COMPASS), MORNING_REPORT(() -> Items.PAPER), RUSH_ORDER(() -> Items.MINECART), SHARP_EYE(() -> Items.ENDER_EYE), HAS_IT_MADE(() -> Items.CRAFTING_TABLE),
     // medics
     ON_THE_DOUBLE(() -> Items.GOLDEN_BOOTS), GAUZE(() -> Items.WHITE_WOOL), ANTIDOTE(() -> Items.MILK_BUCKET), SMELLING_SALTS(() -> Items.TOTEM_OF_UNDYING),
     HOT_COCOA(() -> Items.COCOA_BEANS), WARM_GEARS(() -> AllBlocks.COGWHEEL.get()), WARM_ROOM(() -> Items.CAMPFIRE), DEEP_REST(() -> Items.RED_BED), GOLDEN_GLOW(() -> Items.GOLDEN_APPLE),
@@ -87,5 +91,10 @@ public enum Talent {
     public String id() { return name().toLowerCase(Locale.ROOT); }
     public MutableComponent title() { return Component.translatable("create_coglings.talent." + id()); }
     public MutableComponent text() { return Component.translatable("create_coglings.talent." + id() + ".text"); }
+    /** What it means in this trade, where that is not the same as everywhere else. */
+    public MutableComponent text(net.coglings.card.Trade in) {
+        String own = "create_coglings.talent." + id() + "." + in.getSerializedName();
+        return net.minecraft.locale.Language.getInstance().has(own) ? Component.translatable(own) : text();
+    }
     public ItemStack icon() { return new ItemStack(icon.get()); }
 }

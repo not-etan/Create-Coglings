@@ -36,6 +36,18 @@ public enum Talent {
     BIG_BATCH(() -> Items.RAW_IRON_BLOCK), HOT_HANDS(() -> Items.IRON_INGOT), SPARKS(() -> Items.EXPERIENCE_BOTTLE), SCRAPS(() -> Items.IRON_NUGGET), CHARCOAL(() -> Items.CHARCOAL), LEFTOVERS(() -> Items.STICK), GOOD_AIM(() -> Items.COAL), ASHES(() -> Items.BONE_MEAL), HOT_SPOT(() -> AllItems.BLAZE_CAKE.get()), STEAM_SENSE(() -> AllBlocks.STEAM_ENGINE.get()),
     ON_THE_DOT(() -> Items.TARGET), KEEPS_SOME(() -> Items.BARREL), BEST_SELLERS(() -> Items.EMERALD), NIGHT_SHIFT(() -> Items.LANTERN), PACKS_BLOCKS(() -> Items.COAL_BLOCK), THINKS_AHEAD(() -> Items.BOOKSHELF), SPARE_TOOL(() -> Items.IRON_PICKAXE), PATTERN_BOOK(() -> Items.BOOK), HAND_DELIVERY(() -> AllBlocks.CARDBOARD_BLOCK.get()),
     // deliver and serve
+    LONG_THROW(() -> Items.SNOWBALL), IN_STRIDE(() -> Items.LEATHER_BOOTS), FIELD_CATCH(() -> Items.HAY_BLOCK), TWO_STOPS(() -> Items.CHEST),
+    SHORT_WAY(() -> Items.MAP), PUTS_RIGHT(() -> AllItems.FILTER.get()), BIG_TANK(() -> AllBlocks.FLUID_TANK.get()), WIDE_NOZZLE(() -> AllBlocks.SPOUT.get()),
+    FIRE_BUCKET(() -> Items.WATER_BUCKET), HOSE(() -> AllBlocks.HOSE_PULLEY.get()), TWO_PARCELS(() -> AllBlocks.PACKAGER.get()), ADDRESS_BOOK(() -> Items.OAK_SIGN),
+    UNPACKS(() -> AllItems.CARDBOARD.get()), MAIL_DROP(() -> Items.BARREL), CLEAR_VIEW(() -> Items.GLASS_PANE), LONG_FLIGHT(() -> Items.PHANTOM_MEMBRANE),
+    BOTH_HANDS(() -> Items.TORCH), JUST_IN_TIME(() -> Items.CLOCK), FIELD_REPAIRS(() -> AllItems.WRENCH.get()), FIRST_AID(() -> Items.GOLDEN_APPLE),
+    TORCH_BEARER(() -> Items.LANTERN), OLD_CAMPS(() -> Items.CAMPFIRE), GLOWING_TRAIL(() -> Items.END_ROD), BIG_PAN(() -> Items.COOKED_BEEF),
+    SIMMERING(() -> Items.MUSHROOM_STEW), PASS_IT_ROUND(() -> Items.BREAD), WARM_STOVE(() -> Items.FURNACE), PATIENT(() -> AllBlocks.CUCKOO_CLOCK.get()),
+    STORYTELLER(() -> Items.BOOK), TOUR_GROUP(() -> Items.EMERALD),
+    SPRING_STEP(() -> Items.RABBIT_FOOT), HIGH_BALL(() -> Items.OAK_FENCE), GOOD_RHYTHM(() -> Items.NOTE_BLOCK), STRONG_PUMP(() -> AllBlocks.MECHANICAL_PUMP.get()),
+    LIGHT_WAY_BACK(() -> Items.BUCKET), QUICK_KNOT(() -> Items.STRING), EXPRESS(() -> Items.FIREWORK_ROCKET), TAILWIND(() -> Items.WIND_CHARGE),
+    AIR_RESCUE(() -> Items.ELYTRA), GOOD_PACE(() -> Items.SUGAR), QUICK_FLAME(() -> Items.BLAZE_POWDER), WELL_SEASONED(() -> Items.GLISTERING_MELON_SLICE),
+    WHETSTONE(() -> Items.GRINDSTONE), SAFETY_LINE(() -> Items.LEAD), TEA_BREAK(() -> AllItems.BUILDERS_TEA.get()),
     // transport
     ;
 

@@ -110,7 +110,7 @@ public abstract class WorkJob {
 
     /** Called when the job is interrupted (dock trip, pause, pickup) or replaced. */
     public void interrupt() {
-        dropOff = null;
+        dropOff = sent = null;
         wasAllowed = lookout != null && allowed();
     }
 
@@ -214,10 +214,33 @@ public abstract class WorkJob {
     /** Whether each kind of thing goes where there is some of it already. */
     protected boolean sorts() { return card.sorts(); }
 
+    /** Where it has to go with what it carries, whatever else would take it. */
+    @Nullable WorkPoint sent;
+
+    /** Where it is going with what it carries, if it has chosen already. */
+    @Nullable WorkPoint heading() { return dropOff != null && usable(dropOff.pos()) ? dropOff : null; }
+
+    /** It has something else in its arms now. */
+    void forget() { dropOff = sent = null; }
+
+    /** For a parcel that is opened where it is delivered: what doesn't fit, or all of it if it stays closed. */
+    protected ItemStack open(WorkPoint at, ItemStack box) { return box; }
+
+    private double way(WorkPoint p) { return c.distanceToSqr(net.coglings.ships.Ships.centre(c.level(), p.pos())); }
+
+    @Nullable
+    private WorkPoint nearest(ItemStack stack, boolean counts) {
+        WorkPoint best = null;
+        for (WorkPoint p : deposits) if (usable(p.pos()) && c.port(p) instanceof ItemPort port && accepts(port, stack) && !(counts && missing(p, port, stack) == 0) && (best == null || way(p) < way(best))) best = p;
+        return best;
+    }
+
     /** Where to bring what it carries. On a card that sorts: where there is some of it, then into something empty, then wherever there is room. */
     @Nullable
     protected WorkPoint choose(ItemStack stack, boolean counts) {
         WorkPoint same = null, empty = null, other = null;
+        if (sent != null && usable(sent.pos()) && c.port(sent) instanceof ItemPort port && accepts(port, stack)) return sent;
+        if (c.knows(net.coglings.Talent.SHORT_WAY) && !sorts()) return nearest(stack, counts);
         boolean box = com.simibubi.create.content.logistics.box.PackageItem.isPackage(stack); // the right address may be on the last of them
         for (int i = 0; i < deposits.size(); i++) {
             WorkPoint p = deposits.get((nextDeposit + i) % deposits.size());
@@ -285,12 +308,16 @@ public abstract class WorkJob {
     protected void given(WorkPoint at, ItemStack what, int n) {}
 
     protected CoglingStatus deliver() {
+        if (!(this instanceof HaulJob) && Mitt.passOn(this)) return CoglingStatus.WORKING;
         if (dropOff == null || !usable(dropOff.pos())) {
             if (retryIn-- > 0) return unreachableOr(CoglingStatus.BLOCKED);
             dropOff = null;
             // a place that has enough by now takes it all the same when there is no other: better a few too many than a Cogling with its arms full for good
-            for (boolean counts : new boolean[]{true, false}) for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && dropOff == null && !holdBack.test(s)) {
-                dropOff = choose(s, counts);
+            boolean shortest = c.knows(net.coglings.Talent.SHORT_WAY);
+            for (boolean counts : new boolean[]{true, false}) if (dropOff == null) for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && (dropOff == null || shortest) && !holdBack.test(s)) {
+                WorkPoint p = choose(s, counts);
+                if (p == null || dropOff != null && way(p) >= way(dropOff)) continue;
+                dropOff = p;
                 tooMany = !counts;
             }
             if (dropOff == null) {
@@ -313,6 +340,13 @@ public abstract class WorkJob {
             int most = tooMany ? s.getCount() : Math.min(s.getCount(), missing(dropOff, port, s));
             if (most == 0 || sorts() && !dropOff.equals(choose(s, !tooMany))) continue;
             if (gave.isEmpty()) gave = s.copy();
+            ItemStack closed = open(dropOff, s);
+            if (closed.isEmpty() || closed != s) {
+                moved = true;
+                c.load().setItem(i, s = closed);
+                if (s.isEmpty() || !accepts(port, s)) continue;
+                most = s.getCount();
+            }
             ItemStack kept = s.copyWithCount(s.getCount() - most);
             ItemStack rest = port.insert(s.copyWithCount(most), back -> { // something that can be put away is, the rest is litter anyway
                 ItemStack over = findDeposit(back, null) != null ? c.pickUp(back) : back;
@@ -340,7 +374,7 @@ public abstract class WorkJob {
         if (card.job() == net.coglings.card.Job.HAUL) c.service().add(card.job(), before - c.carried());
         if (moved) given(dropOff, gave, before - c.carried());
         nextDeposit = (deposits.indexOf(dropOff) + 1) % deposits.size();
-        dropOff = null;
+        dropOff = sent = null;
         return CoglingStatus.WORKING;
     }
 }

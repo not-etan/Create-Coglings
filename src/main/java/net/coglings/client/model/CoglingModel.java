@@ -1000,6 +1000,13 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         ms.translate(hip.x / 16F, hip.y / 16F, hip.z / 16F);
     }
 
+    /** How far to the back something at the left hip has to hang to be clear of the arm, if it reaches so far to its front and its back. Never further than the body goes. */
+    public float behindArm(float front, float rear) {
+        ModelPart arm = arm(false);
+        float[] a = slice(arm, hip.y - arm.y - 1.5F, hip.y - arm.y + 2);
+        return Math.max(0, Math.min(arm.z + a[5] + 0.2F + front, Math.max(hip.z, hips()[5] + 0.9F - rear)) - hip.z);
+    }
+
     /** The outside of the left hip: what hangs there has its back to the body at x = 0. */
     public void toLeftHip(PoseStack ms) {
         toBody(ms);

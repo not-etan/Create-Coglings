@@ -8,6 +8,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
 import net.coglings.ModRegistry;
+import net.coglings.Specialty;
 import net.coglings.card.PointMode;
 import net.coglings.card.Trade;
 import net.coglings.card.WorkCard;
@@ -55,6 +56,7 @@ public class MaintainJob extends WorkJob {
     private final Sponges sponges;
     private final Breath breath;
     private final Care care;
+    private final Ward ward;
     private final Smithy smithy;
     private final Garden garden;
     private final Polish polish;
@@ -90,6 +92,7 @@ public class MaintainJob extends WorkJob {
         sponges = new Sponges(c, this, card);
         breath = new Breath(c, this, work, card.radius());
         care = new Care(c, this, card);
+        ward = new Ward(c);
         smithy = new Smithy(c, this, card);
         garden = new Garden(c, this, card);
         polish = new Polish(c, this, card);
@@ -105,6 +108,7 @@ public class MaintainJob extends WorkJob {
         sponges.interrupt();
         breath.interrupt();
         care.interrupt();
+        ward.interrupt();
         smithy.interrupt();
         garden.interrupt();
         polish.interrupt();
@@ -112,6 +116,13 @@ public class MaintainJob extends WorkJob {
 
     /** A player holds something worn out to a quartermaster. */
     public void accept(net.minecraft.world.entity.player.Player p, ItemStack held) { smithy.accept(p, held); }
+
+    /** What some of them do on the road as well, for the player they came along with. Null when it only has to follow. */
+    @Nullable
+    public CoglingStatus along(net.minecraft.world.entity.player.Player p, boolean calm) {
+        if (only == Trade.TIDE_WATCHER) breath.along((ServerLevel) c.level());
+        return only == Trade.MEDIC && c.is(Specialty.DOCTORS_BAG) ? care.along(p, calm) : null;
+    }
 
     private boolean does(Trade t) { return only == null || only == t; }
 
@@ -175,6 +186,7 @@ public class MaintainJob extends WorkJob {
         if (work.isEmpty()) return CoglingStatus.NOTHING;
         ServerLevel level = (ServerLevel) c.level();
         if (only == Trade.MEDIC || only == Trade.QUARTERMASTER || only == Trade.GARDENER || only == Trade.POLISHER) {
+            if (c.is(Specialty.HOT_WATER_BOTTLE)) return goHome(level) ? CoglingStatus.WALKING : ward.tick(level) ? CoglingStatus.WORKING : CoglingStatus.NOTHING;
             CoglingStatus s = only == Trade.MEDIC ? care.tick(level) : only == Trade.QUARTERMASTER ? smithy.tick(level) : only == Trade.GARDENER ? garden.tick(level) : polish.tick(level);
             return s != null ? s : goHome(level) ? CoglingStatus.WALKING : unreachableOr(CoglingStatus.NOTHING);
         }
@@ -192,6 +204,7 @@ public class MaintainJob extends WorkJob {
             if (task == null) {
                 CoglingStatus s = rebuild.tick();
                 if (s != null) return s;
+                if (Ring.fish(c)) return CoglingStatus.WORKING;
                 s = does(Trade.TIDE_WATCHER) ? breath.prepare(level) : null;
                 if (s != null) return s;
                 s = does(Trade.MOPPER) ? sponges.tick(level) : null;

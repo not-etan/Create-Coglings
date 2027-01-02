@@ -29,6 +29,8 @@ public enum Upgrade {
     FOLDING_CRANE("folding_crane"), EARTH_SCOOP("earth_scoop"), TREASURE_COMPASS("treasure_compass"), JACKHAMMER("jackhammer"), WRECKING_BALL("wrecking_ball"), PRY_BAR("pry_bar"), MASON_CHISEL("mason_chisel"),
     // upkeep and machines
     // deliver and serve
+    // medics and tide watchers
+    DOCTORS_BAG("doctors_bag"), HOT_WATER_BOTTLE("hot_water_bottle"), FLASK_SLING("flask_sling"), DIVING_BELL("diving_bell"), LIFE_RING("life_ring"),
     // transport
     ;
 

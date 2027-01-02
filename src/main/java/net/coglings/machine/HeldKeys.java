@@ -102,7 +102,7 @@ final class HeldKeys {
     private static boolean attends(Cogling c, BlockPos pos) {
         CoglingStatus s = c.status();
         return c.isAlive() && c.tension() > 0 && (c.workCard().job() == Job.OPERATE || c.workCard().job() == Job.ROUTE) && c.workCard().pointAt(pos) != null && c.travel().inReach(pos)
-            && s != CoglingStatus.PAUSED && s != CoglingStatus.UNWOUND && s != CoglingStatus.DOCKED && s != CoglingStatus.BRACED && s != CoglingStatus.AT_EASE && s != CoglingStatus.ADRIFT && s != CoglingStatus.WAITING && s != CoglingStatus.ROLL_CALL;
+            && s != CoglingStatus.PAUSED && s != CoglingStatus.UNWOUND && s != CoglingStatus.DOCKED && s != CoglingStatus.BRACED && s != CoglingStatus.AT_EASE && s != CoglingStatus.OFF_SHIFT && s != CoglingStatus.ADRIFT && s != CoglingStatus.WAITING && s != CoglingStatus.ROLL_CALL;
     }
 
     /** A station with keys. The keys must be ones that the station itself has bound; up and down are only asked for those that were packed by show. */

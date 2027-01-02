@@ -124,12 +124,28 @@ public record Build(long bits) {
         return FIRST.with(Parts.of(Slot.HEAD, head)).with(Parts.of(Slot.TORSO, torso)).with(Parts.of(Slot.LEGS, legs)).with(Parts.of(Slot.ARMS, arms));
     }
 
-    /** Parts that go well together. */
-    public record Set(String id, Build build) {
+    /** Parts that go well together. Some have colours of their own; the others take those the Cogling has. */
+    public record Set(String id, Build build, boolean colored) {
         public Component title() { return Component.translatable("create_coglings.set." + id); }
     }
 
     public static final List<Set> SETS;
+
+    /** This one in the parts of a set, and in its colours if it has any. Those of a set that was worn as it is go with it. */
+    public Build takeSet(Set s) {
+        if (s.colored) return s.build;
+        for (Set worn : SETS) if (worn.colored && worn.build.equals(this)) return s.build;
+        return takeParts(s.build);
+    }
+
+    private static Build colored(String[] p) {
+        Build b = FIRST;
+        for (Slot s : Slot.ALL) {
+            String[] w = p[s.ordinal() + 1].split("/");
+            b = b.with(Parts.of(s, w[0])).with(s, Dye.valueOf(w[1].toUpperCase(java.util.Locale.ROOT))).with(s, Metal.valueOf(w[2].toUpperCase(java.util.Locale.ROOT)));
+        }
+        return b;
+    }
 
     static {
         List<Set> l = new ArrayList<>();
@@ -137,7 +153,31 @@ public record Build(long bits) {
             "lantern lantern ribs four lamps", "lighthouse lighthouse overcoat twowheels long", "diver diver divesuit diverboots divegloves", "cask cask barrel cartwheels bandedarms", "smith welder smith heavy gauntlets", "foreman foreman foreman boots claws", "stationmaster stationmaster stationmaster boots epaulettes",
             "driver flatcap overalls tires mittens", "aviator goggles shortjacket kneepads wrapped", "hefter brow docker pistons heavy", "miner gearbox toolbelt minecart grabber", "marble cyclops sunken marble balls", "springs oddeyes slats springs springs", "walker tusks frame six pistons"}) {
             String[] p = s.split(" ");
-            l.add(new Set(p[0], of(p[1], p[2], p[3], p[4])));
+            l.add(new Set(p[0], of(p[1], p[2], p[3], p[4]), false));
+        }
+        for (String s : new String[] { // part, dye and metal
+            "teakettle sunken/copper/copper barrel/copper/copper stovelegs/brown/dark_iron stovepipes/copper/copper",
+            "baker flatcap/white/cream smith/white/cream boots/brown/oak mittens/orange/cream",
+            "librarian monocle/green/brass waistcoat/green/oak tall/brown/oak long/green/brass",
+            "stargazer goggles/purple/brass cloak/purple/dark_iron tallfour/blue/brass telescopearms/purple/brass",
+            "rainy_day hooded/yellow/brass poncho/yellow/steel diverboots/yellow/dark_iron sleeves/yellow/steel",
+            "first_snow bigface/light_blue/cream overcoat/white/steel skates/light_blue/steel puffed/light_blue/cream",
+            "toymaker oddeyes/red/oak overalls/blue/oak ballknees/yellow/oak balls/red/oak",
+            "tall_clock longface/brown/oak glass/brown/oak steel/brown/oak bandedarms/brown/brass",
+            "bandleader radiator/red/brass sentry/red/brass greaves/black/brass epaulettes/red/brass",
+            "bellhop tiny/red/brass shortjacket/red/brass fourwheels/black/brass wrapped/red/cream",
+            "weathervane brow/cyan/verdigris plated/green/verdigris wheel/cyan/verdigris layered/cyan/verdigris",
+            "patchwork wideface/yellow/drawn wedge/red/drawn kneepads/green/drawn drumshoulders/blue/drawn",
+            "old_mill cask/brown/oak hopperchest/brown/oak cartwheels/brown/oak spanners/brown/andesite",
+            "soda_shop cyclops/light_blue/cream slats/light_blue/cream marble/pink/steel hose/light_blue/cream",
+            "greenhouse lantern/green/verdigris glass/green/verdigris minecart/green/verdigris bellows/lime/verdigris",
+            "campfire stove/red/dark_iron firebox/orange/dark_iron kneepads/brown/oak lamps/orange/dark_iron",
+            "music_box gearbox/magenta/oak coil/magenta/brass scissor/magenta/brass bucklers/magenta/oak",
+            "postmaster stationmaster/blue/brass sash/blue/steel bigsmall/blue/drawn pincers/blue/brass",
+            "harvest andesite/green/oak overalls/orange/oak tires/green/oak domed/orange/brass",
+            "sweet_shop visor/pink/cream sunken/pink/cream springs/magenta/cream fists/pink/cream"}) {
+            String[] p = s.split(" ");
+            l.add(new Set(p[0], colored(p), true));
         }
         SETS = List.copyOf(l);
     }

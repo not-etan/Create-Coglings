@@ -32,7 +32,7 @@ public class MadeItem extends BlockEntityWithoutLevelRenderer {
         CoglingRenderer r = CoglingRenderer.get();
         if (r == null) return;
         CustomData d = stack.get(ModRegistry.COGLING_DATA.get());
-        int paint = d != null && d.contains("Paint") ? d.copyTag().getInt("Paint") : Cogling.COPPER;
+        int paint = d != null && d.contains("Paint") ? d.getUnsafe().getInt("Paint") : Cogling.COPPER;
         Look look = stack.getOrDefault(ModRegistry.LOOK.get(), Look.ORIGINAL);
         Build build = stack.getOrDefault(ModRegistry.BUILD.get(), Build.FIRST);
         float size = SIZE * Math.min(1, ROOM / r.tall(look, build));

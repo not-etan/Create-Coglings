@@ -55,7 +55,7 @@ Start with one hauler between two chests. When you want more, there is more: the
 
 ![The look screen with heads to choose from, dyes and metals](https://raw.githubusercontent.com/not-etan/Create-Coglings/main/docs/images/look-menu.png)
 
-**Build your own look:** 30 heads, 30 torsos, 30 legs and 30 arms, in any mix, with 16 ready-made looks and 21 sets to start from. Each part takes its own dye and metal. Looks cost nothing, can be changed at any time, and all work the same.
+**Build your own look:** 30 heads, 30 torsos, 30 legs and 30 arms, in any mix, with 16 ready-made looks and 41 sets to start from. Each part takes its own dye and metal. Looks cost nothing, can be changed at any time, and all work the same.
 
 ## Crew your ships
 

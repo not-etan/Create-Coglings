@@ -118,6 +118,8 @@ public final class Swim {
             if (!on || c.tension() <= 0) return;
             s.wantedY = wantedY + s.lift(wantedX, wantedY, wantedZ);
             Vec3 to = new Vec3(wantedX - c.getX(), s.wantedY - c.getY(), wantedZ - c.getZ());
+            // a hair below the edge of a block it would nudge up in steps so small that the game leaves them out, and push against that edge for ever
+            if (c.horizontalCollision && Math.abs(to.y) < 0.05) to = to.add(0, 0.05, 0);
             double far = to.length();
             if (far < 0.05) return;
             s.heading = to.scale(Math.min(s.speed() * speedModifier, far) / far);

@@ -64,6 +64,11 @@ final class Lanterns {
         this.supply = supply;
     }
 
+    private boolean isPlanned(ItemStack s) {
+        for (Piece p : plan) if (s.is(p.costs)) return true;
+        return false;
+    }
+
     boolean needs(ItemStack s) { return !plan.isEmpty() && MINE.test(s); }
     boolean isMine(ItemStack s) { return MINE.test(s); }
     boolean isBusy() { return !plan.isEmpty(); }
@@ -128,11 +133,12 @@ final class Lanterns {
             } else plan.add(new Piece(dark.above(tall ? 3 : 2), lantern, lamp));
             if (c.knows(Talent.FLOWER_BEDS)) {
                 int n = 0;
-                List<Item> kinds = flowers();
+                List<Item> kinds = flowers(dark);
                 for (Direction d : Direction.Plane.HORIZONTAL) {
                     BlockPos p = dark.relative(d);
                     if (kinds.isEmpty() || n >= 3 || !level.getBlockState(p).isAir()) continue;
-                    Item f = kinds.get(n % kinds.size());
+                    if (n >= kinds.size()) break;
+                    Item f = kinds.get(n);
                     BlockState s = Block.byItem(f).defaultBlockState();
                     if (!s.canSurvive(level, p)) continue;
                     plan.add(new Piece(p, s, f));
@@ -144,12 +150,14 @@ final class Lanterns {
         if (lantern.canSurvive(level, dark)) plan.add(new Piece(dark.immutable(), lantern, lamp));
     }
 
-    /** As many as there are, a kind three times if it is the only one. */
-    private List<Item> flowers() {
+    /** Up to three, of two kinds at most: it has no more room in its arms. Another two at the next post. */
+    private List<Item> flowers(BlockPos at) {
         it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<Item> m = new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<>();
         supply.count(m);
-        List<Item> l = new ArrayList<>();
-        for (int turn = 0; turn < 3; turn++) for (var e : m.object2IntEntrySet()) if (e.getIntValue() > turn && FLOWER.test(new ItemStack(e.getKey()))) l.add(e.getKey());
+        List<Item> all = new ArrayList<>(), l = new ArrayList<>();
+        for (Item i : m.keySet()) if (FLOWER.test(new ItemStack(i))) all.add(i);
+        java.util.Collections.shuffle(all, new java.util.Random(at.asLong()));
+        for (int turn = 0; turn < 3; turn++) for (Item i : all.subList(0, Math.min(2, all.size()))) if (m.getInt(i) > turn) l.add(i);
         return l;
     }
 
@@ -185,7 +193,7 @@ final class Lanterns {
         for (Piece p : plan) {
             int n = 0;
             for (Piece q : plan) if (q.costs == p.costs) n++;
-            CoglingStatus s = supply.fetch(i -> i.is(p.costs), MINE, n, n);
+            CoglingStatus s = supply.fetch(i -> i.is(p.costs), this::isPlanned, n, n);
             if (s == null) continue;
             if (s == CoglingStatus.STUCK || s == CoglingStatus.UNREACHABLE) plan.clear();
             return s;

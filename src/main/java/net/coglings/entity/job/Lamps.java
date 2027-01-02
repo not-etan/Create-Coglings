@@ -146,7 +146,10 @@ final class Lamps {
             case ARRIVED -> { }
         }
         place(level, spot);
-        if (cave) caves.lit(level, spot);
+        if (cave) {
+            caves.lit(level, spot);
+            if (!level.canSeeSky(spot)) c.award("step/caves");
+        }
         spot = null;
         pause = PAUSE;
         return CoglingStatus.WORKING;

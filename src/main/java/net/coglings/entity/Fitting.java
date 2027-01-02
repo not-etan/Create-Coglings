@@ -1,6 +1,7 @@
 package net.coglings.entity;
 
 import com.simibubi.create.content.kinetics.deployer.DeployerApplicationRecipe;
+import com.simibubi.create.content.kinetics.deployer.DeployerBlockEntity;
 import com.simibubi.create.content.kinetics.deployer.DeployerRecipeSearchEvent;
 import com.simibubi.create.content.kinetics.deployer.ItemApplicationRecipe;
 import java.util.Optional;
@@ -17,6 +18,7 @@ import net.coglings.card.WorkCard;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -37,6 +39,7 @@ public final class Fitting {
         boolean card = held.getItem() instanceof PunchCardItem;
         ItemStack done = card ? brief(one, held, all) : Upgrade.of(held) instanceof Upgrade u ? fit(one, held, u, all) : null;
         if (done == null) return;
+        if (!card && e.getBlockEntity().getLevel() instanceof ServerLevel l && e.getBlockEntity() instanceof DeployerBlockEntity d && d.getPlayer() != null) Awards.give(l, d.getPlayer().getUUID(), "step/fitting"); // it goes to work at once
         var recipe = new ItemApplicationRecipe.Builder<>(DeployerApplicationRecipe::new, Coglings.id("fitting")).require(Ingredient.of(one)).require(Ingredient.of(held)).output(done);
         if (card) recipe.toolNotConsumed();
         e.addRecipe(() -> Optional.of(new RecipeHolder<>(Coglings.id("fitting"), recipe.build())), 200);

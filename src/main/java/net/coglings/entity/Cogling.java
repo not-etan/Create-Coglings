@@ -660,7 +660,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (!spareTime) {
             deaf = called && !(job instanceof net.coglings.entity.job.GuardJob) ? DEAF : 0;
             called = false;
-        }
+        } else if (called) award("step/on_call");
         halt();
         swapCards();
         tellCard(false); // where there was no way a moment ago there is none now

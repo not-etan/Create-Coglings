@@ -360,7 +360,7 @@ final class WreckJob extends WorkJob {
 
     /** The ball smashes every other one. With a soft landing only stone. */
     private boolean isLost(BlockState s) {
-        if (s.is(Tags.Blocks.STORAGE_BLOCKS) || c.knows(Talent.SOFT_LANDING) && !Ground.isRock(new ItemStack(s.getBlock()))) return false;
+        if (s.is(Tags.Blocks.STORAGE_BLOCKS) || c.knows(Talent.CLEAN_BREAK) && !Ground.isRock(new ItemStack(s.getBlock()))) return false;
         return ++lost % 2 == 0;
     }
 

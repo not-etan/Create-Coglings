@@ -41,7 +41,7 @@ public enum Talent {
     FILL_IN(() -> Items.DIRT), SIFTER(() -> Items.FLINT), PIT_LAMPS(() -> Items.TORCH), PAY_DIRT(() -> Items.IRON_ORE), WIDE_SCOOP(() -> Items.IRON_SHOVEL),
     DEEP_NEEDLE(() -> Items.DEEPSLATE), FULL_VEIN(() -> Items.RAW_COPPER), LUCKY_STRIKE(() -> Items.EMERALD), TUNNELS(() -> Items.RAIL),
     HARD_BIT(() -> Items.OBSIDIAN), GRAVEL(() -> Items.GRAVEL), AIR_HOSE(() -> AllBlocks.FLUID_PIPE.get()), FULL_STEAM(() -> AllBlocks.STEAM_ENGINE.get()),
-    SOFT_LANDING(() -> Items.WHITE_WOOL), STAND_BACK(() -> Items.SHIELD), BIG_SWING(() -> Items.ANVIL),
+    CLEAN_BREAK(() -> Items.WHITE_WOOL), STAND_BACK(() -> Items.SHIELD), BIG_SWING(() -> Items.ANVIL),
     STRIP_DOWN(() -> Items.LANTERN), BEHIND_THE_WALL(() -> Items.BRICK), WHOLE_WALL(() -> Items.BRICK_WALL),
     CARPENTER(() -> Items.OAK_STAIRS), WEATHERED(() -> Items.MOSSY_STONE_BRICKS), SECOND_CUT(() -> Items.STONE_BRICK_SLAB), TWO_HANDS(() -> Items.STONE_BRICKS),
     // upkeep and machines

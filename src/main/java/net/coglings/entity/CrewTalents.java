@@ -41,7 +41,7 @@ final class CrewTalents {
 
     /** It tells its owner when something has kept it from working for a while. */
     private void speaksUp() {
-        boolean stands = switch (c.status()) { case BLOCKED, UNREACHABLE, STUCK, GONE, UNFIT, DRY, NO_ROD, WAITING, FORBIDDEN -> true; case IDLE -> !c.at().getString().isEmpty(); default -> false; }; // idle and with a reason: the chest it fills is full, say
+        boolean stands = switch (c.status()) { case BLOCKED, UNREACHABLE, STUCK, GONE, UNFIT, DRY, NO_ROD, WAITING, FORBIDDEN -> true; case NOTHING -> !c.at().getString().isEmpty(); default -> false; }; // nothing to do, and for a reason: the chest it fills is full, say
         idle = stands ? idle + 1 : 0;
         long now = c.level().getGameTime();
         if (idle < PATIENCE || now < quiet || c.getOwnerUUID() == null || c.level().getServer() == null || !(c.level().getServer().getPlayerList().getPlayer(c.getOwnerUUID()) instanceof ServerPlayer p)) return;

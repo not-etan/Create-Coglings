@@ -71,7 +71,7 @@ final class LoadWatch {
         }
         int step = Roll.LOW / Math.max(1, steps(work.get(next)));
         float its = roll.load(next) * step / Math.max(step, roll.level(next));
-        calm = now.isOver(1) || now.stress() + its * 1.1F > now.capacity() * (c.knows(Talent.FORESIGHT) ? Shafts.EARLY : 1) ? 0 : calm + 1;
+        calm = now.isOver(1) || now.stress() + its > 0.01F + now.capacity() * (c.knows(Talent.FORESIGHT) ? Shafts.EARLY : 1) ? 0 : calm + 1;
         if (calm < (hurry ? 2 : Math.min(LONGEST, (c.knows(Talent.QUICK_BACK) ? 3 : 10) * shy))) {
             if (calm == 0 && c.knows(Talent.FAIR_TURNS) && ++turn >= TURN) change(roll, work, next, time, now);
             return;

@@ -56,6 +56,7 @@ public enum Talent {
     WINCH(() -> Items.LEAD), BANDAGES(() -> Items.WHITE_WOOL), WET_BLANKET(() -> Items.BLUE_WOOL), SAFETY_NET(() -> Items.COBWEB),
     LONG_HOSE(() -> AllBlocks.HOSE_PULLEY.get()), DRENCH(() -> Items.WATER_BUCKET), SHOWER(() -> Items.BUCKET), WATER_JET(() -> Items.HEART_OF_THE_SEA), FIRE_WATCH(() -> Items.LAVA_BUCKET),
     DRAWS_IN(() -> Items.IRON_NUGGET), NEAT_BLOCKS(() -> AllBlocks.EXPERIENCE_BLOCK.get()), FOR_YOU(() -> Items.EMERALD), MENDS_TOOLS(() -> Items.IRON_PICKAXE), BOTTLES(() -> Items.EXPERIENCE_BOTTLE),
+    LOST_AND_FOUND(() -> Items.NAME_TAG), SAFE_KEEPING(() -> Items.ENDER_CHEST),
     DEEP_CAVES(() -> Items.POINTED_DRIPSTONE), FLARE(() -> Items.BLAZE_POWDER), PROSPECTOR(() -> Items.RAW_GOLD), LAVA_LID(() -> Items.COBBLESTONE), OWN_TORCHES(() -> Items.COAL),
     LONG_CHAIN(() -> Items.CHAIN), TALL_POSTS(() -> Items.OAK_FENCE), CANDLES(() -> Items.CANDLE), FLOWER_BEDS(() -> Items.POPPY), SEARCHLIGHT(() -> Items.SEA_LANTERN),
     WIDE_PLUGS(() -> Items.OAK_PLANKS), BIG_SPONGE(() -> Items.SPONGE), AIR_LINE(() -> AllItems.COPPER_BACKTANK.get()), DOORMAN(() -> Items.OAK_DOOR), STEAM_DRY(() -> Items.BLAZE_ROD),

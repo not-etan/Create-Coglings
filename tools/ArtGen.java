@@ -475,6 +475,10 @@ public class ArtGen {
         for (int t = 0; t <= 9; t++) { g.px(1 + t, 11 - t, IRON[1]); g.px(2 + t, 11 - t, IRON[6]); g.px(2 + t, 12 - t, IRON[2]); g.px(1 + t, 12 - t, IRON[3]); }
         for (int k = 0; k < 4; k++) for (int t = 0; t < 3; t++) { int x = 1 + k * 3 - t, y = 10 - k * 3 - t; if (x >= 0 && y >= 0) { g.px(x, y, IRON[t == 2 ? 6 : 4]); if (x > 0) g.px(x - 1, y, IRON[1]); } }
         g.save("item/canal_rake");
+        Map<Character, Integer> q = new java.util.HashMap<>(); int[] card = {0x5f4322, 0x8a6335, 0xa97c46, 0xc4975c, 0xd9b27a, 0xecd0a0}; // folding box: open, with a string around it
+        for (int i = 0; i < 6; i++) q.put((char) ('a' + i), card[i]); q.put('x', 0xe9e2d0); q.put('y', 0xb5ab94); q.put('k', 0x3c2a15);
+        g = new Img(16, 16, 104); g.art(0, 0, q,
+            "................", "...aaaaaaaaaa...", "...afeeeeeeda...", "...aeddddddca...", ".aaabbbbbbbbaaa.", "afeakkkkkkkkaeda", "aedakkkkkkkkadca", "aaaaaaaaaaaaaaaa", ".aeddddxyddddca.", ".aedddxyxydddca.", ".ayyyyxyxyyyyya.", ".aeddddxyddddca.", ".aeddddxydddcca.", ".aedddcxyccccba.", ".adccccxyccccba.", ".aaaaaaaaaaaaaa."); g.save("item/folding_box");
     }
 
     /** what makes a specialist of those who deliver and serve */

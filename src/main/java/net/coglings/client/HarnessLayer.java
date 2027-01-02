@@ -24,7 +24,7 @@ class HarnessLayer extends RenderLayer<Cogling, CoglingModel> {
 
     /** How much room the lanterns at the back take, and the toolbox: as far as they reach out, and down. The turning key has two pixels of air behind the back, and goes round as wide as this. */
     private static final float LANTERN = 1.5F, UNDER = 3.2F, BOX = 1.8F, WHEEL = 2, KEY = 4.75F;
-    private record Fitted(ModelPart box, ModelPart holder, ModelPart wheel, ModelPart rod, ModelPart tip, ModelPart strap, ModelPart valve, ModelPart chimney, ModelPart[] doors, ModelPart lit, ModelPart unlit, ModelPart glow, ModelPart press, ModelPart hatch, boolean low, float down) {}
+    private record Fitted(ModelPart box, ModelPart holder, ModelPart wheel, ModelPart rod, ModelPart tip, ModelPart strap, ModelPart valve, ModelPart chimney, ModelPart[] doors, ModelPart lit, ModelPart unlit, ModelPart glow, ModelPart press, ModelPart hatch, boolean low, float down, ModelPart parasol, ModelPart bellows, ModelPart cat) {}
 
     private static Fitted fit(CoglingModel m) {
         float y = (m.look() == net.coglings.Look.COILER ? -5.2F : m.waist()) + 0.3F, z = Math.max(WaistLayer.face(m, -1.5F, y, true), Math.max(WaistLayer.face(m, 1.5F, y, true), WaistLayer.face(m, 0, y + 1, true)));
@@ -77,6 +77,16 @@ class HarnessLayer extends RenderLayer<Cogling, CoglingModel> {
         ModelPart chimney = Fit.part(Wear.box(Wear.COPPER, -1.05F, -0.2F, -0.9F, 1.05F, 2.2F, 0.9F), Wear.box(Wear.BRASS, -1.12F, 0.75F, -0.97F, 1.12F, 1.15F, 0.97F), Wear.box(Wear.COPPER, -0.5F, -4.6F, -0.5F, 0.5F, -0.1F, 0.5F), Wear.box(Wear.BRASS, -0.78F, -5.2F, -0.78F, 0.78F, -4.55F, 0.78F), Wear.box(Wear.COAL, -0.5F, -5.24F, -0.5F, 0.5F, -5.1F, 0.5F));
         chimney.setPos(rod.x, rod.y, rod.z);
 
+        // in the same row: a rolled parasol, bellows with their nozzle up, and a cat of tin
+        ModelPart parasol = Fit.part(Wear.box(Wear.BRASS, -0.6F, 0.3F, -0.6F, 0.6F, 1.4F, 0.6F), Wear.box(Wear.WOOD, -0.22F, -1.2F, -0.22F, 0.22F, 2.3F, 0.22F), Wear.box(Wear.WOOD, -0.22F, 2F, -0.22F, 0.22F, 2.45F, 0.9F),
+            Wear.box(Wear.RED, -0.85F, -1.6F, -0.85F, 0.85F, -0.9F, 0.85F), Wear.box(Wear.WHITE, -0.72F, -3F, -0.72F, 0.72F, -1.58F, 0.72F), Wear.box(Wear.RED, -0.55F, -4.4F, -0.55F, 0.55F, -2.98F, 0.55F), Wear.box(Wear.LEATHER, -0.8F, -2.5F, -0.8F, 0.8F, -2.15F, 0.8F), Wear.box(Wear.BRASS, -0.2F, -5.2F, -0.2F, 0.2F, -4.35F, 0.2F));
+        ModelPart bellows = Fit.part(Wear.box(Wear.WOOD, -1, -2.6F, -0.95F, 1, 1.3F, -0.6F), Wear.box(Wear.WOOD, -1, -2.6F, 0.6F, 1, 1.3F, 0.95F), Wear.box(Wear.LEATHER, -0.85F, -2.3F, -0.62F, 0.85F, 1.1F, 0.62F),
+            Wear.box(Wear.BLUE, -0.95F, -1.9F, -0.2F, 0.95F, 1.2F, 0.2F), Wear.box(Wear.BRASS, -0.7F, -3.1F, -0.7F, 0.7F, -2.55F, 0.7F), Wear.box(Wear.BRASS, -0.35F, -4.3F, -0.35F, 0.35F, -3.05F, 0.35F), Wear.box(Wear.WOOD, -0.3F, 1.25F, -0.95F, 0.3F, 2F, -0.6F), Wear.box(Wear.WOOD, -0.3F, 1.25F, 0.6F, 0.3F, 2F, 0.95F));
+        ModelPart cat = Fit.part(Wear.box(Wear.BRASS, -0.6F, 0.3F, -0.6F, 0.6F, 1.4F, 0.6F), Wear.box(Wear.ZINC, -0.85F, -1.6F, -0.7F, 0.85F, 0.35F, 0.95F), Wear.box(Wear.ZINC, -0.75F, -2.1F, -0.85F, 0.75F, -1.5F, 0.5F), Wear.box(Wear.ZINC, -1, -3.5F, -1.2F, 1, -2, 0.35F),
+            Wear.box(Wear.ZINC, -0.98F, -4.15F, -0.6F, -0.4F, -3.45F, -0.15F), Wear.box(Wear.ZINC, 0.4F, -4.15F, -0.6F, 0.98F, -3.45F, -0.15F), Wear.box(Wear.GOLD, -0.7F, -3.05F, -1.28F, -0.25F, -2.65F, -1.1F), Wear.box(Wear.GOLD, 0.25F, -3.05F, -1.28F, 0.7F, -2.65F, -1.1F), Wear.box(Wear.STEEL, -0.22F, -2.55F, -1.35F, 0.22F, -2.2F, -1.1F),
+            Wear.box(Wear.RED, -0.8F, -2.1F, -0.9F, 0.8F, -1.8F, 0.55F), Wear.box(Wear.ZINC, -0.25F, -0.1F, 0.9F, 0.25F, 0.3F, 1.7F), Wear.box(Wear.ZINC, -0.25F, -2, 1.35F, 0.25F, 0, 1.75F));
+        for (ModelPart p : new ModelPart[] {parasol, bellows, cat}) p.setPos(rod.x, rod.y, rod.z);
+
         // the door of a furnace, of iron or brass, with a fire or a glowing wire behind its bars
         boolean behind = m.look().isLow() && m.look() != net.coglings.Look.TRUNDLER; // as the lanterns do
         float waist = m.look() == net.coglings.Look.COILER ? -5.2F : m.waist(), belly = waist + 1.3F, front = behind ? -99 : 99; // it hangs under the gauge
@@ -113,15 +123,15 @@ class HarnessLayer extends RenderLayer<Cogling, CoglingModel> {
 
         ModelPart hatch = Fit.part(Wear.box(Wear.IRON, -1.9F, -1.3F, 0.05F, 1.9F, 1.35F, 0.55F), Wear.box(Wear.BRASS, -1.5F, -0.95F, 0.3F, 1.5F, 1.05F, 0.85F), Wear.box(Wear.STEEL, -1.2F, -1.55F, 0.2F, -0.6F, -1.1F, 0.9F), Wear.box(Wear.STEEL, 0.6F, -1.55F, 0.2F, 1.2F, -1.1F, 0.9F), Wear.box(Wear.STEEL, -0.5F, 0.45F, 0.8F, 0.5F, 0.75F, 1.1F));
         hatch.setPos(0, y, z);
-        return new Fitted(box, holder, wheel, rod, tip, strap, valve, chimney, doors, lit, unlit, glow, press, hatch, m.look().isLow() && m.look() != net.coglings.Look.TRUNDLER, down);
+        return new Fitted(box, holder, wheel, rod, tip, strap, valve, chimney, doors, lit, unlit, glow, press, hatch, m.look().isLow() && m.look() != net.coglings.Look.TRUNDLER, down, parasol, bellows, cat);
     }
 
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
         CoglingModel m = getParentModel();
         boolean box = c.has(Upgrade.TOOLBOX), wheel = c.has(Upgrade.WATER_WHEEL), rod = c.has(Upgrade.ROD), valve = c.has(Upgrade.THROTTLE);
-        boolean boiler = c.has(Upgrade.BOILER), furnace = c.has(Upgrade.FURNACE), press = c.has(Upgrade.PRESS), hatch = c.has(Upgrade.SCRAP) && !box;
-        if (c.isInvisible() || m.covered || !(box || wheel || rod || valve || boiler || furnace || press || hatch)) return;
+        boolean boiler = c.has(Upgrade.BOILER), furnace = c.has(Upgrade.FURNACE), press = c.has(Upgrade.PRESS), hatch = c.has(Upgrade.SCRAP) && !box, parasol = c.has(Upgrade.PARASOL), bellows = c.has(Upgrade.BELLOWS), cat = c.has(Upgrade.CAT);
+        if (c.isInvisible() || m.covered || !(box || wheel || rod || valve || boiler || furnace || press || hatch || parasol || bellows || cat)) return;
         Fitted f = fitted.computeIfAbsent(m, HarnessLayer::fit);
         VertexConsumer out = buf.getBuffer(RenderType.entityCutoutNoCull(Wear.SHEET));
         int over = LivingEntityRenderer.getOverlayCoords(c, 0);
@@ -142,6 +152,16 @@ class HarnessLayer extends RenderLayer<Cogling, CoglingModel> {
             ms.translate(-Math.signum(f.rod.x) * aside / 16, 0, packed ? -0.9F / 16 : 0);
             f.chimney.render(ms, out, light, over);
             ms.popPose();
+        }
+        float aside = (c.has(Upgrade.ANTENNA) ? 2 : 0) + (rod ? 2 : 0) + (boiler ? 2.3F : 0);
+        for (int i = 0; i < 3; i++) if (i == 0 ? parasol : i == 1 ? bellows : cat) { // side by side, whatever else stands there
+            if (i != 0 || c.charm.brolly < 0.3F) { // it is open over its head
+                ms.pushPose();
+                ms.translate(-Math.signum(f.rod.x) * aside / 16, 0, packed ? -0.9F / 16 : 0);
+                (i == 0 ? f.parasol : i == 1 ? f.bellows : f.cat).render(ms, out, light, over);
+                ms.popPose();
+            }
+            aside += i == 0 ? 2 : 2.2F;
         }
         if (furnace) {
             boolean fine = c.has(Upgrade.PRECISION_FURNACE), hot = c.isSmelting();

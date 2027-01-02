@@ -192,6 +192,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private final Weather weather = new Weather(this);
     private final Toolbox toolbox = new Toolbox(this);
     private final Firebox firebox = new Firebox(this);
+    private final Parasol parasol = new Parasol(this);
+    private final Bellows bellows = new Bellows(this);
+    private final TinCat cat = new TinCat(this);
     private final LampBelt belt = new LampBelt(this);
     private final Tether tether = new Tether(this);
     private final SafetyLine safetyLine = new SafetyLine(this);
@@ -287,6 +290,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     Weather weather() { return weather; }
     public Toolbox toolbox() { return toolbox; }
     public Firebox firebox() { return firebox; }
+    Parasol parasol() { return parasol; }
+    @Override public int getMaxFallDistance() { return parasol == null ? super.getMaxFallDistance() : parasol.most(super.getMaxFallDistance()); }
     /** The signal its Throttle Valve hears, or -1 without one. Available on both sides. */
     public int throttled() { return entityData.get(THROTTLED); }
     public void showThrottle(int n) { entityData.set(THROTTLED, n); }
@@ -454,6 +459,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         friends.tick();
         if (!paused) packs.windItself();
         weather.tick();
+        cat.tick();
+        if (isAwake()) bellows.tick();
         firebox.tick();
         if (tickCount % 20 == 0) {
             toolbox.show();
@@ -1240,6 +1247,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** What comes from the front stops at the shield. It has to be awake for that. */
     @Override
     public boolean isDamageSourceBlocked(DamageSource source) {
+        if (has(Upgrade.SHIELD) && tension > 0 && source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow a && a.getPierceLevel() == 0) {
+            Vec3 from = a.getDeltaMovement().multiply(-1, 0, -1);
+            if (from.lengthSqr() < 1e-4 || from.normalize().dot(Vec3.directionFromRotation(0, yBodyRot)) > 0) return true;
+        }
         if (!is(Specialty.BULWARK) || tension <= 0 || paused || calledOff || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_SHIELD) || source.getSourcePosition() == null) return super.isDamageSourceBlocked(source);
         Vec3 from = source.getSourcePosition().subtract(position()).multiply(1, 0, 1);
         return from.lengthSqr() > 1e-4 && from.normalize().dot(Vec3.directionFromRotation(0, yBodyRot)) > (knows(Talent.WIDE_RIM) ? -0.35 : 0.5);
@@ -1254,8 +1265,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     @Override
     protected void hurtCurrentlyUsedShield(float amount) {
-        spend(BLOCK_COST);
-        mastery.learn(Job.GUARD);
+        spend(is(Specialty.BULWARK) ? BLOCK_COST : CoglingsConfig.SHIELD_COST.get());
+        if (is(Specialty.BULWARK)) mastery.learn(Job.GUARD);
         if (level() instanceof ServerLevel s) {
             Vec3 front = position().add(Vec3.directionFromRotation(0, yBodyRot).scale(0.5));
             s.sendParticles(ParticleTypes.CRIT, front.x, getY() + 0.5, front.z, 6, 0.15, 0.2, 0.15, 0.2);
@@ -2941,7 +2952,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         swim.look();
         if (!swim.isAfloat()) {
             boolean leaps = !level().isClientSide && leap.move();
-            if (!level().isClientSide && !leaps) restOnDeck(input);
+            if (!level().isClientSide && !leaps) {
+                restOnDeck(input);
+                parasol.move();
+            }
             super.travel(leaps ? Vec3.ZERO : input);
             if (!level().isClientSide) Climb.move(this);
             return;
@@ -2971,6 +2985,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     @Override public void setRecordPlayingNearby(BlockPos jukebox, boolean on) { idle.hear(jukebox, on); }
 
+    /** Only on the client: how far it has given up walking for rolling. */
+    public float glides, glidesO;
     /** Only on the client: ticks since it crouched for a leap, and where its long arms are reaching, for as long as they do. */
     public float leapt = 99, leaptO = 99, stretched, stretchedO;
     @Nullable public BlockPos stretchedTo;
@@ -2980,6 +2996,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     private void animate() {
+        glidesO = glides;
+        glides += ((isAddedToLevel() && Rollers.rolls(this) ? 1F : 0F) - glides) * 0.3F;
         leaptO = leapt;
         if (leapt < 99) leapt++;
         stretchedO = stretched;

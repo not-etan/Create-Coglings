@@ -16,15 +16,16 @@ import net.minecraft.world.item.ItemStack;
 
 /** A Magnet Coil: what lies around a Cogling at work comes to it, if it is something for its card. Nothing is pushed through the world, it is in the Cogling's arms at once and only seen to fly. */
 public final class Magnet {
-    private static final int EVERY = 8, MOST = 3;
+    static final int EVERY = 8;
+    private static final int MOST = 3, FRESH = 200;
 
     private Magnet() {}
 
     /** Every tick in which it works. */
     public static void tick(Cogling c, WorkJob job) {
         if ((c.tickCount + c.getId()) % EVERY != 0 || !c.has(Upgrade.MAGNET) || !job.allowed() || c.isFull() || job.deposits.isEmpty()) return;
-        double r = CoglingsConfig.MAGNET_RANGE.get();
-        List<Entity> near = c.level().getEntities(c, c.getBoundingBox().inflate(r), e -> (e instanceof ItemEntity || e instanceof PackageEntity) && e.distanceToSqr(c) <= r * r && job.draws(e) && c.hasLineOfSight(e));
+        double r = range(c);
+        List<Entity> near = c.level().getEntities(c, c.getBoundingBox().inflate(r), e -> (e instanceof ItemEntity || e instanceof PackageEntity) && e.distanceToSqr(c) <= r * r && job.draws(e) && c.hasLineOfSight(e) && !(c.has(Upgrade.PRECISION_MAGNET) && isFresh(e)));
         Map<WorkJob.ItemKey, Boolean> storable = new HashMap<>();
         int n = 0;
         for (Entity e : near) {
@@ -41,6 +42,11 @@ public final class Magnet {
         }
         if (n > 0) c.playSound(SoundEvents.ITEM_PICKUP, 0.2F, 0.9F);
     }
+
+    public static int range(Cogling c) { return c.has(Upgrade.PRECISION_MAGNET) ? CoglingsConfig.PRECISION_MAGNET_RANGE.get() : CoglingsConfig.MAGNET_RANGE.get(); }
+
+    /** From that far away nothing is snatched from the feet of somebody who has only just put it down. */
+    static boolean isFresh(Entity e) { return e.tickCount < FRESH && isThrown(e); }
 
     /** Whoever threw this away can have it back. */
     static boolean isThrown(Entity e) { return e instanceof ItemEntity i && i.getOwner() instanceof Player; }

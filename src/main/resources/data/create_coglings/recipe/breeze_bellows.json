@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PBP", "LLL", "PPP"], "key": {"P": {"tag": "minecraft:planks"}, "B": {"item": "minecraft:breeze_rod"}, "L": {"item": "minecraft:leather"}}, "result": {"id": "create_coglings:breeze_bellows", "count": 1}}

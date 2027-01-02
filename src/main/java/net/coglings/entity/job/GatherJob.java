@@ -27,6 +27,8 @@ public class GatherJob extends WorkJob {
     private Entity item;
     private boolean delivering;
     private int rest, fails;
+    /** With a Precision Magnet Coil: how often it has gone closer to see what it came for, and ticks that it has waited for that to come flying. */
+    private int closer, waits;
     private final Gleaner gleaner;
     private final Bundler bundler;
     /** How far around a chest it looks, for someone whose job has no area. */
@@ -101,6 +103,7 @@ public class GatherJob extends WorkJob {
             }
             if (c.tickCount % 10 != 0) return c.status().isStationed() ? CoglingStatus.NOTHING : c.status();
             item = nearest();
+            closer = waits = 0;
             if (item == null) {
                 if (c.isCarrying()) {
                     if (bundler.waits()) return CoglingStatus.NOTHING;
@@ -112,6 +115,19 @@ public class GatherJob extends WorkJob {
             }
         }
         BlockPos place = place(item);
+        if (c.has(net.coglings.Upgrade.PRECISION_MAGNET) && draws(item) && !Magnet.isFresh(item)) { // from as far away as it can, and a step closer if it can't see it from there
+            double far = Magnet.range(c);
+            if (item.distanceTo(c) < far - 0.5 && waits < 3 * Magnet.EVERY && c.hasLineOfSight(item)) {
+                waits++;
+                c.travel().stop();
+                return CoglingStatus.WORKING;
+            }
+            while (closer < 2) switch (c.travel().near(place, closer == 0 ? Math.max(3.5, far - 1.5) : 3.5)) {
+                case MOVING -> { return CoglingStatus.WALKING; }
+                case FAILED -> { item = null; rest = Math.min(200, 20 * ++fails); return CoglingStatus.UNREACHABLE; }
+                case ARRIVED -> closer++;
+            }
+        }
         if (c.distanceToSqr(item) > 1.3 * 1.3) switch (c.travel().to(place)) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> { item = null; rest = Math.min(200, 20 * ++fails); return CoglingStatus.UNREACHABLE; }

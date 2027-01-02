@@ -68,11 +68,11 @@ final class UpgradeHints {
             case TANK -> List.of(Job.HAUL, Job.HERD);
             case BATTERY -> List.of(Job.MAINTAIN);
             case FURNACE, PRECISION_FURNACE, PRESS, SCRAP -> List.of(Job.HAUL, Job.GATHER, Job.HARVEST, Job.HERD, Job.FISH);
-            case MAGNET -> List.of(Job.GATHER, Job.HARVEST, Job.HERD);
+            case MAGNET, PRECISION_MAGNET -> List.of(Job.GATHER, Job.HARVEST, Job.HERD);
             case LAMPS -> List.of(Job.GUARD, Job.ROUTE);
             case POUCH -> List.of(Job.HAUL, Job.GATHER, Job.HARVEST, Job.HERD, Job.FISH, Job.MAINTAIN);
             case EXTENDO -> List.of(Job.OPERATE, Job.HARVEST, Job.MAINTAIN, Job.ROUTE);
-            case ARM -> List.of(Job.HAUL, Job.GATHER, Job.HARVEST, Job.HERD, Job.FISH, Job.MAINTAIN);
+            case ARM, PRECISION_ARM -> List.of(Job.HAUL, Job.GATHER, Job.HARVEST, Job.HERD, Job.FISH, Job.MAINTAIN);
             default -> List.of(job);
         };
         return use.contains(job) || other != null && use.contains(other) ? null : line("idle", ChatFormatting.GOLD, c.trade().title());

@@ -427,7 +427,7 @@ public final class Travel {
             Path path = null;
             if (!spots.isEmpty() && !adrift) {
                 long began = System.nanoTime();
-                path = c.getNavigation().createPath(spots, about);
+                path = c.parasol().find(pos, () -> c.getNavigation().createPath(spots, about));
                 turn.nanos += System.nanoTime() - began;
                 turn.again |= again;
             }

@@ -34,6 +34,9 @@ final class TossView {
         /** Where the hands were last, in case the Cogling is gone before the item lands. */
         private Vec3 hands;
 
+        /** How high it goes over the straight line, or 0 for an ordinary throw. */
+        private double lob;
+
         private Flight(Toss toss, Vec3 hands) {
             this.toss = toss;
             this.hands = hands;
@@ -47,7 +50,11 @@ final class TossView {
     static void add(Toss t) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && t.item().isEmpty() && mc.level.getEntity(t.who()) instanceof Cogling c) c.stretch(t.block());
-        if (mc.level != null && FLIGHTS.size() < MOST && !t.item().isEmpty() && mc.level.getEntity(t.who()) instanceof Cogling c) FLIGHTS.add(new Flight(t, hands(c, 1)));
+        if (mc.level != null && FLIGHTS.size() < MOST && !t.item().isEmpty() && mc.level.getEntity(t.who()) instanceof Cogling c) {
+            Flight f = new Flight(t, hands(c, 1));
+            if (c.has(net.coglings.Upgrade.PRECISION_ARM) && !t.back() && !c.travel().sees(t.block())) f.lob = net.coglings.entity.Lob.high(mc.level, c, Ships.toLocal(mc.level, t.block(), c.getEyePosition()), t.block());
+            FLIGHTS.add(f);
+        }
     }
 
     static void tick() {
@@ -82,7 +89,7 @@ final class TossView {
             if (mc.level.getEntity(f.toss.who()) instanceof Cogling c) f.hands = hands(c, pt);
             Vec3 there = Ships.drawn(mc.level, block, Vec3.atCenterOf(block), pt);
             float t = Math.min(1, (f.age + pt) / f.time), way = f.toss.back() ? 1 - t : t;
-            double high = 0.35 + 0.18 * f.hands.distanceTo(there);
+            double high = Math.max(f.lob, 0.35 + 0.18 * f.hands.distanceTo(there));
             Vec3 at = f.hands.lerp(there, way).add(0, 4 * high * way * (1 - way), 0);
             ms.pushPose();
             ms.translate(at.x - eye.x, at.y - eye.y, at.z - eye.z);

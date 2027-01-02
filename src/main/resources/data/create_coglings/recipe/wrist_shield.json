@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" B ", "LSL"], "key": {"B": {"tag": "c:plates/brass"}, "L": {"item": "minecraft:leather"}, "S": {"item": "minecraft:shield"}}, "result": {"id": "create_coglings:wrist_shield", "count": 1}}

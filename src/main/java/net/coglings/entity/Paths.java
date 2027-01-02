@@ -74,6 +74,7 @@ final class Paths extends WalkNodeEvaluator {
         searcher = Thread.currentThread();
         collision = CollisionContext.of(mob);
         heels = mob instanceof Cogling c && c.has(net.coglings.Upgrade.HEELS) && !c.isInWater() ? net.coglings.CoglingsConfig.HEELS_HEIGHT.get() : 0;
+        rails = mob instanceof Cogling c && c.has(net.coglings.Upgrade.ROLLERS) && !c.party().isIn() && Rollers.isNear(mob.level(), mob.blockPosition(), 32);
     }
 
     @Override
@@ -137,6 +138,11 @@ final class Paths extends WalkNodeEvaluator {
         return t;
     }
 
+    /** Where the search begins, when that is not where it stands. */
+    @Nullable BlockPos from;
+    /** With Rail Rollers, and rails around: then each step beside them counts as two. */
+    private boolean rails;
+
     private boolean swims() { return mob instanceof Cogling c && c.swims(); }
 
     /** For the game this means that water is a way like any other, not something to sink in. */
@@ -144,6 +150,7 @@ final class Paths extends WalkNodeEvaluator {
 
     @Override
     public Node getStart() {
+        if (from != null) return getStartNode(from);
         if (!mob.onGround()) { // half way up a ladder, not at its foot
             BlockPos in = mob instanceof Cogling c ? Climb.blockOf(c) : mob.blockPosition();
             if (Climb.is(currentContext.level(), in)) return climbNode(in.getX(), in.getY(), in.getZ());
@@ -237,6 +244,7 @@ final class Paths extends WalkNodeEvaluator {
         if (swims()) for (int by = -1; by <= 1; by += 2) if (dive(from, by) instanceof Node d) out[n++] = d;
         n = climbs(out, n, from);
         for (int i = 0; i < n; i++) if (fits(from, out[i])) out[kept++] = out[i];
+        if (rails) for (int i = 0; i < kept; i++) if (!at(out[i].x, out[i].y, out[i].z).is(net.minecraft.tags.BlockTags.RAILS)) out[i].costMalus = Math.max(out[i].costMalus, 1);
         return heels > 0 && isFloorUnder(from) && !isClimb(from) ? leaps(out, kept, from) : kept;
     }
 

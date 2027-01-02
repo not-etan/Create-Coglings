@@ -23,6 +23,7 @@ public enum Upgrade {
     MAINSPRING("precision_mainspring"), FRAME("cargo_frame"), SPEEDOMETER("crank_speedometer"), LENS("farsight_lens"), GEARS("quickstep_gears"), PLATING("brass_plating"), SOLES("grip_soles"), TANK("tank_pack"), BATTERY("battery_pack"), ROSTER("duty_roster"), JUKEBOX("pocket_jukebox"), WHISTLE("signal_whistle"), SEALS("sealed_joints"), KIT("crafting_kit"),
     MAGNET("magnet_coil"), ARM("throwing_arm"), FLYWHEEL("flywheel_drive"), HASTY("hasty_spring"), HEELS("spring_heels"), RACK("sorting_rack"), ANTENNA("link_antenna"), EXTENDO("extendo_arms"), LAMPS("lamp_belt"), TETHER("ender_tether"), CASING("sturdy_casing"), POUCH("ender_pouch"), THROTTLE("throttle_valve"), WATER_WHEEL("little_water_wheel"), ROD("lightning_rod"), TOOLBOX("crew_toolbox"),
     SPRING("mainspring"), BOILER("little_boiler"), FURNACE("belly_furnace"), PRECISION_FURNACE("precision_belly_furnace"), PRESS("hand_press"), SCRAP("scrap_hatch"),
+    ROLLERS("rail_rollers"), PARASOL("drop_parasol"), SHIELD("wrist_shield"), BELLOWS("breeze_bellows"), CAT("tin_cat"), PRECISION_MAGNET("precision_magnet_coil"), PRECISION_ARM("precision_throwing_arm"),
     // what makes a specialist. Only the id is saved, so a new one goes to the others of its group
     // guard
     BULWARK("bulwark"), RAM_PLATE("ram_plate"), WHIRLIGIG("whirligig"), LONG_BARREL("long_barrel"), WIDE_BARREL("wide_barrel"), GLUE_POT("glue_pot"),
@@ -67,7 +68,7 @@ public enum Upgrade {
     /** What each of them is made from and does the work of, or null. Specialties know upgrades, so this is only put together once somebody asks. */
     private static final class Bases {
         static final Upgrade[] OF = new Upgrade[VALUES.length];
-        static { for (Specialty s : Specialty.values()) OF[s.item.ordinal()] = s.base; OF[MAINSPRING.ordinal()] = SPRING; OF[PRECISION_FURNACE.ordinal()] = FURNACE; }
+        static { for (Specialty s : Specialty.values()) OF[s.item.ordinal()] = s.base; OF[MAINSPRING.ordinal()] = SPRING; OF[PRECISION_FURNACE.ordinal()] = FURNACE; OF[PRECISION_MAGNET.ordinal()] = MAGNET; OF[PRECISION_ARM.ordinal()] = ARM; }
     }
     /** The plain equipment that this one is made from, or the simple upgrade that a Precision one is made from. */
     @Nullable public Upgrade base() { return Bases.OF[ordinal()]; }
@@ -113,7 +114,7 @@ public enum Upgrade {
     public Upgrade rival() { return plain() == TANK ? BATTERY : plain() == BATTERY ? TANK : null; }
 
     /** What does the same work as it in another way. There is only room for one of each. */
-    private static final List<List<Upgrade>> INSTEAD = List.of(List.of(SPRING, MAINSPRING, HASTY), List.of(FURNACE, PRECISION_FURNACE), List.of(GEARS, FLYWHEEL, HEELS), List.of(FRAME, RACK));
+    private static final List<List<Upgrade>> INSTEAD = List.of(List.of(SPRING, MAINSPRING, HASTY), List.of(FURNACE, PRECISION_FURNACE), List.of(GEARS, FLYWHEEL, HEELS, ROLLERS), List.of(FRAME, RACK), List.of(MAGNET, PRECISION_MAGNET), List.of(ARM, PRECISION_ARM));
 
     /** Those it can't be together with, because they belong in the same place. */
     public List<Upgrade> others() {
@@ -143,6 +144,10 @@ public enum Upgrade {
             case JUKEBOX -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.MUSIC_RANGE));
             case MAGNET -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.MAGNET_RANGE));
             case ARM -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.ARM_RANGE));
+            case PRECISION_MAGNET -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.PRECISION_MAGNET_RANGE));
+            case PRECISION_ARM -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.PRECISION_ARM_RANGE));
+            case ROLLERS -> Component.translatable(key, Math.round(100 * CoglingsConfig.get(CoglingsConfig.ROLLERS_SPEED) - 100));
+            case BELLOWS -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.BELLOWS_RANGE));
             case FLYWHEEL -> Component.translatable(key, Math.round(100 * CoglingsConfig.get(CoglingsConfig.FLYWHEEL_SPEED) - 100));
             case HASTY -> Component.translatable(key, Math.round(100 * CoglingsConfig.get(CoglingsConfig.HASTY_SPEED) - 100), Math.round(100 - 100 * CoglingsConfig.get(CoglingsConfig.HASTY_SLOW)));
             case HEELS -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.HEELS_HEIGHT));

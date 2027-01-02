@@ -25,6 +25,8 @@ public final class Stride {
     /** Ticks under way, and ticks without getting on. */
     private int way, still;
     private double music = 1;
+    /** On a rail, with Rail Rollers. */
+    private boolean rolls;
 
     Stride(Cogling c) { this.c = c; }
 
@@ -37,6 +39,10 @@ public final class Stride {
                 if (++way % STEP == 0 && turns(way - 1) < turns() && turns() >= CoglingsConfig.FLYWHEEL_SPEED.get() && c.level() instanceof ServerLevel s) s.sendParticles(ParticleTypes.CLOUD, c.getX(), c.getY() + 0.1, c.getZ(), 3, 0.15, 0, 0.15, 0.01); // at full speed
             } else if (way > 0 && ++still >= STOP) brake();
         } else way = 0;
+        if (c.has(Upgrade.ROLLERS) && Rollers.rolls(c) != rolls) {
+            rolls = !rolls;
+            c.fitPace();
+        }
         if (c.tickCount % 5 == 0) c.fitPace();
     }
 
@@ -59,8 +65,7 @@ public final class Stride {
     public double haste() { return light() * (c.drags() ? c.knows(Talent.EASY_LOAD) ? 0.85 : 0.6 : 1); }
     /** The same with nothing to drag. */
     private double light() {
-        double plain = plain();
-        return c.party().isIn() ? plain : atMost(plain, plain * turns() * spring() * c.throttle().pace() * music);
+        return c.party().isIn() ? plain() : atMost(plain(), plain() * roll() * turns() * spring() * c.throttle().pace() * music);
     }
 
     /** What a tick on foot costs, as a share of what it costs a plain one. Speed from a wheel, a spring or lively music is paid for by the block. */
@@ -70,7 +75,10 @@ public final class Stride {
     }
 
     /** How much of its speed comes from a wheel, a spring, a valve or lively music. */
-    public double extra() { return c.party().isIn() ? 1 : light() / plain(); }
+    public double extra() { return c.party().isIn() ? 1 : light() / atMost(plain(), plain() * roll()); }
+
+    /** What wheels on a rail give costs nothing: that is what the rails are for. */
+    private double roll() { return rolls && c.has(Upgrade.ROLLERS) ? CoglingsConfig.ROLLERS_SPEED.get() : 1; }
 
     /** What the gears alone do has always counted in full, however they are set. */
     private static double atMost(double plain, double all) { return Math.min(Math.max(plain, CoglingsConfig.FASTEST_WALK.get()), all); }

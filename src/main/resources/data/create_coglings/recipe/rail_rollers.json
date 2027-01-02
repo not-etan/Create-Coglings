@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["IRI", "S S"], "key": {"I": {"tag": "c:plates/iron"}, "R": {"item": "minecraft:rail"}, "S": {"item": "create:shaft"}}, "result": {"id": "create_coglings:rail_rollers", "count": 1}}

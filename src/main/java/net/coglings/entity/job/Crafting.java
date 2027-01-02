@@ -66,6 +66,7 @@ public final class Crafting {
     private final HaulJob job;
     private final Cogling c;
     private final List<WorkPoint> packagers, benches;
+    private final Larder larder;
     private final Deque<Wanted> orders = new ArrayDeque<>();
     private Phase phase = Phase.IDLE;
     private long seen;
@@ -83,13 +84,14 @@ public final class Crafting {
     Crafting(HaulJob job, Cogling c) {
         this.job = job;
         this.c = c;
+        larder = new Larder(job, c);
         packagers = job.card.points(PointMode.TAKE);
         benches = job.card.points(PointMode.WORK); // and tables, which are for a steward
     }
 
     // ------------------------------------------------------------------------------------------------ orders
 
-    boolean isFitted() { return c.has(Upgrade.KIT) && job.card.sorts() && !packagers.isEmpty() && benches.stream().anyMatch(p -> c.level().isLoaded(p.pos()) && Bench.at(c.level(), p.pos()) != null); }
+    boolean isFitted() { return c.has(Upgrade.KIT) && job.card.sorts() && !packagers.isEmpty() && (hasStove() || benches.stream().anyMatch(p -> c.level().isLoaded(p.pos()) && Bench.at(c.level(), p.pos()) != null)); }
 
     void isHere() {
         if (c.tickCount % 20 != 0 || !isFitted()) return;
@@ -116,7 +118,48 @@ public final class Crafting {
     private int benches() {
         int all = 0;
         for (WorkPoint p : benches) if (job.usable(p.pos()) && Bench.at(c.level(), p.pos()) instanceof Bench b && b.runs(c.level(), p.pos())) all |= b.bit();
+        if (hasStove()) all |= Bench.SMOKER.bit();
+        if (isWarm()) all &= ~(Bench.FURNACE.bit() | Bench.BLAST.bit()); // those do need fuel
         return all;
+    }
+
+    // ------------------------------------------------------------------------------------------------ with a stove of its own
+
+    /** How many pieces it cooks in one go, and what its spring has to give for a tick of warmth. */
+    private static final int PAN = 8, WARMTH = 1;
+
+    private boolean hasStove() { return c.is(Specialty.CAMP_STOVE); }
+    /** Its own spring heats the stove. */
+    private boolean isWarm() { return hasStove() && c.knows(Talent.SIMMERING); }
+    /** At the pantry, without a bench. */
+    private boolean isOnStove() { return entry != null && bench != null && entry.bench() == Bench.SMOKER && hasStove() && Bench.at(c.level(), bench.pos()) != Bench.SMOKER; }
+
+    /** What there is to work with. Whoever needs no fuel has always enough of it. */
+    private List<BigItemStack> means(@Nullable UUID network) { return warm(stock(job, network)); }
+    private List<BigItemStack> warm(List<BigItemStack> l) {
+        if (!isWarm()) return l;
+        l = new ArrayList<>(l);
+        l.add(new BigItemStack(new ItemStack(net.minecraft.world.item.Items.COAL), STACK));
+        return l;
+    }
+
+    private CoglingStatus simmer() {
+        if (isWarm()) c.spend(WARMTH);
+        net.coglings.entity.Stove.burns(c, timer);
+        if (timer-- > 0) return CoglingStatus.WORKING;
+        List<ItemStack> out = new ArrayList<>();
+        ItemStack made = entry.out().copyWithCount(times * entry.out().getCount());
+        Wanted w = orders.peek();
+        made = net.coglings.entity.Stove.round(c, made, w == null ? c.getUUID() : w.player);
+        if (!made.isEmpty()) out.add(made);
+        for (ItemStack s : inBox) if (!ItemStack.isSameItemSameComponents(s, input) && s.hasCraftingRemainingItem()) out.add(s.getCraftingRemainingItem().copyWithCount(s.getCount()));
+        if (out.isEmpty()) { // everybody was hungry
+            c.load().clearContent();
+            c.loadChanged();
+            end();
+            return CoglingStatus.WORKING;
+        }
+        return done(out);
     }
 
     /** Gives it to whoever has the fewest orders and can do it. Returns what to tell the player. */
@@ -127,7 +170,7 @@ public final class Crafting {
         for (Crafting s : shops(p.level(), network)) {
             full |= s.orders.size() >= MOST_ORDERS;
             if (s.orders.size() >= MOST_ORDERS || best != null && best.orders.size() <= s.orders.size()) continue;
-            Plan plan = new Plan(Cookbook.of(s.c.level()), stock(s.job, network), s.benches(), what, count);
+            Plan plan = new Plan(Cookbook.of(s.c.level()), s.means(network), s.benches(), what, count);
             if (plan.isGood()) best = s;
             else missing = plan.missing;
         }
@@ -218,7 +261,7 @@ public final class Crafting {
 
     static List<ItemStack> fresh(HaulJob steward) {
         List<ItemStack> l = new ArrayList<>();
-        for (Crafting s : cooks(steward)) if (s.orders.size() < MOST_ORDERS) l.addAll(Dishes.fresh(s.c.level(), stock(s.job, null), s.benches()));
+        for (Crafting s : cooks(steward)) if (s.orders.size() < MOST_ORDERS) l.addAll(Dishes.fresh(s.c.level(), s.means(null), s.benches()));
         return l;
     }
 
@@ -226,15 +269,30 @@ public final class Crafting {
     @Nullable
     static UUID cook(HaulJob steward, ServerPlayer guest, ItemStack what, int count) {
         Crafting best = null;
-        for (Crafting s : cooks(steward)) if (s.orders.size() < MOST_ORDERS && (best == null || s.orders.size() < best.orders.size()) && new Plan(Cookbook.of(s.c.level()), stock(s.job, null), s.benches(), what, count).isGood()) best = s;
+        for (Crafting s : cooks(steward)) if (s.orders.size() < MOST_ORDERS && (best == null || s.orders.size() < best.orders.size()) && new Plan(Cookbook.of(s.c.level()), s.means(null), s.benches(), what, count).isGood()) best = s;
         if (best == null) return null;
         UUID id = UUID.randomUUID();
         best.orders.add(new Wanted(id, null, guest.getUUID(), guest.getGameProfile().getName(), "", best.shelf(steward), what.copyWithCount(1), count, new int[1]));
+        if (best.c.is(Specialty.RECIPE_BOX)) best.larder.remember(what);
         return id;
     }
 
     static boolean isCooking(UUID id) {
         for (var e : SHOPS.entrySet()) if (!e.getKey().isRemoved() && e.getKey().workJob() == e.getValue().job) for (Wanted w : e.getValue().orders) if (w.id.equals(id)) return true;
+        return false;
+    }
+
+    /** Somebody who watches over a network has more of this made, for its storage. */
+    public static boolean more(Cogling keeper, UUID network, ItemStack what, int count) {
+        for (Crafting s : shops(keeper.level(), network)) {
+            if (s.orders.size() >= MOST_ORDERS || !Objects.equals(s.c.getOwnerUUID(), keeper.getOwnerUUID()) || s.orders.stream().anyMatch(w -> ItemStack.isSameItemSameComponents(w.what, what))) continue;
+            int shelf = -1, n = count;
+            for (WorkPoint p : s.packagers) if (shelf < 0 && store(s.job, p, network) != null) shelf = s.job.card.points().indexOf(p);
+            while (n > 0 && !new Plan(Cookbook.of(s.c.level()), s.means(network), s.benches(), what, n).isGood()) n /= 2;
+            if (shelf < 0 || n == 0) continue;
+            s.orders.add(new Wanted(UUID.randomUUID(), null, keeper.getUUID(), "", "", shelf, what.copyWithCount(1), n, new int[1]));
+            return true;
+        }
         return false;
     }
 
@@ -253,6 +311,7 @@ public final class Crafting {
     private List<Wish> wishes() {
         if (c.is(Specialty.TALLY_BOARD)) return tally();
         if (c.is(Specialty.BLUEPRINT_ROLL)) return crew();
+        if (c.is(Specialty.RECIPE_BOX)) return larder.wishes(stock(job, null), () -> Dishes.fresh(c.level(), spare(), benches()), shelf());
         return List.of();
     }
 
@@ -282,10 +341,11 @@ public final class Crafting {
     /** What it may use for its own ideas: some leave a little of everything. */
     private List<BigItemStack> spare() {
         List<BigItemStack> l = stock(job, null);
-        if (!c.knows(Talent.KEEPS_SOME)) return l;
+        int KEPT = c.is(Specialty.RECIPE_BOX) ? Larder.LEAVES : c.knows(Talent.KEEPS_SOME) ? Crafting.KEPT : 0;
+        if (KEPT == 0) return warm(l);
         List<BigItemStack> rest = new ArrayList<>();
         for (BigItemStack b : l) if (b.count > KEPT) rest.add(new BigItemStack(b.stack, b.count - KEPT));
-        return rest;
+        return warm(rest);
     }
 
     /** The first of its marks that there is a storage behind, or -1. */
@@ -429,7 +489,7 @@ public final class Crafting {
         if (phase == Phase.IDLE && orders.isEmpty()) ahead();
         if (phase == Phase.IDLE && orders.isEmpty()) return null;
         if (phase != Phase.IDLE && phase != Phase.FETCH && phase != Phase.WAIT && !c.isCarrying()) end(); // somebody took it away
-        if (bench != null && phase != Phase.IDLE) Claims.claim(c.level(), bench.pos(), c.getUUID());
+        if (bench != null && phase != Phase.IDLE && !isOnStove()) Claims.claim(c.level(), bench.pos(), c.getUUID());
         return switch (phase) {
             case IDLE -> rest-- > 0 ? null : begin();
             case FETCH -> fetch();
@@ -450,7 +510,7 @@ public final class Crafting {
         }
         if (packagers.stream().noneMatch(p -> store(job, p, w.network) != null)) return null; // out of reach, or not loaded
         if (packagers.stream().anyMatch(p -> store(job, p, w.network) != null && job.holdsBox(p))) return null; // what was made last goes out first
-        Plan plan = new Plan(Cookbook.of(c.level()), isAhead(w) ? spare() : stock(job, w.network), benches(), w.what, w.count - w.made[0]);
+        Plan plan = new Plan(Cookbook.of(c.level()), isAhead(w) ? spare() : means(w.network), benches(), w.what, w.count - w.made[0]);
         if (!plan.isGood()) {
             if (isAhead(w)) later = c.level().getGameTime() + LATER;
             drop(Component.translatable("create_coglings.craft.ran_out", names(plan.missing)));
@@ -477,7 +537,7 @@ public final class Crafting {
 
     /** Everything for it is there already, without the steps before it. */
     private boolean isReady(Plan.Step s, UUID network) {
-        List<BigItemStack> all = new ArrayList<>(s.fuel()), stock = stock(job, network);
+        List<BigItemStack> all = new ArrayList<>(isWarm() ? List.of() : s.fuel()), stock = stock(job, network);
         for (List<BigItemStack> l : s.picks()) for (BigItemStack b : l) add(all, b.stack, b.count);
         for (BigItemStack b : all) if (stock.stream().noneMatch(t -> ItemStack.isSameItemSameComponents(t.stack, b.stack) && t.count >= b.count)) return false;
         return true;
@@ -493,7 +553,8 @@ public final class Crafting {
 
     @Nullable
     private WorkPoint free(Bench kind) {
-        for (WorkPoint p : benches) if (job.usable(p.pos()) && Bench.at(c.level(), p.pos()) == kind && kind.runs(c.level(), p.pos()) && Claims.isFree(c.level(), p.pos(), c.getUUID()) && isEmpty(kind, p.pos())) return p;
+        for (WorkPoint p : benches) if (job.usable(p.pos()) && Bench.at(c.level(), p.pos()) == kind && kind.runs(c.level(), p.pos()) && Claims.isFree(c.level(), p.pos(), c.getUUID()) && isEmpty(kind, p.pos())) if (kind != Bench.SMOKER || !isWarm()) return p;
+        if (kind == Bench.SMOKER && hasStove()) for (WorkPoint p : packagers) if (store(job, p, null) != null) return p;
         return null;
     }
 
@@ -509,7 +570,7 @@ public final class Crafting {
     /** As much of a step as goes into one package, there and back. */
     private void cut(Plan.Step s) {
         List<List<ItemStack>> rows = new ArrayList<>();
-        int most = Math.min(s.times(), STACK);
+        int most = Math.min(s.times(), isOnStove() ? c.knows(Talent.BIG_PAN) ? 2 * PAN : PAN : STACK);
         for (int k = 0; k < most; k++) {
             List<ItemStack> row = new ArrayList<>();
             for (List<BigItemStack> l : s.picks()) {
@@ -532,7 +593,7 @@ public final class Crafting {
                 if (i.hasCraftingRemainingItem()) add(back, i.getCraftingRemainingItem(), i.getCraftingRemainingItem().getCount());
             }
             if (entry.bench() == Bench.POT ? !isEven(rows.subList(0, times)) : entry.bench() != Bench.TABLE && needs.size() > 1) continue; // one kind at a time
-            for (BigItemStack f : s.fuel()) add(needs, f.stack, Plan.fuelFor(entry, f.stack, times));
+            if (!isWarm()) for (BigItemStack f : s.fuel()) add(needs, f.stack, Plan.fuelFor(entry, f.stack, times));
             if (stacks(needs) <= SLOTS && stacks(back) <= SLOTS - (entry.bench().burns() ? 3 : 0) && (entry.bench() == Bench.TABLE || times * entry.out().getCount() <= entry.out().getMaxStackSize() && times <= rows.get(0).get(0).getMaxStackSize())) break;
         }
         grids.clear();
@@ -636,11 +697,16 @@ public final class Crafting {
     }
 
     private CoglingStatus bring() {
-        if (bench == null || entry == null || Bench.at(c.level(), bench.pos()) != entry.bench() || !job.usable(bench.pos())) return giveUp();
+        if (bench == null || entry == null || Bench.at(c.level(), bench.pos()) != entry.bench() && !isOnStove() || !job.usable(bench.pos())) return giveUp();
         switch (c.travel().to(bench.pos())) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> { return giveUp(); }
             case ARRIVED -> { }
+        }
+        if (isOnStove()) {
+            phase = Phase.MAKE;
+            timer = net.coglings.entity.Stove.time(c, times);
+            return CoglingStatus.WORKING;
         }
         if (entry.bench() == Bench.TABLE) {
             phase = Phase.MAKE;
@@ -698,6 +764,7 @@ public final class Crafting {
     }
 
     private CoglingStatus make() {
+        if (isOnStove()) return simmer();
         if (timer % 8 == 0) c.act(bench.pos());
         if (timer-- > 0) return CoglingStatus.WORKING;
         List<ItemStack> out = new ArrayList<>();
@@ -770,6 +837,7 @@ public final class Crafting {
             right |= entry != null && s.is(entry.out().getItem());
             if (w != null && ItemStack.isSameItem(s, w.what)) {
                 w.made[0] += s.getCount();
+                larder.made(s);
                 c.award(w.shelf >= 0 && !isAhead(w) ? "job/cook" : "job/craft");
             }
         }
@@ -787,6 +855,7 @@ public final class Crafting {
     // ------------------------------------------------------------------------------------------------ after a restart
 
     void save(CompoundTag t) {
+        larder.save(t);
         if (!pattern.isEmpty()) t.put("Pattern", pattern.save(c.registryAccess()));
         ListTag l = new ListTag();
         for (Wanted w : orders) {
@@ -807,6 +876,7 @@ public final class Crafting {
     }
 
     void load(CompoundTag t) {
+        larder.load(t);
         pattern = ItemStack.parseOptional(c.registryAccess(), t.getCompound("Pattern"));
         orders.clear();
         for (Tag x : t.getList("Orders", Tag.TAG_COMPOUND)) {

@@ -1358,7 +1358,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         loadChanged();
     }
 
-    /** Glows through walls for a little while, for whoever looks for it in the Crew Ledger. */
+    /** Glows through walls for a little while, for whoever looks for it in the handbook. */
     public void pointOut() {
         spotted = SPOTTED;
         setGlowingTag(true);
@@ -1866,6 +1866,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (hand != InteractionHand.MAIN_HAND || player.isSpectator()) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
         boolean client = level().isClientSide;
+        if (held.getItem() instanceof HandbookItem) {
+            if (client) HandbookItem.ask.accept(this);
+            return InteractionResult.sidedSuccess(client);
+        }
         if (lost && !client && !LostCogling.adopt(this, player)) return InteractionResult.CONSUME;
         if (held.is(Tags.Items.TOOLS_WRENCH)) {
             if (!client) {

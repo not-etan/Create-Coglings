@@ -60,6 +60,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         switches.clear();
         for (Switch w : List.of(new Switch(PunchCardMenu.BUTTON_ORDER), new Switch(PunchCardMenu.BUTTON_CORNERS), new Switch(PunchCardMenu.BUTTON_SPARE))) switches.add(addRenderableWidget(w));
         rest = addRenderableWidget(new Small(leftPos + 173, topPos + ROW + 82, MORE, -1, "rest"));
+        addRenderableWidget(new Help(leftPos + 177, topPos + 5));
         shownClear = null;
         seen = null;
         refresh();
@@ -196,7 +197,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         WorkCard c = menu.card();
         g.drawString(font, title, titleLabelX, titleLabelY, 0xF4E6C2, false);
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x2C2E33, false);
-        g.drawString(font, c.calling().title(), 185 - font.width(c.calling().title()), titleLabelY, 0xFFD27F, false);
+        g.drawString(font, c.calling().title(), 175 - font.width(c.calling().title()), titleLabelY, 0xFFD27F, false);
         int y = ROW + 43;
         boolean second = hasSecondLine(c);
         if (all) y = ROW + 99; // the switches are there instead
@@ -373,6 +374,18 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
             g.drawString(font, t, x + 13, y + 1, INK, false);
         }
 
+        @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
+    }
+
+    /** In the title: opens the handbook where it explains the chosen trade. */
+    private class Help extends AbstractButton {
+        Help(int x, int y) {
+            super(x, y, 11, 11, Component.translatable("create_coglings.screen.help"));
+            setTooltip(Tooltip.create(getMessage()));
+        }
+
+        @Override public void onPress() { net.coglings.client.handbook.HandbookScreen.open(PunchCardScreen.this, menu.card().calling()); }
+        @Override protected void renderWidget(GuiGraphics g, int mx, int my, float pt) { g.drawString(font, "?", getX() + 3, getY() + 2, isHoveredOrFocused() ? 0xFFFFFF : 0xFBCC68, false); }
         @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
     }
 

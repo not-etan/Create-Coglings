@@ -65,7 +65,7 @@ public class CoglingsClient {
     public static net.minecraft.world.entity.player.Player player() { return net.minecraft.client.Minecraft.getInstance().player; }
 
     private static void setup() {
-        java.util.List<Item> items = new java.util.ArrayList<>(java.util.List.of(ModRegistry.COGLING_ITEM.get(), ModRegistry.WINDING_DOCK_ITEM.get(), ModRegistry.PUNCH_CARD.get(), ModRegistry.JOB_BOARD_ITEM.get(), ModRegistry.CREW_LEDGER.get(), ModRegistry.ORDER_PAD.get(), ModRegistry.BRASS_POLE_ITEM.get()));
+        java.util.List<Item> items = new java.util.ArrayList<>(java.util.List.of(ModRegistry.COGLING_ITEM.get(), ModRegistry.WINDING_DOCK_ITEM.get(), ModRegistry.PUNCH_CARD.get(), ModRegistry.JOB_BOARD_ITEM.get(), ModRegistry.HANDBOOK.get(), ModRegistry.ORDER_PAD.get(), ModRegistry.BRASS_POLE_ITEM.get()));
         for (net.coglings.Upgrade u : net.coglings.Upgrade.values()) items.add(u.item());
         items.addAll(java.util.List.of(net.coglings.record.Records.BLANK.get(), net.coglings.record.Records.RECORD.get()));
         items.addAll(java.util.List.of(ModRegistry.CUBBY_ITEM.get()));
@@ -77,8 +77,9 @@ public class CoglingsClient {
         net.coglings.entity.Toss.shown = TossView::add;
         net.coglings.entity.Charm.show = new CharmView();
         net.coglings.entity.MarksPacket.arrived = CardOutlines::arrived;
-        net.coglings.entity.LedgerPacket.arrived = LedgerScreen::arrived;
-        net.coglings.entity.CrewLedgerItem.open = LedgerScreen::open;
+        net.coglings.entity.LedgerPacket.arrived = net.coglings.client.handbook.HandbookScreen::arrived;
+        net.coglings.entity.HandbookItem.open = net.coglings.client.handbook.HandbookScreen::open;
+        net.coglings.entity.HandbookItem.ask = net.coglings.client.handbook.HandbookScreen::ask;
         net.coglings.order.OrderPacket.arrived = OrderScreen::arrived;
         net.coglings.order.OrderPadItem.open = OrderScreen::open;
         net.coglings.order.MenuPacket.open = MenuScreen::open;

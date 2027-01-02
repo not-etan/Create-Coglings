@@ -105,6 +105,7 @@ public class LostCogling extends Feature<NoneFeatureConfiguration> {
         if (free < bag.items.size()) bag.setItem(free, card);
         else bag.placeItemBackInInventory(card);
         p.sendSystemMessage(Component.translatable("create_coglings.cogling.found"));
+        HandbookItem.give(p);
         c.award("lost_and_found");
         return true;
     }

@@ -9,9 +9,9 @@ import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
 
 public enum PointMode implements StringRepresentable {
-    /** Colours of the first two match Create's Mechanical Arm. */
+    /** Blue and orange, as everybody calls them. */
     TAKE("take", 0x7FCDE0),
-    DEPOSIT("deposit", 0xDDC166),
+    DEPOSIT("deposit", 0xF2A23A),
     WORK("work", 0x9CCB5A),
     /** What an Operate card reacts to. */
     WATCH("watch", 0xE07A5F),

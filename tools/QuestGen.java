@@ -76,7 +76,7 @@ public class QuestGen {
         // ---- first steps, one new thing each, from the top down
         quest("cogling", 0, -6, "Wind-Up Workforce", "Step 1: build a Cogling.",
             "Coglings are small brass workers that run on a spring. Craft one and place it on the ground.",
-            "", "Hold W over a Cogling or a Punch Card to Ponder it, if you would rather watch than read.")
+            "", "You also get a Cogling Handbook. It explains everything in this chapter at more length.", "", "Hold W over a Cogling or a Punch Card to Ponder it, if you would rather watch than read.")
             .shown().icon("create_coglings:cogling").shape("gear", 2).deed("root", "Build a Cogling").gift("create:andesite_alloy", 8).xp(50).add();
         quest("wind", 0, -4.25, "Turn the Key", "Step 2: wind it up.",
             "Hold right-click on your Cogling with an empty hand. The gauge on its chest shows how far it is wound. When the spring has run down, it stops and waits for you.")
@@ -277,9 +277,9 @@ public class QuestGen {
         quest("card_rack", -3, -3, "Cards on the Table", "Keep your spare cards on the board.",
             "Set a card on the Job Board to 0 hands, and the board only keeps it. Name your cards on an anvil, and you can read on the board which is which.")
             .after("job_board").optional().icon("create_coglings:punch_card").tick("Keep a card on the Job Board").xp(50).add();
-        quest("crew_ledger", -4.5, -1.5, "Everyone Accounted For", "A book about your crew.",
-            "The Crew Ledger lists every Cogling you own: what it does, how far its spring is wound and where it is. Those that need you come first. Click a line, and that Cogling glows through walls for a while.")
-            .after("job_board").have("create_coglings:crew_ledger").xp(75).add();
+        quest("crew_ledger", -4.5, -1.5, "Everyone Accounted For", "Your whole crew on one page.",
+            "My crew, the third tab of the Cogling Handbook, lists every Cogling you own: what it does, how far its spring is wound and where it is. Those that need you come first. Click a line, and that Cogling glows through walls for a while.")
+            .after("job_board").icon("create_coglings:handbook").tick("Look at My crew in the handbook").xp(75).add();
         quest("cubby", -4.5, -3, "Home Sweet Cubby", "A bed for whoever has no work.",
             "A Cogling without a job walks up to a free Cubby within 16 blocks and tucks in. It comes out when a Job Board nearby has a card for it. Right-click the Cubby to knock it out of bed.")
             .after("crew_ledger").optional().have("create_coglings:cubby").xp(50).add();

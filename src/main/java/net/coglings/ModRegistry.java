@@ -90,7 +90,8 @@ public final class ModRegistry {
     public static final DeferredItem<BlockItem> JOB_BOARD_ITEM = ITEMS.registerSimpleBlockItem(JOB_BOARD);
     public static final DeferredItem<BlockItem> CUBBY_ITEM = ITEMS.registerSimpleBlockItem(CUBBY);
     public static final DeferredItem<BlockItem> BRASS_POLE_ITEM = ITEMS.registerSimpleBlockItem(BRASS_POLE);
-    public static final DeferredItem<net.coglings.entity.CrewLedgerItem> CREW_LEDGER = ITEMS.registerItem("crew_ledger", net.coglings.entity.CrewLedgerItem::new, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<net.coglings.entity.HandbookItem> HANDBOOK = ITEMS.registerItem("handbook", net.coglings.entity.HandbookItem::new, new Item.Properties().stacksTo(1));
+    static { ITEMS.addAlias(Coglings.id("crew_ledger"), Coglings.id("handbook")); } // the crew list is a part of the handbook now
     public static final DeferredItem<net.coglings.order.OrderPadItem> ORDER_PAD = ITEMS.registerItem("order_pad", net.coglings.order.OrderPadItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<PunchCardItem> PUNCH_CARD = ITEMS.registerItem("punch_card", PunchCardItem::new, new Item.Properties().stacksTo(16));
     public static final Map<Upgrade, DeferredItem<PartItem>> UPGRADES = new EnumMap<>(Upgrade.class);
@@ -115,12 +116,12 @@ public final class ModRegistry {
                 Cogling.setLook(s, l);
                 out.accept(s);
             }
+            out.accept(HANDBOOK.get());
             out.accept(WINDING_DOCK_ITEM.get());
             out.accept(PUNCH_CARD.get());
             out.accept(JOB_BOARD_ITEM.get());
             out.accept(CUBBY_ITEM.get());
             out.accept(BRASS_POLE_ITEM.get());
-            out.accept(CREW_LEDGER.get());
             out.accept(ORDER_PAD.get());
             for (Upgrade u : Upgrade.values()) if (u.isOfUse()) out.accept(u.item());
             net.coglings.record.Records.show(out::accept);

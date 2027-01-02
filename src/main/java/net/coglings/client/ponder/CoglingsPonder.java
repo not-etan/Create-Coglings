@@ -21,7 +21,7 @@ public class CoglingsPonder implements PonderPlugin {
             .addStoryBoard("steps", CoglingScenes::steps).addStoryBoard("maintain", CoglingScenes::maintain)
             .addStoryBoard("trades", CoglingScenes::trades).addStoryBoard("fluids", CoglingScenes::fluids).addStoryBoard("stoking", CoglingScenes::stoking);
         h.forComponents(Coglings.id("cogling")).addStoryBoard("seats", CoglingScenes::seats);
-        h.forComponents(Coglings.id("job_board"), Coglings.id("crew_ledger")).addStoryBoard("board", CoglingScenes::board);
+        h.forComponents(Coglings.id("job_board")).addStoryBoard("board", CoglingScenes::board);
         h.forComponents(Coglings.id("cubby")).addStoryBoard("cubby", CoglingScenes::cubby);
         h.forComponents(Coglings.id("cogling"), Coglings.id("punch_card")).addStoryBoard("builder", CoglingScenes::builder).addStoryBoard("rides", CoglingScenes::rides);
         h.forComponents(Coglings.id("tank_pack")).addStoryBoard("fluids", CoglingScenes::fluids);

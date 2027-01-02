@@ -1,1 +1,0 @@
-{"type": "minecraft:crafting_shapeless", "category": "misc", "ingredients": [{"item": "minecraft:book"}, {"item": "create_coglings:punch_card"}, {"tag": "c:nuggets/brass"}], "result": {"id": "create_coglings:crew_ledger", "count": 1}}

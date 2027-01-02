@@ -580,8 +580,9 @@
 		{
 			dependencies: ["4C063A0DAFD182F5"],
 			hide_until_deps_complete: true,
+			icon: { count: 1, id: "create_coglings:handbook" },
 			id: "4C0645B93FA2103B",
-			tasks: [{ id: "4C06394D1496DE20", type: "item", item: { count: 1, id: "create_coglings:crew_ledger" }, count: 1L }],
+			tasks: [{ id: "4C06394D1496DE20", type: "checkmark" }],
 			rewards: [{ id: "4C0664B5CE3A37E1", type: "xp", xp: 75 }],
 			x: -4.5d,
 			y: -1.5d

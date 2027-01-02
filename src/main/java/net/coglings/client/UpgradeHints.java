@@ -46,6 +46,7 @@ final class UpgradeHints {
         if (!u.fitsBeside(c.upgrades(), c.slots())) return line("full", ChatFormatting.GOLD, last(c).item().getDescription());
         if (!out.isEmpty() && Specialty.of(out.get(0)) != null && !sneaks && loses(c)) return loss(c, out.get(0));
         if (Specialty.of(u) instanceof Specialty s) {
+            if (!s.serves(c.trade()) && s.trades.equals(List.of(net.coglings.card.Trade.PORTER))) return line("for_porter", ChatFormatting.GOLD);
             if (!s.serves(c.trade())) return line("only_for", ChatFormatting.GOLD, s.trades.get(0).title());
             return out.isEmpty() ? line("becomes", ChatFormatting.GREEN, s.calling(c.trade())) : line("becomes_for", ChatFormatting.GREEN, s.calling(c.trade()), out.get(0).item().getDescription());
         }

@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PE", "AE", "AB"], "key": {"P": {"item": "create:rope_pulley"}, "E": {"item": "create:piston_extension_pole"}, "A": {"item": "create:andesite_alloy"}, "B": {"tag": "c:plates/brass"}}, "result": {"id": "create_coglings:folding_crane", "count": 1}}

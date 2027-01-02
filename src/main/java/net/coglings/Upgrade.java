@@ -25,9 +25,14 @@ public enum Upgrade {
     // guard
     BULWARK("bulwark"), RAM_PLATE("ram_plate"), WHIRLIGIG("whirligig"), LONG_BARREL("long_barrel"), WIDE_BARREL("wide_barrel"), GLUE_POT("glue_pot"),
     // farm, build and dig
+    SEED_DRILL("seed_drill"), COMPOST_DRUM("compost_drum"), WICKER_BASKET("wicker_basket"), FEEDING_BOTTLE("feeding_bottle"), HAND_BELL("hand_bell"), LASSO("lasso"), FISHING_NET("fishing_net"), SALVAGE_HOOK("salvage_hook"), LOG_TONGS("log_tongs"),
+    FOLDING_CRANE("folding_crane"), EARTH_SCOOP("earth_scoop"), TREASURE_COMPASS("treasure_compass"), JACKHAMMER("jackhammer"), WRECKING_BALL("wrecking_ball"), PRY_BAR("pry_bar"), MASON_CHISEL("mason_chisel"),
     // upkeep and machines
     PANTOGRAPH("pantograph"), SIGNAL_BOOK("signal_book"), LOAD_GAUGE("load_gauge"), RACING_CRANK("racing_crank"), FLYWHEEL_HUB("flywheel_hub"), FIRE_TONGS("fire_tongs"), THERMOMETER("thermometer"), TALLY_BOARD("tally_board"), BLUEPRINT_ROLL("blueprint_roll"),
     // deliver and serve
+    CATCHERS_MITT("catchers_mitt"), SORTING_SATCHEL("sorting_satchel"), HOSE_REEL("hose_reel"), PARCEL_TWINE("parcel_twine"), MAIL_GLIDER("mail_glider"), TOOL_ROLL("tool_roll"), TRAIL_COMPASS("trail_compass"), CAMP_STOVE("camp_stove"), GUIDES_FLAG("guides_flag"),
+    // medics and tide watchers
+    DOCTORS_BAG("doctors_bag"), HOT_WATER_BOTTLE("hot_water_bottle"), FLASK_SLING("flask_sling"), DIVING_BELL("diving_bell"), LIFE_RING("life_ring"),
     // transport
     ;
 

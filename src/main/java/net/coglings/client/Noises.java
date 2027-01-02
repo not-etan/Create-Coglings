@@ -55,7 +55,7 @@ public final class Noises implements Noise.Ear {
         float pitch = voice(c) * switch (n) {
             case WIND, DOCK_WIND -> 0.8F + 0.6F * c.wound(); // the tighter the spring, the higher
             case TICK, TOCK -> 1F;
-            case STEP, WORK, SWING -> 0.92F + 0.16F * c.getRandom().nextFloat(); // what is heard most should never be twice the same
+            case STEP, WORK, SWING, BLOW -> 0.92F + 0.16F * c.getRandom().nextFloat(); // what is heard most should never be twice the same
             default -> 0.97F + 0.06F * c.getRandom().nextFloat();
         };
         if (n == Noise.DEATH) mc.getSoundManager().play(new SimpleSoundInstance(n.sound(), SoundSource.NEUTRAL, volume, pitch, RandomSource.create(c.getRandom().nextLong()), c.getX(), c.getY(), c.getZ())); // it is gone before it has finished

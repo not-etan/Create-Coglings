@@ -5,15 +5,14 @@ import net.coglings.CoglingsConfig;
 import net.coglings.Upgrade;
 import net.coglings.card.Job;
 import net.coglings.card.Trade;
+import net.coglings.entity.job.GuardJob;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.Enemy;
 
 /** Breeze Bellows: a gust that blows away every monster that comes too close, to it or to whoever stands beside it. It doesn't hurt them. */
 final class Bellows {
@@ -32,7 +31,7 @@ final class Bellows {
         if (c.tension() <= cost || !(c.level() instanceof ServerLevel l)) return;
         double r = CoglingsConfig.BELLOWS_RANGE.get();
         boolean strikes = strikes();
-        List<Mob> near = l.getEntitiesOfClass(Mob.class, c.getBoundingBox().inflate(r, 1.5, r), m -> (strikes ? m instanceof Creeper k && k.getSwellDir() > 0 : isUnwelcome(m)) && m.distanceToSqr(c) <= r * r && c.hasLineOfSight(m));
+        List<Mob> near = l.getEntitiesOfClass(Mob.class, c.getBoundingBox().inflate(r, 1.5, r), m -> isUnwelcome(m) && (!strikes || m instanceof Creeper k && k.getSwellDir() > 0) && m.distanceToSqr(c) <= r * r && c.hasLineOfSight(m));
         if (near.isEmpty()) return;
         for (Mob m : near) {
             double dx = c.getX() - m.getX(), dz = c.getZ() - m.getZ();
@@ -53,6 +52,6 @@ final class Bellows {
     /** A Guard with a sword wants them right where they are, or it would only run after them. But not a creeper that is about to burst. */
     private boolean strikes() { return c.shownJob() == Job.GUARD && c.trade() != Trade.SPUDSLINGER; }
 
-    /** One that means no harm is left alone. */
-    private static boolean isUnwelcome(Mob m) { return m.isAlive() && m instanceof Enemy && !(m instanceof NeutralMob && m.getTarget() == null); }
+    /** What a guard would fight. Whoever rides in something can't be blown out of it. */
+    private boolean isUnwelcome(Mob m) { return !m.isPassenger() && GuardJob.isFoe(c, m); }
 }

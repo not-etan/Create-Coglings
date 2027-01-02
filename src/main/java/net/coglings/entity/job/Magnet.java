@@ -25,7 +25,7 @@ public final class Magnet {
     public static void tick(Cogling c, WorkJob job) {
         if ((c.tickCount + c.getId()) % EVERY != 0 || !c.has(Upgrade.MAGNET) || !job.allowed() || c.isFull() || job.deposits.isEmpty()) return;
         double r = range(c);
-        List<Entity> near = c.level().getEntities(c, c.getBoundingBox().inflate(r), e -> (e instanceof ItemEntity || e instanceof PackageEntity) && e.distanceToSqr(c) <= r * r && job.draws(e) && c.hasLineOfSight(e) && !(c.has(Upgrade.PRECISION_MAGNET) && isFresh(e)));
+        List<Entity> near = c.level().getEntities(c, c.getBoundingBox().inflate(r), e -> (e instanceof ItemEntity || e instanceof PackageEntity) && e.distanceToSqr(c) <= r * r && job.draws(e) && c.hasLineOfSight(e) && !isFresh(c, e));
         Map<WorkJob.ItemKey, Boolean> storable = new HashMap<>();
         int n = 0;
         for (Entity e : near) {
@@ -45,8 +45,8 @@ public final class Magnet {
 
     public static int range(Cogling c) { return c.has(Upgrade.PRECISION_MAGNET) ? CoglingsConfig.PRECISION_MAGNET_RANGE.get() : CoglingsConfig.MAGNET_RANGE.get(); }
 
-    /** From that far away nothing is snatched from the feet of somebody who has only just put it down. */
-    static boolean isFresh(Entity e) { return e.tickCount < FRESH && isThrown(e); }
+    /** A Precision Magnet Coil reaches far, so what somebody has only just thrown down stays where it is for a while, also for its hands. */
+    static boolean isFresh(Cogling c, Entity e) { return e.tickCount < FRESH && isThrown(e) && c.has(Upgrade.PRECISION_MAGNET); }
 
     /** Whoever threw this away can have it back. */
     static boolean isThrown(Entity e) { return e instanceof ItemEntity i && i.getOwner() instanceof Player; }

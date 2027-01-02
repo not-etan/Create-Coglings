@@ -115,7 +115,7 @@ public class GatherJob extends WorkJob {
             }
         }
         BlockPos place = place(item);
-        if (c.has(net.coglings.Upgrade.PRECISION_MAGNET) && draws(item) && !Magnet.isFresh(item)) { // from as far away as it can, and a step closer if it can't see it from there
+        if (c.has(net.coglings.Upgrade.PRECISION_MAGNET) && draws(item)) { // from as far away as it can, and a step closer if it can't see it from there
             double far = Magnet.range(c);
             if (item.distanceTo(c) < far - 0.5 && waits < 3 * Magnet.EVERY && c.hasLineOfSight(item)) {
                 waits++;
@@ -182,7 +182,7 @@ public class GatherJob extends WorkJob {
     boolean wanted(Entity e) {
         if (e instanceof ExperienceOrb o && !gleaner.isLitter(o)) return false;
         ItemStack s = stack(e);
-        return e.isAlive() && !s.isEmpty() && !(e instanceof ItemEntity i && i.hasPickUpDelay()) && !e.isPassenger() && (bundler.packs(s) ? bundler.hasRoom(s, Bundler.loser(c, e)) : c.roomFor(s) > 0) && (filter.test(c.level(), s) || !Bundler.loser(c, e).isEmpty());
+        return e.isAlive() && !s.isEmpty() && !(e instanceof ItemEntity i && i.hasPickUpDelay()) && !e.isPassenger() && !Magnet.isFresh(c, e) && (bundler.packs(s) ? bundler.hasRoom(s, Bundler.loser(c, e)) : c.roomFor(s) > 0) && (filter.test(c.level(), s) || !Bundler.loser(c, e).isEmpty());
     }
 
     @Override boolean draws(Entity e) { return wanted(e) && Magnet.isAround(this, e, 0, 2); }

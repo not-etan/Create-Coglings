@@ -66,7 +66,8 @@ final class Picnic {
             long fed = FED.getOrDefault(p.getUUID(), 0L);
             if (now < fed && fed - now <= REST) continue; // a clock that was set back doesn't count
             ItemStack best = likes.getOrDefault(p.getUUID(), ItemStack.EMPTY);
-            boolean hungry = p.getFoodData().getFoodLevel() <= HUNGRY, lunch = !best.isEmpty() && c.knows(Talent.FAVOURITES) && p.getInventory().countItem(best.getItem()) < LUNCH / 2;
+            int packs = Math.min(LUNCH, best.getMaxStackSize()); // one slot and no more: sixteen cakes would fill every pocket
+            boolean hungry = p.getFoodData().getFoodLevel() <= HUNGRY, lunch = !best.isEmpty() && c.knows(Talent.FAVOURITES) && p.getInventory().countItem(best.getItem()) < (packs + 1) / 2;
             if (!hungry && !lunch) continue;
             if (stock == null) stock = Crafting.stock(job, null);
             boolean there = !best.isEmpty() && count(stock, best) > 0;
@@ -76,7 +77,7 @@ final class Picnic {
             var food = best.get(DataComponents.FOOD);
             int n = food == null || food.nutrition() <= 0 ? 1 : Math.clamp(Math.ceilDiv(20 - p.getFoodData().getFoodLevel(), food.nutrition()), 1, MOST);
             if (c.knows(Talent.SECOND_PLATE)) n *= 2;
-            if (lunch && there) n = Math.max(n, LUNCH - p.getInventory().countItem(best.getItem()));
+            if (lunch && there) n = Math.max(hungry ? n : 0, packs - p.getInventory().countItem(best.getItem()));
             if (there) n = Math.min(n, count(stock, best));
             served(p); // nobody else needs to come, and if this comes to nothing it asks again in a while
             serving.bring(p, best, n);

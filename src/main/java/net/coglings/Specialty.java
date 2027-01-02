@@ -51,7 +51,7 @@ public enum Specialty {
     // deliver and serve
     CATCHERS_MITT(Upgrade.CATCHERS_MITT, null, List.of(Trade.HAULER, Trade.POSTIE, Trade.DECKHAND), Talent.SPRING_STEP, Talent.HIGH_BALL, Talent.FAR_THROW, Talent.IN_STRIDE, Talent.TEACHER, Talent.GOOD_RHYTHM, Talent.FIELD_CATCH),
     SORTING_SATCHEL(Upgrade.SORTING_SATCHEL, null, List.of(Trade.HAULER, Trade.POSTIE, Trade.DECKHAND, Trade.STEWARD, Trade.MERCHANT), Talent.DEEP_POCKETS, Talent.LIGHT_WAY_BACK, Talent.TWO_STOPS, Talent.SHORT_WAY, Talent.TEACHER, Talent.TIDY, Talent.PUTS_RIGHT),
-    HOSE_REEL(Upgrade.HOSE_REEL, Upgrade.TANK, List.of(Trade.HAULER, Trade.RUNNER, Trade.DECKHAND), Talent.STRONG_PUMP, Talent.LIGHT_WAY_BACK, Talent.BIG_TANK, Talent.WIDE_NOZZLE, Talent.TEACHER, Talent.FIRE_BUCKET, Talent.HOSE),
+    HOSE_REEL(Upgrade.HOSE_REEL, Upgrade.TANK, List.of(Trade.HAULER, Trade.RUNNER, Trade.DECKHAND, Trade.HERDER), Talent.STRONG_PUMP, Talent.LIGHT_WAY_BACK, Talent.BIG_TANK, Talent.WIDE_NOZZLE, Talent.TEACHER, Talent.FIRE_BUCKET, Talent.HOSE),
     PARCEL_TWINE(Upgrade.PARCEL_TWINE, null, List.of(Trade.POSTIE), Talent.QUICK_KNOT, Talent.EXPRESS, Talent.TWO_PARCELS, Talent.ADDRESS_BOOK, Talent.TEACHER, Talent.TIDY, Talent.UNPACKS),
     MAIL_GLIDER(Upgrade.MAIL_GLIDER, null, List.of(Trade.POSTIE), Talent.TAILWIND, Talent.EXPRESS, Talent.MAIL_DROP, Talent.CLEAR_VIEW, Talent.TEACHER, Talent.AIR_RESCUE, Talent.LONG_FLIGHT),
     TOOL_ROLL(Upgrade.TOOL_ROLL, null, List.of(Trade.PORTER), Talent.DEEP_POCKETS, Talent.WHETSTONE, Talent.BOTH_HANDS, Talent.JUST_IN_TIME, Talent.FIELD_REPAIRS, Talent.HELPING_HAND, Talent.FIRST_AID),

@@ -28,7 +28,7 @@ final class YardJob extends WorkJob {
     private static final int HANDS = 12, WAY = 100;
     private static final double NEAR = 12;
     /** How near it has to be to somebody's key, what it winds in a tick, when it starts, and when they are wound. */
-    private static final double KEY = 3, LOW = 0.7, ENOUGH = 0.95;
+    private static final double KEY = 3, LONG = 10, LOW = 0.7, ENOUGH = 0.95;
     private static final int TURN = 60, HEARD = 24, TOLD = 64, RUSH = 400, MENDS = 40, MEND_COST = 40;
     private final java.util.Map<Yards.Berth, Yards.State> was = new java.util.HashMap<>();
     @Nullable private Yards.Berth berth;
@@ -78,6 +78,8 @@ final class YardJob extends WorkJob {
     @Nullable private static Cogling pilot(ServerLevel level, Yards.Berth b) { return b.pilot() != null && level.getEntity(b.pilot()) instanceof Cogling o && o.isAlive() ? o : null; }
 
     @Nullable private Cogling key;
+    /** Those it can't walk up to. */
+    private final java.util.Set<java.util.UUID> high = new java.util.HashSet<>();
 
     /** With nobody to wave to it goes round with its Starting Handle. */
     @Nullable
@@ -86,14 +88,20 @@ final class YardJob extends WorkJob {
         for (Yards.Berth b : all) {
             if (!b.isIn() || !(pilot(level, b) instanceof Cogling o)) continue;
             double share = o.tension() / (double) o.maxTension();
-            if (share >= (o == key ? ENOUGH : LOW) || c.travel().isAvoided(o.blockPosition())) continue;
+            if (share >= (o == key ? ENOUGH : LOW)) continue;
+            boolean up = high.contains(o.getUUID());
+            if (up && c.travel().isAvoided(b.at) && c.distanceToSqr(o) > LONG * LONG) continue;
             key = o;
             b.winds(level.getGameTime());
             c.setAt(Component.translatable("create_coglings.goggles.winds_driver", o.getDisplayName()));
-            if (c.distanceToSqr(o) > KEY * KEY) switch (c.travel().near(o.blockPosition(), KEY)) {
+            if (!up && c.distanceToSqr(o) > KEY * KEY) switch (c.travel().near(o.blockPosition(), KEY)) {
                 case MOVING -> { return CoglingStatus.WALKING; }
-                case FAILED -> { continue; }
+                case FAILED -> up = high.add(o.getUUID());
                 case ARRIVED -> { }
+            }
+            if (up && c.distanceToSqr(o) > LONG * LONG) switch (c.travel().near(b.at, KEY)) { // aboard of a ship that lies too high: with a long shaft from the quay
+                case MOVING -> { return CoglingStatus.WALKING; }
+                case FAILED, ARRIVED -> { continue; }
             }
             c.travel().stop();
             c.faceTo(o.position());
@@ -108,6 +116,7 @@ final class YardJob extends WorkJob {
             return CoglingStatus.WORKING;
         }
         key = null;
+        if (c.tickCount % 200 == 0) high.clear();
         return null;
     }
 

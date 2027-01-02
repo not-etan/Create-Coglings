@@ -24,6 +24,7 @@
 - Paver, a new trade: turns a way you walked into a road, with lamps beside it and small bridges
 - Yardmaster, a new trade: gives each car, boat or ship that comes to a shared stop a free berth, where its cargo is loaded and unloaded faster
 - A ship that leaves a quay the way it came turns round on the spot, away from the quay, and no longer gets stuck on it
+- Crew that gets pushed onto another ship goes back to its own
 - Gardener, a new trade: sweeps snow off paths, mends trampled fields, replants flower beds and feeds a Composter
 - Polisher, a new trade: scrapes copper clean, or down to the age you like, and waxes it
 - Wrecker, a new trade: takes down what a Schematic shows and sorts the blocks into chests
@@ -135,7 +136,7 @@
 - Saplings are no longer cut as if they were ripe crops
 - New display settings: `wornItems`, `holidayHats`, `duckAndCover`
 - Coglings can be named without a name tag, at the top of the screen where you choose a look
-- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 81 quests. It opens with six first steps, and the rest turns up as you go. Setting: `questChapter`
+- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 85 quests. It opens with six first steps, and the rest turns up as you go. Setting: `questChapter`
 - Coglings can be heard: the key ratchets up as the spring tightens, a low spring ticks slower and slower until it runs down, a new card is greeted, a name is celebrated, and one that can't do its job asks "mwah?"
 - Three new Ponder scenes: jobs that are done in an area, feeding Blaze Burners, and Coglings as Stock Keepers and train conductors. The guide covers them too
 - A pilot that is picked up at the helm puts the controls back to rest, so the ship no longer goes on without it

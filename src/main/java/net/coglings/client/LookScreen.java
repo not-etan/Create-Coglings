@@ -481,6 +481,21 @@ public class LookScreen extends AbstractContainerScreen<LookMenu> {
         }
     }
 
+    /** A name that is too long is written smaller where whole pixels of the window allow it, and cut off only if that is not enough. */
+    private void caption(GuiGraphics g, Component title, int middle, int y, int color) {
+        int room = WIDTH - 3, gui = (int) minecraft.getWindow().getGuiScale();
+        float size = 1;
+        if (font.width(title) > room && gui > 2) size = (gui - 1F) / gui;
+        if (font.width(title) * size > room && gui > 4) size = (gui - 2F) / gui;
+        String t = title.getString();
+        if (font.width(t) * size > room) t = font.plainSubstrByWidth(t, (int) (room / size) - 6).stripTrailing() + "\u2026";
+        g.pose().pushPose();
+        g.pose().translate(middle - Math.round(font.width(t) * size / 2 * gui) / (float) gui, y + Math.round((1 - size) * 4 * gui) / (float) gui, 0);
+        g.pose().scale(size, size, 1);
+        g.drawString(font, t, 0, 0, color);
+        g.pose().popPose();
+    }
+
     /** One look, set or part to choose. */
     private class Tile extends AbstractButton {
         private final Choice what;
@@ -516,8 +531,7 @@ public class LookScreen extends AbstractContainerScreen<LookMenu> {
             g.fill(x + 1, y + 1, x + width - 1, y + 14, 0xFF33363B);
             if (chosen) g.fill(x + 1, y + 1, x + width - 1, y + PICTURE, 0x40FBCC68);
             stand(g, actors.get(actor), x + 1, y + 1, width - 2, PICTURE - 1, 205, page.slot, page.slot == null ? 36 : 44);
-            String t = font.width(what.title) > WIDTH - 2 ? font.plainSubstrByWidth(what.title.getString(), WIDTH - 8).stripTrailing() + "\u2026" : what.title.getString();
-            g.drawCenteredString(font, t, x + width / 2, y + HEIGHT - 9, chosen ? GOLD : CREAM);
+            caption(g, what.title, x + width / 2, y + HEIGHT - 9, chosen ? GOLD : CREAM);
             if (chosen || isHoveredOrFocused()) g.renderOutline(x, y, width, height, chosen ? CHOSEN : HOVER);
         }
 

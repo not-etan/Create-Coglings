@@ -29,6 +29,9 @@ public final class Pace {
         c.level().playSound(null, c.blockPosition(), SoundEvents.SLIME_JUMP_SMALL, SoundSource.NEUTRAL, 0.15F, 1.7F);
     }
 
+    /** While somebody else has a reason for it, who says so once a second. */
+    void hurry() { quicken(WHILE); }
+
     private void quicken(int ticks) {
         boolean was = until >= 0;
         until = Math.max(until, c.level().getGameTime() + ticks);

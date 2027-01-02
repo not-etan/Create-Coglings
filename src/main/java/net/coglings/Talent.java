@@ -50,6 +50,8 @@ public enum Talent {
     WHETSTONE(() -> Items.GRINDSTONE), SAFETY_LINE(() -> Items.LEAD), TEA_BREAK(() -> AllItems.BUILDERS_TEA.get()),
     HOT_SERVICE(() -> Items.RABBIT_STEW), ROOM_SERVICE(() -> Items.BELL), SECOND_PLATE(() -> Items.PUMPKIN_PIE), FAVOURITES(() -> Items.CAKE),
     KNOWS_EVERYONE(() -> Items.PLAYER_HEAD), REGULAR(() -> Items.POPPY), BARGAIN_HUNTER(() -> Items.EMERALD), WANDERERS(() -> Items.LEAD), TWO_PRICES(() -> Items.ENCHANTED_BOOK),
+    USE_IT_UP(() -> Items.MELON), DISH_OF_THE_DAY(() -> Items.SUSPICIOUS_STEW), FULL_MENU(() -> Items.WRITABLE_BOOK),
+    FORECAST(() -> Items.RECOVERY_COMPASS), MORNING_REPORT(() -> Items.PAPER), RUSH_ORDER(() -> Items.MINECART), SHARP_EYE(() -> Items.ENDER_EYE), HAS_IT_MADE(() -> Items.CRAFTING_TABLE),
     // transport
     ;
 

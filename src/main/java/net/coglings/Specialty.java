@@ -40,10 +40,12 @@ public enum Specialty {
     MAIL_GLIDER(Upgrade.MAIL_GLIDER, null, List.of(Trade.POSTIE), Talent.TAILWIND, Talent.EXPRESS, Talent.MAIL_DROP, Talent.CLEAR_VIEW, Talent.TEACHER, Talent.AIR_RESCUE, Talent.LONG_FLIGHT),
     TOOL_ROLL(Upgrade.TOOL_ROLL, null, List.of(Trade.PORTER), Talent.DEEP_POCKETS, Talent.WHETSTONE, Talent.BOTH_HANDS, Talent.JUST_IN_TIME, Talent.FIELD_REPAIRS, Talent.HELPING_HAND, Talent.FIRST_AID),
     TRAIL_COMPASS(Upgrade.TRAIL_COMPASS, null, List.of(Trade.PORTER), Talent.GOOD_PACE, Talent.SAFETY_LINE, Talent.TORCH_BEARER, Talent.OLD_CAMPS, Talent.WATCHFUL, Talent.HELPING_HAND, Talent.GLOWING_TRAIL),
-    CAMP_STOVE(Upgrade.CAMP_STOVE, Upgrade.KIT, List.of(Trade.PORTER), Talent.QUICK_FLAME, Talent.WELL_SEASONED, Talent.BIG_PAN, Talent.SIMMERING, Talent.PASS_IT_ROUND, Talent.HELPING_HAND, Talent.WARM_STOVE),
+    CAMP_STOVE(Upgrade.CAMP_STOVE, Upgrade.KIT, List.of(Trade.PORTER, Trade.COOK), Talent.QUICK_FLAME, Talent.WELL_SEASONED, Talent.BIG_PAN, Talent.SIMMERING, Talent.PASS_IT_ROUND, Talent.HELPING_HAND, Talent.WARM_STOVE),
     GUIDES_FLAG(Upgrade.GUIDES_FLAG, null, List.of(Trade.RUNNER), Talent.GOOD_PACE, Talent.TEA_BREAK, Talent.PATIENT, Talent.STORYTELLER, Talent.WATCHFUL, Talent.TEACHER, Talent.TOUR_GROUP),
     PICNIC_BASKET(Upgrade.PICNIC_BASKET, null, List.of(Trade.STEWARD), Talent.HOT_SERVICE, Talent.WELL_SEASONED, Talent.ROOM_SERVICE, Talent.SECOND_PLATE, Talent.TEACHER, Talent.HELPING_HAND, Talent.FAVOURITES),
     BRASS_SCALES(Upgrade.BRASS_SCALES, null, List.of(Trade.MERCHANT), Talent.KNOWS_EVERYONE, Talent.REGULAR, Talent.BARGAIN_HUNTER, Talent.WANDERERS, Talent.TEACHER, Talent.ALARM, Talent.TWO_PRICES),
+    RECIPE_BOX(Upgrade.RECIPE_BOX, Upgrade.KIT, List.of(Trade.COOK), Talent.USE_IT_UP, Talent.WELL_SEASONED, Talent.DISH_OF_THE_DAY, Talent.NIGHT_SHIFT, Talent.TEACHER, Talent.TIDY, Talent.FULL_MENU),
+    STOCK_SLATE(Upgrade.STOCK_SLATE, null, List.of(Trade.STOCK_KEEPER), Talent.FORECAST, Talent.MORNING_REPORT, Talent.RUSH_ORDER, Talent.SHARP_EYE, Talent.TEACHER, Talent.HELPING_HAND, Talent.HAS_IT_MADE),
     // transport
     ;
 

@@ -21,7 +21,9 @@ import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 
 /** A Camp Stove on the back of someone who comes along: whenever its player rests, it cooks the raw food in its arms, piece by piece. Its spring heats the stove, so there is no fuel, and it is no cheaper than walking. */
 public final class Stove {
-    private static final int TIME = 200, WARM = 4, NEAR = 8, HUNGRY = 14;
+    private static final int TIME = 200, WARM = 4, NEAR = 8, HUNGRY = 14, CHEWS = 600;
+    /** Until when somebody is busy with the piece they got. */
+    private static final java.util.Map<java.util.UUID, Long> CHEWING = new java.util.HashMap<>();
     private final Cogling c;
     private int timer;
     /** Found nothing raw the last time it looked. */
@@ -47,6 +49,16 @@ public final class Stove {
         c.spend(quick ? 2 : 1);
         timer++;
         ServerLevel l = (ServerLevel) c.level();
+        burns(c, timer);
+        if (timer < (rests ? 1 : 2) * (quick ? TIME * 3 / 5 : TIME)) return; // on the way it takes twice as long
+        timer = 0;
+        int pieces = c.knows(Talent.BIG_PAN) ? 2 : 1, at = raw(0);
+        for (int i = 0; i < pieces && at >= 0; i++, at = raw(at)) cook(l, p, at);
+    }
+
+    /** Smoke, and warmth for whoever stands by it. */
+    public static void burns(Cogling c, int timer) {
+        ServerLevel l = (ServerLevel) c.level();
         if (timer % 10 == 0) {
             Vec3 back = c.position().add(Vec3.directionFromRotation(0, c.yBodyRot).scale(-0.4));
             l.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, back.x, back.y + 0.9, back.z, 0, 0, 0.5, 0, 0.08);
@@ -55,10 +67,27 @@ public final class Stove {
         }
         if (timer % 40 == 0 && c.knows(Talent.WARM_STOVE)) for (Player o : l.getEntitiesOfClass(Player.class, c.getBoundingBox().inflate(WARM), o -> !o.isSpectator() && Cogling.isFriend(l, c.getOwnerUUID(), o)))
             if (o.getHealth() < o.getMaxHealth()) o.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, false, true)); // a beat of it takes 50 ticks
-        if (timer < (rests ? 1 : 2) * (quick ? TIME * 3 / 5 : TIME)) return; // on the way it takes twice as long
-        timer = 0;
-        int pieces = c.knows(Talent.BIG_PAN) ? 2 : 1, at = raw(0);
-        for (int i = 0; i < pieces && at >= 0; i++, at = raw(at)) cook(l, p, at);
+    }
+
+    /** For a cook who works with it at the pantry: how long so many pieces take. */
+    public static int time(Cogling c, int pieces) { return (c.knows(Talent.QUICK_FLAME) ? TIME * 3 / 5 : TIME) * Math.ceilDiv(pieces, c.knows(Talent.BIG_PAN) ? 2 : 1); }
+
+    private static boolean isChewing(Player p) {
+        long left = CHEWING.getOrDefault(p.getUUID(), 0L) - p.level().getGameTime();
+        return left > 0 && left <= CHEWS;
+    }
+
+    /** Somebody hungry nearby gets a piece right away. Returns what is left. */
+    public static ItemStack round(Cogling c, ItemStack out, java.util.UUID but) {
+        if (c.knows(Talent.PASS_IT_ROUND)) for (Player o : c.level().getEntitiesOfClass(Player.class, c.getBoundingBox().inflate(NEAR), o -> !o.isSpectator() && !o.hasInfiniteMaterials() && !o.getUUID().equals(but) && o.getFoodData().getFoodLevel() <= HUNGRY && !isChewing(o) && Cogling.isFriend(c.level(), c.getOwnerUUID(), o))) {
+            if (out.isEmpty()) break;
+            ItemStack one = out.copyWithCount(1);
+            if (!o.getInventory().add(one)) continue;
+            CHEWING.put(o.getUUID(), c.level().getGameTime() + CHEWS);
+            c.toss(o.blockPosition(), out.copyWithCount(1), false);
+            out.shrink(1);
+        }
+        return out;
     }
 
     /** Whoever eats beside a stove with good seasoning feels better for it. */
@@ -92,9 +121,10 @@ public final class Stove {
         c.loadChanged();
         l.playSound(null, c.blockPosition(), SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.NEUTRAL, 0.15F, 1.8F);
         c.mastery().learn(Job.HAUL);
-        if (c.knows(Talent.PASS_IT_ROUND)) for (Player o : l.getEntitiesOfClass(Player.class, c.getBoundingBox().inflate(NEAR), o -> !o.isSpectator() && !o.hasInfiniteMaterials() && o.getFoodData().getFoodLevel() <= HUNGRY && Cogling.isFriend(l, c.getOwnerUUID(), o))) {
+        if (c.knows(Talent.PASS_IT_ROUND)) for (Player o : l.getEntitiesOfClass(Player.class, c.getBoundingBox().inflate(NEAR), o -> !o.isSpectator() && !o.hasInfiniteMaterials() && o.getFoodData().getFoodLevel() <= HUNGRY && !isChewing(o) && Cogling.isFriend(l, c.getOwnerUUID(), o))) {
             ItemStack shown = out.copy();
             if (!o.getInventory().add(out)) continue;
+            CHEWING.put(o.getUUID(), l.getGameTime() + CHEWS);
             c.toss(o.blockPosition(), shown, false);
             if (out.isEmpty()) return;
         }

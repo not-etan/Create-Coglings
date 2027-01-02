@@ -1,5 +1,10 @@
 package net.coglings.entity.job;
 
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.logistics.filter.FilterItem;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import java.util.concurrent.ConcurrentHashMap;
 import java.lang.reflect.Method;
@@ -8,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.coglings.Coglings;
+import net.coglings.Specialty;
+import net.coglings.Talent;
 import net.coglings.CoglingsConfig;
 import net.coglings.card.PointMode;
 import net.coglings.card.PunchCardItem;
@@ -18,6 +25,7 @@ import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
 import net.coglings.entity.Logbook;
 import net.coglings.entity.Orders;
+import net.coglings.entity.Roll;
 import net.coglings.entity.Steps;
 import net.coglings.machine.Dial;
 import net.coglings.machine.Dials;
@@ -50,10 +58,10 @@ import net.neoforged.neoforge.common.util.TriState;
  */
 public class OperateJob extends WorkJob {
     public static final TagKey<Block> IGNORED = TagKey.create(Registries.BLOCK, Coglings.id("not_operable"));
-    /** What to do at a station. Without a dial: click it. */
+    /** What to do at a station. Without a dial: click it, or give it the filter of the model. */
     private record Task(WorkPoint at, @Nullable Dial dial, @Nullable Setting to, int which) {}
 
-    private static final int LOOK_EVERY = 5, FINISH = 8, GRACE = 60, TRIES = 40, STEP_ASIDE = 60;
+    private static final int FILTER = 2, FAR = 16, LOOK_EVERY = 5, FINISH = 8, GRACE = 60, TRIES = 40, STEP_ASIDE = 60;
     private static final long LONG_AGO = Long.MIN_VALUE / 4;
     private final int number, marks;
     /** For cards that work in order; empty otherwise. */
@@ -90,6 +98,18 @@ public class OperateJob extends WorkJob {
         settleAt(null);
     }
 
+    @Override
+    public void save(CompoundTag t) {
+        if (model > 0) t.putInt("Model", model);
+        if (isRolled()) t.put("Roll", order.roll().save());
+    }
+
+    @Override
+    public void load(CompoundTag t) {
+        model = Math.clamp(t.getInt("Model"), 0, Math.max(0, work.size() - 1));
+        if (t.contains("Roll")) kept = t.getCompound("Roll");
+    }
+
     private void drop() {
         if (task != null && !task.at.pos().equals(stand)) Claims.release(c.level(), task.at.pos(), c.getUUID());
         task = null;
@@ -111,12 +131,14 @@ public class OperateJob extends WorkJob {
     @Override
     public Component sees() {
         if (lookout == null || order == null) return Component.empty();
+        if (watch != null && watch.last != null && c.is(Specialty.LOAD_GAUGE) && isRolled()) return Component.translatable("create_coglings.goggles.load" + (order.roll().lowered() > 0 ? "_low" : ""), Math.round(watch.last.stress()), Math.round(watch.last.capacity()), order.roll().lowered());
         return Component.translatable("create_coglings.goggles.signal", Words.name(c.level(), lookout), order.signal());
     }
 
     /** Every tick, also on the way to a dock: a bell rings for only a second. */
     @Override
     public void observe() {
+        if (c.tickCount % 10 == 0 && copies()) findModel();
         if (lookout == null) return;
         ServerLevel level = (ServerLevel) c.level();
         long now = level.getGameTime();
@@ -138,14 +160,166 @@ public class OperateJob extends WorkJob {
             look = 0;
             if (task != null && !started) drop(); // chosen for the order before
         }
+        if (stages.isEmpty()) roll(level, now);
     }
+
+    // ------------------------------------------------------------------------------------------------ each machine by itself
+
+    @Nullable private LoadWatch watch;
+    @Nullable private CompoundTag kept;
+    private long rolled = Long.MIN_VALUE;
+
+    private boolean isRolled() { return order != null && order.roll().isRuled(c.level().getGameTime()); }
+
+    /** A Signal Book or a Load Gauge: not one order for all of them, but one for each. */
+    private void roll(ServerLevel level, long now) {
+        Roll roll = order.roll();
+        boolean book = c.is(Specialty.SIGNAL_BOOK), gauge = !book && c.is(Specialty.LOAD_GAUGE) && now % 20 == 0 && ticking(lookout.pos()) && level.getBlockEntity(lookout.pos()) instanceof KineticBlockEntity;
+        if (book || gauge) {
+            if (kept != null) roll.load(kept);
+            boolean fresh = kept == null && !roll.isRuled(now);
+            kept = null;
+            if (roll.rule(now, c.getUUID(), work.size())) {
+                if (book) call(roll, now, fresh);
+                else {
+                    if (watch == null) watch = new LoadWatch(c);
+                    watch.second(Shafts.at(level, lookout.pos(), null), roll, work, task == null && work.stream().allMatch(p -> want(p) == null));
+                }
+            }
+        }
+        if (roll.changed() != rolled && roll.isRuled(now)) {
+            rolled = roll.changed();
+            settled.clear();
+            look = 0;
+            if (task != null && !started) drop();
+        }
+    }
+
+    /** The signal is a number, and that machine on the card is meant. On a card that follows the signal it can also mean so many of them. */
+    private void call(Roll roll, long now, boolean fresh) {
+        int n = order.steadySignal();
+        if (n == 0 && c.knows(Talent.GOOD_MEMORY)) return;
+        boolean many = card.signal() == WorkCard.FOLLOW && c.knows(Talent.FIRST_TO_LAST);
+        for (int i = 0; i < work.size(); i++) roll.set(i, (many ? i < n : i + 1 == n) ? 0 : Roll.LOW, now, fresh);
+    }
+
+    private boolean isOn(WorkPoint p) { return isRolled() ? order.roll().level(work.indexOf(p)) < Roll.LOW : order.isOn(); }
+    private long since(WorkPoint p) { return isRolled() ? order.roll().since(work.indexOf(p)) : order.since(); }
+
+    // ------------------------------------------------------------------------------------------------ with a Pantograph
+
+    /** How a machine is set, filter and all. */
+    private record Look(@Nullable Setting at, ItemStack filter) {
+        boolean isLike(Look o) { return java.util.Objects.equals(at, o.at) && ItemStack.matches(filter, o.filter); }
+    }
+
+    /** Which of the marks the others are set like. */
+    private int model;
+    private final Map<BlockPos, Look> looks = new HashMap<>();
+    @Nullable private Look goal;
+
+    /** The first machine on the card is the model for all others of its kind. */
+    private boolean copies() { return stages.isEmpty() && work.size() > 1 && c.is(Specialty.PANTOGRAPH); }
+
+    private boolean isThere(WorkPoint p) { return ticking(p.pos()) && c.isWhereMarked(p.pos()); }
+
+    private Look lookAt(WorkPoint p) {
+        ServerLevel level = (ServerLevel) c.level();
+        Dial d = p.settings().isEmpty() ? null : Dials.of(level, p.pos(), p.settings().get(0));
+        FilteringBehaviour f = c.knows(Talent.FILTER_COPY) ? BlockEntityBehaviour.get(level, p.pos(), FilteringBehaviour.TYPE) : null;
+        return new Look(d == null || d.isTurn() ? null : d.read(level, p.pos(), p.side(), p.settings().get(0)), f == null ? ItemStack.EMPTY : f.getFilter(p.side()).copyWithCount(Math.max(1, f.count)));
+    }
+
+    private void findModel() {
+        if (!c.knows(Talent.LAST_TOUCH)) model = 0;
+        else for (int i = 0; i < work.size(); i++) {
+            WorkPoint p = work.get(i);
+            if (!isThere(p) || started && p == task.at) continue;
+            Dial d = p.settings().isEmpty() ? null : Dials.of(c.level(), p.pos(), p.settings().get(0));
+            if (d != null && (d.isHeld(c.level(), p.pos()) || d.isBusy(c.level(), p.pos()))) continue; // until it is let go
+            Look now = lookAt(p), was = looks.put(p.pos().immutable(), now);
+            if (was != null && !was.isLike(now)) model = i;
+        }
+        WorkPoint m = work.get(model);
+        if (!isThere(m)) return;
+        Look now = lookAt(m);
+        if (goal != null && goal.isLike(now)) return;
+        goal = now;
+        settled.clear();
+        look = 0;
+        if (task != null && !started) drop();
+    }
+
+    @Nullable
+    private Task copy(ServerLevel level, WorkPoint p, long now) {
+        WorkPoint m = work.get(model);
+        BlockPos pos = p.pos();
+        if (p.equals(m) || !isThere(m) || lookout != null && !order.isOn() || yielded.getOrDefault(pos, 0L) > now || level.getBlockState(pos).getBlock().getClass() != level.getBlockState(m.pos()).getBlock().getClass()) return null;
+        boolean same = true;
+        if (!p.settings().isEmpty() && !m.settings().isEmpty()) {
+            Setting its = p.settings().get(0), like = m.settings().get(0);
+            Dial dial = Dials.of(level, pos, its);
+            if (dial != null && dial == Dials.of(level, m.pos(), like) && !dial.isTurn() && its.box() == like.box() && dial.read(level, m.pos(), m.side(), like) instanceof Setting to) {
+                same = dial.isAt(level, pos, p.side(), to);
+                if (!same && now - settled.getOrDefault(pos, LONG_AGO) >= GRACE) return new Task(p, dial, to, 0);
+            }
+        }
+        if (isOtherFilter(level, m, p) && now - settled.getOrDefault(pos, LONG_AGO) >= GRACE) return new Task(p, null, null, FILTER);
+        if (same) settled.put(pos.immutable(), now);
+        return null;
+    }
+
+    /** Only plain things: a list or attribute filter is an item that someone has made, and there is only one of it. */
+    private boolean isOtherFilter(ServerLevel level, WorkPoint m, WorkPoint p) {
+        if (!c.knows(Talent.FILTER_COPY)) return false;
+        FilteringBehaviour from = BlockEntityBehaviour.get(level, m.pos(), FilteringBehaviour.TYPE), to = BlockEntityBehaviour.get(level, p.pos(), FilteringBehaviour.TYPE);
+        if (from == null || to == null) return false;
+        ItemStack a = from.getFilter(m.side()), b = to.getFilter(p.side());
+        return !(a.getItem() instanceof FilterItem) && !(b.getItem() instanceof FilterItem) && (!ItemStack.isSameItemSameComponents(a, b) || !a.isEmpty() && from.isCountVisible() && (from.count != to.count || from.upTo != to.upTo));
+    }
+
+    private void copyFilter(ServerLevel level, WorkPoint p) {
+        WorkPoint m = work.get(model);
+        if (!isThere(m) || !isOtherFilter(level, m, p)) return;
+        if (!Touch.allowed(level, p.pos(), p.side(), c.hands())) {
+            c.travel().avoid(p.pos());
+            return;
+        }
+        FilteringBehaviour from = BlockEntityBehaviour.get(level, m.pos(), FilteringBehaviour.TYPE), to = BlockEntityBehaviour.get(level, p.pos(), FilteringBehaviour.TYPE);
+        ItemStack a = from.getFilter(m.side());
+        if (!ItemStack.isSameItemSameComponents(a, to.getFilter(p.side())) && !to.setFilter(p.side(), a.copy())) {
+            c.travel().avoid(p.pos());
+            return;
+        }
+        to.count = from.count;
+        to.upTo = from.upTo;
+        to.blockEntity.setChanged();
+        to.blockEntity.sendData();
+    }
+
+    /** The masterstroke of a Copyist: one movement, and all of them are done. */
+    private void others(ServerLevel level) {
+        if (!copies() || !c.knows(Talent.ALL_AT_ONCE)) return;
+        for (WorkPoint p : work) {
+            if (!isInSight(p.pos()) || !(want(p) instanceof Task t) || t.dial != null && (t.dial.notch() > 0 || t.dial.isHeld(level, p.pos())) || !Claims.claim(level, p.pos(), c.getUUID())) continue;
+            c.spend(CoglingsConfig.ACTION_COST.get());
+            if (t.dial == null) copyFilter(level, p);
+            else if (!t.dial.write(level, p.pos(), p.side(), t.to, c.hands())) yielded.put(p.pos(), level.getGameTime() + STEP_ASIDE);
+            looks.put(p.pos().immutable(), lookAt(p));
+            Claims.release(level, p.pos(), c.getUUID());
+        }
+        emptyPockets(c.hands());
+    }
+
+    /** Some masters needn't walk up to a machine. */
+    private boolean isInSight(BlockPos pos) { return (c.knows(Talent.ALL_AT_ONCE) || c.knows(Talent.LONG_ARM)) && c.travel().seenFrom(pos).distanceToSqr(Vec3.atCenterOf(pos)) < FAR * FAR; }
 
     // ------------------------------------------------------------------------------------------------ what to do
 
     /** An order it has not carried out yet, or a machine whose time has come. */
     @Override
     public boolean calls() {
-        if (lookout != null) return order != null && order.since() > left;
+        if (lookout != null && !copies()) return order != null && (order.since() > left || isRolled() && order.roll().changed() > left);
         for (WorkPoint p : work) if (want(p) != null) return true;
         return false;
     }
@@ -157,7 +331,7 @@ public class OperateJob extends WorkJob {
     private long left = Long.MIN_VALUE;
 
     /** Out of reach for someone in a seat, or holding on to a steep deck. */
-    private boolean cannotGet(BlockPos pos) { return (c.isPassenger() || c.aboard().isHeld()) && !c.travel().inReach(pos); }
+    private boolean cannotGet(BlockPos pos) { return !isInSight(pos) && (c.isPassenger() || c.aboard().isHeld()) && !c.travel().inReach(pos); }
 
     /** What this station needs right now, or null. */
     @Nullable
@@ -168,17 +342,18 @@ public class OperateJob extends WorkJob {
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return null;
         long now = level.getGameTime();
+        if (copies()) return copy(level, p, now);
         Logbook.Entry last = Logbook.last(level, pos, marks);
-        boolean due = lookout != null ? last.when() < order.since() : now - last.when() >= card.interval() * 20L;
+        boolean due = lookout != null ? last.when() < since(p) : now - last.when() >= card.interval() * 20L;
         if (p.settings().isEmpty()) {
-            if (!due || lookout != null && !order.isOn()) return null;
+            if (!due || lookout != null && !isOn(p)) return null;
             return canPress(level, pos, state, p.side()) ? new Task(p, null, null, 0) : null;
         }
         Setting a = p.settings().get(0), b = p.settings().size() > 1 ? p.settings().get(1) : null;
         Dial dial = Dials.of(level, pos, a);
         if (dial == null) return null;
         if (dial.isTurn()) {
-            int which = lookout != null ? order.isOn() ? 0 : 1 : last.which() == 0 && b != null ? 1 : 0;
+            int which = lookout != null ? isOn(p) ? 0 : 1 : last.which() == 0 && b != null ? 1 : 0;
             boolean needed = lookout == null || b == null ? due : last.which() != which; // which way it was turned last is what counts, or it would end up one turn too far
             return needed && (which == 0 || b != null) ? new Task(p, dial, which == 0 ? a : b, which) : null;
         }
@@ -187,6 +362,9 @@ public class OperateJob extends WorkJob {
         if (lookout == null) {
             if (!due) return null;
             to = b != null && dial.isAt(level, pos, p.side(), a) ? b : a;
+        } else if (isRolled()) {
+            int low = order.roll().level(work.indexOf(p));
+            to = low == 0 ? a : low == Roll.LOW ? b != null ? b : dial.released(a) : a.withValue(Math.round(a.value() + ((b != null ? b.value() : 0) - a.value()) * low / (float) Roll.LOW));
         } else if (card.followsSignal()) to = between(level, p, dial, a, b != null ? b : a.withValue(0));
         else to = order.isOn() ? a : b != null ? b : dial.released(a);
         if (to == null) return null;
@@ -194,7 +372,7 @@ public class OperateJob extends WorkJob {
             if (lookout != null) settled.put(pos.immutable(), now);
             return null;
         }
-        if (!card.followsSignal() && now - settled.getOrDefault(pos, LONG_AGO) < GRACE) return null;
+        if ((!card.followsSignal() || isRolled()) && now - settled.getOrDefault(pos, LONG_AGO) < GRACE) return null;
         return new Task(p, dial, to, to.equals(a) ? 0 : 1);
     }
 
@@ -324,12 +502,17 @@ public class OperateJob extends WorkJob {
             drop();
             return waiting();
         }
-        if (!started) switch (c.travel().beside(pos, task.at.side())) {
+        if (!started && !isInSight(pos)) switch (c.travel().beside(pos, task.at.side())) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> { drop(); advance(); return CoglingStatus.UNREACHABLE; }
             case ARRIVED -> { }
         }
         ServerLevel level = (ServerLevel) c.level();
+        if (task.dial == null && task.which == FILTER) {
+            c.act(pos);
+            copyFilter(level, task.at);
+            return finished(level);
+        }
         if (task.dial == null) {
             BlockState state = level.getBlockState(pos);
             if (!state.isAir()) {
@@ -345,15 +528,19 @@ public class OperateJob extends WorkJob {
 
     private CoglingStatus finished(ServerLevel level) {
         BlockPos pos = task.at.pos();
-        if (task.dial == null || !task.dial.isTurn()) Logbook.write(level, pos, marks, task.which);
+        if (copies()) looks.put(pos.immutable(), lookAt(task.at));
+        else if (task.dial == null || !task.dial.isTurn()) Logbook.write(level, pos, marks, task.which);
         if (task.dial != null) c.taught();
         c.service().add(net.coglings.card.Job.OPERATE, 1);
         if (!stages.isEmpty()) order.steps().moved(level.getGameTime());
         if (lookout != null) {
             settled.put(pos, LONG_AGO);
-            settleAt(pos);
-            standSide = task.at.side();
+            if (!isInSight(pos)) {
+                settleAt(pos);
+                standSide = task.at.side();
+            }
         }
+        others(level);
         CoglingStatus s = c.status() == CoglingStatus.STEERING ? CoglingStatus.STEERING : CoglingStatus.WORKING;
         drop();
         advance();

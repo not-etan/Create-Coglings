@@ -22,7 +22,7 @@ public enum Upgrade {
 
     private static final Upgrade[] VALUES = values();
     /** How many go into the number, and how. */
-    private static final int MOST = 8, EACH = 8, KIND = 63;
+    private static final int MOST = 8, EACH = 8, KIND = 127;
     private static final String NEEDS = "create_coglings.goggles.needs";
     public final String id;
 

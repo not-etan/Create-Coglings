@@ -21,17 +21,18 @@ final class UpgradeHints {
     private static final int QUIET = 50;
     private static int quiet;
 
+    static void clicked() { quiet = QUIET; }
+
     static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (quiet > 0) quiet--;
         if (mc.level == null || mc.player == null || mc.screen != null || mc.player.isSpectator()) return;
         if (!(mc.hitResult instanceof EntityHitResult hit) || !(hit.getEntity() instanceof Cogling c)) return;
-        if (mc.options.keyUse.isDown()) quiet = QUIET;
         if (quiet > 0 || !CoglingsConfig.CARD_HINTS.get()) return;
         ItemStack held = mc.player.getMainHandItem();
         Upgrade u = Upgrade.of(held);
         MutableComponent hint = u != null ? fitting(c, u) : held.is(Tags.Items.TOOLS_SHEAR) ? shears(c, mc.player.isShiftKeyDown()) : null;
-        if (hint != null) mc.player.displayClientMessage(hint, true);
+        if (hint != null) mc.gui.setOverlayMessage(hint, false);
     }
 
     private static MutableComponent fitting(Cogling c, Upgrade u) {

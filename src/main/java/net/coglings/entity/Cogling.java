@@ -148,6 +148,16 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Optional<BlockPos>> BOBBER = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final byte EVENT_KEY = 70, EVENT_ACT = 71, EVENT_SALUTE = 72, EVENT_FLING = 73, EVENT_BITE = 74;
     private final OffShift offShift = new OffShift(this);
+    private final Friends friends = new Friends(this);
+    public Friends friends() { return friends; }
+    /** On its first day; available on both sides. */
+    private static final EntityDataAccessor<Boolean> FRESH = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.BOOLEAN);
+    public boolean isFresh() { return entityData.get(FRESH); }
+    public void showFresh(boolean on) { entityData.set(FRESH, on); }
+    /** The name of its work pal, empty without one; available on both sides. */
+    private static final EntityDataAccessor<Component> PAL = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.COMPONENT);
+    public Component palName() { return entityData.get(PAL); }
+    void showPal(Component name) { entityData.set(PAL, name); }
     private static final int GREET_AGAIN = 2400;
     private static final int LOAD_SLOTS = 4;
 
@@ -263,7 +273,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(BUILD, Build.FIRST.bits()).define(HAT, Hat.USUAL.ordinal()).define(UPGRADES, 0L)
             .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(TRADE, -1).define(CRAFT, -1).define(STEWARD, false).define(OWNER, Optional.empty())
             .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0).define(ON_HEAD, ItemStack.EMPTY);
-        b.define(BADGE, 0).define(BUILT, 0).define(AHEAD, 0).define(TRAINING, 0L).define(DRAGS, false);
+        b.define(BADGE, 0).define(BUILT, 0).define(AHEAD, 0).define(TRAINING, 0L).define(DRAGS, false).define(FRESH, false).define(PAL, Component.empty());
     }
 
     private GateGoal gates;
@@ -379,6 +389,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             Roster.note(this);
             if (buildDay() == 0) setBuildDay(today());
         }
+        if (tickCount == 1 && buildDay() == 0) friends.begin();
+        friends.tick();
         if (!paused) packs.windItself();
         handcar.tick();
         party.look();
@@ -848,6 +860,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         }
     }
 
+    /** For whoever it meets on its first day: seen, not heard. */
+    void saluteQuietly() { level().broadcastEntityEvent(this, EVENT_SALUTE); }
+
     public void salute() {
         level().broadcastEntityEvent(this, EVENT_SALUTE);
         say(Noise.SALUTE);
@@ -1286,7 +1301,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public boolean isAtDock() { return dockVisit.isBusy(); }
     private int held;
     /** Someone is right behind it with a hand on its key: it stops walking for a moment. */
-    public void holdStill() { held = 5; }
+    public void holdStill() { holdStill(5); }
+    void holdStill(int ticks) { held = ticks; }
     /** A crewmate winds it: the turning key, and what comes of it. */
     public void turnKey() {
         if (tickCount % 10 != 0) return;
@@ -1908,10 +1924,14 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     /** Head and body both, or the body stays as it was and the head follows whoever walks by. */
+    void wave() { charmed(this, Charm.WAVE); }
+    void highFive() { charmed(this, Charm.FIVE); }
+    /** Nothing to do, or a break: time for its owner. */
+    boolean hasTimeToPlay() { return isLoitering() && !paused && status() != CoglingStatus.FORBIDDEN && !offShift.isSipping() && game == 0; }
     void raiseCan() { charmed(this, Charm.TEA); }
 
     void faceMate(Cogling o) {
-        lookAt(o, 60, 30);
+        lookAt(o, 360, 30);
         setYBodyRot(getYRot());
         setYHeadRot(getYRot());
     }
@@ -2432,6 +2452,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         packs.save(t);
         party.save(t);
         service.save(t);
+        friends.save(t);
         if (!record().isEmpty()) t.put("Record", record().save(registryAccess()));
         if (!onHead().isEmpty()) t.put("OnHead", onHead().save(registryAccess()));
         ItemStack first = spareTime ? other : card, second = spareTime ? card : other;
@@ -2454,6 +2475,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         setTension(t.getInt("Tension"));
         packs.load(t);
         service.load(t);
+        friends.load(t);
         jukebox.set(ItemStack.parseOptional(registryAccess(), t.getCompound("Record")));
         setOnHead(ItemStack.parseOptional(registryAccess(), t.getCompound("OnHead")));
         setCard(ItemStack.parseOptional(registryAccess(), t.getCompound("Card")));

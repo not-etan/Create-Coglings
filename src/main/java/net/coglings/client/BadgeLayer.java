@@ -18,6 +18,8 @@ class BadgeLayer extends RenderLayer<Cogling, CoglingModel> {
     static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/badges.png");
     /** The sheet: sixteen plates of 5 x 7 side by side, 8 apart. */
     static final int SHEET_W = 128, SHEET_H = 8, PLATE_W = 5, PLATE_H = 7, STEP = 8;
+    /** For its first day, as long as it has no plate of its own: a white one with a red L. */
+    private static final ResourceLocation LEARNER = Coglings.id("textures/entity/cogling/learner.png");
     /** Model pixels per pixel of the plate. */
     private static final float SIZE = 0.4F;
 
@@ -40,7 +42,8 @@ class BadgeLayer extends RenderLayer<Cogling, CoglingModel> {
 
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
-        int n = c.badge();
+        boolean fresh = c.badge() == 0 && c.isFresh();
+        int n = fresh ? 1 : c.badge();
         if (n <= 0 || n > Cogling.BADGES || c.isInvisible() || getParentModel().covered) return;
         float[] at = getParentModel().made == null ? place(c.look()) : getParentModel().made.sizes.badge();
         ms.pushPose();
@@ -52,8 +55,8 @@ class BadgeLayer extends RenderLayer<Cogling, CoglingModel> {
             ms.translate(at[0] / 16F, at[1] / 16F, at[2] / 16F);
             ms.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90)); // face up, its top towards the back: read from the front, looking down
         }
-        float w = PLATE_W * SIZE / 32F, h = PLATE_H * SIZE / 32F, u0 = (n - 1) * STEP / (float) SHEET_W, u1 = u0 + PLATE_W / (float) SHEET_W, v1 = PLATE_H / (float) SHEET_H;
-        VertexConsumer v = buf.getBuffer(RenderType.entityCutoutNoCull(SHEET));
+        float w = PLATE_W * SIZE / 32F, h = PLATE_H * SIZE / 32F, u0 = (n - 1) * STEP / (float) SHEET_W, u1 = u0 + PLATE_W / (float) (fresh ? 8 : SHEET_W), v1 = PLATE_H / (float) SHEET_H;
+        VertexConsumer v = buf.getBuffer(RenderType.entityCutoutNoCull(fresh ? LEARNER : SHEET));
         PoseStack.Pose p = ms.last();
         // seen from the front, its left is on the right: the plate reads the right way round
         corner(v, p, w, -h, u1, 0, light);

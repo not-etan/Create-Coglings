@@ -29,6 +29,9 @@
 - Shifts: each card on a Job Board is for day and night, day or night. Off shift they sit down on seats near the board and come back by themselves
 - Lending a hand: when nobody is free for a card on a Job Board, a Cogling with a Duty Roster takes it as its spare-time job
 - Tea break: after their shift two and two clink tiny oil cans. Setting: `teaBreaks`
+- First day: a new Cogling wears an "L" plate for a day and salutes everyone it meets. Setting: `firstDay`
+- Work pals: two that have worked side by side for long become pals. They high five after a delivery and sit together after their shift. Setting: `workPals`
+- Little presents: once in a few days a Cogling with nothing to do hands you a flower, a Shiny Pebble or a Postcard from its route. Setting: `littlePresents`
 - Gardener, a new trade: sweeps snow off paths, mends trampled fields, replants flower beds and feeds a Composter
 - Polisher, a new trade: scrapes copper clean, or down to the age you like, and waxes it
 - Wrecker, a new trade: takes down what a Schematic shows and sorts the blocks into chests

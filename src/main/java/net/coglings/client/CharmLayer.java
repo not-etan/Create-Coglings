@@ -35,6 +35,9 @@ public class CharmLayer extends RenderLayer<Cogling, CoglingModel> {
         return new ModelPart.Cube(u, v, x, y, z, w, h, d, 0, 0, 0, false, 64, 32, EnumSet.allOf(Direction.class));
     }
 
+    /** How far the umbrella stands out over its head or hat. */
+    static float tall(Cogling c, float pt) { return 9 * Mth.clamp(2 * Mth.lerp(pt, c.charm.brollyO, c.charm.brolly), 0, 1); }
+
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
         float up = Mth.lerp(pt, c.charm.brollyO, c.charm.brolly);

@@ -36,6 +36,8 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.EnumValue<Away> AWAY;
     public static final ModConfigSpec.IntValue LOST, BLOW_COST, MILK_EVERY, INK_EVERY, FISH_SECONDS, REBUILD_DAYS, TOSS, PARTY_SIZE, PARTY_WIND_RANGE, ROUTE_LENGTH, MOST_CARS, MOST_SHIPS;
     public static final ModConfigSpec.DoubleValue BLOW, PARTY_PACE, PARTY_WIND_MORE;
+    public static final ModConfigSpec.IntValue BANDAGE_WAIT, BANDAGE_COST;
+    public static final ModConfigSpec.DoubleValue BANDAGE;
     private static final Map<Job, ModConfigSpec.BooleanValue> JOBS = new EnumMap<>(Job.class);
 
     /** What only the player at this computer sees. */
@@ -127,6 +129,9 @@ public final class CoglingsConfig {
         INK_EVERY = b.comment("Seconds before the same squid can be tickled again.").defineInRange("tickleEvery", 600, 1, 1_000_000);
         FISH_CHANCE = b.comment("How often a Cogling lands what has taken its bait. 0.35 = about one bite in three.").defineInRange("fishChance", 0.35, 0.0, 1.0);
         FISH_SECONDS = b.comment("How long a Cogling waits for a bite, on average, in seconds. Lure and rain make it shorter.").defineInRange("fishSeconds", 20, 3, 3600);
+        BANDAGE = b.comment("Hearts that a Medic's bandage heals, one every five seconds. It is made of nothing but winding. 0 = no bandages, only what its marked inventories hold.").defineInRange("bandageHearts", 3.0, 0.0, 100.0);
+        BANDAGE_WAIT = b.comment("Seconds after a bandage has done its work before the same patient can get another one, from whichever Medic.").defineInRange("bandageWait", 15, 0, 3600);
+        BANDAGE_COST = b.comment("Tension used by each bandage.").defineInRange("bandageCost", 100, 0, 100_000);
         REBUILD = b.comment("Mechanics rebuild what explosions, monsters and fire destroy around their marks, for the same material a player would need. Turning this off also forgets the damage that is still to be repaired.").define("rebuild", true);
         REBUILD_DAYS = b.comment("After this many days in the game, damage nobody has repaired is forgotten.").defineInRange("rebuildDays", 7, 1, 10_000);
         PLANS = b.comment("A Mechanic that is handed a Schematic which has been put in its place builds it, block by block, from the inventories marked on its card.").define("buildSchematics", true);

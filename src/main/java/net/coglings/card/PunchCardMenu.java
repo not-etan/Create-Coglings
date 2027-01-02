@@ -42,7 +42,7 @@ public class PunchCardMenu extends AbstractContainerMenu {
         addSlot(new Slot(ghost, 0, 165, 44 + ROW) {
             @Override public boolean mayPlace(ItemStack s) { return false; }
             @Override public boolean mayPickup(Player p) { return false; }
-            @Override public boolean isActive() { return card().job().usesFilter; }
+            @Override public boolean isActive() { return card().takesFilter(); }
             @Override public boolean isFake() { return true; }
         });
         int x = 9 + 8, y = CARD_HEIGHT + 4 + 18;
@@ -159,7 +159,7 @@ public class PunchCardMenu extends AbstractContainerMenu {
     }
 
     void setFilter(ItemStack s) {
-        if (!card().job().usesFilter) return;
+        if (!card().takesFilter()) return;
         ItemStack f = s.copyWithCount(Math.min(1, s.getCount()));
         f.remove(ModRegistry.WORK_CARD.get()); // a card within a card within a card: at some depth the game can't load it any more
         f.remove(ModRegistry.COGLING_DATA.get());

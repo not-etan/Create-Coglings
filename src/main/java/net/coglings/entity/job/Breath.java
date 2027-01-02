@@ -85,7 +85,7 @@ final class Breath {
     /** Whether it has to go to them: a bell to everybody under water, a ring only to those who are running out of air. */
     private boolean wants(LivingEntity e) {
         if (c.is(Specialty.DIVING_BELL)) return e instanceof Player p && isDiver(p) && p.isEyeInFluid(FluidTags.WATER);
-        if (c.is(Specialty.LIFE_RING)) return ring.wants(e) || e instanceof Player p && isDiver(p) && runsLow(p) && air > 0;
+        if (c.is(Specialty.LIFE_RING)) return ring.wants(e) || ring.pulls() && e == who && Ring.isInNeed(c, e) || e instanceof Player p && isDiver(p) && runsLow(p) && air > 0;
         return e instanceof Player p && isDiver(p) && (gasps(p) || runsLow(p));
     }
 
@@ -121,11 +121,13 @@ final class Breath {
     }
 
     CoglingStatus hurry(ServerLevel level) {
-        if (c.is(Specialty.LIFE_RING) && gasps(who)) {
+        if (c.is(Specialty.LIFE_RING) && (ring.pulls() || gasps(who))) {
             CoglingStatus s = ring.tick(level, who, approach);
-            if (s == null) giveUp(level); // they don't want to, or there is a roof over them
-            else if (!gasps(who) && !ring.pulls()) interrupt();
-            return s == null ? CoglingStatus.WORKING : s;
+            if (s != null) {
+                if (!gasps(who) && !ring.pulls()) interrupt();
+                return s;
+            }
+            ring.let(); // they don't want to, or there is a roof over them: then it brings them air, like any other tide watcher
         }
         if (c.is(Specialty.DIVING_BELL) && air > 0) return bell.stay(level, who, approach);
         if (++age > PATIENCE) {

@@ -17,6 +17,7 @@ import net.coglings.card.WorkPoint;
 import net.coglings.entity.Claims;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
+import net.coglings.entity.Toss;
 import net.coglings.ships.Ships;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -64,7 +65,7 @@ public final class Care {
     static final String WARMED = "create_coglings:warmed";
     /** On the player: when smelling salts can bring them back again. */
     private static final String SALTS = "create_coglings:salts", BREWED = "create_coglings:brewed";
-    private static final Predicate<ItemStack> POTIONS = Care::heals, MEALS = Care::isMeal, BREWS = Care::strengthens, MEDICINE = s -> heals(s) || isMeal(s);
+    private static final Predicate<ItemStack> POTIONS = Care::heals, MEALS = Care::isMeal, BREWS = Care::strengthens, MEDICINE = s -> heals(s) || isMeal(s), SHOTS = s -> heals(s) || strengthens(s);
     /** What is in the bag when it sets out. */
     private static final int FLASKS = 2, MEALS_ALONG = 8, SLUNG = 3;
     private static final int ALONG = 10, AROUND = 4, THROWS = 8, THROWS_FAR = 16, FLING = 10, FLING_REST = 40, FLING_COST = 60, FIGHT = 100, BREW_REST = 1200, DAY = 24000, SALTS_COST = 400;
@@ -134,8 +135,10 @@ public final class Care {
         return f != null && f.nutrition() > 0 && f.effects().isEmpty() && !s.has(DataComponents.SUSPICIOUS_STEW_EFFECTS);
     }
 
-    static boolean isPatient(LivingEntity e) {
-        if (!e.isAlive() || e instanceof Cogling) return false;
+    static boolean isPatient(LivingEntity e) { return e.isAlive() && isCaredFor(e); }
+
+    private static boolean isCaredFor(LivingEntity e) {
+        if (e instanceof Cogling) return false;
         if (e instanceof Player p) return !p.isCreative() && !p.isSpectator();
         return e instanceof AbstractVillager || e instanceof OwnableEntity o && o.getOwnerUUID() != null || e instanceof AbstractHorse h && h.isTamed();
     }
@@ -150,10 +153,11 @@ public final class Care {
         if (!calm && health(e) >= BAD) return null; // not in the middle of a fight
         boolean mends = e.hasEffect(MobEffects.REGENERATION) || e.getPersistentData().getLong(WARMED) > level.getGameTime();
         if (health(e) < BAD && !mends && !e.isInvertedHealAndHarm() && has(level, Cure.POTION, POTIONS)) return Cure.POTION;
+        if (e instanceof Player p && c.knows(Talent.BATTLE_BREW) && fights(p) && e.getPersistentData().getLong(BREWED) <= level.getGameTime() && has(level, Cure.BREW, BREWS)) return Cure.BREW; // quickly, before it's over
         if (health(e) < HURT && !mends && CoglingsConfig.BANDAGE.get() > 0 && level.getGameTime() >= e.getPersistentData().getLong(BANDAGED) && e.canBeAffected(bandage())) return Cure.BANDAGE;
         if (c.knows(Talent.ANTIDOTE) && e.getActiveEffects().stream().anyMatch(Care::isBad)) return Cure.ANTIDOTE;
         if (e instanceof Player p && p.getFoodData().getFoodLevel() < HUNGRY && has(level, Cure.MEAL, MEALS)) return Cure.MEAL;
-        return e instanceof Player p && c.knows(Talent.BATTLE_BREW) && fights(p) && e.getPersistentData().getLong(BREWED) <= level.getGameTime() && has(level, Cure.BREW, BREWS) ? Cure.BREW : null;
+        return null;
     }
 
     /** What milk would take away, too. */
@@ -164,8 +168,10 @@ public final class Care {
     }
 
     private boolean has(ServerLevel level, Cure what, Predicate<ItemStack> is) {
-        if (supply.held(is) > 0) return true;
-        if (along != null) return false;
+        return supply.held(is) > 0 || along == null && stored(level, what, is);
+    }
+
+    private boolean stored(ServerLevel level, Cure what, Predicate<ItemStack> is) {
         if (none.getOrDefault(what, 0L) > level.getGameTime()) return false;
         if (supply.with(is) != null) return true;
         none.put(what, level.getGameTime() + NONE_FOR);
@@ -227,13 +233,13 @@ public final class Care {
             choose(level);
         }
         if (rest > 0) rest--;
-        if (now == null) return along != null ? null : c.is(Specialty.DOCTORS_BAG) ? pack() : supply.giveBack(s -> true);
+        if (now == null) return along != null ? null : c.is(Specialty.DOCTORS_BAG) ? pack(MEDICINE, FLASKS, MEALS_ALONG) : c.is(Specialty.FLASK_SLING) ? pack(SHOTS, SLUNG, 0) : supply.giveBack(s -> true);
         if (++age > PATIENCE) {
             giveUp(level);
             return CoglingStatus.WORKING;
         }
         boolean slings = c.is(Specialty.FLASK_SLING) && (now.cure == Cure.POTION || now.cure == Cure.BREW);
-        CoglingStatus s = isHandmade(now.cure) ? null : supply.fetch(takes(now.cure), c.is(Specialty.DOCTORS_BAG) ? MEDICINE : slings ? x -> POTIONS.test(x) || BREWS.test(x) : takes(now.cure), 1, slings && now.cure == Cure.POTION ? SLUNG : 1);
+        CoglingStatus s = isHandmade(now.cure) ? null : supply.fetch(takes(now.cure), c.is(Specialty.DOCTORS_BAG) ? MEDICINE : slings ? SHOTS : takes(now.cure), 1, slings && now.cure == Cure.POTION ? SLUNG : 1);
         if (s != null) {
             if (s == CoglingStatus.UNREACHABLE || s == CoglingStatus.STUCK) {
                 none.put(now.cure, level.getGameTime() + NONE_FOR);
@@ -242,7 +248,7 @@ public final class Care {
             }
             return s;
         }
-        if (slings && mayThrow(level, now.who)) {
+        if (slings && mayThrow(level, now.who, now.cure == Cure.BREW)) {
             approach.stop();
             c.travel().stop();
             c.lookAt(now.who, 90, 60);
@@ -273,16 +279,17 @@ public final class Care {
         return CoglingStatus.WORKING;
     }
 
-    /** With nobody hurt it packs its bag, so that it has things at hand when it matters. */
+    /** With nobody hurt it packs its bag or its sling, so that it has things at hand when it matters. */
     @Nullable
-    private CoglingStatus pack() {
+    private CoglingStatus pack(Predicate<ItemStack> keep, int flasks, int meals) {
         ServerLevel level = (ServerLevel) c.level();
-        CoglingStatus s = supply.giveBack(x -> !MEDICINE.test(x));
+        CoglingStatus s = supply.giveBack(x -> !keep.test(x));
         if (s != null) return s;
-        if (supply.held(POTIONS) < FLASKS && has(level, Cure.POTION, x -> false)) s = supply.fetch(POTIONS, MEDICINE, FLASKS, FLASKS);
-        else if (supply.held(MEALS) < MEALS_ALONG / 2 && has(level, Cure.MEAL, x -> false)) s = supply.fetch(MEALS, MEDICINE, MEALS_ALONG / 2, MEALS_ALONG);
+        if (supply.held(POTIONS) < flasks && stored(level, Cure.POTION, POTIONS)) s = supply.fetch(POTIONS, keep, flasks, flasks);
+        else if (supply.held(MEALS) < meals / 2 && stored(level, Cure.MEAL, MEALS)) s = supply.fetch(MEALS, keep, meals / 2, meals);
+        else if (c.knows(Talent.BATTLE_BREW) && supply.held(BREWS) == 0 && stored(level, Cure.BREW, BREWS)) return supply.fetch(BREWS, keep, 1, 1);
         if (s == CoglingStatus.STUCK || s == CoglingStatus.UNREACHABLE) {
-            none.put(supply.held(POTIONS) < FLASKS && none.getOrDefault(Cure.POTION, 0L) <= level.getGameTime() ? Cure.POTION : Cure.MEAL, level.getGameTime() + NONE_FOR);
+            none.put(supply.held(POTIONS) < flasks && none.getOrDefault(Cure.POTION, 0L) <= level.getGameTime() ? Cure.POTION : Cure.MEAL, level.getGameTime() + NONE_FOR);
             return null;
         }
         return s;
@@ -295,13 +302,12 @@ public final class Care {
 
     // ------------------------------------------------------------------------------------------------ flasks
 
-    /** Near enough, in sight, and nobody beside them whom a healing potion would do good as well. */
-    private boolean mayThrow(ServerLevel level, LivingEntity e) {
+    /** Near enough, in sight, and nobody beside them whom a healing potion would do good as well. What makes stronger goes only to the one it is for. */
+    private boolean mayThrow(ServerLevel level, LivingEntity e, boolean brew) {
         double far = c.knows(Talent.LONG_THROW) ? THROWS_FAR : THROWS;
-        return c.distanceToSqr(e) <= far * far && c.hasLineOfSight(e) && level.getEntities(EntityTypeTest.forClass(Mob.class), e.getBoundingBox().inflate(3, 2, 3), m -> GuardJob.isFoe(c, m) && !m.isInvertedHealAndHarm()).isEmpty();
+        return c.distanceToSqr(e) <= far * far && c.hasLineOfSight(e) && (brew || level.getEntities(EntityTypeTest.forClass(Mob.class), e.getBoundingBox().inflate(4, 2, 4), m -> GuardJob.isFoe(c, m) && !m.isInvertedHealAndHarm()).isEmpty());
     }
 
-    /** In an arc that ends at their feet: thrown things lose a hundredth of their speed each tick, and fall a twentieth of a block faster. */
     private void fling(ServerLevel level, Case now) {
         ItemStack held = ItemStack.EMPTY;
         for (ItemStack s : c.load().getItems()) if (held.isEmpty() && !s.isEmpty() && takes(now.cure).test(s)) held = s;
@@ -313,23 +319,36 @@ public final class Care {
             halfLeft = false;
             supply.use(takes(now.cure), 1);
         }
-        ThrownPotion p = new ThrownPotion(level, c);
-        p.setItem(flask);
-        Vec3 way = now.who.position().add(0, 0.4, 0).subtract(p.position());
-        double d = way.horizontalDistance(), t = Math.clamp(d / 0.6, 8, 28), s = (1 - Math.pow(0.99, t)) * 100;
-        p.setDeltaMovement(way.x / s, (way.y + 5 * (t - s)) / s, way.z / s);
-        level.addFreshEntity(p);
+        if (now.cure == Cure.BREW) hand(level, now.who, flask);
+        else lob(level, now.who, flask);
         level.playSound(null, c.blockPosition(), SoundEvents.WITCH_THROW, SoundSource.NEUTRAL, 0.6F, 1.3F);
-        if (now.cure == Cure.BREW) now.who.getPersistentData().putLong(BREWED, level.getGameTime() + BREW_REST);
         rest = FLING_REST;
         c.spend(FLING_COST);
         done(level, now.who);
     }
 
+    /** In an arc that ends at their feet: thrown things lose a hundredth of their speed each tick, and fall a twentieth of a block faster. */
+    private void lob(ServerLevel level, LivingEntity to, ItemStack flask) {
+        ThrownPotion p = new ThrownPotion(level, c);
+        p.setItem(flask);
+        Vec3 way = to.position().add(0, 0.4, 0).subtract(p.position());
+        double t = Math.clamp(way.horizontalDistance() / 0.6, 8, 28), s = (1 - Math.pow(0.99, t)) * 100;
+        p.setDeltaMovement(way.x / s, (way.y + 5 * (t - s)) / s, way.z / s);
+        level.addFreshEntity(p);
+    }
+
+    /** They catch it and drink it up, in the middle of a fight: in a cloud it would do the foes around them good as well. */
+    private void hand(ServerLevel level, LivingEntity to, ItemStack flask) {
+        Toss.show(c, to.blockPosition(), flask, false);
+        for (MobEffectInstance i : flask.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getAllEffects()) to.addEffect(new MobEffectInstance(i), c);
+        to.getPersistentData().putLong(BREWED, level.getGameTime() + BREW_REST);
+        level.playSound(null, to.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.NEUTRAL, 0.5F, 1.1F);
+    }
+
     /** What a master with a bag can do once a day: whoever would die beside it comes round again. Not for what a player did to them, and not out of the void. */
     public static void saves(LivingDeathEvent e) {
         LivingEntity v = e.getEntity();
-        if (!(v.level() instanceof ServerLevel level) || !isPatient(v) || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || e.getSource().getEntity() instanceof Player) return;
+        if (!(v.level() instanceof ServerLevel level) || !isCaredFor(v) || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || e.getSource().getEntity() instanceof Player) return;
         long now = level.getGameTime();
         if (v.getPersistentData().getLong(SALTS) > now) return;
         for (Cogling c : level.getEntitiesOfClass(Cogling.class, v.getBoundingBox().inflate(8), c -> c.knows(Talent.SMELLING_SALTS) && c.isAwake())) {

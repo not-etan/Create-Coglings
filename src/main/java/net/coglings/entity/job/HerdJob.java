@@ -22,6 +22,7 @@ import net.coglings.card.WorkPoint;
 import net.coglings.entity.Claims;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
+import net.coglings.entity.Travel;
 import net.coglings.machine.Touch;
 import net.coglings.ships.Ships;
 import net.minecraft.core.BlockPos;
@@ -128,6 +129,25 @@ public class HerdJob extends WorkJob {
         milk.interrupt();
         drop();
     }
+
+    /** To its tanks: over a ditch or a fence, if it has a hose for that. */
+    @Override
+    protected Travel.Result reach(WorkPoint p) {
+        if (!c.knows(Talent.HOSE)) return super.reach(p);
+        long now = c.level().getGameTime();
+        if (gaps.getOrDefault(p.pos(), 0L) < now) {
+            Travel.Result r = super.reach(p);
+            if (r != Travel.Result.FAILED) return r;
+            gaps.put(p.pos(), now + GAP_KNOWN);
+        }
+        Travel.Result r = c.travel().across(p.pos(), CoglingsConfig.TOSS.get());
+        if (r == Travel.Result.FAILED) gaps.remove(p.pos());
+        return r;
+    }
+
+    /** Tanks that it can't walk to, and until when it takes that for granted. */
+    private final Map<BlockPos, Long> gaps = new HashMap<>();
+    private static final int GAP_KNOWN = 600;
 
     /** Who follows it on a rope just now. */
     @Nullable public Animal led() { return roundup == null ? null : roundup.led(); }

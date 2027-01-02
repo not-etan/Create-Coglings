@@ -163,6 +163,12 @@ Right-click a Cogling with a Brush and choose **Upgrades**. Without a specialty 
 | Spudslinger | Long Barrel | Sharpshooter | Stays at its post and hits 2.5 times as hard from up to 24 blocks away |
 | Spudslinger | Wide Barrel | Scattershot | One shot hits up to four monsters within 7 blocks, with a potato for each |
 | Spudslinger | Glue Pot | Gluethrower | Its shots do half the damage and glue a monster to the ground for three seconds |
+| Medic | Doctor's Bag | Field Medic | Packs two potions and eight meals from its chests and goes on treating you with them, also in a traveling party |
+| Medic | Hot Water Bottle | Nurse | Everybody who stays within 4 blocks slowly gets well, and nobody needs a bandage |
+| Medic | Flask Sling | Battle Medic | Packs three potions and throws them to whoever is hurt, up to 8 blocks away. By hand when a monster is too close |
+| Tide Watcher | Diving Bell | Bell Diver | Stays beside whoever dives, and everybody within 6 blocks can breathe, also in a traveling party. Needs air from a Backtank |
+| Tide Watcher | Life Ring | Lifeguard | Pulls whoever runs out of air up to the surface. Under a roof, or if you sneak, it brings air instead |
+| Deckhand | Life Ring | Lifesaver | Brings back on deck whoever falls off the ship, unless they sneak |
 
 **Ranks.** Only the time at its own trade counts, short waits included (five minutes for a guard, a driver or an operator, one or two for others). Whoever stands around learns nothing. With the default of ten hours (`minutesToRankFive`, 0 = all at once):
 
@@ -178,16 +184,23 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 
 | Specialty | II | III | IV | V |
 | --- | --- | --- | --- | --- |
-| Bulwark | Tough or Tinkerer | Spiked Rim or Wide Rim | Teacher or To the Rescue | Shield Slam |
-| Ram Plate | Brisk or Tough | Long Run-Up or Second Wind | To the Rescue or Watchful | Strike! |
-| Whirligig | Thrifty or Tough | Long Fins or Steady Top | Teacher or To the Rescue | Arrow Bouncer |
-| Long Barrel | Thrifty or Tinkerer | Long Scope or Spud Saver | Watchful or Teacher | Skewer |
-| Wide Barrel | Tough or Brisk | Full Load or Spud Saver | To the Rescue or Teacher | Blast Back |
-| Glue Pot | Thrifty or Brisk | Thick Glue or Easy Target | Watchful or Teacher | Splash |
+| Bulwark | Counterblow or Tinkerer | Spiked Rim or Wide Rim | Teacher or To the Rescue | Shield Slam |
+| Ram Plate | Hard Head or Light Feet | Long Run-Up or Second Wind | To the Rescue or Watchful | Strike! |
+| Whirligig | Free Wheel or Hard to Hit | Long Fins or One More Turn | Teacher or To the Rescue | Arrow Bouncer |
+| Long Barrel | Opening Shot or Clear Shot | Long Scope or Spud Saver | Watchful or Teacher | Skewer |
+| Wide Barrel | Point Blank or Quick Hands | Full Load or Spud Saver | To the Rescue or Teacher | Blast Back |
+| Glue Pot | Gummed Up or Grounded | Thick Glue or Easy Target | Watchful or Teacher | Splash |
+| Doctor's Bag | On the Double or Deep Pockets | Roll of Gauze or Antidote | Helping Hand or Watchful | Smelling Salts |
+| Hot Water Bottle | Hot Cocoa or Warm Gears | Warm Room or Deep Rest | Teacher or Helping Hand | Golden Glow |
+| Flask Sling | Bitter Pill or Sweet Aftertaste | Strong Arm or Two from One | Teacher or Watchful | Battle Brew |
+| Diving Bell | Bubble Curtain or Good Fins | Big Bell or Spare Air | Teacher or Watchful | Clear Water |
+| Life Ring | Soft Landing or Fish It Out | Long Line or Warm Towel | Teacher or Helping Hand | Every Soul |
+
+**What goes well together.** The two talents of a rank are two ways to work, and the ones after it build on them. Point at a talent, and a line says what it goes well with. It lights up with a star once you have both. Some of that is between mates: whoever glues, stuns or lights up a monster makes it an easy mark for a Sharpshooter with Clear Shot, and everybody hits harder what is stuck in the glue of a Gluethrower with Easy Target. However much comes together, a monster never takes more than half as much damage again for it. A stunned monster can't strike for a second and a half.
 
 **What is kept.** Everything, however you move a Cogling: with a Wrench, in a chest or a package, through a portal, on a ship, and also when it is destroyed. What it leaves behind doesn't burn, blow up or vanish with time, and if it falls out of the world you get it back, or it lies where it last stood. Only taking the specialty off costs half of what it has learnt (`rankKeptWhenTakenOff`). The other half stays on the item, for this Cogling or another, and you are warned first. Changing one specialty for another does the same. A Deployer never does it.
 
-**In a fight.** A Whirler, and a Shieldbearer of a high rank, hold out against ten zombies, while a plain guard often falls to seven. A Tackler is the quickest against archers, and a Sharpshooter fells a vindicator before it arrives. Spudslingers of any kind belong behind a guard: alone, five zombies are too many for them.
+**In a fight.** A Whirler, and a Shieldbearer of a high rank, hold out against ten zombies, while a plain guard often falls to seven. A Tackler is the quickest against archers and small groups, and a Sharpshooter fells a vindicator before it arrives. Spudslingers of any kind belong behind a guard: alone, five zombies are too many for them.
 
 **What you can see.** Upgrades show on the body. A pack is a pair of cylinders on its back, with the winding key between them (on top of the shell of a Scuttler): the tank shows its fluid and how full it is, the Winding Pack shows two steel springs, which are pressed together as they are wound. The Cargo Frame is an open crate on its back with the load looking out, covered with a cloth while it is empty. The Speedometer is worn on the right wrist, the Lens over the right eye. Under a low ceiling a Cogling ducks, so its hat fits through where it does. With a Duty Roster, the card that waits for its turn sticks out of a belt pocket, with a stripe in the colour of its job. A Pocket Jukebox is a little box with a brass horn, and its record turns while it plays.
 
@@ -373,9 +386,15 @@ Sneak-click a redstone source or gauge with the card. Most trades then only work
 - One whose job you clear by hand (sneak + empty hand) keeps away from boards for a minute, so you can hand it something else or pick it up. A paused one is never hired.
 - One that is out of sight for five minutes, because its chunk went to sleep, loses its place to the next. When it wakes up it finds that out and is free again.
 - **0 hands:** the board only keeps the card, and whoever worked on it is free. That pauses a job until you need it again, or keeps a spare card in sight. Cards for spare time and routes for a car, a boat or a ship are always only kept, because someone has to be handed those.
+- **A name:** type it at the top of the board's screen, or name the board on an anvil before you place it: "Sawmill". It shows in the goggles and heads its crew in My crew.
+- **Shifts:** the button with the sun and the moon sets when a card is worked on: day and night, day or night. Evening is when beds can be used, morning when they can't any more, by the clock of the world, in the Nether too. When its shift ends, a Cogling first brings away what it has in its arms. Then it is off shift: it takes a free Create seat within 8 blocks of the board, or else a campfire or a Cubby, or stands by the board. It keeps its place, other boards leave it alone, and it comes back by itself when its shift begins.
+  - If the night card has nobody, those who are off the day shift take it after their break, so a small crew can do both. With enough Coglings each has its own shift.
+  - One with a Duty Roster and a second card does that second job while it is off shift.
+  - Hand it a card, ask it along or take the card off the board, and its place is free.
+- **Tea break:** right after their shift two who are off together hold up tiny oil cans, clink them and take a sip, four times. Only a picture, at most four pairs at once (`teaBreaks`).
 - A board takes only its owner's Coglings. One that a Schematicannon or a command placed belongs to whoever uses it first. With `ownerOnly` it can also only be changed by its owner and the owner's team.
 
-**My crew.** The third tab of the Cogling Handbook: one line for each Cogling you own, with its name, job, what it is doing, its spring, and how far away it is and which way. Those that need you come first, and a button shows only those. Click a line and that Cogling glows through walls for a quarter of a minute; if something is wrong with it, another button opens the page that says what to do. Coglings where the world is not loaded are listed as they were last seen, in gray, and can't be pointed out.
+**My crew.** The third tab of the Cogling Handbook: one line for each Cogling you own, with its name, job, what it is doing, its spring, and how far away it is and which way. Those that need you come first, and a button shows only those. If you have Job Boards, the list goes workplace by workplace: "Sawmill, 2 of 3, needs Tank Pack", with its crew below, also those who are off shift; everyone else comes at the end. Click a line and that Cogling glows through walls for a quarter of a minute; if something is wrong with it, another button opens the page that says what to do. Coglings where the world is not loaded are listed as they were last seen, in gray, and can't be pointed out.
 - When you log in, you are told in one line which of your Coglings are stuck or run down.
 - `/coglings crew` prints the same list into the chat.
 
@@ -484,7 +503,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | `trades` | Guards' damage (4) and its cost, how often an animal is milked (300 s), how long a bite takes (20 s) and how often it is landed (35%), rebuilding (on) and how long damage is remembered (7 days), putting out fires (on), how far they toss (9), a Medic's bandage: hearts `bandageHearts` (3), wait `bandageWait` (15 s) and winding `bandageCost` (100), the longest a Yardmaster keeps a vehicle `yardHold` (300 s) and how much faster cargo moves at a berth `yardSpeed` (50%), a Quartermaster's winding `mendCost` (500) and seconds `mendTime` (3) per material and its range `mendRange` (32), a Paver's lamps `lampEvery` (12) and widest gap `longestBridge` (8) |
 | `routes` | Longest route (20,000 blocks), cars (8) and ships (2) per player under way, cars travel unseen (on), going on while the owner is away (as the card says) |
 | `party` | How many come along `partySize` (4), how fast they run `partyPace` (x2.1), how near they have to be to wind together `partyWindRange` (5) and how much longer that takes for each after the first `partyWindMore` (a quarter) |
-| `behavior` | Open doors and gates (on), drive vehicles (on), climb back aboard (on), owners only `ownerOnly` (off; whoever is on the owner's scoreboard team or in their party of Open Parties and Claims, and operators, may too), Coglings per player (0 = no limit), work songs (on), the handbook with the first Cogling `giveHandbook` (on), a chapter in FTB Quests `questChapter` (on), and the small things they do for fun, each with a switch: `pats`, `overwinding`, `hatTips`, `welcomeBack`, `gamesOfCatch`, `campfires` (all on), riding Chain Conveyors `rideChains` and elevators `rideElevators` (on), how many mineshafts of a hundred have a lost Cogling `lostCoglings` (50) |
+| `behavior` | Open doors and gates (on), drive vehicles (on), climb back aboard (on), owners only `ownerOnly` (off; whoever is on the owner's scoreboard team or in their party of Open Parties and Claims, and operators, may too), Coglings per player (0 = no limit), work songs (on), the handbook with the first Cogling `giveHandbook` (on), a chapter in FTB Quests `questChapter` (on), and the small things they do for fun, each with a switch: `pats`, `overwinding`, `hatTips`, `welcomeBack`, `gamesOfCatch`, `campfires`, `teaBreaks` (all on), riding Chain Conveyors `rideChains` and elevators `rideElevators` (on), how many mineshafts of a hundred have a lost Cogling `lostCoglings` (50) |
 | Display (client) | Goggle information, outlines and hints of the card, a Cogling's marks seen through goggles `goggleMarks` (on), signs over stuck Coglings `stuckMarks` (on), idle poses, service pins on the chest (on), how loud Coglings are `noiseVolume` (100%), ticking of low springs `ticking` (on), footsteps `footsteps` (on), things worn on the head `wornItems`, holiday hats `holidayHats`, cardboard boxes `duckAndCover`, neck gear of crews `crewGear`, build day hats `buildDayHats` and umbrellas `umbrellas` (all on) |
 
 All costs at 0 means they never need winding again.

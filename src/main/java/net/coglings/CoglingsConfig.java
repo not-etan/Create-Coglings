@@ -28,7 +28,7 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
         WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE, MAGNET_RANGE, ARM_RANGE, ARM_COST;
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, FLYWHEEL_SPEED, HASTY_SPEED, HASTY_SLOW, FASTEST_WALK, SWIM_SPEED, FISH_CHANCE;
-    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, GIVE_HANDBOOK, EQUIPMENT_SLOT;
+    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, TEA, GIVE_HANDBOOK, EQUIPMENT_SLOT;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
     public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER, BUILD_DAY, UMBRELLAS, CREW_GEAR;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
@@ -205,6 +205,7 @@ public final class CoglingsConfig {
         WELCOME = b.comment("Coglings with nothing to do wave when their owner comes back after a day or more in the game away from them.").define("welcomeBack", true);
         CATCH = b.comment("Two Coglings with nothing to do that stand near each other throw a cog back and forth now and then. Only a picture: no cogwheel is used.").define("gamesOfCatch", true);
         FIRESIDE = b.comment("At night a Cogling with no job sits down at a lit campfire within 6 blocks, and gets up again in the morning or when it is given work.").define("campfires", true);
+        TEA = b.comment("Coglings whose shift at a Job Board has just ended have a tea break together: they clink tiny oil cans. Only a picture.").define("teaBreaks", true);
         GIVE_HANDBOOK = b.comment("Players get a Cogling Handbook together with their first Cogling.").define("giveHandbook", true);
         b.pop();
         SPEC = b.build();

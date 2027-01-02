@@ -29,9 +29,9 @@ public final class LedgerPacket {
     }
 
     /** @param pointed 0 for a page that was only asked for, 1 if the one asked for now glows, 2 if it is asleep and can't */
-    public record Page(List<Roster.Line> crew, int pointed) implements CustomPacketPayload {
+    public record Page(List<Roster.Line> crew, List<Roster.Place> places, int pointed) implements CustomPacketPayload {
         public static final Type<Page> TYPE = new Type<>(Coglings.id("ledger_page"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Page> STREAM_CODEC = StreamCodec.composite(Roster.Line.LIST, Page::crew, ByteBufCodecs.VAR_INT, Page::pointed, Page::new);
+        public static final StreamCodec<RegistryFriendlyByteBuf, Page> STREAM_CODEC = StreamCodec.composite(Roster.Line.LIST, Page::crew, Roster.Place.LIST, Page::places, ByteBufCodecs.VAR_INT, Page::pointed, Page::new);
         @Override public Type<Page> type() { return TYPE; }
     }
 
@@ -59,6 +59,6 @@ public final class LedgerPacket {
             pointed = c != null ? 1 : 2;
         }
         List<Roster.Line> crew = Roster.crew(p.server, p.getUUID());
-        PacketDistributor.sendToPlayer(p, new Page(crew.size() > Roster.MOST ? List.copyOf(crew.subList(0, Roster.MOST)) : crew, pointed));
+        PacketDistributor.sendToPlayer(p, new Page(crew.size() > Roster.MOST ? List.copyOf(crew.subList(0, Roster.MOST)) : crew, Roster.places(p.server, p.getUUID()), pointed));
     }
 }

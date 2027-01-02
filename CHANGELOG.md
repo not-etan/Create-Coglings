@@ -13,7 +13,8 @@
 - Upgrades: one more slot, just for equipment. Brass Plating, the Crafting Kit, Sealed Joints, both packs and Grip Soles go there first, so what a trade needs takes no slot from the other three. Coglings from older worlds keep everything they have. Setting `equipmentSlot`
 - A Cogling that lacks equipment for its trade stands still and names it, and no longer takes such a card from a Job Board. The board shows what a card asks for
 - With an upgrade or Shears in your hand, a line says what it would do to the Cogling you look at: whether it fits, what comes off first, and what has no use there. Display setting: `cardHints`
-- Specialties: crafted equipment that makes a Cogling a specialist. A Guard becomes a Shieldbearer, Tackler or Whirler, a Spudslinger a Sharpshooter, Scattershot or Gluethrower; other trades follow. Specialists rank up by working, to rank V in ten hours, and learn a talent on each rank, mostly one of two. Choose them with a Brush, under Upgrades. Settings: `minutesToRankFive`, `rankKeptWhenTakenOff`
+- Specialties: crafted equipment that makes a Cogling a specialist. A Guard becomes a Shieldbearer, Tackler or Whirler, a Spudslinger a Sharpshooter, Scattershot or Gluethrower, a Medic a Field Medic, Nurse or Battle Medic, a Tide Watcher a Bell Diver or Lifeguard, and a Deckhand a Lifesaver; other trades follow. Specialists rank up by working, to rank V in ten hours, and learn a talent on each rank, mostly one of two. Choose them with a Brush, under Upgrades. Settings: `minutesToRankFive`, `rankKeptWhenTakenOff`
+- Talents build on each other: one shoots what another has glued, stunned or lit up, and a line in the talent screen says what goes well together
 - The Brush's screen has a second page, Upgrades: what is built in, what the trade can become, and each upgrade comes off with a click
 - A Cogling that falls out of the world comes back to its owner, and as an item on the ground it can't burn, blow up or vanish with time
 - On the day it was built a Cogling with a job keeps its work hat. Only those without one put on the party hat
@@ -25,6 +26,9 @@
 - Yardmaster, a new trade: gives each car, boat or ship that comes to a shared stop a free berth, where its cargo is loaded and unloaded faster
 - A ship that leaves a quay the way it came turns round on the spot, away from the quay, and no longer gets stuck on it
 - Crew that gets pushed onto another ship goes back to its own
+- Workplaces: give a Job Board a name, and My crew lists your Coglings workplace by workplace, with how many are at work and what is missing
+- Shifts: each card on a Job Board is for day and night, day or night. Off shift they sit down on seats near the board and come back by themselves
+- Tea break: after their shift two and two clink tiny oil cans. Setting: `teaBreaks`
 - Gardener, a new trade: sweeps snow off paths, mends trampled fields, replants flower beds and feeds a Composter
 - Polisher, a new trade: scrapes copper clean, or down to the age you like, and waxes it
 - Wrecker, a new trade: takes down what a Schematic shows and sorts the blocks into chests
@@ -157,6 +161,8 @@
 - Large crews cost the server far less. A hauler that cannot reach its chest waits longer before each new try, up to two minutes, instead of trying again every 14 seconds for ever; searches for a way take turns instead of all falling into the same tick; and each search does less work
 - A thousand Coglings at cranks take about half the server time they did
 - Coglings are drawn with far less work: paint and eyes no longer draw the whole body a second and third time, and Coglings that stand together go to the graphics card together. New setting for each player: `drawInBatches`
+- Number plates, umbrellas, cardboard boxes, the marks of specialists and the signs over Coglings that need you go to the graphics card together with the rest of a crowd too. Standing among a thousand Coglings with plates took 553 draws a frame and now takes 47
+- The log no longer gets an "Error loading class" warning at every start for each optional mod that is not installed (FTB Quests, High Seas, Simulated)
 - Items thrown between Coglings no longer make the shine of enchantments and see-through things in hands draw too early
 - A Farmer leaves sea pickles on land that somebody else has claimed
 - All noises of a Cogling are new. It sounds like a small, cheerful computer that talks through its nose and babbles in syllables of its own, with two to six versions of whatever it says. Winding, work, blows, a greeting, docking, getting hurt and falling apart are in that voice now too, where they used Create's and the game's sounds before. New are soft footsteps and a little whirr when it turns its head. Setting for each player: `footsteps`

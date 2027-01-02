@@ -60,6 +60,7 @@ public class JobBoardBlock extends HorizontalDirectionalBlock implements IBE<Job
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
+        if (stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME) && !level.isClientSide) withBlockEntityDo(level, pos, be -> be.rename(stack.getHoverName().getString())); // named on an anvil
         if (placer instanceof Player p) withBlockEntityDo(level, pos, be -> be.setOwner(p.getUUID()));
     }
 

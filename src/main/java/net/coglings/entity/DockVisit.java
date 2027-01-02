@@ -179,7 +179,7 @@ final class DockVisit {
 
     private boolean isOffDuty() {
         return switch (c.status()) {
-            case IDLE, NOTHING, RESTING, STANDBY, AT_EASE, FORBIDDEN, AWAY -> true; // nothing better to do
+            case IDLE, NOTHING, RESTING, STANDBY, AT_EASE, FORBIDDEN, AWAY, OFF_SHIFT -> true; // nothing better to do
             case FOLLOWING, LEFT_BEHIND -> true; // only asked while its player rests, or is gone
             default -> false;
         };

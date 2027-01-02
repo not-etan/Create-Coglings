@@ -49,10 +49,12 @@ public final class Stride {
     /** What a Hasty Spring does to its walk and to the blows of a guard. */
     public double spring() { return !c.has(Upgrade.HASTY) ? 1 : isHasty() ? CoglingsConfig.HASTY_SPEED.get() : CoglingsConfig.HASTY_SLOW.get(); }
 
-    private double plain() { return (c.has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1) * c.pace().on(c.knows(Talent.BRISK) ? 1.15 : 1); }
+    private double plain() { return (c.has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1) * c.pace().now(); }
 
     /** How many times as fast as a plain one it walks. */
-    public double haste() {
+    public double haste() { return light() * (c.drags() ? c.knows(Talent.EASY_LOAD) ? 0.85 : 0.6 : 1); }
+    /** The same with nothing to drag. */
+    private double light() {
         double plain = plain();
         return c.party().isIn() ? plain : atMost(plain, plain * turns() * spring() * music);
     }
@@ -64,7 +66,7 @@ public final class Stride {
     }
 
     /** How much of its speed comes from a wheel or a spring. */
-    public double extra() { return c.party().isIn() ? 1 : haste() / atMost(plain(), plain() * music); }
+    public double extra() { return c.party().isIn() ? 1 : light() / atMost(plain(), plain() * music); }
 
     /** What the gears alone do has always counted in full, however they are set. */
     private static double atMost(double plain, double all) { return Math.min(Math.max(plain, CoglingsConfig.FASTEST_WALK.get()), all); }

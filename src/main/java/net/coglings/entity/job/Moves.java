@@ -25,16 +25,20 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** What guards with a specialty do otherwise than the plain one: hide behind a shield, run at somebody, spin like a top. Nothing of it is saved, a fight is soon over. */
-final class Moves {
+public final class Moves {
     private static final int TURNED = 6, TURN_COST = 5, SLAM_COST = 100, SLAM_REST = 160;
     private static final int RUN_FROM = 5, RUN_TO = 16, RUN_LONG = 24, RUN_REST = 60, RUN_MOST = 100;
     private static final int SPIN = 30, SPIN_COST = 140;
-    private static final double RUN_PACE = 1.45;
+    private static final int PAID_MOST = 4, GIVES_BACK = 12, TURN = 10, TURNS_MOST = 60, SLIP_FAR = 7;
+    private static final double RUN_PACE = 1.45, SLIP_PACE = 1.3;
 
     private final Cogling c;
     /** The game time at which it can slam, or run, again. */
     private long slams, runs;
     private int running, spinning;
+    /** Blows that its shield has stopped since its last own one, what a spin has given back, by how much it has grown, and until when it keeps away. */
+    private int paid, back, more;
+    private long slips;
     private final Set<Integer> bowled = new HashSet<>();
 
     Moves(Cogling c) { this.c = c; }
@@ -43,7 +47,8 @@ final class Moves {
     private List<Mob> foes(double r, double up) { return c.level().getEntities(EntityTypeTest.forClass(Mob.class), c.getBoundingBox().inflate(r, up, r), m -> m != c && GuardJob.isFoe(c, m)); }
 
     void stop() {
-        running = spinning = 0;
+        running = spinning = paid = 0;
+        slips = 0;
         bowled.clear();
     }
 
@@ -78,12 +83,26 @@ final class Moves {
         List<Mob> near = foes(2.5, 1);
         if (near.size() < 3) return false;
         slams = now() + SLAM_REST;
-        for (Mob m : near) throwBack(m, 1.4);
+        for (Mob m : near) {
+            throwBack(m, 1.4);
+            Plight.stun(m);
+        }
         c.swing(c.blockPosition());
         c.spend(SLAM_COST);
         c.playSound(SoundEvents.ANVIL_LAND, 0.5F, 0.7F);
         if (c.level() instanceof ServerLevel s) for (int i = 0; i < 10; i++) s.sendParticles(ParticleTypes.SWEEP_ATTACK, c.getX() + 2 * Math.cos(i * 0.628), c.getY() + 0.4, c.getZ() + 2 * Math.sin(i * 0.628), 1, 0, 0, 0, 0);
         return true;
+    }
+
+    public void blocked() { paid = Math.min(PAID_MOST, paid + 1); }
+
+    /** How hard its next blow is: what the shield has stopped goes into it. */
+    double payBack() {
+        if (!c.knows(Talent.COUNTERBLOW) || paid == 0) return 1;
+        double d = 1 + (double) paid / PAID_MOST;
+        if (c.level() instanceof ServerLevel s) s.sendParticles(ParticleTypes.ENCHANTED_HIT, c.getX(), c.getY() + 0.6, c.getZ(), 4 * paid, 0.3, 0.3, 0.3, 0.3);
+        paid = 0;
+        return d;
     }
 
     private void throwBack(LivingEntity e, double strength) { e.knockback(strength, c.getX() - e.getX(), c.getZ() - e.getZ()); }
@@ -111,12 +130,20 @@ final class Moves {
         if (c.getNavigation().isDone() && to.hasWanted()) to.setWantedPosition(to.getWantedX(), to.getWantedY(), to.getWantedZ(), pace);
         c.spend(2);
         if (c.level() instanceof ServerLevel s && running % 2 == 0) s.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, c.getBlockStateOn()), c.getX(), c.getY() + 0.1, c.getZ(), 4, 0.2, 0, 0.2, 0.1);
+        strike(e, 1.2);
+    }
+
+    /** A master bowls over whoever else is that close, each of them once a run. */
+    private void strike(LivingEntity but, double r) {
         if (!c.knows(Talent.STRIKE)) return;
-        for (Mob m : foes(1.2, 0.5)) if (m != e && bowled.add(m.getId())) {
+        for (Mob m : foes(r, 0.5)) if (m != but && bowled.add(m.getId())) {
             c.hit(m, 1, true);
             throwBack(m, 1);
+            Plight.stun(m);
         }
     }
+
+    public boolean isCharging() { return running > 0; }
 
     /** It has got there. True if that was a run: then the first blow is one to remember. */
     boolean crash(LivingEntity e) {
@@ -124,8 +151,30 @@ final class Moves {
         endRun();
         c.strike(e, 2);
         throwBack(e, 1.5);
-        if (e instanceof Mob m) m.stopUsingItem(); // an archer has to draw again
+        Plight.stun(e);
+        strike(e, 2.5);
         c.playSound(SoundEvents.IRON_GOLEM_ATTACK, 0.8F, 1.2F);
+        if (c.knows(Talent.LIGHT_FEET)) slips = runs;
+        return true;
+    }
+
+    /** After a crash it keeps its distance until it can run again. True while it does. */
+    boolean slips(LivingEntity e) {
+        if (now() >= slips) return false;
+        double d = c.distanceTo(e);
+        if (d >= SLIP_FAR) c.getNavigation().stop();
+        else if (c.getNavigation().isDone()) {
+            Vec3 away = c.position().subtract(e.position()).multiply(1, 0, 1).normalize();
+            boolean goes = false;
+            for (int i = 0; i < 5 && !goes; i++) {
+                Vec3 to = c.position().add(away.yRot((i + 1) / 2 * (i % 2 == 0 ? 0.7F : -0.7F)).scale(SLIP_FAR + 1 - d + 1));
+                goes = c.getNavigation().moveTo(to.x, to.y, to.z, SLIP_PACE);
+            }
+            if (!goes) { // with its back to the wall it fights on
+                slips = 0;
+                return false;
+            }
+        }
         return true;
     }
 
@@ -143,6 +192,7 @@ final class Moves {
     boolean whirl() {
         if (!c.is(Specialty.WHIRLIGIG)) return false;
         spinning = SPIN;
+        back = more = 0;
         c.travel().stop();
         c.spend(SPIN_COST);
         c.swing(c.blockPosition());
@@ -155,7 +205,15 @@ final class Moves {
         double r = c.knows(Talent.LONG_FINS) ? 3.5 : 2.5;
         if (spinning % 10 == 0) for (Mob m : foes(r, 1)) {
             if (!c.hasLineOfSight(m)) continue;
-            c.hit(m, 0.5, spinning == SPIN);
+            c.hit(m, 0.5, spinning == SPIN && more == 0);
+            if (c.knows(Talent.FREE_WHEEL) && back < SPIN_COST) {
+                back += GIVES_BACK;
+                c.rewind(GIVES_BACK);
+            }
+            if (!m.isAlive() && more < TURNS_MOST && c.knows(Talent.ONE_MORE_TURN)) {
+                more += TURN;
+                spinning += TURN;
+            }
             Vec3 v = m.getDeltaMovement();
             if (!(m instanceof Creeper)) m.setDeltaMovement(v.x * 0.25, v.y, v.z * 0.25); // they stay where it can reach them
         }
@@ -164,6 +222,6 @@ final class Moves {
             s.sendParticles(ParticleTypes.SWEEP_ATTACK, c.getX() + (r - 1) * Math.cos(a), c.getY() + 0.5, c.getZ() + (r - 1) * Math.sin(a), 1, 0, 0, 0, 0);
         }
         if (spinning % 10 == 0) c.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F, 1.4F);
-        return --spinning > 0 ? 0 : c.knows(Talent.STEADY_TOP) ? 15 : 30;
+        return --spinning > 0 ? 0 : 30;
     }
 }

@@ -110,6 +110,7 @@ public final class Handbook {
         return switch (s) {
             case UNWOUND, WAITING -> find("run_down");
             case PAUSED, AT_EASE -> find("paused");
+            case OFF_SHIFT -> find("job_board");
             case BLOCKED, UNREACHABLE, GONE, ADRIFT, AWAY -> find("cant_reach");
             case UNFIT, STUCK, NO_ROD, DRY, FORBIDDEN -> find("missing");
             case NOTHING, YIELDING -> find("nothing_to_do");

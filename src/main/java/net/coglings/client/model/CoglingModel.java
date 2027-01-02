@@ -746,6 +746,17 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
             body.y -= 0.5F * up * Math.abs(to);
             head.xRot -= 0.12F * up;
         }
+        float tea = Mth.lerp(pt, ch.teaO, ch.tea);
+        if (tea > 0.01F) { // the can goes up, out to the other one, and then to its mouth with the head back
+            float up = Mth.clamp(Math.min(1 - tea, tea) * 7, 0, 1) * free * (1 - carry), out = bump(1 - tea, 0.14F, 0.24F, 0.32F, 0.42F), sip = bump(1 - tea, 0.42F, 0.54F, 0.76F, 0.86F);
+            rightArm.xRot = Mth.lerp(up, rightArm.xRot, -0.95F - 0.5F * out);
+            rightArm.yRot = Mth.lerp(up, rightArm.yRot, -0.1F);
+            rightArm.zRot = Mth.lerp(up, rightArm.zRot, 0);
+            head.xRot += up * (0.06F * out - 0.3F * sip);
+            Vector3f mouth = new Vector3f(-1, eye.y * 0.4F, eye.z - 4.5F).rotate(new Quaternionf().rotationZYX(head.zRot, head.yRot, head.xRot)).add(head.x, head.y, head.z);
+            CrankPose.reach(rightArm, mouth, 0, armLength, 1.3F, up * sip);
+            body.xRot += 0.08F * out * up;
+        }
         if (whirl > 0.01F) { // arms flung out, head back
             rightArm.zRot += 1.25F * whirl * (1 - carry);
             leftArm.zRot -= 1.25F * whirl * (1 - carry);
@@ -781,6 +792,9 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
             leftArm.yRot = Mth.lerp(warm, leftArm.yRot, 0.12F);
         }
     }
+
+    /** Rises from a to b, stays, and falls from c to d. */
+    private static float bump(float t, float a, float b, float c, float d) { return Mth.clamp(Math.min((t - a) / (b - a), (d - t) / (d - c)), 0, 1); }
 
     private float idle(Cogling c, int which) { return Mth.lerp(pt, c.idle.before[which], c.idle.now[which]); }
 
@@ -1015,6 +1029,13 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     public void toHip(PoseStack ms) {
         toBody(ms);
         ms.translate(hip.x / 16F, hip.y / 16F, hip.z / 16F);
+    }
+
+    /** How far to the back something at the left hip has to hang to be clear of the arm, if it reaches so far to its front and its back. Never further than the body goes. */
+    public float behindArm(float front, float rear) {
+        ModelPart arm = arm(false);
+        float[] a = slice(arm, hip.y - arm.y - 1.5F, hip.y - arm.y + 2);
+        return Math.max(0, Math.min(arm.z + a[5] + 0.2F + front, Math.max(hip.z, hips()[5] + 0.9F - rear)) - hip.z);
     }
 
     /** The outside of the left hip: what hangs there has its back to the body at x = 0. */

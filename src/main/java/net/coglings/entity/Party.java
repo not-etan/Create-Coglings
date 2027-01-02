@@ -10,6 +10,7 @@ import net.coglings.ModRegistry;
 import net.coglings.Upgrade;
 import net.coglings.route.Cars;
 import net.coglings.entity.job.GuardJob;
+import net.coglings.entity.job.MaintainJob;
 import net.coglings.entity.job.Tending;
 import net.coglings.ships.Ships;
 import net.minecraft.ChatFormatting;
@@ -114,6 +115,7 @@ public final class Party {
 
     private void join(UUID player) {
         leave();
+        c.offShift().end();
         leader = player;
         c.travel().forget();
         c.getNavigation().stop();
@@ -232,7 +234,7 @@ public final class Party {
             c.tell(p, "stays_here");
             return CoglingStatus.IDLE;
         }
-        if (c.isPorter() && (c.tickCount + c.getId()) % 10 == 0) gather(p);
+        if (c.isPorter() && !c.hasWorkOnTheRoad() && (c.tickCount + c.getId()) % 10 == 0) gather(p);
         if (c.trade() == net.coglings.card.Trade.PORTER && p instanceof ServerPlayer s) attend(s);
         if (alarmed && c.workJob() instanceof GuardJob g) {
             aim = null;
@@ -242,6 +244,10 @@ public final class Party {
         if (trail.isLeading() && !c.isPassenger() && p instanceof ServerPlayer s) {
             aim = null;
             return trail.lead(s);
+        }
+        if (c.hasWorkOnTheRoad() && c.workJob() instanceof MaintainJob m && m.along(p, mates.stream().noneMatch(o -> o.party().alarmed)) instanceof CoglingStatus s) {
+            aim = null;
+            return s;
         }
         if (c.isMechanic() && !c.isPassenger() && c.level().getGameTime() - stood >= 20 && p.distanceToSqr(c) < CAMP * CAMP && mates.stream().noneMatch(o -> o.party().alarmed)) {
             CoglingStatus s = tending.tick(mates);

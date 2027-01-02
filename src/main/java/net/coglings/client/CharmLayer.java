@@ -19,11 +19,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** A little umbrella on a stick that comes up out of its head, or its hat, when it stands about in the rain. Its cloth takes the paint of the Cogling. */
+/** A tiny oil can in its hand at the tea break; and a little umbrella on a stick that comes up out of its head, or its hat, when it stands about in the rain. Its cloth takes the paint of the Cogling. */
 public class CharmLayer extends RenderLayer<Cogling, CoglingModel> {
     static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/umbrella.png");
     private static final int RED = 0xC2463A;
     private static final ModelPart STICK = part(box(48, 0, -0.5F, -6, -0.5F, 1, 6, 1), box(52, 0, -0.5F, -9, -0.5F, 1, 1, 1));
+    /** In the corner of the same sheet: the can with its lid and its spout. What is up for the can is ahead of the arm that holds it. */
+    private static final ModelPart CAN = part(box(0, 22, -1.5F, 1.1F, -1.5F, 3, 3, 3), box(12, 22, -0.5F, 2.1F, -2.5F, 1, 1, 1), box(18, 22, -0.5F, 3.1F, -4, 1, 1, 2));
     /** Three rings, each smaller and higher than the one below. */
     private static final ModelPart CLOTH = part(box(0, 0, -6, -6, -6, 12, 1, 12), box(0, 13, -4, -7, -4, 8, 1, 8), box(32, 13, -2, -8, -2, 4, 1, 4));
 
@@ -42,6 +44,15 @@ public class CharmLayer extends RenderLayer<Cogling, CoglingModel> {
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
         float up = Mth.lerp(pt, c.charm.brollyO, c.charm.brolly);
         CoglingModel model = getParentModel();
+        float tea = Mth.lerp(pt, c.charm.teaO, c.charm.tea);
+        if (tea > 0.01F && !c.isInvisible() && !model.covered && c.shownItem().isEmpty()) {
+            float there = Mth.clamp(Math.min(1 - tea, tea) * 12, 0, 1);
+            ms.pushPose();
+            model.toHand(ms);
+            ms.scale(1.2F * there, 1.2F * there, 1.2F * there);
+            CAN.render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), light, LivingEntityRenderer.getOverlayCoords(c, 0));
+            ms.popPose();
+        }
         if (up < 0.01F || c.isInvisible() || model.covered) return;
         Look look = c.look();
         ms.pushPose();

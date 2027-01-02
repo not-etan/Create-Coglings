@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** A dark slot in a title bar, for a Cogling's name. Every change goes to the server at once, as on an anvil. */
+/** A dark slot in a title bar, for the name of a Cogling or a workplace. Every change goes to the server at once, as on an anvil. */
 class NameField extends EditBox {
     static final int HEIGHT = 11;
     private static final int SLOT = 0xFF2B1D14, EDGE = 0xFF7A5C40, ACTIVE = 0xFFFBCC68, CREAM = 0xF4E6C2, FAINT = 0xA58F72;
@@ -32,6 +32,8 @@ class NameField extends EditBox {
             PacketDistributor.sendToServer(new NamePacket(menu.containerId, s));
         });
     }
+
+    void listen(int menu) { setResponder(s -> PacketDistributor.sendToServer(new NamePacket(menu, s))); }
 
     /** The letters belong to the name, also the one that closes the inventory. Enter ends it. */
     boolean takes(Screen screen, int key, int scan, int mods) {

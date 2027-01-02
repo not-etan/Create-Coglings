@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.coglings.Coglings;
 import net.coglings.CoglingsConfig;
+import net.coglings.Combo;
 import net.coglings.ModRegistry;
 import net.coglings.Specialty;
 import net.coglings.Talent;
@@ -241,8 +242,44 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
         for (AbstractButton b : made) if (b.isHovered()) {
             ItemStack s = b instanceof SlotKey k && k.upgrade != null ? new ItemStack(k.upgrade.item()) : b instanceof Offer o ? new ItemStack(o.what.item.item()) : ItemStack.EMPTY;
             if (b instanceof SlotKey k && k.upgrade != null && Specialty.of(k.upgrade) != null) s.set(ModRegistry.TRAINING.get(), cogling.training());
-            if (!s.isEmpty()) g.renderTooltip(font, s, mx, my);
+            if (!s.isEmpty()) {
+                List<Component> lines = new ArrayList<>(getTooltipFromItem(minecraft, s));
+                Specialty what = b instanceof SlotKey k ? Specialty.of(k.upgrade) : ((Offer) b).what;
+                if (what != null) lines.addAll(company(what, b instanceof SlotKey));
+                g.renderTooltip(font, lines, s.getTooltipImage(), s, mx, my);
+            } else if (b instanceof Node n && !company(n.talent, n.has()).isEmpty()) g.renderComponentTooltip(font, company(n.talent, n.has()), mx, my);
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------ what goes well together
+
+    /** What a talent, a specialty or an upgrade goes well with, one line for each. Golden when both are there. */
+    private List<Component> company(Object x, boolean has) {
+        List<Component> lines = new ArrayList<>();
+        for (Combo c : Combo.of(x)) {
+            if (x instanceof Talent && c.other(x) instanceof Talent t && !(cogling.specialty() instanceof Specialty s && s.teaches(t))) continue; // talents that many share: this one goes with another specialty
+            if (lines.isEmpty()) lines.add(Component.translatable("create_coglings.screen.upgrades.combo").withStyle(ChatFormatting.WHITE));
+            boolean lit = has && isThere(c.other(x));
+            boolean first = true;
+            for (FormattedText part : font.getSplitter().splitLines(Component.translatable("create_coglings.screen.upgrades.combo.line", Combo.name(c.other(x)), c.text()), 190, net.minecraft.network.chat.Style.EMPTY)) {
+                lines.add(Component.literal((first ? lit ? "\u2726 " : "\u2727 " : "   ") + part.getString()).withStyle(lit ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+                first = false;
+            }
+        }
+        return lines;
+    }
+
+    /** Learnt or built in, or somebody of its crew not far away is one. */
+    private boolean isThere(Object x) {
+        if (x instanceof Talent t) return cogling.specialist() instanceof Specialty s && s.has(cogling.training(), t);
+        if (x instanceof Upgrade u) return cogling.has(u);
+        return !cogling.level().getEntitiesOfClass(Cogling.class, cogling.getBoundingBox().inflate(32), o -> o != cogling && o.specialist() == x && java.util.Objects.equals(o.getOwnerUUID(), cogling.getOwnerUUID())).isEmpty();
+    }
+
+    /** Whether the one under the mouse goes well with this one, to show which is meant. */
+    private boolean isMeant(Talent t) {
+        for (AbstractButton b : made) if (b instanceof Node n && n.isHovered() && n.talent != t && Combo.of(n.talent).stream().anyMatch(c -> c.other(n.talent) == t)) return true;
+        return false;
     }
 
     private boolean overStage(double mx, double my) { return mx >= leftPos + STAGE_X && mx < leftPos + STAGE_X + STAGE_W && my >= topPos + STAGE_Y && my < topPos + STAGE_Y + STAGE_H; }
@@ -352,7 +389,9 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
             g.fill(x + 1, y + 1, x + width - 1, y + height - 1, has ? 0xFF6A5030 : open ? 0xFF45484E : 0xFF2E3034);
             if (has) g.fill(x + 1, y + 1, x + width - 1, y + 2, 0xFF957145);
             boolean pulse = open && (System.currentTimeMillis() / 600) % 2 == 0;
-            if (asks || has || pulse || isHoveredOrFocused()) g.renderOutline(x, y, width, height, asks ? 0xFF7FCF5A : has ? CHOSEN : isHoveredOrFocused() ? HOVER : 0xFF957145);
+            boolean meant = isMeant(talent);
+            if (asks || has || pulse || meant || isHoveredOrFocused()) g.renderOutline(x, y, width, height, asks ? 0xFF7FCF5A : meant ? 0xFFFFEB94 : has ? CHOSEN : isHoveredOrFocused() ? HOVER : 0xFF957145);
+            if (has && Combo.of(talent).stream().anyMatch(c -> isThere(c.other(talent)))) g.drawString(font, "\u2726", x + width - 8, y + 1, 0xFFEB94, false);
             g.renderItem(talent.icon(), x + 4, y + 6);
             if (!has && !open) g.fill(net.minecraft.client.renderer.RenderType.guiOverlay(), x + 1, y + 1, x + 22, y + height - 1, 0xA02E3034);
             List<FormattedCharSequence> lines = font.split(getMessage(), width - 26);

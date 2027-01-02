@@ -32,7 +32,7 @@ public record Toss(int who, BlockPos block, ItemStack item, boolean back) implem
     static void stretch(Cogling c, BlockPos block) { PacketDistributor.sendToPlayersTrackingEntity(c, new Toss(c.getId(), block.immutable(), ItemStack.EMPTY, false)); }
 
     /** From the Cogling's hands to the block, or the other way round. */
-    static void show(Cogling c, BlockPos block, ItemStack item, boolean back) {
+    public static void show(Cogling c, BlockPos block, ItemStack item, boolean back) {
         PacketDistributor.sendToPlayersTrackingEntity(c, new Toss(c.getId(), block.immutable(), new ItemStack(item.getItem()), back));
     }
 }

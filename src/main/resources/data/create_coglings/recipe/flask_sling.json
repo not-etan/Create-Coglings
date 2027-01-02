@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["SLS", "BBB"], "key": {"S": {"tag": "c:strings"}, "L": {"tag": "c:leathers"}, "B": {"item": "minecraft:glass_bottle"}}, "result": {"id": "create_coglings:flask_sling", "count": 1}}

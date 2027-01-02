@@ -236,7 +236,10 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
         for (Look l : Look.values()) sheets.add(RenderType.entityCutoutNoCull(OUTFITS.get(l).skin));
         for (Look l : Look.values()) sheets.add(RenderType.entityCutoutNoCull(OUTFITS.get(l).paint));
         for (Look l : Look.values()) sheets.add(RenderType.eyes(OUTFITS.get(l).eyes));
-        for (ResourceLocation worn : List.of(PackLayer.SHEET, CrateLayer.SHEET, HatLayer.SHEET, TradeHat.SHEET)) sheets.add(RenderType.entityCutoutNoCull(worn));
+        // every sheet that a Cogling draws from belongs here: one that is missing goes through the buffer that shadows share, and then each Cogling that
+        // wears it sends its plate and its shadow to the graphics card on their own
+        for (ResourceLocation worn : List.of(PackLayer.SHEET, CrateLayer.SHEET, HatLayer.SHEET, TradeHat.SHEET, BadgeLayer.SHEET, CharmLayer.SHEET, Wear.SHEET, BoxLayer.BOX, SignView.SHEET))
+            sheets.add(RenderType.entityCutoutNoCull(worn));
         sheets.forEach(e::registerRenderBuffer);
         batched = List.copyOf(sheets);
     }
@@ -339,6 +342,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
         straighten(ms);
         SignView.draw(c, pt, ms, buf, off, entityRenderDispatcher.cameraOrientation(), entityRenderDispatcher.distanceToSqr(c), model, shouldShowName(c) ? higher(c) : -1);
         LineView.draw(c, pt, ms, buf, feet.add(turn == null ? off : new Vec3(turn.transform(off.toVector3f()))));
+        if (c.isDragging() && !c.isInvisible()) FarmWear.drag(c, pt, ms, buf);
         ms.popPose();
         ms.popPose();
         if (!crew || !CoglingsConfig.BATCHES.get()) drawBatched();

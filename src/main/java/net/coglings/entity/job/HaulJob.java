@@ -59,6 +59,7 @@ public class HaulJob extends WorkJob {
         kit = new Crafting(this, c);
         serving = new Serving(this, c);
         trader = new Trader(c, this, deposits);
+        brigade = new Brigade(c, this, card);
     }
 
     @Override
@@ -96,7 +97,7 @@ public class HaulJob extends WorkJob {
             holdBack = holds ? trader::keeps : s -> false;
             if (holds) for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && !trader.keeps(s)) return deliver(); // emeralds and the like don't wait
             if (sold != null) return sold;
-            if (!saving) return deliver();
+            if (!saving) return dropOff() != null && brigade.pass(dropOff()) ? CoglingStatus.WORKING : deliver();
         } else {
             saving = false;
             if (lacksPurse()) return CoglingStatus.UNFIT;
@@ -128,6 +129,8 @@ public class HaulJob extends WorkJob {
                 return c.status().isStationed() || saving ? CoglingStatus.NOTHING : c.status();
             }
         }
+        CoglingStatus line = brigade.line(source, deposits);
+        if (line != null) return line;
         switch (reach(source)) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> { source = null; return unreachableOr(CoglingStatus.UNREACHABLE); }
@@ -149,6 +152,7 @@ public class HaulJob extends WorkJob {
             from = source;
         }
         if (took) {
+            brigade.loaded();
             trader.lookAgain();
             noRoom = false;
             rounds = 0;
@@ -158,6 +162,27 @@ public class HaulJob extends WorkJob {
         slot = sincePoint = 0;
         poured = false;
         return CoglingStatus.WORKING;
+    }
+
+    // ------------------------------------------------------------------------------------------------ bucket brigade
+
+    private final Brigade brigade;
+    Brigade brigade() { return brigade; }
+    /** The place it is on its way to, to fetch something. */
+    @Nullable WorkPoint source() { return source; }
+    @Override protected int ownShare(int n) { return brigade.own(n); }
+
+    /** Its load has gone to the other one, whose errand is its own now. */
+    void turnBack(HaulJob other) {
+        dropNothing();
+        source = other.source;
+        wanted = other.wanted;
+        other.source = null;
+        other.poured = false;
+        other.throwing = Toss.TIME;
+        throwing = Toss.TIME / 3;
+        c.getNavigation().stop();
+        other.c.getNavigation().stop();
     }
 
     // ------------------------------------------------------------------------------------------------ over the rail

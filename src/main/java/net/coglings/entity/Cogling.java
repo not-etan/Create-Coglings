@@ -150,6 +150,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private final OffShift offShift = new OffShift(this);
     private final Friends friends = new Friends(this);
     public Friends friends() { return friends; }
+    /** What it does while it hauls. */
+    @Nullable public net.coglings.entity.job.HaulJob hauling() { return job instanceof net.coglings.entity.job.HaulJob h ? h : null; }
     private final Pool pool = new Pool(this);
     Pool pool() { return pool; }
     /** On its first day; available on both sides. */

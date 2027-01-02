@@ -221,6 +221,11 @@ public abstract class WorkJob {
 
     /** Whether each kind of thing goes where there is some of it already. */
     protected boolean sorts() { return card.sorts(); }
+    /** Of so many delivered: how many count as its own work. */
+    protected int ownShare(int n) { return n; }
+    /** Where it is bringing what it carries. */
+    @Nullable protected WorkPoint dropOff() { return dropOff; }
+    void dropNothing() { dropOff = null; }
 
     /** Where to bring what it carries. On a card that sorts: where there is some of it, then into something empty, then wherever there is room. */
     @Nullable
@@ -342,7 +347,7 @@ public abstract class WorkJob {
         }
         c.loadChanged();
         if (moved) handle(dropOff, gave, false);
-        if (card.job() == net.coglings.card.Job.HAUL) c.service().add(card.job(), before - c.carried());
+        if (card.job() == net.coglings.card.Job.HAUL) c.service().add(card.job(), ownShare(before - c.carried()));
         nextDeposit = (deposits.indexOf(dropOff) + 1) % deposits.size();
         dropOff = null;
         return CoglingStatus.WORKING;

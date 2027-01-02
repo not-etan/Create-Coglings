@@ -66,7 +66,9 @@ public enum CoglingStatus {
     /** Between two shifts of a Job Board, near it. */
     OFF_SHIFT("off_shift", ChatFormatting.GRAY),
     /** Jumping in, or drifting on its back. */
-    AT_THE_POOL("at_the_pool", ChatFormatting.AQUA);
+    AT_THE_POOL("at_the_pool", ChatFormatting.AQUA),
+    /** At its place in a bucket brigade, until the next load comes. */
+    IN_LINE("in_line", ChatFormatting.GREEN);
 
     private static final CoglingStatus[] VALUES = values();
     private final String name;

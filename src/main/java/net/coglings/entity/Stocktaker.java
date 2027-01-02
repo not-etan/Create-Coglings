@@ -29,9 +29,10 @@ import net.minecraft.world.item.ItemStack;
 /** A Stock Slate: the one at the Stock Ticker keeps an eye on what there once was plenty of, and says so before it is gone. It moves and makes nothing by itself. */
 final class Stocktaker {
     private static final int EVERY = 200, PLENTY = 128, SOME = 48, LOW = 16, AGAIN = 64, KINDS = 64, SILENCE = 1200, PAST = 6, SOON = 600, MORE = 64, RUSH = 32, DAY = 24000, LISTED = 3;
-    /** Of two keepers in one network only one has the say. */
+    /** Of two keepers with the same owner in one network only one has the say. */
     private record Say(UUID who, long until) {}
-    private static final Map<UUID, Say> SAYS = new HashMap<>();
+    private record Desk(UUID network, @Nullable UUID owner) {}
+    private static final Map<Desk, Say> SAYS = new HashMap<>();
 
     private record Key(ItemStack s) {
         @Override public boolean equals(Object o) { return o instanceof Key k && ItemStack.isSameItemSameComponents(s, k.s); }
@@ -68,12 +69,13 @@ final class Stocktaker {
         BlockPos at = StockTickerInteractionHandler.getStockTickerPosition(c);
         if (at == null || !(c.level().getBlockEntity(at) instanceof StockTickerBlockEntity t) || t.behaviour == null || t.behaviour.freqId == null) return;
         long now = c.level().getGameTime();
-        Say says = SAYS.get(t.behaviour.freqId);
+        Desk desk = new Desk(t.behaviour.freqId, c.getOwnerUUID());
+        Say says = SAYS.get(desk);
         if (says != null && !says.who.equals(c.getUUID()) && says.until > now && says.until <= now + 2 * EVERY) {
             rest();
             return;
         }
-        SAYS.put(t.behaviour.freqId, new Say(c.getUUID(), now + 2 * EVERY));
+        SAYS.put(desk, new Say(c.getUUID(), now + 2 * EVERY));
         look(t.getRecentSummary().getStacks(), t.behaviour.freqId, now);
     }
 

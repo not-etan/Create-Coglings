@@ -84,7 +84,7 @@ final class Canal {
             if (s.is(Blocks.SNOW) && isRoad(level.getBlockState(p.below()))) return Blocks.AIR.defaultBlockState();
             if (p.getY() != mark.getY() || !s.canBeReplaced() || isRoad(s)) return null;
             boolean gap = false;
-            for (Direction d : new Direction[]{Direction.EAST, Direction.SOUTH}) gap |= isRoad(level.getBlockState(p.relative(d))) && isRoad(level.getBlockState(p.relative(d.getOpposite())));
+            for (Direction d : new Direction[]{Direction.EAST, Direction.SOUTH}) gap |= level.getBlockState(p.relative(d)).is(road) && level.getBlockState(p.relative(d.getOpposite())).is(road);
             return gap && (supply.held(i -> i.is(road.asItem())) > 0 || supply.with(i -> i.is(road.asItem())) != null) ? road.defaultBlockState() : null;
         }
         if (isIce(s)) {

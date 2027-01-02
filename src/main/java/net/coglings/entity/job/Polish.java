@@ -3,6 +3,8 @@ package net.coglings.entity.job;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
+import net.coglings.Specialty;
+import net.coglings.Talent;
 import net.coglings.card.Job;
 import net.coglings.card.WorkCard;
 import net.coglings.entity.Claims;
@@ -15,10 +17,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.neoforge.common.DataMapHooks;
 
 /**
@@ -27,10 +26,9 @@ import net.neoforged.neoforge.common.DataMapHooks;
  */
 final class Polish extends Rounds {
     private static final Predicate<ItemStack> WAX = s -> s.is(Items.HONEYCOMB);
-    private static final int ARMFUL = 16, SCRUB = 24, RUB = 14, PAUSE = 4, NO_WAX = 600, CLOSE = 4;
+    private static final int ARMFUL = 16, SCRUB = 24, RUB = 14, PAUSE = 4, NO_WAX = 600, CLOSE = 4, LONG = 8;
     private final Scaffold scaffold;
-    /** How old the copper should look: 0 is fresh. */
-    private final int age;
+    private final Patina patina;
     @Nullable private BlockPos spot;
     private int hands, pause;
     private long noWaxUntil, tooHigh;
@@ -39,8 +37,13 @@ final class Polish extends Rounds {
     Polish(Cogling c, WorkJob job, WorkCard card) {
         super(c, job, card, 6, 22);
         scaffold = new Scaffold(c, supply);
-        age = card.filter().getItem() instanceof BlockItem i ? age(bare(i.getBlock())) : 0;
+        patina = new Patina(c, supply, card.filter().getItem() instanceof BlockItem i && (DataMapHooks.getNextOxidizedStage(Patina.bare(i.getBlock())) != null || Patina.age(Patina.bare(i.getBlock())) > 0) ? Patina.age(Patina.bare(i.getBlock())) : -1);
     }
+
+    /** Every tick, whatever else it does. */
+    void observe() { Patina.weathers(c, card.points(net.coglings.card.PointMode.WORK), card.radius()); }
+
+    @Nullable private Patina.Change next(ServerLevel level, BlockPos p) { return patina.next(level, p, level.getBlockState(p), this::hasWax); }
 
     void interrupt() {
         if (spot != null) Claims.release(c.level(), spot, c.getUUID());
@@ -51,26 +54,6 @@ final class Polish extends Rounds {
         scaffold.interrupt();
     }
 
-    private static Block bare(Block b) { return DataMapHooks.getBlockUnwaxed(b) instanceof Block u ? u : b; }
-
-    private static int age(Block b) {
-        int n = 0;
-        while (n < 8 && DataMapHooks.getPreviousOxidizedStage(b) instanceof Block younger) {
-            b = younger;
-            n++;
-        }
-        return n;
-    }
-
-    /** What the block there should turn into next, or null if it is fine. */
-    @Nullable
-    private BlockState next(ServerLevel level, BlockState s) {
-        Block b = s.getBlock(), younger = DataMapHooks.getPreviousOxidizedStage(b), wax = DataMapHooks.getBlockWaxed(b);
-        if (younger == null && wax == null || s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) return null; // the top of a door follows the other half
-        int old = age(b);
-        return old > age && younger != null ? younger.withPropertiesOf(s) : old == age && wax != null && hasWax(level) ? wax.withPropertiesOf(s) : null;
-    }
-
     private boolean hasWax(ServerLevel level) {
         if (supply.held(WAX) > 0) return true;
         if (level.getGameTime() < noWaxUntil) return false;
@@ -79,7 +62,7 @@ final class Polish extends Rounds {
         return false;
     }
 
-    @Override protected boolean see(ServerLevel level, BlockPos p, BlockState s) { return !s.isAir() && next(level, s) != null && Claims.isFree(level, p, c.getUUID()); }
+    @Override protected boolean see(ServerLevel level, BlockPos p, BlockState s) { return (!s.isAir() || c.knows(Talent.FILLS_GAPS)) && patina.next(level, p, s, this::hasWax) != null && Claims.isFree(level, p, c.getUUID()); }
 
     /** Null with nothing to do. */
     @Nullable
@@ -89,6 +72,8 @@ final class Polish extends Rounds {
             return CoglingStatus.WORKING;
         }
         if (spot == null) {
+            CoglingStatus full = leftovers && c.isFull() ? supply.giveBack(x -> true) : null;
+            if (full != null) return full;
             BlockPos p = search(level);
             if (p != null && Claims.claim(level, p, c.getUUID())) spot = p;
             if (spot == null) {
@@ -103,25 +88,27 @@ final class Polish extends Rounds {
                 return s;
             }
         }
-        BlockState state = level.getBlockState(spot), better = next(level, state);
-        c.setAt(state.getBlock().getName());
-        if (better == null || !Claims.claim(level, spot, c.getUUID())) return done();
+        BlockState state = level.getBlockState(spot);
+        Patina.Change change = next(level, spot);
+        c.setAt((state.isAir() && change != null ? change.to() : state).getBlock().getName());
+        if (change == null || !Claims.claim(level, spot, c.getUUID())) return done();
         if (scaffold.isRaising()) {
             CoglingStatus s = scaffold.raise(level);
             if (s != null) return s;
             if (scaffold.hasGivenUp()) return giveUp(level);
         }
-        waxed = DataMapHooks.getBlockWaxed(state.getBlock()) == better.getBlock();
-        if (waxed) {
-            CoglingStatus s = supply.fetch(WAX, x -> x.is(Items.SCAFFOLDING) || WAX.test(x), 1, ARMFUL);
+        waxed = DataMapHooks.getBlockWaxed(state.getBlock()) == change.to().getBlock();
+        if (change.takes() != null) {
+            CoglingStatus s = supply.fetch(change.takes(), x -> x.is(Items.SCAFFOLDING) || change.takes().test(x), change.count(), ARMFUL);
             leftovers = true;
             if (s == CoglingStatus.STUCK || s == CoglingStatus.UNREACHABLE) {
-                noWaxUntil = level.getGameTime() + NO_WAX;
+                if (waxed) noWaxUntil = level.getGameTime() + NO_WAX;
+                else c.travel().avoid(spot);
                 return done();
             }
             if (s != null) return s;
         }
-        switch (c.travel().near(spot, far ? CoglingsConfig.TOSS.get() : CLOSE)) {
+        switch (c.travel().near(spot, c.knows(Talent.LONG_BRUSH) ? LONG : far ? CoglingsConfig.TOSS.get() : CLOSE)) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> {
                 c.travel().forgive(spot);
@@ -139,23 +126,47 @@ final class Polish extends Rounds {
         if (hands++ % 7 == 0) c.swing(spot);
         if (hands < (waxed ? RUB : SCRUB)) return CoglingStatus.WORKING;
         hands = 0;
-        if (!put(c, level, spot, better)) {
+        ItemStack shown = ItemStack.EMPTY;
+        if (change.takes() != null) for (ItemStack i : c.load().getItems()) if (shown.isEmpty() && change.takes().test(i)) shown = i.copyWithCount(1);
+        java.util.List<BlockPos> more = patina.more(level, spot, state.getBlock(), this::hasWax);
+        if (!put(c, level, spot, change.to())) {
             c.travel().avoid(spot); // a protection mod said no
             return done();
         }
-        if (waxed) {
-            supply.use(WAX, 1);
-            level.levelEvent(3003, spot, 0);
-        } else {
-            level.playSound(null, spot, SoundEvents.AXE_SCRAPE, SoundSource.BLOCKS, 0.6F, 1.1F);
-            level.levelEvent(3005, spot, 0);
+        finish(level, spot, state, change);
+        for (BlockPos q : more) {
+            BlockState was = level.getBlockState(q);
+            Patina.Change as = next(level, q);
+            if (as == null || as.takes() != null && supply.held(as.takes()) < as.count() || !level.mayInteract(c.hands(), q) || !put(c, level, q, as.to())) continue;
+            finish(level, q, was, as);
+            c.spend(CoglingsConfig.ACTION_COST.get());
         }
-        if (far) c.toss(spot, new ItemStack(waxed ? Items.HONEYCOMB : Items.BRUSH), false);
+        if (far || c.knows(Talent.LONG_BRUSH)) c.toss(spot, shown.isEmpty() ? new ItemStack(Items.BRUSH) : shown, false);
         else c.act(spot);
         c.service().add(Job.MAINTAIN, 1);
         c.award("job/polisher");
         pause = PAUSE;
-        return next(level, level.getBlockState(spot)) != null ? CoglingStatus.WORKING : done(); // on with the same block until it is done
+        return !c.is(Specialty.PATINA_FLASK) && next(level, spot) != null ? CoglingStatus.WORKING : done(); // on with the same block until it is done
+    }
+
+    private void finish(ServerLevel level, BlockPos p, BlockState was, Patina.Change change) {
+        if (change.takes() != null) supply.use(change.takes(), change.count());
+        boolean wax = DataMapHooks.getBlockWaxed(was.getBlock()) == change.to().getBlock();
+        if (wax) level.levelEvent(3003, p, 0);
+        else if (was.isAir() || change.takes() != null) level.playSound(null, p, change.to().getSoundType(level, p, c).getPlaceSound(), SoundSource.BLOCKS, 0.7F, 0.9F);
+        else if (c.is(Specialty.PATINA_FLASK)) {
+            level.playSound(null, p, SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.BLOCKS, 0.2F, 1.8F);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH, p.getX() + 0.5, p.getY() + 1.05, p.getZ() + 0.5, 6, 0.3, 0, 0.3, 0);
+        } else if (DataMapHooks.getPreviousOxidizedStage(was.getBlock()) != null) {
+            level.playSound(null, p, SoundEvents.AXE_SCRAPE, SoundSource.BLOCKS, 0.6F, 1.1F);
+            level.levelEvent(3005, p, 0);
+        } else {
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, was), p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 10, 0.4, 0.4, 0.4, 0.02);
+            level.playSound(null, p, was.getSoundType(level, p, c).getHitSound(), SoundSource.BLOCKS, 0.7F, 1.1F);
+        }
+        if (change.gives().isEmpty() || card.points(net.coglings.card.PointMode.TAKE).isEmpty()) return;
+        c.pickUp(change.gives().copy());
+        leftovers = true;
     }
 
     private CoglingStatus giveUp(ServerLevel level) {

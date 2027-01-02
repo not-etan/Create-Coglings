@@ -73,7 +73,7 @@ final class Scaffold {
     }
 
     /** How far from a spot a Cogling may stand, in steps along the three directions, for its way to count as having arrived. The same number that Travel.near gives the search. */
-    private static int steps() { return Math.max(1, CoglingsConfig.TOSS.get() - 2); }
+    private int steps() { return Math.max(1, Crane.reach(c) - 2); }
 
     /**
      * Looks for the place of a column from which this spot can be reached: beside it, on the highest floor there is, and not where the plan wants something.
@@ -137,7 +137,7 @@ final class Scaffold {
             return finish(true);
         }
         if (s != null) return s;
-        if (!climbs) switch (c.travel().near(next, CoglingsConfig.TOSS.get() - 1)) {
+        if (!climbs) switch (c.travel().near(next, Crane.reach(c) - 1)) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> { // too tall to go on from the ground: from here on it stands on the column itself
                 c.travel().forgive(next);

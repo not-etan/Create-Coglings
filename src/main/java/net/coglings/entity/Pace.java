@@ -19,8 +19,8 @@ public final class Pace {
 
     Pace(Cogling c) { this.c = c; }
 
-    /** @param own what makes it walk faster all the time */
-    double on(double own) { return until >= 0 ? Math.max(own, QUICK) : own; }
+    /** How many times as fast it walks for now. */
+    double now() { return until >= 0 ? QUICK : 1; }
 
     /** After a throw, or a catch. */
     public void spring() { spring(SPRING); }

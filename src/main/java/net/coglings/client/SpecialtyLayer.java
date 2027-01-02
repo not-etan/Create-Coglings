@@ -21,8 +21,8 @@ class SpecialtyLayer extends RenderLayer<Cogling, CoglingModel> {
         FarmWear.add(ALL);
         // upkeep and machines
         // deliver and serve
-        MedicWear.add(ALL);
         DeliverWear.add(ALL);
+        MedicWear.add(ALL);
         // transport
         TransportWear.add(ALL);
     }

@@ -5,7 +5,6 @@ import net.coglings.CoglingsConfig;
 import net.coglings.Specialty;
 import net.coglings.Talent;
 import net.coglings.Training;
-import net.coglings.card.PointMode;
 import net.coglings.card.WorkCard;
 import net.coglings.entity.job.GatherJob;
 import net.minecraft.core.BlockPos;
@@ -143,7 +142,7 @@ final class CrewTalents {
         if (!c.knows(Talent.TIDY) || c.isCarrying() || c.isPassenger()) return;
         if (of != c.workCard()) {
             of = c.workCard();
-            gather = new GatherJob(c, of, of.points(PointMode.DEPOSIT).isEmpty() ? PointMode.TAKE : PointMode.DEPOSIT);
+            gather = GatherJob.beside(c, of);
         }
         gather.tick();
         tidying = gather.isBusy();

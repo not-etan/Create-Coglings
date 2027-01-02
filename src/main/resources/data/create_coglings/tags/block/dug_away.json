@@ -1,0 +1,26 @@
+{
+  "values": [
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "#minecraft:base_stone_overworld",
+    "#minecraft:base_stone_nether",
+    "#minecraft:badlands_terracotta",
+    "#minecraft:nylium",
+    "minecraft:gravel",
+    "minecraft:clay",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:snow_block",
+    "minecraft:calcite",
+    "minecraft:soul_sand",
+    "minecraft:soul_soil",
+    "minecraft:end_stone",
+    {"id": "create:limestone", "required": false},
+    {"id": "create:scoria", "required": false},
+    {"id": "create:asurine", "required": false},
+    {"id": "create:crimsite", "required": false},
+    {"id": "create:ochrum", "required": false},
+    {"id": "create:veridium", "required": false},
+    {"id": "create:scorchia", "required": false}
+  ]
+}

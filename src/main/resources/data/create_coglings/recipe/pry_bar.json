@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["I  ", " I ", "  P"], "key": {"I": {"item": "minecraft:iron_ingot"}, "P": {"tag": "c:plates/iron"}}, "result": {"id": "create_coglings:pry_bar", "count": 1}}

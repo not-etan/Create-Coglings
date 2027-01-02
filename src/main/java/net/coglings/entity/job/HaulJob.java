@@ -221,6 +221,8 @@ public class HaulJob extends WorkJob {
         return r;
     }
 
+    @Override boolean walksTo(WorkPoint p) { return !isAcross(p) && gaps.getOrDefault(p.pos(), 0L) < c.level().getGameTime(); }
+
     @Override
     protected void handle(WorkPoint p, ItemStack what, boolean taken) {
         if (c.travel().inReach(p.pos())) super.handle(p, what, taken);

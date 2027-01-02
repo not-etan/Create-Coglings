@@ -256,6 +256,7 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
     private List<Component> company(Object x, boolean has) {
         List<Component> lines = new ArrayList<>();
         for (Combo c : Combo.of(x)) {
+            if (x instanceof Talent && c.other(x) instanceof Talent t && !(cogling.specialty() instanceof Specialty s && s.teaches(t))) continue; // talents that many share: this one goes with another specialty
             if (lines.isEmpty()) lines.add(Component.translatable("create_coglings.screen.upgrades.combo").withStyle(ChatFormatting.WHITE));
             boolean lit = has && isThere(c.other(x));
             boolean first = true;

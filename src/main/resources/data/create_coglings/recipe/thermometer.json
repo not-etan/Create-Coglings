@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" G ", "NRN", " P "], "key": {"G": {"item": "minecraft:glass_pane"}, "N": {"item": "minecraft:iron_nugget"}, "R": {"item": "minecraft:redstone"}, "P": {"tag": "c:plates/copper"}}, "result": {"id": "create_coglings:thermometer", "count": 1}}

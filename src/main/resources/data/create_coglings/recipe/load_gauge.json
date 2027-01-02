@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" E ", "PSP"], "key": {"E": {"item": "create:electron_tube"}, "P": {"tag": "c:plates/brass"}, "S": {"item": "create:stressometer"}}, "result": {"id": "create_coglings:load_gauge", "count": 1}}

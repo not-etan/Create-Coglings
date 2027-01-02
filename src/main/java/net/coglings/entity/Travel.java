@@ -203,6 +203,13 @@ public final class Travel {
         return r;
     }
 
+    /** From where it stands, in sight. It stops for that. */
+    public boolean canToss(BlockPos pos, double range) {
+        if (!c.isSteady() && !c.isPassenger() || pos.distToCenterSqr(seenFrom(pos).add(0, 0.8, 0)) > range * range || !sees(pos)) return false;
+        stop();
+        return true;
+    }
+
     private static final int HARBOUR = 24;
     private double thrown;
 

@@ -3,6 +3,7 @@ package net.coglings.entity;
 import java.util.Objects;
 import java.util.UUID;
 import net.coglings.CoglingsConfig;
+import net.coglings.Talent;
 import net.coglings.dock.Docks;
 import net.coglings.ships.Ships;
 import net.coglings.dock.WindingDockBlock;
@@ -94,7 +95,7 @@ final class DockVisit {
         c.faceYaw(Ships.yaw(c.level(), dock, Vec3.atLowerCornerOf(out.getNormal())));
         int given = be.wind(c.maxTension() - c.tension(), c.windingRate());
         c.setTension(c.tension() + given);
-        if (c.tension() >= c.maxTension()) {
+        if (c.tension() >= c.maxTension() || c.knows(Talent.QUICK_SIP) && share() >= 0.75 && c.hasJob()) {
             if (fill(be)) return CoglingStatus.DOCKED;
             c.say(Noise.WOUND);
             leave();
@@ -172,7 +173,7 @@ final class DockVisit {
         if (c.aboard().isHeld()) return false; // it can't walk there now
         if (c.isPassenger() && (!c.post().isSeated() || c.aboard().isSteep() && share() > 0.04)) return false; // not the moment to leave a seat
         if (c.wantsFull()) return share() < 0.94;
-        return share() < (isOffDuty() ? 0.7 : c.has(Upgrade.HASTY) ? Math.max(Stride.HALF, CoglingsConfig.LOW_TENSION.get()) : CoglingsConfig.LOW_TENSION.get());
+        return share() < (isOffDuty() ? 0.7 : c.knows(Talent.LAST_DROP) ? Math.min(0.05, CoglingsConfig.LOW_TENSION.get()) : c.has(Upgrade.HASTY) ? Math.max(Stride.HALF, CoglingsConfig.LOW_TENSION.get()) : CoglingsConfig.LOW_TENSION.get());
     }
 
     private static final double NEARBY = 16;

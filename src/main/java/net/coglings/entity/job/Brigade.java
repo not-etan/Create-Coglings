@@ -48,8 +48,8 @@ final class Brigade {
         this.card = card;
     }
 
-    /** With a Catcher's Mitt it throws farther and better in its own way, and a Sorting Satchel holds too many kinds to hand on: neither has a place in the line. */
-    private static boolean isOwnWay(Cogling c) { return c.is(Specialty.CATCHERS_MITT) || c.is(Specialty.SORTING_SATCHEL); }
+    /** With a Catcher's Mitt it throws farther and better in its own way, a Sorting Satchel holds too many kinds to hand on, and with the tools of a Stoker it fetches for one fire: none of them has a place in the line. */
+    private static boolean isOwnWay(Cogling c) { return c.is(Specialty.CATCHERS_MITT) || c.is(Specialty.SORTING_SATCHEL) || c.is(Specialty.FIRE_TONGS) || c.is(Specialty.THERMOMETER); }
 
     private boolean isFit() {
         return !isOwnWay(c) && card.trade() != Trade.MERCHANT && !card.sorts() && c.onGround() && !c.isPassenger() && !c.party().isIn() && (c.status() == CoglingStatus.WALKING || c.status() == CoglingStatus.IN_LINE) && Ships.under(c) == null;

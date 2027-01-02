@@ -82,7 +82,7 @@ public class QuestGen {
             "Hold right-click on your Cogling with an empty hand. The gauge on its chest shows how far it is wound. When the spring has run down, it stops and waits for you.")
             .after("cogling").shown().icon("minecraft:clock").deed("wound", "Wind a Cogling by hand").xp(25).add();
         quest("punch_card", 0, -2.75, "Clocking In", "Step 3: make a Punch Card.",
-            "A Punch Card tells a Cogling what to do. A new one is set to Haul, which is just right for a first job.",
+            "A Punch Card tells a Cogling what to do. A new one makes a Hauler, which is just right for a first job.",
             "", "The card stays with you, so one card can brief a whole crew.")
             .after("wind").shown().shape("square", 1.25).have("create_coglings:punch_card").gift("create_coglings:punch_card", 2).gift("minecraft:chest", 2).xp(50).add();
         quest("haul", 0, -1.25, "Fetch and Carry", "Step 4: the first job.",
@@ -94,7 +94,7 @@ public class QuestGen {
             .after("haul").optional().have("create:goggles").xp(25).add();
         quest("winding_dock", 0, 0.25, "Union Break Room", "Step 6: no more turning keys.",
             "A Winding Dock winds Coglings all by itself. Put coal or any other furnace fuel in it, that is all it needs. Coglings within 32 blocks go there on their own when their spring runs low.",
-            "", "Now pick any trade you like from below, in any order. For a new one, right-click the air with a Punch Card and choose the job first, then mark the blocks: changing the job wipes the marks.")
+            "", "Now pick any trade you like from below, in any order. For a new one, right-click the air with a Punch Card and choose first a group, then a hat. Then mark the blocks. Choose first: another kind of work wipes the marks.")
             .after("haul").shown().shape("square", 1.25).have("create_coglings:winding_dock").gift("minecraft:coal", 16).gift("create_coglings:punch_card", 2).xp(50).add();
 
         // ---- deliver
@@ -106,44 +106,44 @@ public class QuestGen {
             "", "Hold out the Lead once more to send it off duty.")
             .after("cargo_frame").icon("minecraft:lead").deed("porter", "Have a Cogling carry your things").xp(75).add();
         quest("amounts", -10, 4.5, "Just Enough", "How much to bring, how much to leave.",
-            "Hold a Haul card, sneak and turn the mouse wheel over a mark. On an orange mark, the number is how many of each item to keep there. On a blue one, it is how many to leave behind.")
-            .after("cargo_frame").optional().icon("minecraft:bundle").tick("Set an amount on a Haul card").xp(25).add();
+            "Hold a Hauler card, sneak and turn the mouse wheel over a mark. On an orange mark, the number is how many of each item to keep there. On a blue one, it is how many to leave behind.")
+            .after("cargo_frame").optional().icon("minecraft:bundle").tick("Set an amount on a Hauler card").xp(25).add();
         quest("tank_pack", -9, 4.5, "Liquid Assets", "Hauling fluids.",
             "With a Tank Pack, a Cogling carries up to 12 buckets of one fluid at a time. Mark tanks on the card just like chests.")
             .after("cargo_frame").have("create_coglings:tank_pack").xp(75).add();
         quest("sorting", -8, 4.5, "Everything in Its Place", "Let them sort your chests.",
-            "Press the small drawer button on a Haul card. Each item then goes to the marked chest that already has some of it, and a new kind of item gets an empty chest.")
+            "Open the three dots on a Hauler or Sweeper card and tick \"Sort things\". Each item then goes to the marked chest that already has some of it, and a new kind of item gets an empty chest.")
             .after("cargo_frame").optional().icon("minecraft:barrel").tick("Have a Cogling sort your things").xp(25).add();
         quest("order_pad", -8, 6, "One of Those, Please", "Your storage in your pocket.",
             "Right-click a Stock Link or Stock Ticker with an Order Pad to link the two. After that, a right-click in the air shows what is in stock, wherever you are, and you can order from it.")
             .after("sorting").have("create_coglings:order_pad").xp(75).add();
         quest("postman", -8, 7.5, "Special Delivery", "The Postie brings your order.",
-            "Give a Cogling a Haul card with sorting on, and mark the Packager of your storage in blue. It brings each package to the player whose name is on it, if they are within 48 blocks.")
+            "Choose Postie on a card, and mark the Packager of your storage in blue. It brings each package to the player whose name is on it, if they are within 48 blocks.")
             .after("order_pad").icon("create:cardboard_package_12x12").deed("postman", "Have a Cogling bring a package").xp(100).add();
         quest("crafting_kit", -8, 9, "Made to Order", "Order what isn't there yet.",
-            "Build a Crafting Kit into a Cogling. On its sorting card, mark the Packager and then a crafting table, a furnace or a press with a Depot below it. The Craft tab of your Order Pad shows what it can make from your stock.")
+            "Build a Crafting Kit into a Cogling. Choose Crafter on its card, mark the Packager and then a crafting table, a furnace or a press with a Depot below it. The Craft tab of your Order Pad shows what it can make from your stock.")
             .after("postman").icon("create_coglings:crafting_kit").deed("job/craft", "Have a Cogling make something you ordered").xp(100).add();
 
         // ---- farm
-        quest("harvest", -5.9, 3, "Farm: Green Brass Thumb", "The Farmer, with a Harvest card.",
+        quest("harvest", -5.9, 3, "Farm: Green Brass Thumb", "Farm, then Farmer, on the card.",
             "Mark a spot in your field and a chest. The Farmer cuts what is ripe around the mark, plants it again and brings the harvest to the chest.")
             .after("winding_dock").icon("minecraft:wheat").deed("job/harvest", "Have a Cogling harvest a plant").gift("minecraft:bone_meal", 16).xp(50).add();
         quest("corners", -7.1, 3, "From Corner to Corner", "An area that fits.",
-            "Press the small square button on a Harvest, Gather or Herd card, then mark two opposite corners. The Cogling works on exactly what lies between them, however long and narrow.")
+            "Open the three dots on a Farmer, Sweeper or Herder card and tick \"Area between two marks\", then mark two opposite corners. The Cogling works on exactly what lies between them, however long and narrow.")
             .after("harvest").optional().icon("minecraft:oak_fence").tick("Mark an area by its corners").xp(25).add();
         quest("forester", -6.9, 4.5, "Timber!", "The Forester fells trees.",
-            "Hand a Cogling with a Harvest card an axe, and it fells whole trees around its mark, brings the wood to its chest and plants a sapling where each tree stood.")
+            "Hand a Cogling with a Farmer card an axe, and it becomes a Forester: it fells whole trees around its mark, brings the wood to its chest and plants a sapling where each tree stood.")
             .after("harvest").icon("minecraft:iron_axe").deed("forester", "Have a Cogling fell a tree").gift("minecraft:oak_sapling", 4).xp(75).add();
         quest("farsight_lens", -6.9, 6, "Long Sighted", "Work up to 96 blocks away.",
             "The Farsight Lens doubles the range for work, and for finding a dock. Made for large farms.")
             .after("forester").have("create_coglings:farsight_lens").xp(75).add();
-        quest("herd", -5.9, 4.5, "Clockwork Shepherd", "The Herder, with a Herd card.",
+        quest("herd", -5.9, 4.5, "Clockwork Shepherd", "Farm, then Herder, on the card.",
             "Mark the pen, a chest with feed in blue and a chest for wool in orange. The Herder breeds your animals up to the number on the card. Hand it Shears and it shears as well.")
             .after("harvest").icon("minecraft:shears").deed("herder", "Have a Cogling breed two animals").gift("minecraft:wheat", 16).xp(75).add();
         quest("beekeeper", -5.9, 6, "Bee Kind", "Honey without stings.",
             "A Herder looks after full hives around its mark as well. It bottles the honey if there are glass bottles in a blue chest, or cuts the combs with its Shears. The bees stay calm, even without a campfire.")
             .after("herd").icon("minecraft:honeycomb").deed("beekeeper", "Have a Cogling empty a full hive").gift("minecraft:glass_bottle", 8).xp(75).add();
-        quest("fish", -4.9, 4.5, "Gone Fishing", "The Angler, with a Fish card.",
+        quest("fish", -4.9, 4.5, "Gone Fishing", "Farm, then Angler, on the card.",
             "Hand a Cogling a fishing rod, mark a block by open water and a chest for the catch. It lands about one bite in three, and never gets bored.")
             .after("harvest").icon("minecraft:fishing_rod").deed("fisher", "Have a Cogling land a fish").xp(75).add();
 
@@ -152,7 +152,7 @@ public class QuestGen {
             "Without Sealed Joints a Cogling sinks and walks along the bottom. With them it swims as fast as it walks, and can take on work under water.")
             .after("fish").icon("create_coglings:sealed_joints").deed("swim", "Watch a Cogling go for a swim").gift("minecraft:dried_kelp", 16).xp(75).add();
         quest("reef", -6.4, 7.5, "Coral Fixation", "The Reefkeeper tends coral.",
-            "Hand a swimmer with a Harvest card an axe or a pickaxe with Silk Touch, and mark a reef. It only cuts where enough coral stands. With bone meal in its chest it grows new coral in a warm ocean.")
+            "Hand a swimmer with a Reefkeeper card an axe or a pickaxe with Silk Touch, and mark a reef. It only cuts where enough coral stands. With bone meal in its chest it grows new coral in a warm ocean.")
             .after("sealed_joints").icon("minecraft:tube_coral").deed("reef", "Have a Cogling tend a reef").gift("minecraft:bone_meal", 16).xp(75).add();
         quest("squid", -5.4, 7.5, "Tickled Ink", "Ink without harm.",
             "A Herder that can swim tickles the squid around its mark. Each lets go of an ink sac and swims off unhurt. Give it a chest in orange to put the ink in.")
@@ -165,7 +165,7 @@ public class QuestGen {
             .after("sealed_joints").icon("minecraft:sponge").deed("job/dry", "Have a Cogling soak up water").xp(75).add();
 
         // ---- machines
-        quest("crank", -3, 3, "Machines: Round and Round", "The Cranker, with a Crank card.",
+        quest("crank", -3, 3, "Machines: Round and Round", "Machines, then Cranker, on the card.",
             "Mark a Hand Crank, and a Cogling turns it: 512 SU at 32 RPM, twice what you can do. It uses up its spring for that, so have a Winding Dock nearby.",
             "", "To drive more machines, gear the shaft down.")
             .after("winding_dock").icon("create:hand_crank").deed("job/crank", "Have a Cogling turn a Hand Crank").gift("create:cogwheel", 4).xp(50).add();
@@ -175,7 +175,7 @@ public class QuestGen {
         quest("mainspring", -3.5, 6, "Double Shift", "Twice the winding.",
             "A Precision Mainspring holds twice as much, so a Cogling stays at work twice as long.")
             .after("crank_speedometer").have("create_coglings:precision_mainspring").xp(100).add();
-        quest("operate", -2.5, 4.5, "Show, Don't Tell", "The Operator, with an Operate card.",
+        quest("operate", -2.5, 4.5, "Show, Don't Tell", "Machines, then Operator, on the card.",
             "Set a lever, valve or number box the way you want it, and click it with the card. Change it and click again, and the card knows a second setting.",
             "", "The Operator then sets the machine for you: on a timer, on a redstone signal, or step by step.")
             .after("crank").icon("create:analog_lever").deed("taught", "Have a Cogling set a machine the way you showed it").gift("create:andesite_alloy", 8).xp(75).add();
@@ -188,13 +188,13 @@ public class QuestGen {
             .after("mainspring").shape("hexagon", 1.5).icon("create_coglings:cogling").deed("specialist", "Fill every upgrade slot of a Cogling").gift("create:brass_ingot", 4).xp(150).add();
 
         // ---- upkeep
-        quest("gather", 0, 3, "Upkeep: Finders Keepers", "The Sweeper, with a Gather card.",
+        quest("gather", 0, 3, "Upkeep: Finders Keepers", "Upkeep, then Sweeper, on the card.",
             "The Sweeper picks up everything that lies around a mark and puts it into the chest you marked. Good below a mob farm, or wherever things get dropped.")
             .after("winding_dock").icon("minecraft:hopper").deed("job/gather", "Have a Cogling pick something up").xp(75).add();
         quest("quickstep_gears", 1, 4.5, "Quick March", "Walks half as fast again.",
             "With Quickstep Gears, each second of walking costs 25% more winding, but a Cogling gets so much further that every block is cheaper.")
             .after("gather").have("create_coglings:quickstep_gears").xp(75).add();
-        quest("maintain", 0, 4.5, "Turn the Key for a Friend", "The Mechanic, with a Maintenance card.",
+        quest("maintain", 0, 4.5, "Turn the Key for a Friend", "Upkeep, then Mechanic, on the card.",
             "The Mechanic winds Coglings that ran down around its mark, and repairs damaged ones with andesite alloy from a blue chest. It puts out fires, too.")
             .after("gather").icon("create:wrench").deed("job/maintain", "Have a Cogling help another, or mend something").gift("create:andesite_alloy", 8).xp(75).add();
         quest("lamplighter", -1, 6, "Lights Out? Lights On!", "Torches in dark corners.",
@@ -211,7 +211,7 @@ public class QuestGen {
         quest("brass_plating", 3, 3, "Guard: Dressed for Trouble", "Armor comes first.",
             "Brass Plating gives a Cogling six more hearts and 5 more armor. It needs that before it takes a Guard card.")
             .after("winding_dock").have("create_coglings:brass_plating").xp(75).add();
-        quest("guard", 3, 4.5, "Night Watch", "The Guard, with a Guard card.",
+        quest("guard", 3, 4.5, "Night Watch", "Guard, then Guard again, on the card.",
             "Mark the place to watch and hand the Guard a sword or an axe. One with a sword beat four zombies at once every time we tried. It patches itself up with andesite alloy from a blue chest.")
             .after("brass_plating").icon("minecraft:iron_sword").deed("guard", "Have a Cogling defeat a monster").gift("create:andesite_alloy", 16).xp(100).add();
         quest("spudslinger", 2.5, 6, "Hot Potato", "The Spudslinger shoots from afar.",
@@ -222,20 +222,20 @@ public class QuestGen {
             .after("guard").icon("create_coglings:signal_whistle").deed("whistle", "Have a Cogling call for help").xp(100).add();
 
         // ---- build and dig
-        quest("digger", 5.1, 3, "Build and Dig: It Grows Back", "The Miner, with a Harvest card.",
-            "Hand a Cogling with a Harvest card a pickaxe, and mark the block that a cobblestone or basalt generator makes. Each time it is there again, the Miner digs it out and brings it in.",
+        quest("digger", 5.1, 3, "Build and Dig: It Grows Back", "Build and Dig, then Miner, on the card.",
+            "Hand a Cogling with a Miner card a pickaxe, and mark the block that a cobblestone or basalt generator makes. Each time it is there again, the Miner digs it out and brings it in.",
             "", "It works for ice, obsidian and budding amethyst, too.")
             .after("winding_dock").icon("minecraft:iron_pickaxe").deed("digger", "Have a Cogling dig out a marked block").xp(75).add();
         quest("architect", 4.6, 4.5, "To the Letter", "The Builder follows your Schematic.",
-            "Give a Cogling a Maintenance card with a blue chest full of material. Put a Schematic in its place, then hand it over with a right-click. Hold out a Clipboard, and the Builder writes down what is still missing.",
+            "Give a Cogling a Builder card with a blue chest full of material. Put a Schematic in its place, then hand it over with a right-click. Hold out a Clipboard, and the Builder writes down what is still missing.",
             "", "Put Scaffolding in the chest for tall buildings. It climbs up on it and takes it down again.")
             .after("digger").icon("create:schematic").deed("architect", "Have a Cogling finish a building").gift("minecraft:scaffolding", 16).xp(100).add();
         quest("relic", 5.5, 4.5, "Brush With History", "The Relic Hunter finds old things.",
-            "Mark suspicious sand or gravel on a Harvest card, and put a brush into the orange chest. With empty hands, the Cogling brushes out what is hidden. With Sealed Joints it searches ocean ruins, too.")
+            "Mark suspicious sand or gravel on a Relic Hunter card, and put a brush into the orange chest. With empty hands, the Cogling brushes out what is hidden. With Sealed Joints it searches ocean ruins, too.")
             .after("digger").icon("minecraft:brush").deed("relic", "Have a Cogling brush out a find").xp(75).add();
 
         // ---- transport
-        quest("route", 7.4, 3, "Transport: Next Stop", "The Runner, with a Route card.",
+        quest("route", 7.4, 3, "Transport: Next Stop", "Deliver, then Runner, on the card.",
             "Press record on the card, walk the way once and add stops. Mark chests by the stops: blue to load there, orange to unload. The Runner then walks its round with the cargo in its arms.",
             "", "With Automobility it can also drive a car, and on ships of Create: Aeronautics it takes the controls.")
             .after("winding_dock").icon("minecraft:compass").deed("route", "Have a Cogling reach the next stop on its route").xp(100).add();
@@ -257,13 +257,13 @@ public class QuestGen {
 
         // ---- serve
         quest("steward", 9.75, 3, "Serve: Table for One", "The Steward waits on your guests.",
-            "Turn on sorting on a Haul card, with the small drawer button. Mark a chest with food in blue, then a table: any block that holds nothing, such as a slab. Stand by the table, and right-click the Steward when it comes to see the menu.")
+            "Choose Steward on a card. Mark a chest with food in blue, then a table: any block that holds nothing, such as a slab. Stand by the table, and right-click the Steward when it comes to see the menu.")
             .after("winding_dock").icon("minecraft:cooked_chicken").deed("job/serve", "Have a Cogling serve a meal").gift("minecraft:cookie", 8).xp(75).add();
         quest("cook", 9.3, 4.5, "Compliments to the Chef", "The Cook makes what is ordered.",
-            "Build a Crafting Kit into a second Cogling. On its sorting card, mark the same food chest in blue and then a crafting table or smoker. Now the Steward's menu also shows what the Cook can make from what is there.")
+            "Build a Crafting Kit into a second Cogling. Choose Cook on its card, mark the same food chest in blue and then a crafting table or smoker. Now the Steward's menu also shows what the Cook can make from what is there.")
             .after("steward").icon("minecraft:smoker").deed("job/cook", "Have a Cogling make a dish for a guest").xp(100).add();
         quest("merchant", 10.25, 4.5, "Hrmm. Deal", "The Merchant sells to villagers.",
-            "Hand a Cogling with a Haul card an emerald. It sells what it carries to villagers within 8 blocks of the orange chest, and puts the emeralds in there.")
+            "Hand a Cogling with a Merchant card an emerald. It sells what it carries to villagers within 8 blocks of the orange chest, and puts the emeralds in there.")
             .after("steward").icon("minecraft:emerald").deed("merchant", "Have a Cogling sell something to a villager").xp(100).add();
 
         // ---- big crews
@@ -272,8 +272,11 @@ public class QuestGen {
             "", "Right-click the board with an empty hand to set how many hands each card asks for.")
             .after("winding_dock").icon("create_coglings:job_board").deed("job_board", "Have a Cogling take a card from a Job Board").gift("create_coglings:punch_card", 4).xp(75).add();
         quest("duty_roster", -3, 0, "Something on the Side", "A second job for spare time.",
-            "With a Duty Roster built in, a Cogling takes a second card. Press the small card button on a Punch Card to make it a spare-time card. It turns to that whenever there is nothing to do on the first.")
+            "With a Duty Roster built in, a Cogling takes a second card. Open the three dots on a Punch Card and tick \"Only in spare time\". It turns to that whenever there is nothing to do on the first.")
             .after("job_board").optional().have("create_coglings:duty_roster").xp(75).add();
+        quest("card_rack", -3, -3, "Cards on the Table", "Keep your spare cards on the board.",
+            "Set a card on the Job Board to 0 hands, and the board only keeps it. Name your cards on an anvil, and you can read on the board which is which.")
+            .after("job_board").optional().icon("create_coglings:punch_card").tick("Keep a card on the Job Board").xp(50).add();
         quest("crew_ledger", -4.5, -1.5, "Everyone Accounted For", "A book about your crew.",
             "The Crew Ledger lists every Cogling you own: what it does, how far its spring is wound and where it is. Those that need you come first. Click a line, and that Cogling glows through walls for a while.")
             .after("job_board").have("create_coglings:crew_ledger").xp(75).add();

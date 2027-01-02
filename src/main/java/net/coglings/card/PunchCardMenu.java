@@ -20,8 +20,8 @@ import net.minecraft.world.item.ItemStack;
 
 /** Edits the card in the player's hand. All buttons go through vanilla's menu button packet, so the mod needs no packets of its own. */
 public class PunchCardMenu extends AbstractContainerMenu {
-    public static final int CARD_HEIGHT = 118;
-    public static final int BUTTON_LESS = 10, BUTTON_MORE = 11, BUTTON_CLEAR = 12, BUTTON_ORDER = 13, BUTTON_LESS_2 = 14, BUTTON_MORE_2 = 15, BUTTON_RECORD = 16, BUTTON_STOP = 17, BUTTON_DROP = 18, BUTTON_SPARE = 19, BUTTON_FOOT = 20, BUTTON_CORNERS = 21, BUTTON_SPEED = 100;
+    public static final int ROW = 17, CARD_HEIGHT = 118 + ROW;
+    public static final int BUTTON_LESS = 10, BUTTON_MORE = 11, BUTTON_CLEAR = 12, BUTTON_ORDER = 13, BUTTON_LESS_2 = 14, BUTTON_MORE_2 = 15, BUTTON_RECORD = 16, BUTTON_STOP = 17, BUTTON_DROP = 18, BUTTON_SPARE = 19, BUTTON_CORNERS = 21, BUTTON_TRADE = 30, BUTTON_SPEED = 100;
     /** Synced: how far the player has recorded a route, -1 when they don't; and its stops. */
     private final DataSlot recorded = DataSlot.standalone(), stops = DataSlot.standalone();
     private final Player player;
@@ -39,7 +39,7 @@ public class PunchCardMenu extends AbstractContainerMenu {
         addDataSlot(recorded).set(-1);
         addDataSlot(stops);
         ghost.setItem(0, card().filter());
-        addSlot(new Slot(ghost, 0, 165, 44) {
+        addSlot(new Slot(ghost, 0, 165, 44 + ROW) {
             @Override public boolean mayPlace(ItemStack s) { return false; }
             @Override public boolean mayPickup(Player p) { return false; }
             @Override public boolean isActive() { return card().job().usesFilter; }
@@ -97,8 +97,6 @@ public class PunchCardMenu extends AbstractContainerMenu {
     /** Whether vehicles that go on without their owner are up to the card on this server. */
     public static boolean mayRunAway() { return net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.AWAY) == net.coglings.CoglingsConfig.Away.CARD; }
 
-    /** Where there are cars, the card says whether its route is driven or walked. Everywhere else it is walked anyway. */
-    public static boolean mayChooseFoot(WorkCard c) { return c.job() == Job.ROUTE && c.points(PointMode.WORK).isEmpty() && net.coglings.route.Cars.exist() && net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.DRIVE); }
 
     private ItemStack stack() {
         return player.getInventory().getItem(cardSlot);
@@ -120,6 +118,10 @@ public class PunchCardMenu extends AbstractContainerMenu {
             if (!net.coglings.CoglingsConfig.allows(Job.values()[id])) return false;
             save(c.withJob(Job.values()[id]));
         }
+        else if (id >= BUTTON_TRADE && Trade.byNumber(id - BUTTON_TRADE) instanceof Trade t) {
+            if (t.job == null || !net.coglings.CoglingsConfig.allows(t.job)) return false;
+            save(c.withTrade(t));
+        }
         else if (id > BUTTON_SPEED && id <= BUTTON_SPEED + net.coglings.CoglingsConfig.fastestCrank() / WorkCard.SPEED_STEP) { // each step of the slider is a button of its own
             if (c.job() != Job.CRANK) return false;
             save(c.withSpeed((id - BUTTON_SPEED) * WorkCard.SPEED_STEP));
@@ -128,7 +130,6 @@ public class PunchCardMenu extends AbstractContainerMenu {
         else if (id >= BUTTON_RECORD && id <= BUTTON_DROP) return c.job() == Job.ROUTE && p instanceof ServerPlayer s && record(s, c, id);
         else if (id == BUTTON_ORDER && (c.canSort() || c.job() == Job.OPERATE && c.lookout() != null || c.job() == Job.HERD || c.job() == Job.MAINTAIN || c.job() == Job.ROUTE && mayRunAway())) save(c.withOrdered(!c.ordered()));
         else if (id == BUTTON_SPARE && c.job() != Job.ROUTE) save(c.withSpare(!c.isSpare()));
-        else if (id == BUTTON_FOOT && mayChooseFoot(c)) save(c.withOnFoot(!c.onFoot()));
         else if (id == BUTTON_CORNERS && c.canHaveCorners()) save(c.withCorners(!c.hasCorners()));
         else if (id == BUTTON_LESS_2 || id == BUTTON_MORE_2) { // the second line: time between two steps, or the signal that other jobs wait for
             int d = id == BUTTON_MORE_2 ? 1 : -1;

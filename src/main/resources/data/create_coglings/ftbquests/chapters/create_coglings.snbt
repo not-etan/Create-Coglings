@@ -569,6 +569,17 @@
 		{
 			dependencies: ["4C063A0DAFD182F5"],
 			hide_until_deps_complete: true,
+			icon: { count: 1, id: "create_coglings:punch_card" },
+			id: "4C06A6BF42B9EDF6",
+			optional: true,
+			tasks: [{ id: "4C06814F909DFEB5", type: "checkmark" }],
+			rewards: [{ id: "4C06E7C832A8CECB", type: "xp", xp: 50 }],
+			x: -3.0d,
+			y: -3.0d
+		},
+		{
+			dependencies: ["4C063A0DAFD182F5"],
+			hide_until_deps_complete: true,
 			id: "4C0645B93FA2103B",
 			tasks: [{ id: "4C06394D1496DE20", type: "item", item: { count: 1, id: "create_coglings:crew_ledger" }, count: 1L }],
 			rewards: [{ id: "4C0664B5CE3A37E1", type: "xp", xp: 75 }],

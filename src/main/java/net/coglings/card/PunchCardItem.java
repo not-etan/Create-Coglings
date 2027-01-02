@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.coglings.Coglings;
+import net.coglings.CoglingsConfig;
 import net.coglings.entity.job.OperateJob;
 import net.coglings.machine.Dial;
 import net.coglings.machine.Dials;
@@ -69,7 +70,7 @@ public class PunchCardItem extends Item {
 
     /** What a card is called where cards are listed: the name it got on an anvil, with its job behind it, or just the job. */
     public static net.minecraft.network.chat.MutableComponent label(ItemStack card) {
-        net.minecraft.network.chat.MutableComponent job = read(card).job().title();
+        net.minecraft.network.chat.MutableComponent job = read(card).calling().title();
         Component name = card.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
         return name == null ? job : Component.empty().append(name).append(Component.literal(" (").append(job).append(")").withStyle(net.minecraft.ChatFormatting.GRAY));
     }
@@ -77,7 +78,7 @@ public class PunchCardItem extends Item {
     /** The short form, for where there is room for one word. */
     public static Component shortLabel(ItemStack card) {
         Component name = card.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
-        return name == null ? read(card).job().title() : name;
+        return name == null ? read(card).calling().title() : name;
     }
 
     public static WorkCard read(ItemStack stack) {
@@ -140,6 +141,27 @@ public class PunchCardItem extends Item {
         UUID ship = Ships.of(level, pos); // haulers toss things from one ship to another, everyone else stays on one
         if (card.job() != Job.HAUL) for (WorkPoint p : card.points()) if (!Objects.equals(p.ship().orElse(null), ship) && !(p.ship().isEmpty() && p.isHere(level) && p.pos().equals(pos)))
             return deny(level, pos, ship == null ? "create_coglings.card.aboard" : p.ship().isEmpty() ? "create_coglings.card.ashore" : "create_coglings.card.other_ship");
+        if (!sneaking && card.isBlank() && card.trade() == null && card.job() == Job.HAUL && suggested(level, pos, state, side, click, player) instanceof Trade t && CoglingsConfig.allows(t.job)) {
+            Component said = mark(stack, card.withTrade(t), level, pos, state, side, click, player, ship, false);
+            return read(stack).trade() == t ? Component.empty().append(t.title()).append(". ").append(said).withStyle(said.getStyle()) : said;
+        }
+        return mark(stack, card, level, pos, state, side, click, player, ship, sneaking);
+    }
+
+    /** What a card that says nothing yet is probably going to be for. Null for carrying things, which is what it does anyway. */
+    @Nullable
+    private static Trade suggested(Level level, BlockPos pos, BlockState state, Direction side, @Nullable Vec3 click, Player player) {
+        if (isCrank(state)) return Trade.CRANKER;
+        if (state.getBlock() instanceof net.minecraft.world.level.block.FarmBlock || state.getBlock() instanceof net.minecraft.world.level.block.CropBlock) return Trade.FARMER;
+        if (state.getBlock() instanceof net.minecraft.world.level.block.BrushableBlock) return Trade.RELIC_HUNTER;
+        if (state.is(net.minecraft.tags.BlockTags.LOGS)) return Trade.FORESTER;
+        if (state.getBlock() instanceof net.minecraft.world.level.block.BeehiveBlock) return Trade.HERDER;
+        if (state.is(net.minecraft.tags.BlockTags.CORAL_BLOCKS) || state.is(net.minecraft.tags.BlockTags.CORALS)) return Trade.REEFKEEPER;
+        if (holdsItems(level, pos, state, side) || Flow.isAt(level, pos, side) || HandFed.of(state) != null || HighSeas.fuelSlot(level, pos) != null || Hatch.at(level, pos, state) != null || net.coglings.order.Cookbook.Bench.at(level, pos) != null || state.getBlock() instanceof SeatBlock) return null;
+        return !state.is(PRESS_ONLY) && Dials.at(level, pos, side, click, player) != null || OperateJob.canPress(level, pos, state, side) ? Trade.OPERATOR : null;
+    }
+
+    private static Component mark(ItemStack stack, WorkCard card, Level level, BlockPos pos, BlockState state, Direction side, @Nullable Vec3 click, Player player, @Nullable UUID ship, boolean sneaking) {
         WorkPoint old = card.pointAt(pos);
         if (card.job() == Job.OPERATE) return teach(stack, card, level, pos, state, side, click, player);
         if (old == null && card.job().usesSeat() && state.getBlock() instanceof SeatBlock) return seat(stack, card, level, pos, side);
@@ -411,7 +433,7 @@ public class PunchCardItem extends Item {
             tip.add(Component.translatable("create_coglings.card.blank").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
-        tip.add(card.job().title().withStyle(ChatFormatting.GOLD));
+        tip.add(card.calling().title().withStyle(ChatFormatting.GOLD));
         if (card.isSpare()) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.spare")).withStyle(ChatFormatting.AQUA));
         if (card.runsAway()) tip.add(Component.literal(" ").append(Component.translatable("create_coglings.card.runs_away")).withStyle(ChatFormatting.AQUA));
         if (card.job() == Job.OPERATE) {

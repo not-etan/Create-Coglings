@@ -18,6 +18,7 @@ import org.joml.Quaternionf;
  */
 public final class Ships {
     interface Bridge {
+        default boolean works() { return false; }
         default Vec3 toLocal(Level level, BlockPos frame, Vec3 world) { return world; }
         default Vec3 toWorld(Level level, BlockPos frame, Vec3 local) { return local; }
         default Vec3 drawn(Level level, BlockPos frame, Vec3 local, float partialTick) { return local; }
@@ -52,6 +53,8 @@ public final class Ships {
         }
     }
 
+    /** Whether there can be ships at all. */
+    public static boolean exist() { return BRIDGE.works(); }
     /** A place in the world as seen from the ship that a block belongs to. */
     public static Vec3 toLocal(Level level, BlockPos frame, Vec3 world) { return BRIDGE.toLocal(level, frame, world); }
     /** Where a place next to a block really is. */

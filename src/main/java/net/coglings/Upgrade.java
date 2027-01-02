@@ -19,8 +19,16 @@ import net.minecraft.world.item.ItemStack;
  * A Cogling's upgrades are kept in one number, eight bits each, in the order they were added: that is all clients have to be told. Seven of the bits say which it is, one is free.
  */
 public enum Upgrade {
+    // for anyone
     MAINSPRING("precision_mainspring"), FRAME("cargo_frame"), SPEEDOMETER("crank_speedometer"), LENS("farsight_lens"), GEARS("quickstep_gears"), PLATING("brass_plating"), SOLES("grip_soles"), TANK("tank_pack"), BATTERY("battery_pack"), ROSTER("duty_roster"), JUKEBOX("pocket_jukebox"), WHISTLE("signal_whistle"), SEALS("sealed_joints"), KIT("crafting_kit"),
-    BULWARK("bulwark"), RAM_PLATE("ram_plate"), WHIRLIGIG("whirligig"), LONG_BARREL("long_barrel"), WIDE_BARREL("wide_barrel"), GLUE_POT("glue_pot");
+    // what makes a specialist. Only the id is saved, so a new one goes to the others of its group
+    // guard
+    BULWARK("bulwark"), RAM_PLATE("ram_plate"), WHIRLIGIG("whirligig"), LONG_BARREL("long_barrel"), WIDE_BARREL("wide_barrel"), GLUE_POT("glue_pot"),
+    // farm, build and dig
+    // upkeep and machines
+    // deliver and serve
+    // transport
+    ;
 
     private static final Upgrade[] VALUES = values();
     /** How many go into the number, and how. */
@@ -67,9 +75,8 @@ public enum Upgrade {
 
     /** Whether there is room for it beside those already built in. What is in stays in, also when the settings have changed since. */
     public boolean fitsBeside(long packed, int slots) {
-        Upgrade out = replaces(packed);
-        long rest = out == null ? packed : out.removeFrom(packed);
-        return slots > 0 && list(rest).size() < MOST && used(addTo(rest)) <= Math.max(slots, out == null ? 0 : used(packed));
+        long after = insteadOf(replaces(packed), packed);
+        return slots > 0 && list(packed).size() - replaces(packed).size() < MOST && used(after) <= Math.max(slots, replaces(packed).isEmpty() ? 0 : used(packed));
     }
 
     /** What a Cogling without it says. {@link #missing} reads that again on the other side. */
@@ -79,9 +86,12 @@ public enum Upgrade {
     @Nullable
     public static Object missing(Component said) { return said.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals(NEEDS) && t.getArgs().length == 1 ? t.getArgs()[0] : null; }
 
+    /** The plain equipment whose work it does: its own, or that of what it is made from. */
+    public Upgrade plain() { return base() == null ? this : base(); }
+
     /** There is only room for one pack. */
     @Nullable
-    public Upgrade rival() { return this == TANK ? BATTERY : this == BATTERY ? TANK : null; }
+    public Upgrade rival() { return plain() == TANK ? BATTERY : plain() == BATTERY ? TANK : null; }
 
     /** What it does, with the numbers from the config. */
     public MutableComponent effect() {
@@ -99,9 +109,9 @@ public enum Upgrade {
             case SOLES -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.SOLES_HOLD));
             case TANK -> Component.translatable(key, number(CoglingsConfig.get(CoglingsConfig.TANK_SIZE) / 1000.0));
             case BATTERY -> Component.translatable(key, Math.round(2.0 * CoglingsConfig.get(CoglingsConfig.PACK_WINDING) / CoglingsConfig.get(CoglingsConfig.MAX_TENSION)));
-            case ROSTER, SEALS, KIT, BULWARK, RAM_PLATE, WHIRLIGIG, LONG_BARREL, WIDE_BARREL, GLUE_POT -> Component.translatable(key);
             case WHISTLE -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.WHISTLE_RANGE));
             case JUKEBOX -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.MUSIC_RANGE), Math.round(100 * CoglingsConfig.get(CoglingsConfig.MUSIC_SPEED) - 100), Math.round(100 * CoglingsConfig.get(CoglingsConfig.MUSIC_SAVING)));
+            default -> Component.translatable(key);
         };
     }
 
@@ -140,19 +150,22 @@ public enum Upgrade {
         return pack(l);
     }
 
-    /** In the place of another one. */
-    public long insteadOf(Upgrade old, long packed) {
+    /** In the place of others, where the first of them was. */
+    public long insteadOf(List<Upgrade> old, long packed) {
+        if (old.isEmpty()) return addTo(packed);
         List<Upgrade> l = list(packed);
-        l.replaceAll(u -> u == old ? this : u);
+        l.set(l.indexOf(old.get(0)), this);
+        l.removeAll(old);
         return pack(l);
     }
 
     /** What has to come out when this goes in: a Cogling has one specialty at a time, and it takes the place of the equipment it is made from. */
-    @Nullable
-    public Upgrade replaces(long packed) {
-        if (Specialty.of(this) == null || isItselfIn(packed)) return null;
-        if (Specialty.in(packed) instanceof Specialty now) return now.item;
-        return base() != null && base().isItselfIn(packed) ? base() : null;
+    public List<Upgrade> replaces(long packed) {
+        List<Upgrade> out = new ArrayList<>(2);
+        if (Specialty.of(this) == null || isItselfIn(packed)) return out;
+        if (Specialty.in(packed) instanceof Specialty now) out.add(now.item);
+        if (base() != null && base().isItselfIn(packed)) out.add(base());
+        return out;
     }
 
     public long removeFrom(long packed) {

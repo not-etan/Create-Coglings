@@ -109,10 +109,10 @@ final class CrewTalents {
         for (Mob m : c.level().getEntitiesOfClass(Mob.class, c.getBoundingBox().inflate(WATCHED, WATCHED / 2, WATCHED), m -> net.coglings.entity.job.GuardJob.isFoe(c, m))) m.addEffect(new MobEffectInstance(MobEffects.GLOWING, 50, 0, true, false));
     }
 
-    /** With water in its tank it puts out whoever burns. */
+    /** With water or milk in its tank it puts out whoever burns. */
     private void fireBucket() {
         var tank = c.packs().tank();
-        if (!tank.getFluid().is(FluidTags.WATER) || tank.getFluidAmount() < SPLASH) return;
+        if (!tank.getFluid().is(FluidTags.WATER) && !tank.getFluid().is(net.neoforged.neoforge.common.Tags.Fluids.MILK) || tank.getFluidAmount() < SPLASH) return;
         for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(SPLASHED), e -> e != c && e.isOnFire() && (e instanceof Player p ? !p.isSpectator() && Cogling.isFriend(c.level(), c.getOwnerUUID(), p) : e instanceof Cogling o && java.util.Objects.equals(o.getOwnerUUID(), c.getOwnerUUID())))) {
             if (tank.getFluidAmount() < SPLASH || e.isInLava() || !c.hasLineOfSight(e)) continue;
             tank.drain(SPLASH, FluidAction.EXECUTE);

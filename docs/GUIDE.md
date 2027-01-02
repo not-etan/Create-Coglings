@@ -214,7 +214,7 @@ A Route card holds a way through the world and its stops. Choose Runner, Rower, 
 
 **Gardener.** Mark the middle of an area (green) and a blue chest with flowers and plant scraps. In that area it
 - sweeps snow off floors and paths that somebody built. On grass, sand, stone and leaves it stays (block tag `gardener_leaves_snow`),
-- turns trampled farmland back into a field, if there is water near it. A Farmer plants it again,
+- turns trampled farmland back into a field, if there is water near it, and sows again what grew there, if the chest has the seeds,
 - puts back flowers that were picked or trampled, if the chest has some (block tag `gardener_flowers`). It remembers what grew where, so it never plants where nothing grew before. To move a bed, put a block there for a moment or take the flower out of the chest,
 - fills a Composter with leaves, grass and seeds (item tag `gardener_compost`) and puts the bone meal into the chest. Of each kind 16 stay in the chest.
 

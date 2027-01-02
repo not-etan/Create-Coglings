@@ -170,7 +170,7 @@ final class CoglingScenes {
         scene.idle(15);
         BlockPos crank = util.grid().at(2, 1, 2);
         scene.overlay().showOutline(PonderPalette.GREEN, "crank", util.select().position(crank), 60);
-        scene.overlay().showText(60).attachKeyFrame().text("With the Crank job, a Cogling turns any Hand Crank marked on its card").pointAt(util.vector().centerOf(crank)).placeNearTarget();
+        scene.overlay().showText(60).attachKeyFrame().text("A Cranker turns any Hand Crank marked on its card").pointAt(util.vector().centerOf(crank)).placeNearTarget();
         scene.idle(70);
         ElementLink<EntityElement> bot = spawn(scene, 0.5, 3.5, 270, CoglingStatus.IDLE, .9F);
         scene.idle(10);
@@ -204,7 +204,7 @@ final class CoglingScenes {
         scene.idle(15);
         Vec3 at = util.vector().of(3.5, 1.5, 3.5);
         ItemStack card = new ItemStack(ModRegistry.PUNCH_CARD.get());
-        scene.overlay().showText(70).attachKeyFrame().text("With the Operate job, a Cogling sets machines the way you show it").pointAt(at).placeNearTarget();
+        scene.overlay().showText(70).attachKeyFrame().text("An Operator sets machines the way you show it").pointAt(at).placeNearTarget();
         scene.idle(80);
         scene.overlay().showControls(at, Pointing.DOWN, 30).rightClick();
         slide(scene, util, lever, lamp, 0, 12);
@@ -393,7 +393,7 @@ final class CoglingScenes {
         ElementLink<EntityElement> tired = spawn(scene, 1.5, 3.5, 180, CoglingStatus.UNWOUND, 0), bot = spawn(scene, 3.5, 1.5, 180, CoglingStatus.IDLE, 1);
         change(scene, bot, c -> c.setLook(Look.FOREMAN));
         scene.idle(20);
-        scene.overlay().showText(80).attachKeyFrame().text("With the Maintenance job, a Cogling looks after all others around the marked block").pointAt(new Vec3(3.5, 1.8, 1.5)).placeNearTarget();
+        scene.overlay().showText(80).attachKeyFrame().text("A Mechanic looks after all others around the marked block").pointAt(new Vec3(3.5, 1.8, 1.5)).placeNearTarget();
         scene.idle(90);
         walk(scene, bot, 3.5, 1.5, 1.5, 2.6);
         change(scene, bot, c -> c.faceYaw(0));
@@ -439,7 +439,7 @@ final class CoglingScenes {
         Vec3 guard = new Vec3(1.5, 1.9, 2.5);
         ElementLink<EntityElement> bot = spawn(scene, 1.5, 2.5, 180, CoglingStatus.IDLE, 1);
         scene.idle(15);
-        scene.overlay().showText(70).attachKeyFrame().text("A Cogling with Brass Plating can do the Guard job").pointAt(guard).placeNearTarget();
+        scene.overlay().showText(70).attachKeyFrame().text("A Cogling with Brass Plating can be a Guard").pointAt(guard).placeNearTarget();
         scene.idle(20);
         build(scene, bot, guard, Upgrade.PLATING);
         scene.idle(35);
@@ -471,7 +471,7 @@ final class CoglingScenes {
         scene.idle(15);
         BlockPos food = util.grid().at(0, 1, 3), goods = util.grid().at(4, 1, 3);
         scene.overlay().showOutline(PonderPalette.INPUT, "food", util.select().position(food), 90);
-        scene.overlay().showText(90).attachKeyFrame().text("With the Herd job it takes food from a marked container and breeds animals, until there are as many as the card says").pointAt(util.vector().topOf(food)).placeNearTarget();
+        scene.overlay().showText(90).attachKeyFrame().text("A Herder takes food from a marked container and breeds animals, until there are as many as the card says").pointAt(util.vector().topOf(food)).placeNearTarget();
         scene.idle(20);
         walk(scene, hand, .7, 1.9, 1.7, 1.6);
         change(scene, hand, c -> { c.faceYaw(-60); c.handleEntityEvent((byte) 71); });
@@ -557,7 +557,7 @@ final class CoglingScenes {
         ItemStack card = new ItemStack(ModRegistry.PUNCH_CARD.get());
         scene.overlay().showControls(util.vector().topOf(middle), Pointing.DOWN, 40).rightClick().withItem(card);
         scene.overlay().showOutline(PonderPalette.GREEN, "middle", util.select().position(middle), 80);
-        scene.overlay().showText(80).attachKeyFrame().text("Some jobs are done all around a block. For the Harvest job, mark one in the middle of your field").colored(PonderPalette.GREEN).pointAt(util.vector().centerOf(middle)).placeNearTarget();
+        scene.overlay().showText(80).attachKeyFrame().text("Some jobs are done all around a block. For a Farmer, mark one in the middle of your field").colored(PonderPalette.GREEN).pointAt(util.vector().centerOf(middle)).placeNearTarget();
         scene.idle(90);
         scene.overlay().showOutline(PonderPalette.GREEN, "area", util.select().fromTo(1, 1, 1, 3, 1, 3), 80);
         scene.overlay().showText(70).text("How large the area is, you choose on the card").colored(PonderPalette.GREEN).pointAt(util.vector().centerOf(util.grid().at(1, 1, 1))).placeNearTarget();
@@ -582,7 +582,7 @@ final class CoglingScenes {
         walk(scene, bot, 4.5, .5, 4.5, 1.5);
         change(scene, bot, c -> { c.faceYaw(0); c.handleEntityEvent((byte) 71); c.showItem(ItemStack.EMPTY); });
         scene.idle(60);
-        scene.overlay().showText(90).attachKeyFrame().text("Cards for Gather, Fish, Herd, Guard and Maintenance are written the same way: what they look after, and a container").pointAt(new Vec3(4.5, 1.8, 1.5)).placeNearTarget();
+        scene.overlay().showText(90).attachKeyFrame().text("Cards for Sweepers, Anglers, Herders, Guards and Mechanics are written the same way: what they look after, and a container").pointAt(new Vec3(4.5, 1.8, 1.5)).placeNearTarget();
         scene.idle(100);
         scene.markAsFinished();
     }
@@ -597,7 +597,7 @@ final class CoglingScenes {
         scene.world().showSection(util.select().layersFrom(1), Direction.DOWN);
         ElementLink<EntityElement> bot = spawn(scene, 2.5, 2.5, 180, CoglingStatus.IDLE, 1);
         scene.idle(20);
-        scene.overlay().showText(70).attachKeyFrame().text("With a Haul card, a Cogling can keep Blaze Burners fed").pointAt(util.vector().centerOf(burner)).placeNearTarget();
+        scene.overlay().showText(70).attachKeyFrame().text("A Stoker, like any Hauler, can keep Blaze Burners fed").pointAt(util.vector().centerOf(burner)).placeNearTarget();
         scene.idle(80);
         ItemStack card = new ItemStack(ModRegistry.PUNCH_CARD.get());
         scene.overlay().showControls(util.vector().topOf(fuel), Pointing.DOWN, 40).rightClick().withItem(card);
@@ -750,7 +750,7 @@ final class CoglingScenes {
         ItemStack plan = AllItems.SCHEMATIC.asStack();
         scene.overlay().showOutline(PonderPalette.BLUE, "plan", util.select().fromTo(1, 1, 4, 3, 4, 4), 110);
         scene.overlay().showControls(new Vec3(2.5, 2.1, 1.5), Pointing.DOWN, 50).rightClick().withItem(plan);
-        scene.overlay().showText(90).attachKeyFrame().text("A Maintenance Cogling builds what a Schematic shows. Put the Schematic in its place first, then hand it over").pointAt(new Vec3(2.5, 1.6, 1.5)).placeNearTarget();
+        scene.overlay().showText(90).attachKeyFrame().text("A Builder builds what a Schematic shows. Put the Schematic in its place first, then hand it over").pointAt(new Vec3(2.5, 1.6, 1.5)).placeNearTarget();
         scene.idle(100);
         scene.overlay().showOutline(PonderPalette.INPUT, "chest", util.select().position(4, 1, 1), 70);
         scene.overlay().showText(70).text("Material comes from the chests marked on its card, and it builds block by block from the bottom up").colored(PonderPalette.INPUT).pointAt(util.vector().centerOf(4, 1, 1));

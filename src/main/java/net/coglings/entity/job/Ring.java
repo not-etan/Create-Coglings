@@ -6,6 +6,7 @@ import net.coglings.card.Job;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
 import net.coglings.entity.Toss;
+import net.coglings.machine.Touch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -46,6 +47,9 @@ public final class Ring {
         return c.knows(Talent.EVERY_SOUL) && !(e instanceof Enemy) && !(e instanceof WaterAnimal) && !(e instanceof Cogling) && !e.canBreatheUnderwater();
     }
 
+    /** Somebody else's animals, on land that is theirs, are their business. */
+    public static boolean mayTake(Cogling c, LivingEntity e) { return e instanceof Player || Touch.allowed(e, c.hands(), false); }
+
     private static float air(LivingEntity e) { return (float) e.getAirSupply() / e.getMaxAirSupply(); }
 
     /** Nothing but water over them, and then air. */
@@ -68,6 +72,7 @@ public final class Ring {
             if (!near) return approach.to(e, 2) == net.coglings.entity.Travel.Result.FAILED ? null : CoglingStatus.WALKING;
             c.lookAt(e, 90, 60);
             if (air(e) > PULL) return approach.to(e, 2) == net.coglings.entity.Travel.Result.MOVING ? CoglingStatus.WALKING : CoglingStatus.WORKING; // it stays beside them
+            if (!mayTake(c, e)) return null;
             level.playSound(null, e.blockPosition(), SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 0.5F, 0.8F);
             c.swing(e.blockPosition());
         }
@@ -94,7 +99,7 @@ public final class Ring {
         if (!(v.level() instanceof ServerLevel level) || e.getDistance() < 4 || v.getPersistentData().getLong(LANDED) > level.getGameTime()) return;
         for (Cogling c : level.getEntitiesOfClass(Cogling.class, v.getBoundingBox().inflate(2 * LANDS), c -> c.knows(Talent.SOFT_LANDING) && c.isAwake())) {
             double r = c.knows(Talent.LONG_LINE) ? 2 * LANDS : LANDS;
-            if (!isInNeed(c, v) || c.distanceToSqr(v) > r * r) continue;
+            if (!isInNeed(c, v) || c.distanceToSqr(v) > r * r || !mayTake(c, v)) continue;
             e.setCanceled(true);
             v.fallDistance = 0;
             v.getPersistentData().putLong(LANDED, level.getGameTime() + LAND_REST);
@@ -116,6 +121,7 @@ public final class Ring {
         double r = c.knows(Talent.LONG_LINE) ? 2 * FISHES : FISHES;
         for (ItemEntity i : level.getEntitiesOfClass(ItemEntity.class, c.getBoundingBox().inflate(r), i -> i.isAlive() && i.isInWater() && i.getAge() > FLOATS && !i.hasPickUpDelay() && i.getDeltaMovement().horizontalDistanceSqr() < 1e-3 && c.hasLineOfSight(i))) {
             if (!(level.getNearestPlayer(c.getX(), c.getY(), c.getZ(), BRINGS, p -> p instanceof Player q && !q.isSpectator() && c.obeys(q)) instanceof Player p)) return false;
+            if (!Touch.allowed(level, i.blockPosition(), net.minecraft.core.Direction.UP, c.hands())) continue;
             Toss.show(c, i.blockPosition(), i.getItem(), true);
             level.sendParticles(ParticleTypes.SPLASH, i.getX(), i.getY() + 0.3, i.getZ(), 10, 0.2, 0.1, 0.2, 0.1);
             i.teleportTo(p.getX(), p.getY() + 0.3, p.getZ());

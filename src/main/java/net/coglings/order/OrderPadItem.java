@@ -62,6 +62,7 @@ public class OrderPadItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack s, TooltipContext ctx, List<Component> tip, TooltipFlag flag) {
+        for (Stocked.Thing t : Stocked.of(s)) tip.add(Component.translatable("create_coglings.order.keeps", t.count(), t.what().getHoverName()).withStyle(ChatFormatting.GRAY));
         tip.add(Component.translatable(network(s) == null ? "create_coglings.order.unlinked" : "create_coglings.order.is_linked").withStyle(network(s) == null ? ChatFormatting.GRAY : ChatFormatting.GOLD));
     }
 }

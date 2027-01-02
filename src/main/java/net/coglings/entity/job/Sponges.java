@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
+import net.coglings.Specialty;
+import net.coglings.Talent;
 import net.coglings.card.PointMode;
 import net.coglings.card.WorkCard;
 import net.coglings.card.WorkPoint;
@@ -33,7 +35,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * at its mark is closed in: if it reaches beyond the area it would come back for ever. It goes from the top down and row by row, because water fills every gap that has water on two sides.
  */
 final class Sponges {
-    private static final int SOAK = 64, ARMFUL = 4, DOWN = 3, UP = 5, LOOK_EVERY = 100, WITHOUT = 600, WRING = 15, PAUSE = 15;
+    private static final int SOAK = 64, ARMFUL = 4, DOWN = 3, UP = 5, LOOK_EVERY = 100, WITHOUT = 600, WRING = 15, PAUSE = 15, SETTLES = 20, STEAM = 20;
     private static final Predicate<ItemStack> DRY = s -> s.is(Items.SPONGE), WET = s -> s.is(Items.WET_SPONGE), ANY = DRY.or(WET);
     private final Cogling c;
     private final WorkJob job;
@@ -48,6 +50,9 @@ final class Sponges {
     private long lookAt;
     private int pause;
     private boolean told;
+    private final Plugs plugs;
+    private final Canal canal;
+    private final java.util.Map<java.util.UUID, Long> breathed = new java.util.HashMap<>();
 
     Sponges(Cogling c, WorkJob job, WorkCard card) {
         this.c = c;
@@ -56,15 +61,36 @@ final class Sponges {
         work = card.points(PointMode.WORK);
         stores = card.points(PointMode.TAKE);
         supply = new Supply(c, job, stores);
+        plugs = new Plugs(c, supply);
+        canal = new Canal(c, job, work, card.radius(), supply);
     }
 
-    boolean needs(ItemStack s) { return !room.isEmpty() && ANY.test(s); }
+    /** Every tick, whatever else it does. */
+    void observe(ServerLevel level) {
+        if (c.is(Specialty.CANAL_RAKE)) canal.observe(level);
+        if (!c.knows(Talent.AIR_LINE) || c.tickCount % 10 != 0 || c.tension() < LINE) return;
+        long now = level.getGameTime();
+        breathed.values().removeIf(t -> t <= now);
+        for (WorkPoint w : work) for (net.minecraft.world.entity.LivingEntity e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(w.pos()).inflate(card.radius()), e -> Breath.gasps(e) && !(e instanceof net.minecraft.world.entity.monster.Enemy) && !e.canBreatheUnderwater() && !breathed.containsKey(e.getUUID()))) {
+            breathed.put(e.getUUID(), now + LINE);
+            e.setAirSupply(e.getMaxAirSupply());
+            c.spend(LINE);
+            net.minecraft.world.phys.Vec3 from = c.position().add(0, 0.5, 0), way = e.getEyePosition().subtract(from);
+            for (int i = 1; i <= 16; i++) level.sendParticles(ParticleTypes.BUBBLE, from.x + way.x * i / 16, from.y + way.y * i / 16, from.z + way.z * i / 16, 2, 0.05, 0.05, 0.05, 0);
+            level.playSound(null, e.blockPosition(), SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.NEUTRAL, 0.6F, 1.2F);
+        }
+    }
+    private static final int LINE = 200;
+
+    boolean needs(ItemStack s) { return !room.isEmpty() && ANY.test(s) || plugs.isBusy() && plugs.isMine(s) || c.is(Specialty.CANAL_RAKE); }
 
     void interrupt() {
         room = List.of();
         lookAt = 0;
         pause = 0;
         supply.forget();
+        plugs.interrupt();
+        canal.interrupt();
     }
 
     /** Null when there is nothing to dry, or nothing to dry it with. */
@@ -74,7 +100,13 @@ final class Sponges {
             tell(false);
             return null;
         }
+        if (c.is(Specialty.CANAL_RAKE)) return canal.tick(level);
         long now = level.getGameTime();
+        if (plugs.isBusy()) {
+            CoglingStatus s = plugs.tick(level);
+            lookAt = s == null ? now + SETTLES : s == CoglingStatus.STUCK || s == CoglingStatus.UNREACHABLE ? now + WITHOUT : lookAt;
+            return s == null ? CoglingStatus.WORKING : s;
+        }
         if (room.isEmpty()) {
             if (now < lookAt) return null;
             lookAt = now + LOOK_EVERY;
@@ -86,7 +118,8 @@ final class Sponges {
                     return CoglingStatus.WORKING;
                 }
                 CoglingStatus s = supply.held(WET) > 0 ? wring(level) : null;
-                if (s == null || s == CoglingStatus.UNREACHABLE) s = supply.giveBack(ANY);
+                if (plugs.isBusy()) return CoglingStatus.WORKING;
+                if (s == null || s == CoglingStatus.UNREACHABLE) s = supply.giveBack(c.is(Specialty.BUNG_BAG) ? x -> true : ANY);
                 if (s != null) lookAt = 0;
                 return s;
             }
@@ -95,7 +128,8 @@ final class Sponges {
             pause--;
             return CoglingStatus.WORKING;
         }
-        if (supply.held(DRY) == 0) {
+        boolean steam = c.knows(Talent.STEAM_DRY);
+        if (!steam && supply.held(DRY) == 0) {
             CoglingStatus s = supply.held(WET) > 0 ? wring(level) : supply.fetch(ANY, x -> true, 1, ARMFUL);
             if (s == CoglingStatus.STUCK || s == CoglingStatus.UNREACHABLE) {
                 interrupt();
@@ -165,7 +199,12 @@ final class Sponges {
                 if (same) mark = null;
                 continue;
             }
+            LongOpenHashSet all = c.is(Specialty.BUNG_BAG) ? new LongOpenHashSet(water) : water;
             if (!fill(level, p.pos(), next, water)) {
+                if (c.is(Specialty.BUNG_BAG) && plugs.find(level, p.pos(), card.radius(), DOWN, UP, all)) {
+                    leaks = false;
+                    break;
+                }
                 leaks = true;
                 continue;
             }
@@ -205,22 +244,30 @@ final class Sponges {
 
     /** One sponge full, and then to the end of the row. */
     private void soak(ServerLevel level, BlockPos spot) {
-        int n = 0;
+        int n = 0, most = c.knows(Talent.BIG_SPONGE) ? 3 * SOAK : SOAK;
         BlockPos last = spot;
         for (BlockPos p : room) {
-            if (n >= SOAK && (p.getX() != last.getX() || p.getY() != last.getY())) break;
+            if (n >= most && (p.getX() != last.getX() || p.getY() != last.getY())) break;
             last = p;
             if (may(level, p) && dry(level, p)) n++;
             else stubborn.add(p.asLong());
         }
         if (n == 0) return;
+        c.service().add(net.coglings.card.Job.MAINTAIN, 1);
+        c.award("job/dry");
+        if (c.knows(Talent.STEAM_DRY)) {
+            c.act(spot);
+            c.spend(STEAM);
+            int k = 0;
+            for (BlockPos p : room) if (k++ < n && k % 2 == 0) level.sendParticles(ParticleTypes.CLOUD, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 1, 0.3, 0.3, 0.3, 0.02);
+            level.playSound(null, spot, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 0.8F);
+            return;
+        }
         supply.use(DRY, 1);
         ItemStack over = c.pickUp(new ItemStack(Items.WET_SPONGE));
         if (!over.isEmpty()) c.spawnAtLocation(over);
         c.toss(spot, new ItemStack(Items.SPONGE), false);
         level.playSound(null, spot, SoundEvents.SPONGE_ABSORB, SoundSource.BLOCKS, 1F, 1F);
-        c.service().add(net.coglings.card.Job.MAINTAIN, 1);
-        c.award("job/dry");
     }
 
     /** Land claims have their say, as if a player took the water away. */

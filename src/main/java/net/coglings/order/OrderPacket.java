@@ -22,6 +22,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -61,6 +62,13 @@ public final class OrderPacket {
         @Override public Type<Back> type() { return TYPE; }
     }
 
+    /** What the player always wants on them, written on the pad in their hand. */
+    public record Keep(List<BigItemStack> items) implements CustomPacketPayload {
+        public static final Type<Keep> TYPE = new Type<>(Coglings.id("order_keep"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Keep> STREAM_CODEC = StreamCodec.composite(BigItemStack.STREAM_CODEC.apply(ByteBufCodecs.list(KINDS)), Keep::items, Keep::new);
+        @Override public Type<Keep> type() { return TYPE; }
+    }
+
     /** Something to be made. */
     public record Craft(BigItemStack what, String address) implements CustomPacketPayload {
         public static final Type<Craft> TYPE = new Type<>(Coglings.id("order_craft"));
@@ -77,6 +85,7 @@ public final class OrderPacket {
         r.playToServer(Ask.TYPE, Ask.STREAM_CODEC, OrderPacket::asked);
         r.playToServer(Order.TYPE, Order.STREAM_CODEC, OrderPacket::ordered);
         r.playToServer(Back.TYPE, Back.STREAM_CODEC, OrderPacket::sentBack);
+        r.playToServer(Keep.TYPE, Keep.STREAM_CODEC, OrderPacket::keep);
         r.playToServer(Craft.TYPE, Craft.STREAM_CODEC, OrderPacket::craft);
         r.playToClient(Stock.TYPE, Stock.STREAM_CODEC, (s, ctx) -> arrived.accept(s));
     }
@@ -155,6 +164,17 @@ public final class OrderPacket {
         UUID id = network(p);
         if (id == null) say(p, "locked", ChatFormatting.RED);
         else if (Returns.wish(p, id, b.items)) say(p, "fetched", ChatFormatting.GREEN);
+    }
+
+    private static void keep(Keep k, IPayloadContext ctx) {
+        if (!(ctx.player() instanceof ServerPlayer p) || !mayAsk(ORDERED, p, 5)) return;
+        if (network(p) == null) {
+            say(p, "locked", ChatFormatting.RED);
+            return;
+        }
+        ItemStack pad = OrderPadItem.held(p);
+        Stocked.write(pad, k.items);
+        say(p, Stocked.of(pad).isEmpty() ? "keep_none" : "keep_saved", ChatFormatting.GREEN);
     }
 
     private static void craft(Craft o, IPayloadContext ctx) {

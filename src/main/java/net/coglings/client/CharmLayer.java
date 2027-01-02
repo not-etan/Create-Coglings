@@ -29,6 +29,9 @@ public class CharmLayer extends RenderLayer<Cogling, CoglingModel> {
     /** Three rings, each smaller and higher than the one below. */
     private static final ModelPart CLOTH = part(box(0, 0, -6, -6, -6, 12, 1, 12), box(0, 13, -4, -7, -4, 8, 1, 8), box(32, 13, -2, -8, -2, 4, 1, 4));
 
+    /** One of the eight pieces of its rubber ring, from the middle of the ring: every second one in the color of its paint. */
+    private static final ModelPart RUBBER = part(box(24, 22, -3.5F, -1.5F, 5, 7, 3, 3));
+
     public CharmLayer(RenderLayerParent<Cogling, CoglingModel> parent) { super(parent); }
 
     private static ModelPart part(ModelPart.Cube... cubes) { return new ModelPart(List.of(cubes), Map.of()); }
@@ -39,6 +42,25 @@ public class CharmLayer extends RenderLayer<Cogling, CoglingModel> {
 
     /** How far the umbrella stands out over its head or hat. */
     static float tall(Cogling c, float pt) { return 9 * Mth.clamp(2 * Mth.lerp(pt, c.charm.brollyO, c.charm.brolly), 0, 1); }
+
+    private void ring(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float there, float age) {
+        CoglingModel model = getParentModel();
+        float[] hips = model.hips();
+        float wide = Mth.clamp((hips[3] - hips[0]) / 9, 0.95F, 1.5F) * Math.min(1, there * 1.5F);
+        VertexConsumer to = buf.getBuffer(RenderType.entityCutoutNoCull(SHEET));
+        ms.pushPose();
+        ms.translate(0, model.waterline(c) / 16, 0);
+        ms.mulPose(com.mojang.math.Axis.ZP.rotation(0.04F * Mth.sin(age * 0.045F)));
+        for (int i = 0; i < 8; i++) {
+            ms.pushPose();
+            ms.mulPose(com.mojang.math.Axis.YP.rotationDegrees(45 * i));
+            float s = i % 2 == 0 ? 1 : 0.97F; // or the two would flicker where they meet
+            ms.scale(wide * s, Math.min(1, there * 1.5F) * s, wide * s);
+            RUBBER.render(ms, to, light, LivingEntityRenderer.getOverlayCoords(c, 0), i % 2 == 0 ? -1 : 0xFF000000 | (c.paint() == Cogling.COPPER ? RED : c.paint()));
+            ms.popPose();
+        }
+        ms.popPose();
+    }
 
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
@@ -53,6 +75,8 @@ public class CharmLayer extends RenderLayer<Cogling, CoglingModel> {
             CAN.render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), light, LivingEntityRenderer.getOverlayCoords(c, 0));
             ms.popPose();
         }
+        float lounge = c.lounge(pt);
+        if (lounge > 0.01F && !c.isInvisible()) ring(ms, buf, light, c, lounge, age);
         if (up < 0.01F || c.isInvisible() || model.covered) return;
         Look look = c.look();
         ms.pushPose();

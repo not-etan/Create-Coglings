@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["BB ", "PJ ", "  S"], "key": {"B": {"item": "minecraft:iron_bars"}, "P": {"tag": "c:plates/copper"}, "J": {"item": "create_coglings:sealed_joints"}, "S": {"tag": "c:rods/wooden"}}, "result": {"id": "create_coglings:canal_rake", "count": 1}}

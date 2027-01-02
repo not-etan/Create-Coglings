@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["BJB", " L "], "key": {"B": {"tag": "c:slimeballs"}, "J": {"item": "create_coglings:sealed_joints"}, "L": {"tag": "c:leathers"}}, "result": {"id": "create_coglings:bung_bag", "count": 1}}

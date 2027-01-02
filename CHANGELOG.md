@@ -18,6 +18,7 @@
 - Specialties for building and digging: Folding Crane, Earth Scoop, Treasure Compass, Jackhammer, Wrecking Ball, Pry Bar and Mason's Chisel
 - Specialties for deliverers: Catcher's Mitt, Sorting Satchel, Hose Reel, Parcel Twine, Mail Glider, Tool Roll, Trail Compass, Camp Stove and Guide's Flag
 - Specialties for machines and workshops: Pantograph, Signal Book, Load Gauge, Racing Crank, Flywheel Hub, Fire Tongs, Thermometer, Tally Board and Blueprint Roll
+- Fourteen specialties for upkeep: Mechanics, Firefighters, Sweepers, Lamplighters, Moppers, Polishers and Quartermasters can wind, patch and rescue your crew, light caves and streets, plug leaks, age copper, restore old walls, and turn worn gear back into metal
 - Specialties for those who serve: Picnic Basket (brings food to whoever gets hungry at work), Brass Scales (spends your emeralds on what you ask for), Recipe Box and Stock Slate. Cooks can wear a Camp Stove, Stewards and Merchants a Sorting Satchel
 - Specialties for boats, cars, ships and trains: Ticket Punch (waits for passengers and comes when you wait at a stop), Loading List, Plow, Storm Boots, Railway Watch and Starting Handle
 - New upgrades: the Magnet Coil draws in what lies around, the Throwing Arm throws what it delivers, the Flywheel Drive gets faster on long ways, and the Hasty Spring is quick while well wound. Put in another spring or other gears, and the old ones come back to you
@@ -49,6 +50,9 @@
 - First day: a new Cogling wears an "L" plate for a day and salutes everyone it meets. Setting: `firstDay`
 - Work pals: two that have worked side by side for long become pals. They high five after a delivery and sit together after their shift. Setting: `workPals`
 - Little presents: once in a few days a Cogling with nothing to do hands you a flower, a Shiny Pebble or a Postcard from its route. Setting: `littlePresents`
+- Pool day: a Cogling with Sealed Joints and no work cannonballs off a bank or dock nearby, floats on its back in a rubber ring, spouts water and comes back. Setting: `poolDay`
+- Order Pad, fourth tab "Always": choose what you never want to run out of, and a Postie near you brings more when half is used up
+- Bucket brigade: Haulers with copies of one card form a line and throw loads from one to the next, instead of each walking the whole way. Setting: `bucketBrigade`
 - Gardener, a new trade: sweeps snow off paths, mends trampled fields, replants flower beds and feeds a Composter
 - Polisher, a new trade: scrapes copper clean, or down to the age you like, and waxes it
 - Wrecker, a new trade: takes down what a Schematic shows and sorts the blocks into chests

@@ -71,6 +71,7 @@ public class HaulJob extends WorkJob {
         kit = new Crafting(this, c);
         serving = new Serving(this, c);
         trader = new Trader(c, this, deposits);
+        brigade = new Brigade(c, this, card);
         tongs = new Furnaces(this, c, sources, deposits);
         mitt = new Mitt(this, c);
         parcels = new Parcels(this, c, sources);
@@ -142,7 +143,7 @@ public class HaulJob extends WorkJob {
             holdBack = holds ? trader::keeps : s -> false;
             if (holds) for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && !trader.keeps(s)) return deliver(); // emeralds and the like don't wait
             if (sold != null) return sold;
-            if (!saving) return deliver();
+            if (!saving) return dropOff() != null && brigade.pass(dropOff()) ? CoglingStatus.WORKING : deliver();
         } else {
             saving = false;
             if (lacksPurse()) return CoglingStatus.UNFIT;
@@ -177,6 +178,8 @@ public class HaulJob extends WorkJob {
                 return c.status().isStationed() || saving ? CoglingStatus.NOTHING : c.status();
             }
         }
+        CoglingStatus line = brigade.line(source, deposits);
+        if (line != null) return line;
         return fetch();
     }
 
@@ -205,6 +208,7 @@ public class HaulJob extends WorkJob {
         if (took) satchel.fill(source, port);
         else satchel.interrupt();
         if (took) {
+            brigade.loaded();
             trader.lookAgain();
             noRoom = false;
             rounds = 0;
@@ -214,6 +218,27 @@ public class HaulJob extends WorkJob {
         slot = sincePoint = 0;
         poured = false;
         return CoglingStatus.WORKING;
+    }
+
+    // ------------------------------------------------------------------------------------------------ bucket brigade
+
+    private final Brigade brigade;
+    Brigade brigade() { return brigade; }
+    /** The place it is on its way to, to fetch something. */
+    @Nullable WorkPoint source() { return source; }
+    @Override protected int ownShare(int n) { return brigade.own(n); }
+
+    /** Its load has gone to the other one, whose errand is its own now. */
+    void turnBack(HaulJob other) {
+        dropNothing();
+        source = other.source;
+        wanted = other.wanted;
+        other.source = null;
+        other.poured = false;
+        other.throwing = Toss.TIME;
+        throwing = Toss.TIME / 3;
+        c.getNavigation().stop();
+        other.c.getNavigation().stop();
     }
 
     // ------------------------------------------------------------------------------------------------ over the rail
@@ -360,7 +385,7 @@ public class HaulJob extends WorkJob {
                 flows = false;
                 stuck = pack.isStuck();
                 needs = lacks();
-                noRoom = !kept.isEmpty() && (noRoom || rounds++ % 5 == 0 && isNoRoom(kept));
+                noRoom = !kept.isEmpty() && !tongs.isOn() && (noRoom || rounds++ % 5 == 0 && isNoRoom(kept));
                 c.setAt(needs != null ? needs.needed() : noRoom ? Component.translatable("create_coglings.goggles.no_room", kept.get(0).stack().getHoverName()) : parcels.trouble() != null ? parcels.trouble() : Component.empty());
                 return false;
             }
@@ -576,6 +601,7 @@ public class HaulJob extends WorkJob {
 
     /** It is theirs now. */
     void receive(ServerPlayer p, ItemStack box) {
+        net.coglings.order.Stocked.arrived(p, box.copy());
         if (!p.getInventory().add(box)) p.drop(box, false);
         p.displayClientMessage(Component.translatable("create_coglings.mail.here", c.getDisplayName()), true);
         p.level().playSound(null, p.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.3F, 1.2F);
@@ -606,6 +632,7 @@ public class HaulJob extends WorkJob {
             if (c.tickCount % 10 != 0) return null;
             for (WorkPoint p : sources) {
                 if (wish != null || !usable(p.pos()) || !(c.level().getBlockEntity(p.pos()) instanceof PackagerBlockEntity)) continue;
+                net.coglings.order.Stocked.look(c, p.pos(), r -> Mail.isWithin(c, r, p.pos()) && !c.travel().isAvoided(Ships.blockAt(r)));
                 wish = Returns.find(c, p.pos(), r -> Mail.isWithin(c, r, p.pos()) && !c.travel().isAvoided(Ships.blockAt(r)));
                 if (wish != null) from = p;
             }
@@ -731,7 +758,7 @@ public class HaulJob extends WorkJob {
     private boolean hasPost() {
         for (WorkPoint p : sources) if (usable(p.pos())) {
             boolean packs = c.level().getBlockEntity(p.pos()) instanceof PackagerBlockEntity;
-            if (packs && Returns.find(c, p.pos(), r -> Mail.isWithin(c, r, p.pos()) && !c.travel().isAvoided(r.blockPosition())) != null) return true;
+            if (packs && Returns.find(c, p.pos(), r -> Mail.isWithin(c, r, p.pos()) && !c.travel().isAvoided(Ships.blockAt(r))) != null) return true;
             if (!packs && card.trade() != net.coglings.card.Trade.POSTIE || !(c.port(p) instanceof ItemPort port)) continue;
             for (int i = 0; i < Math.min(LOOK_IN, port.slots()); i++) {
                 ItemStack box = port.peek(i, 1);

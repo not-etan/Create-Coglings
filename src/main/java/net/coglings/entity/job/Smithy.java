@@ -9,6 +9,8 @@ import javax.annotation.Nullable;
 import net.coglings.Coglings;
 import net.coglings.CoglingsConfig;
 import net.coglings.ModRegistry;
+import net.coglings.Specialty;
+import net.coglings.Talent;
 import net.coglings.Upgrade;
 import net.coglings.card.Job;
 import net.coglings.card.PointMode;
@@ -34,6 +36,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.Tags;
@@ -47,7 +50,8 @@ final class Smithy {
     static final TagKey<Item> WEAPONS = TagKey.create(Registries.ITEM, Coglings.id("guard_weapons"));
     private static final int LOOK_EVERY = 20, CHESTS_EVERY = 60, BLOW = 15, HANDOVER = 15, PATIENCE = 500, MISSED = 400;
     /** One material mends a quarter, as at any anvil. A crewmate's tool is worn when less than this is left of it. */
-    private static final double WORN = 0.25, REACH = 0.9;
+    private static final double WORN = 0.25, REACH = 0.9, HALF = 0.5, LORD = 12;
+    private static final int STILL = 40, QUICKER = 3;
     private final Cogling c;
     private final WorkJob job;
     private final List<WorkPoint> work, stores;
@@ -62,6 +66,12 @@ final class Smithy {
     /** What it wants to get out of an inventory first. */
     private ItemStack wanted = ItemStack.EMPTY;
     private int look, chests, hands, age;
+    private final Scrap scrap;
+    /** With a Pocket Anvil: a dented crewmate, and whoever stands still with something worn on them. */
+    private boolean dents;
+    @Nullable private Player lord;
+    @Nullable private net.minecraft.world.phys.Vec3 stood;
+    private int still;
 
     Smithy(Cogling c, WorkJob job, WorkCard card) {
         this.c = c;
@@ -70,7 +80,10 @@ final class Smithy {
         stores = card.points(PointMode.TAKE);
         supply = new Supply(c, job, stores);
         approach = new Approach(c);
+        scrap = new Scrap(c, job, work, stores, supply);
     }
+
+    private boolean isField() { return c.is(Specialty.POCKET_ANVIL); }
 
     void save(CompoundTag t) { if (customer != null) t.putUUID("Customer", customer); }
     void load(CompoundTag t) { customer = t.hasUUID("Customer") ? t.getUUID("Customer") : null; }
@@ -80,13 +93,15 @@ final class Smithy {
         wanted = ItemStack.EMPTY;
         hands = 0;
         supply.forget();
+        scrap.interrupt();
     }
 
     private void letGo() {
         if (mate != null) Claims.release(c.level(), key(mate), c.getUUID());
         mate = null;
         if (brings) wanted = ItemStack.EMPTY;
-        brings = false;
+        brings = dents = false;
+        lord = null;
         hands = age = 0;
         approach.stop();
     }
@@ -98,23 +113,65 @@ final class Smithy {
     static boolean isAnvil(Level level, BlockPos p) { return level.getBlockState(p).is(BlockTags.ANVIL); }
 
     private static boolean isGear(ItemStack s) { return !s.isEmpty() && s.isDamageableItem(); }
-    private static boolean mends(ItemStack gear, ItemStack s) { return !s.isEmpty() && !s.isDamageableItem() && gear.getItem().isValidRepairItem(gear, s); }
+    private boolean mends(ItemStack gear, ItemStack s) { return !s.isEmpty() && !s.isDamageableItem() && (newer(gear) instanceof Newer n ? s.is(Items.IRON_INGOT) : gear.getItem().isValidRepairItem(gear, s) || nugget(gear) == s.getItem()); }
+
+    /** Nuggets mend as well, for those who know how: nine are as good as an ingot, and fewer will do for a scratch. */
+    private Item nugget(ItemStack gear) { return !c.knows(Talent.NUGGETS) || !isGear(gear) ? null : gear.getItem().isValidRepairItem(gear, new ItemStack(Items.IRON_INGOT)) ? Items.IRON_NUGGET : gear.getItem().isValidRepairItem(gear, new ItemStack(Items.GOLD_INGOT)) ? Items.GOLD_NUGGET : null; }
+
+    /** What a worn stone tool comes back as, and how much iron that takes. */
+    private record Newer(Item item, int iron) {}
+    @Nullable
+    private Newer newer(ItemStack gear) {
+        if (!c.knows(Talent.NEW_FOR_OLD) || gear.getDamageValue() * 2 < gear.getMaxDamage()) return null;
+        Newer n = gear.is(Items.STONE_PICKAXE) ? new Newer(Items.IRON_PICKAXE, 3) : gear.is(Items.STONE_AXE) ? new Newer(Items.IRON_AXE, 3) : gear.is(Items.STONE_SWORD) ? new Newer(Items.IRON_SWORD, 2) : gear.is(Items.STONE_HOE) ? new Newer(Items.IRON_HOE, 2) : gear.is(Items.STONE_SHOVEL) ? new Newer(Items.IRON_SHOVEL, 1) : null;
+        return n != null && iron(n.iron) ? n : null;
+    }
+    private boolean iron(int n) {
+        int has = supply.held(s -> s.is(Items.IRON_INGOT));
+        if (has >= n) return true;
+        it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<Item> all = new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<>();
+        supply.count(all);
+        return all.getInt(Items.IRON_INGOT) >= n;
+    }
     private static int quarter(ItemStack gear) { return Math.max(1, gear.getMaxDamage() / 4); }
-    private static int pieces(ItemStack gear) { return Math.min(4, (gear.getDamageValue() + quarter(gear) - 1) / quarter(gear)); }
-    private static boolean isWorn(ItemStack s) { return isGear(s) && s.getMaxDamage() - s.getDamageValue() < WORN * s.getMaxDamage(); }
+    private int pieces(ItemStack gear) { return newer(gear) instanceof Newer n ? n.iron : nugget(gear) instanceof Item i && supply.held(s -> gear.getItem().isValidRepairItem(gear, s)) == 0 && !supply.any(s -> gear.getItem().isValidRepairItem(gear, s)) ? Math.min(36, 9 * quarters(gear)) : Math.min(4, (gear.getDamageValue() + quarter(gear) - 1) / quarter(gear)); }
+    private static int quarters(ItemStack gear) { return Math.min(4, (gear.getDamageValue() + quarter(gear) - 1) / quarter(gear)); }
+    private boolean isWorn(ItemStack s) { return isGear(s) && s.getMaxDamage() - s.getDamageValue() < (isField() ? HALF : WORN) * s.getMaxDamage(); }
 
     private boolean hasFor(ItemStack gear) { return supply.held(s -> mends(gear, s)) > 0 || supply.any(s -> mends(gear, s)); }
 
     /** One blow after the other, for three seconds. True when the piece is in. */
-    private boolean hammer(ServerLevel level, ItemStack gear, BlockPos at) {
+    private boolean hammer(ServerLevel level, ItemStack gear, BlockPos at) { return hammer(level, gear, at, s -> {}); }
+
+    /** The piece may come back as another one. */
+    private boolean hammer(ServerLevel level, ItemStack gear, BlockPos at, java.util.function.Consumer<ItemStack> put) {
         if (hands % BLOW == 0) {
             c.swing(at);
             level.playSound(null, at, SoundEvents.ANVIL_USE, SoundSource.NEUTRAL, 0.15F, 1.6F);
         }
-        if (++hands < CoglingsConfig.MEND_TIME.get() * 20) return false;
+        if (++hands < CoglingsConfig.MEND_TIME.get() * 20 / (c.knows(Talent.QUICK_HAMMER) ? QUICKER : 1)) return false;
         hands = 0;
-        supply.use(s -> mends(gear, s), 1);
-        int left = gear.getDamageValue() - quarter(gear);
+        if (newer(gear) instanceof Newer n && supply.held(s -> s.is(Items.IRON_INGOT)) >= n.iron) {
+            supply.use(s -> s.is(Items.IRON_INGOT), n.iron);
+            ItemStack better = gear.transmuteCopy(n.item, 1);
+            better.setDamageValue(0);
+            put.accept(better);
+            level.playSound(null, at, SoundEvents.SMITHING_TABLE_USE, SoundSource.NEUTRAL, 0.5F, 1.2F);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + 0.9, c.getZ(), 8, 0.4, 0.3, 0.4, 0);
+            c.spend(CoglingsConfig.MEND_COST.get());
+            c.service().add(Job.MAINTAIN, 1);
+            return true;
+        }
+        int share = quarter(gear);
+        Predicate<ItemStack> whole = s -> !s.isEmpty() && !s.isDamageableItem() && gear.getItem().isValidRepairItem(gear, s);
+        if (supply.held(whole) > 0) supply.use(whole, 1);
+        else {
+            Item small = nugget(gear);
+            int n = Math.min(Math.min(9, supply.held(s -> s.is(small))), (9 * gear.getDamageValue() + share - 1) / share);
+            supply.use(s -> s.is(small), n);
+            share = Math.max(1, share * n / 9);
+        }
+        int left = gear.getDamageValue() - share;
         gear.setDamageValue(left * 10 < gear.getMaxDamage() ? 0 : left); // the last few scratches aren't worth another piece
         c.spend(CoglingsConfig.MEND_COST.get());
         c.service().add(Job.MAINTAIN, 1);
@@ -147,7 +204,7 @@ final class Smithy {
     void accept(Player p, ItemStack held) {
         String say;
         if (customer != null && !customer.equals(p.getUUID())) say = "busy";
-        else if (anvil((ServerLevel) c.level()) == null) say = "no_anvil";
+        else if (anvil((ServerLevel) c.level()) == null && !isField()) say = "no_anvil";
         else if (!hasFor(held)) say = "nothing_for";
         else if (c.tension() <= 0) say = "unwound";
         else if (c.roomFor(held) < 1) say = "busy";
@@ -182,14 +239,16 @@ final class Smithy {
     @Nullable
     CoglingStatus tick(ServerLevel level) {
         WorkPoint anvil = anvil(level);
-        if (anvil == null) {
+        if (anvil == null && (isField() || scrap.isSet(level))) anvil = work.get(0); // its own is on its belt
+        else if (anvil == null) {
             c.setAt(Component.translatable("create_coglings.goggles.needs_anvil"));
             return c.travel().isAvoided(work.get(0).pos()) ? CoglingStatus.UNREACHABLE : CoglingStatus.STUCK;
         }
         if (mate != null && !(mate.isAlive() && mate.level() == level && Claims.claim(level, key(mate), c.getUUID()))) letGo();
         if (mate != null) return serve(level);
+        if (lord != null) return wait(level);
         ItemStack worn = gear(true);
-        if (!worn.isEmpty()) return mend(level, worn, anvil.pos());
+        if (!worn.isEmpty() && (isField() || isAnvil(level, anvil.pos()))) return mend(level, worn, anvil.pos());
         if (!gear(false).isEmpty()) return handBack(level);
         customer = null;
         if (!wanted.isEmpty()) {
@@ -200,10 +259,101 @@ final class Smithy {
         if (look-- <= 0) {
             look = LOOK_EVERY;
             choose(level, anvil.pos());
-            if (mate != null || !wanted.isEmpty()) return CoglingStatus.WORKING;
+            if (mate == null && c.knows(Talent.YOUR_GEAR)) greet(level);
+            if (mate != null || lord != null || !wanted.isEmpty()) return CoglingStatus.WORKING;
             c.setAt(Component.empty());
         }
-        return supply.giveBack(s -> true);
+        CoglingStatus s = scrap.tick(level);
+        return s != null ? s : supply.giveBack(x -> true);
+    }
+
+    // ------------------------------------------------------------------------------------------------ its owner
+
+    private static final net.minecraft.world.entity.EquipmentSlot[] WORN_ON = net.minecraft.world.entity.EquipmentSlot.values();
+
+    /** What on them is most worn and can be mended with what there is. */
+    private ItemStack worst(Player p) {
+        ItemStack worst = ItemStack.EMPTY;
+        for (net.minecraft.world.entity.EquipmentSlot s : WORN_ON) {
+            ItemStack i = p.getItemBySlot(s);
+            if (isGear(i) && i.getDamageValue() >= quarter(i) && !(newer(i) instanceof Newer) && (worst.isEmpty() || i.getDamageValue() / (double) i.getMaxDamage() > worst.getDamageValue() / (double) worst.getMaxDamage()) && hasFor(i)) worst = i;
+        }
+        return worst;
+    }
+
+    /** Its owner, when they have stood still beside it for a moment. */
+    private void greet(ServerLevel level) {
+        if (!(c.getOwner() instanceof Player p) || p.level() != level || p.isSpectator() || p.isCreative() || p.distanceTo(c) > LORD) {
+            stood = null;
+            return;
+        }
+        still = stood != null && stood.distanceToSqr(p.position()) < 0.25 ? still + LOOK_EVERY : 0;
+        stood = p.position();
+        if (still >= STILL && !worst(p).isEmpty()) {
+            lord = p;
+            hands = age = 0;
+        }
+    }
+
+    private CoglingStatus wait(ServerLevel level) {
+        ItemStack theirs = lord.isAlive() && lord.level() == level && stood != null && stood.distanceToSqr(lord.position()) < 1 ? worst(lord) : ItemStack.EMPTY;
+        if (theirs.isEmpty() || ++age > PATIENCE) {
+            letGo();
+            stood = null;
+            return CoglingStatus.WORKING;
+        }
+        c.setAt(Component.translatable("create_coglings.goggles.mends_for", theirs.getHoverName(), lord.getDisplayName()));
+        if (hands == 0) {
+            CoglingStatus s = supply.fetch(i -> mends(theirs, i), i -> true, 1, pieces(theirs));
+            if (s == CoglingStatus.STUCK || s == CoglingStatus.UNREACHABLE) letGo();
+            if (s != null) return s;
+        }
+        switch (approach.to(lord, 1.5)) {
+            case MOVING -> { return CoglingStatus.WALKING; }
+            case FAILED -> { letGo(); return CoglingStatus.UNREACHABLE; }
+            case ARRIVED -> { }
+        }
+        c.lookAt(lord, 90, 60);
+        age--;
+        hammer(level, theirs, Ships.blockAt(lord));
+        return CoglingStatus.WORKING;
+    }
+
+    /** Dents out of a crewmate, with the same hammer. */
+    private CoglingStatus beat(ServerLevel level) {
+        Predicate<ItemStack> alloy = AllItems.ANDESITE_ALLOY::isIn;
+        if (mate.getHealth() >= mate.getMaxHealth() || ++age > PATIENCE) {
+            if (age > PATIENCE) missed.put(mate.getUUID(), level.getGameTime() + MISSED);
+            letGo();
+            return CoglingStatus.WORKING;
+        }
+        if (hands == 0) {
+            CoglingStatus s = supply.fetch(alloy, i -> true, 1, 2);
+            if (s == CoglingStatus.STUCK || s == CoglingStatus.UNREACHABLE) letGo();
+            if (s != null) return s;
+        }
+        if (c.distanceToSqr(mate) < 9) mate.holdStill();
+        switch (approach.to(mate, REACH)) {
+            case MOVING -> { return CoglingStatus.WALKING; }
+            case FAILED -> {
+                missed.put(mate.getUUID(), level.getGameTime() + MISSED);
+                letGo();
+                return CoglingStatus.UNREACHABLE;
+            }
+            case ARRIVED -> { }
+        }
+        c.lookAt(mate, 90, 60);
+        if (hands++ % BLOW == 0) {
+            c.swing(Ships.blockAt(mate));
+            level.playSound(null, mate.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.NEUTRAL, 0.15F, 1.9F);
+        }
+        if (hands < 2 * BLOW) return CoglingStatus.WORKING;
+        hands = 0;
+        supply.use(alloy, 1);
+        mate.patch(CoglingsConfig.REPAIR.get().floatValue());
+        c.spend(CoglingsConfig.ACTION_COST.get());
+        c.service().add(Job.MAINTAIN, 1);
+        return CoglingStatus.WORKING;
     }
 
     private CoglingStatus mend(ServerLevel level, ItemStack gear, BlockPos anvil) {
@@ -213,13 +363,15 @@ final class Smithy {
             CoglingStatus s = supply.fetch(i -> mends(gear, i), i -> true, 1, pieces(gear));
             return s == null ? CoglingStatus.WORKING : s;
         }
-        switch (c.travel().to(anvil)) {
+        if (!isField()) switch (c.travel().to(anvil)) {
             case MOVING -> { hands = 0; return CoglingStatus.WALKING; }
             case FAILED -> { return CoglingStatus.UNREACHABLE; }
             case ARRIVED -> { }
         }
-        if (hands == 0) c.face(anvil);
-        if (hammer(level, gear, anvil)) c.loadChanged();
+        else c.travel().stop();
+        BlockPos at = isField() ? c.blockPosition().relative(c.getDirection()) : anvil;
+        if (hands == 0) c.face(at);
+        if (hammer(level, gear, at, n -> { for (int i = 0; i < c.load().getContainerSize(); i++) if (c.load().getItem(i) == gear) c.load().setItem(i, n); })) c.loadChanged();
         return CoglingStatus.WORKING;
     }
 
@@ -267,6 +419,7 @@ final class Smithy {
     // ------------------------------------------------------------------------------------------------ the crew
 
     private CoglingStatus serve(ServerLevel level) {
+        if (dents) return beat(level);
         ItemStack theirs = mate.tool();
         if (brings && gear(false).isEmpty() && !wanted.isEmpty()) {
             CoglingStatus s = supply.fetch(i -> ItemStack.isSameItemSameComponents(i, wanted), i -> true, 1, 1);
@@ -304,7 +457,7 @@ final class Smithy {
         c.lookAt(mate, 90, 60);
         if (!brings) {
             age--; // not while it is at it
-            hammer(level, theirs, Ships.blockAt(mate));
+            hammer(level, theirs, Ships.blockAt(mate), mate::setTool);
             return CoglingStatus.WORKING;
         }
         if (++hands < HANDOVER) return CoglingStatus.WORKING;
@@ -323,7 +476,7 @@ final class Smithy {
 
     private void choose(ServerLevel level, BlockPos anvil) {
         missed.values().removeIf(t -> t < level.getGameTime());
-        double r = CoglingsConfig.MEND_RANGE.get(), least = Double.MAX_VALUE;
+        double r = CoglingsConfig.MEND_RANGE.get() * (isField() ? 1.5 : 1), least = Double.MAX_VALUE;
         Cogling best = null;
         ItemStack tool = ItemStack.EMPTY;
         for (Cogling m : level.getEntitiesOfClass(Cogling.class, new AABB(anvil).inflate(r), m -> m != c && m.isAlive() && m.canGetTool() && Objects.equals(m.getOwnerUUID(), c.getOwnerUUID()))) {
@@ -350,10 +503,18 @@ final class Smithy {
             wanted = tool;
             return;
         }
+        if (c.knows(Talent.DENTS) && hasAlloy()) for (Cogling m : level.getEntitiesOfClass(Cogling.class, new AABB(anvil).inflate(r), m -> m != c && m.isAlive() && m.getHealth() < 0.75F * m.getMaxHealth() && Objects.equals(m.getOwnerUUID(), c.getOwnerUUID()))) if (mate == null && !missed.containsKey(m.getUUID()) && job.usable(Ships.blockAt(m)) && Claims.claim(level, key(m), c.getUUID())) {
+            mate = m;
+            dents = true;
+            age = hands = 0;
+            return;
+        }
         if (--chests > 0) return;
         chests = CHESTS_EVERY / LOOK_EVERY;
         wanted = find(s -> isGear(s) && s.getDamageValue() >= quarter(s) && hasFor(s));
     }
+
+    private boolean hasAlloy() { return supply.held(AllItems.ANDESITE_ALLOY::isIn) > 0 || supply.any(AllItems.ANDESITE_ALLOY::isIn); }
 
     private ItemStack find(Predicate<ItemStack> what) {
         for (WorkPoint p : stores) if (job.usable(p.pos()) && c.port(p) instanceof ItemPort port) for (int k = 0; k < port.slots(); k++) {

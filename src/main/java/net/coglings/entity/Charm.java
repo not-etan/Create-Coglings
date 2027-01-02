@@ -7,10 +7,10 @@ import net.minecraft.util.Mth;
 
 /** Client only: the small things a Cogling does for the fun of it, and how it hangs on a chain. Only pictures: none of it changes its work. */
 public final class Charm {
-    static final byte PAT = 75, TIP = 76, WAVE = 77, TOSS = 78, TEA = 79, FIVE = 80;
+    static final byte PAT = 75, TIP = 76, WAVE = 77, TOSS = 78, TEA = 79, FIVE = 80, BALL = 81;
 
     /** How far it is into each of them, 0 to 1, now and a tick ago. */
-    public float pat, patO, tip, tipO, wave, waveO, brolly, brollyO, whirl, whirlO, dizzy, dizzyO, warm, warmO, hang, hangO, tea, teaO, five, fiveO;
+    public float pat, patO, tip, tipO, wave, waveO, brolly, brollyO, whirl, whirlO, dizzy, dizzyO, warm, warmO, hang, hangO, tea, teaO, five, fiveO, ball, ballO;
     private static final float CLINK = 0.72F;
     private boolean wet;
 
@@ -45,16 +45,18 @@ public final class Charm {
         hangO = hang;
         teaO = tea;
         fiveO = five;
+        ballO = ball;
         pat = Math.max(0, pat - 0.06F);
         tip = Math.max(0, tip - 0.05F);
         wave = Math.max(0, wave - 0.022F);
         tea = Math.max(0, tea - 0.014F);
         five = Math.max(0, five - 0.055F);
+        ball = Math.max(0, ball - 0.06F);
         if (fiveO > 0.5F && five <= 0.5F && c.isAddedToLevel()) show.clap(c);
         if (teaO > CLINK && tea <= CLINK && c.isAddedToLevel()) show.clink(c);
         if (five > 0 || tea > 0) c.setYBodyRot(Mth.rotLerp(0.6F, c.yBodyRot, c.getYHeadRot())); // face to face, not only the head
         if (!c.isAddedToLevel()) return; // in screens and Ponder scenes it only shows what it was told to
-        if ((c.tickCount + c.getId()) % 10 == 0) wet = CoglingsConfig.CLIENT.isLoaded() && CoglingsConfig.UMBRELLAS.get() && c.isLoitering() && s != CoglingStatus.PAUSED && !c.isPassenger()
+        if ((c.tickCount + c.getId()) % 10 == 0) wet = CoglingsConfig.CLIENT.isLoaded() && CoglingsConfig.UMBRELLAS.get() && c.isLoitering() && s != CoglingStatus.PAUSED && !c.isPassenger() && !c.isAfloat()
             && c.level().isRainingAt(BlockPos.containing(c.getX(), c.getBoundingBox().maxY, c.getZ()));
         brolly = ease(brolly, wet, 0.2F);
         whirl = ease(whirl, s == CoglingStatus.OVERWOUND, 0.3F);
@@ -81,6 +83,7 @@ public final class Charm {
             case TIP -> tip = 1F;
             case WAVE -> wave = 1F;
             case FIVE -> five = 1F;
+            case BALL -> ball = 1F;
             case TEA -> {
                 tea = 1F;
                 c.idle.skipTo(0);

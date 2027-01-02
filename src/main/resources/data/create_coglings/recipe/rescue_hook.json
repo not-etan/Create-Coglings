@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" S ", "CPC", " H "], "key": {"S": {"tag": "c:strings"}, "C": {"item": "minecraft:chain"}, "P": {"tag": "c:plates/iron"}, "H": {"item": "minecraft:tripwire_hook"}}, "result": {"id": "create_coglings:rescue_hook", "count": 1}}

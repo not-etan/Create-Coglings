@@ -71,6 +71,8 @@ final class Rebuild {
     /** What none of the inventories had, and until when it doesn't ask again. */
     private final Map<Item, Long> missing = new HashMap<>();
     @Nullable private Lost next;
+    /** What a pumper puts fires out with. */
+    @Nullable PumpHose hose;
     @Nullable private BlockPos fire, aside;
     private int look, flight, pause, left;
     /** What is left to do is in the hands of others. */
@@ -519,11 +521,19 @@ final class Rebuild {
     }
 
     /** Somebody wants that fire to burn. */
-    private static boolean isHearth(BlockState below) { return below.is(BlockTags.INFINIBURN_OVERWORLD) || below.is(BlockTags.SOUL_FIRE_BASE_BLOCKS) || below.is(net.neoforged.neoforge.common.Tags.Blocks.NETHERRACKS); }
+    static boolean isHearth(BlockState below) { return below.is(BlockTags.INFINIBURN_OVERWORLD) || below.is(BlockTags.SOUL_FIRE_BASE_BLOCKS) || below.is(net.neoforged.neoforge.common.Tags.Blocks.NETHERRACKS); }
+
+    private int doused;
 
     private CoglingStatus douse(ServerLevel level) {
         BlockPos p = fire;
         if (!level.getBlockState(p).is(BlockTags.FIRE) || !Claims.claim(level, p, c.getUUID())) return again();
+        if (hose != null && c.is(net.coglings.Specialty.PUMP_HOSE)) {
+            CoglingStatus s = hose.douse(level, p);
+            if (s != null && s != CoglingStatus.UNREACHABLE) return s;
+            again();
+            return s == null ? CoglingStatus.WORKING : s;
+        }
         switch (c.travel().near(p, 4)) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> { again(); return CoglingStatus.UNREACHABLE; }
@@ -533,6 +543,8 @@ final class Rebuild {
         level.removeBlock(p, false);
         level.playSound(null, p, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.4F, 1.6F);
         level.sendParticles(ParticleTypes.SMOKE, p.getX() + 0.5, p.getY() + 0.4, p.getZ() + 0.5, 6, 0.2, 0.2, 0.2, 0.01);
+        c.mastery().learn(net.coglings.card.Job.MAINTAIN);
+        if (++doused % 5 == 0) c.service().add(net.coglings.card.Job.MAINTAIN, 1); // a big fire is one deed, not a hundred
         return again();
     }
 }

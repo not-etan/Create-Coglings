@@ -3,11 +3,9 @@ package net.coglings.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.coglings.Coglings;
-import net.coglings.Look;
 import net.coglings.client.model.CoglingModel;
 import net.coglings.entity.Cogling;
 import net.minecraft.client.model.geom.ModelPart;
@@ -24,7 +22,7 @@ public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
     static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/gear.png");
     /** How large the load is drawn, so that a block fits into the crate. */
     static final float LOAD = 0.42F;
-    private final Map<Look, Fitted> fitted = new EnumMap<>(Look.class);
+    private final Map<CoglingModel, Fitted> fitted = new java.util.WeakHashMap<>();
 
     CrateLayer(RenderLayerParent<Cogling, CoglingModel> parent) {
         super(parent);
@@ -33,13 +31,13 @@ public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
     /** The belt is on the sheet of the packs. */
     record Fitted(ModelPart belt, ModelPart crate, ModelPart cloth, ModelPart held, ModelPart heldCloth) {}
 
-    static Fitted fit(CoglingModel m, Look look) {
-        Fit.Crate c = Fit.crate(look);
-        Fit.Held a = Fit.held(look);
+    static Fitted fit(CoglingModel m) {
+        Fit.Crate c = Fit.crate(m);
+        Fit.Held a = Fit.held(m);
         ModelPart[] back = build(c.w(), c.h(), c.d(), true), hands = build(a.w(), a.h(), a.d(), false);
         for (ModelPart p : back) p.setPos(0, c.y(), c.z());
         for (ModelPart p : hands) p.setPos(0, a.y(), a.z());
-        return new Fitted(PackLayer.fit(m, look, true).belt(), back[0], back[1], hands[0], hands[1]);
+        return new Fitted(PackLayer.fit(m, true).belt(), back[0], back[1], hands[0], hands[1]);
     }
 
     /** The crate and its cloth, standing on the middle of its floor. Straps for the back, handles for the hands. */
@@ -60,8 +58,8 @@ public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
     }
 
     /** From the body to the middle of the load, for the crate in its hands. */
-    public static void toHeld(PoseStack ms, Look look) {
-        Fit.Held a = Fit.held(look);
+    public static void toHeld(PoseStack ms, CoglingModel m) {
+        Fit.Held a = Fit.held(m);
         ms.translate(0, (a.y() - a.h() + 0.4F) / 16, a.z() / 16);
     }
 
@@ -71,8 +69,8 @@ public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
     }
 
     /** From the body to the middle of the load. */
-    public static void toLoad(PoseStack ms, Look look) {
-        Fit.Crate c = Fit.crate(look);
+    public static void toLoad(PoseStack ms, CoglingModel m) {
+        Fit.Crate c = Fit.crate(m);
         ms.translate(0, (c.y() - c.h() - c.load()) / 16, c.z() / 16);
     }
 
@@ -87,12 +85,12 @@ public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
         float carry = Mth.lerp(pt, c.carryPoseO, c.carryPose);
         if (!c.wearsCrate() && carry < 0.05F) return;
         CoglingModel m = getParentModel();
-        Fitted f = fitted.computeIfAbsent(c.look(), l -> fit(m, l));
+        Fitted f = fitted.computeIfAbsent(m, CrateLayer::fit);
         int over = LivingEntityRenderer.getOverlayCoords(c, 0);
         ms.pushPose();
         m.toBody(ms);
         if (!c.wearsCrate()) { // its back is taken
-            Fit.Held a = Fit.held(c.look());
+            Fit.Held a = Fit.held(m);
             float size = Math.min(1, carry * 1.3F);
             ms.translate(0, a.y() / 16, a.z() / 16);
             ms.scale(size, size, size);

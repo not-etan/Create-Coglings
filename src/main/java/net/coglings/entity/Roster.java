@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.coglings.card.Job;
+import net.coglings.card.Trade;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -43,13 +44,15 @@ public final class Roster extends SavedData {
     /**
      * One of the crew as it was last seen. {@code awake} is only true for the moment it was asked: then all of it is fresh.
      * @param job the number of its job, -1 for none
+     * @param trade the number of its trade, -1 for none
      * @param hired whether it took its card from a Job Board
      */
-    public record Line(UUID id, Component name, int job, int status, Component at, float wound, BlockPos pos, ResourceLocation dim, long seen, boolean hired, boolean awake) {
+    public record Line(UUID id, Component name, int job, int trade, int status, Component at, float wound, BlockPos pos, ResourceLocation dim, long seen, boolean hired, boolean awake) {
         public static final StreamCodec<RegistryFriendlyByteBuf, Line> STREAM_CODEC = StreamCodec.of((b, l) -> {
             b.writeUUID(l.id);
             ComponentSerialization.STREAM_CODEC.encode(b, l.name);
             b.writeVarInt(l.job + 1);
+            b.writeVarInt(l.trade + 1);
             b.writeVarInt(l.status);
             ComponentSerialization.STREAM_CODEC.encode(b, l.at);
             b.writeFloat(l.wound);
@@ -58,15 +61,17 @@ public final class Roster extends SavedData {
             b.writeVarLong(l.seen);
             b.writeBoolean(l.hired);
             b.writeBoolean(l.awake);
-        }, b -> new Line(b.readUUID(), ComponentSerialization.STREAM_CODEC.decode(b), b.readVarInt() - 1, b.readVarInt(), ComponentSerialization.STREAM_CODEC.decode(b), b.readFloat(), b.readBlockPos(), b.readResourceLocation(), b.readVarLong(), b.readBoolean(), b.readBoolean()));
+        }, b -> new Line(b.readUUID(), ComponentSerialization.STREAM_CODEC.decode(b), b.readVarInt() - 1, b.readVarInt() - 1, b.readVarInt(), ComponentSerialization.STREAM_CODEC.decode(b), b.readFloat(), b.readBlockPos(), b.readResourceLocation(), b.readVarLong(), b.readBoolean(), b.readBoolean()));
         public static final StreamCodec<RegistryFriendlyByteBuf, List<Line>> LIST = STREAM_CODEC.apply(ByteBufCodecs.list(MOST));
 
         static Line of(Cogling c, boolean awake) {
             Job j = c.shownJob();
-            return new Line(c.getUUID(), c.getDisplayName(), j == null ? -1 : j.ordinal(), c.status().ordinal(), c.at(), c.wound(), c.blockPosition(), c.level().dimension().location(), c.level().getGameTime(), c.board() != null, awake);
+            return new Line(c.getUUID(), c.getDisplayName(), j == null ? -1 : j.ordinal(), c.trade() == null ? -1 : c.trade().ordinal(), c.status().ordinal(), c.at(), c.wound(), c.blockPosition(), c.level().dimension().location(), c.level().getGameTime(), c.board() != null, awake);
         }
 
         @Nullable public Job work() { return job < 0 ? null : Job.BY_ID.apply(job); }
+        /** What it is called for its work, or null without any. */
+        @Nullable public MutableComponent called() { return Trade.byNumber(trade) instanceof Trade t ? t.title() : work() == null ? null : work().title(); }
         public CoglingStatus state() { return CoglingStatus.byId(status); }
 
         /** Something is wrong that it can't put right itself. */
@@ -76,11 +81,11 @@ public final class Roster extends SavedData {
 
         /** Nothing about it is different enough to write down again. */
         boolean isMuch(Line o) {
-            return job == o.job && status == o.status && hired == o.hired && dim.equals(o.dim) && Math.abs(wound - o.wound) < 0.05F && pos.distManhattan(o.pos) < 8 && name.equals(o.name) && at.equals(o.at);
+            return job == o.job && trade == o.trade && status == o.status && hired == o.hired && dim.equals(o.dim) && Math.abs(wound - o.wound) < 0.05F && pos.distManhattan(o.pos) < 8 && name.equals(o.name) && at.equals(o.at);
         }
 
         public MutableComponent text() {
-            MutableComponent line = Component.empty().append(name.copy().withStyle(ChatFormatting.WHITE)).append(" · ").append(work() == null ? Component.translatable("create_coglings.crew.no_job") : work().title()).append(" · ").append(state().text());
+            MutableComponent line = Component.empty().append(name.copy().withStyle(ChatFormatting.WHITE)).append(" · ").append(called() == null ? Component.translatable("create_coglings.crew.no_job") : called()).append(" · ").append(state().text());
             if (!at.getString().isEmpty() && state() != CoglingStatus.UNWOUND) line.append(Component.literal(" (").append(at).append(")"));
             line.append(" · " + Math.round(100 * wound) + "% · ").append(Component.translatable("create_coglings.crew.at", pos.getX(), pos.getY(), pos.getZ()));
             if (!awake) line.append(" · ").append(Component.translatable("create_coglings.crew.asleep"));
@@ -92,6 +97,7 @@ public final class Roster extends SavedData {
             t.putUUID("Id", id);
             t.putString("Name", Component.Serializer.toJson(name, r));
             t.putInt("Job", job);
+            if (Trade.byNumber(trade) instanceof Trade now) t.putString("Trade", now.id);
             t.putInt("Status", status);
             if (!at.getString().isEmpty()) t.putString("At", Component.Serializer.toJson(at, r));
             t.putFloat("Wound", wound);
@@ -113,7 +119,7 @@ public final class Roster extends SavedData {
             } catch (RuntimeException e) {
                 // a name from a world that knew other things: it will write a new line soon enough
             }
-            return new Line(t.getUUID("Id"), name == null ? Component.literal("?") : name, t.getInt("Job"), t.getInt("Status"), at == null ? Component.empty() : at, t.getFloat("Wound"), BlockPos.of(t.getLong("Pos")), dim, t.getLong("Seen"), t.getBoolean("Hired"), false);
+            return new Line(t.getUUID("Id"), name == null ? Component.literal("?") : name, t.getInt("Job"), Trade.byId(t.getString("Trade")) instanceof Trade was ? was.ordinal() : -1, t.getInt("Status"), at == null ? Component.empty() : at, t.getFloat("Wound"), BlockPos.of(t.getLong("Pos")), dim, t.getLong("Seen"), t.getBoolean("Hired"), false);
         }
     }
 

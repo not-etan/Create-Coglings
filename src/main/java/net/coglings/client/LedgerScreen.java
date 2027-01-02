@@ -26,7 +26,7 @@ public class LedgerScreen extends Screen {
     private static final int W = 316, ROWS = 14, ROW = 12, LIST_Y = 34, H = LIST_Y + ROWS * ROW + 24, BAR = 6;
     private static final int EDGE = 0xFF5B3A1E, BRASS = 0xFFD9A441, BRASS_DARK = 0xFF9A6A2B, WOOD = 0xFF4A3021, SLATE = 0xFF3B4048, SLATE_DARK = 0xFF2C3036, FRAME = 0xFF7C8580, CREAM = 0xF4E6C2, FAINT = 0xA9A08A;
     /** Where the columns begin, from the left edge of the list. */
-    private static final int NAME = 12, JOB = 92, DOING = 150, SPRING = 232, PLACE = 260;
+    private static final int NAME = 12, JOB = 85, DOING = 150, SPRING = 232, PLACE = 260;
 
     private static List<Roster.Line> crew = List.of();
     private static boolean known;
@@ -168,11 +168,11 @@ public class LedgerScreen extends Screen {
             else if (over) g.fill(lx, ry, lx + listWidth(), ry + ROW, 0x30FFFFFF);
             int ink = l.awake() ? CREAM : FAINT;
             // a lamp: red for one that needs someone, green at work, dark while its chunk sleeps
-            int lamp = l.needsHelp() ? 0xFFE0523A : !l.awake() ? 0xFF5A5D62 : l.work() == null ? 0xFFB9A25A : 0xFF6FC04A;
+            int lamp = l.needsHelp() ? 0xFFE0523A : !l.awake() ? 0xFF5A5D62 : l.called() == null ? 0xFFB9A25A : 0xFF6FC04A;
             g.fill(lx + 3, ry + 3, lx + 9, ry + 9, 0xFF17181B);
             g.fill(lx + 4, ry + 4, lx + 8, ry + 8, lamp);
             g.drawString(font, fit(l.name().getString(), JOB - NAME - 4), lx + NAME, ry + 2, ink, false);
-            g.drawString(font, fit((l.work() == null ? Component.translatable("create_coglings.crew.no_job") : l.work().title()).getString(), DOING - JOB - 4), lx + JOB, ry + 2, ink, false);
+            g.drawString(font, fit((l.called() == null ? Component.translatable("create_coglings.crew.no_job") : l.called()).getString(), DOING - JOB - 4), lx + JOB, ry + 2, ink, false);
             Integer colour = l.state().text().getStyle().getColor() == null ? null : l.state().text().getStyle().getColor().getValue();
             g.drawString(font, fit(l.state().text().getString(), SPRING - DOING - 4), lx + DOING, ry + 2, !l.awake() || colour == null ? ink : colour, false);
             String spring = Math.round(100 * l.wound()) + "%";
@@ -220,7 +220,7 @@ public class LedgerScreen extends Screen {
     private List<Component> about(Roster.Line l) {
         List<Component> t = new ArrayList<>();
         t.add(l.name().copy().withStyle(ChatFormatting.WHITE));
-        t.add(Component.empty().append(l.work() == null ? Component.translatable("create_coglings.crew.no_job") : l.work().title()).append(l.hired() ? Component.literal(" · ").append(Component.translatable("create_coglings.ledger.hired")) : Component.empty()).withStyle(ChatFormatting.GRAY));
+        t.add(Component.empty().append(l.called() == null ? Component.translatable("create_coglings.crew.no_job") : l.called()).append(l.hired() ? Component.literal(" · ").append(Component.translatable("create_coglings.ledger.hired")) : Component.empty()).withStyle(ChatFormatting.GRAY));
         t.add(l.state().text());
         if (!l.at().getString().isEmpty() && l.state() != CoglingStatus.UNWOUND) t.add(l.at().copy().withStyle(ChatFormatting.GRAY));
         t.add(CoglingStatus.bar(l.wound()));

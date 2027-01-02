@@ -78,7 +78,8 @@ public final class Firebox {
     private void show() { c.showFire(coal.getCount(), steam > 0, busy); }
 
     private boolean light() {
-        if (coal.isEmpty()) for (ItemStack s : c.load().getItems()) if (takes(s)) {
+        WorkJob job = c.workJob();
+        if (coal.isEmpty() && job != null && job.onlyGathers()) for (ItemStack s : c.load().getItems()) if (takes(s)) { // nothing that somebody has ordered or counts on
             add(s, HANDFUL);
             c.loadChanged();
             break;
@@ -209,7 +210,7 @@ public final class Firebox {
         }
         double r = CoglingsConfig.TOSS.get();
         for (WorkPoint p : card.points()) {
-            if (!p.isHere(c.level()) || Ships.centre(c.level(), p.pos()).distanceToSqr(c.position()) > r * r || !(c.port(p) instanceof ItemPort.Storage port) || port.slots() < 5) continue;
+            if (p.amount() > 0 || !p.isHere(c.level()) || Ships.centre(c.level(), p.pos()).distanceToSqr(c.position()) > r * r || !(c.port(p) instanceof ItemPort.Storage port) || port.slots() < 5) continue;
             for (int i = 0; i < port.slots() && coal.getCount() < FILL; i++) {
                 if (!takes(port.peek(i, 1))) continue;
                 ItemStack got = port.take(i, FILL - coal.getCount());

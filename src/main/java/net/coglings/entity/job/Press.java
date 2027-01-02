@@ -44,6 +44,13 @@ final class Press {
         return l.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, in, l).map(r -> r.value().assemble(in, l.registryAccess())).orElse(ItemStack.EMPTY);
     }
 
+    /** Of exactly this kind: one with a name is something else. */
+    private static int count(Cogling c, ItemStack kind) {
+        int n = 0;
+        for (ItemStack s : c.load().getItems()) if (ItemStack.isSameItemSameComponents(s, kind)) n += s.getCount();
+        return n;
+    }
+
     /** At the chest, before it puts anything in. Nuggets may go all the way to a block. */
     static void at(WorkJob job, WorkPoint p, ItemPort port) {
         Cogling c = job.c;
@@ -53,7 +60,7 @@ final class Press {
         for (int i = 0; i < c.load().getContainerSize(); i++) {
             ItemStack s = c.load().getItem(i), made = block(c.level(), s);
             if (made.isEmpty() || job.holdBack.test(s) || Firebox.burns(c) && Firebox.isFuel(s) || !WorkJob.accepts(port, made)) continue;
-            int have = c.load().countItem(s.getItem()), short_ = (NINE - have % NINE) % NINE;
+            int have = count(c, s), short_ = (NINE - have % NINE) % NINE;
             if (short_ > 0 && WorkJob.count(port, s, short_) < short_) short_ = 0;
             int n = (have + short_) / NINE;
             if (n == 0) continue;
@@ -64,7 +71,7 @@ final class Press {
                 have += got;
             }
             n = have / NINE;
-            c.load().removeItemType(kind.getItem(), Integer.MAX_VALUE);
+            for (int k = 0; k < c.load().getContainerSize(); k++) if (ItemStack.isSameItemSameComponents(c.load().getItem(k), kind)) c.load().setItem(k, ItemStack.EMPTY);
             for (ItemStack back : new ItemStack[] {made.copyWithCount(n), kind.copyWithCount(have % NINE)}) {
                 ItemStack over = back.isEmpty() ? back : c.load().addItem(back);
                 if (!over.isEmpty()) c.spawnAtLocation(over);

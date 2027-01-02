@@ -2,7 +2,9 @@ package net.coglings.entity.job;
 
 import com.simibubi.create.content.logistics.filter.FilterItemStack;
 import net.coglings.Upgrade;
+import net.coglings.card.WorkPoint;
 import net.coglings.entity.Cogling;
+import net.coglings.entity.ItemPort;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -16,7 +18,13 @@ final class ScrapHatch {
         Cogling c = job.c;
         if (s.isEmpty() || !c.has(Upgrade.SCRAP) || c.scrapList().isEmpty() || !job.onlyGathers()) return false;
         if (c.scrapTest == null || !ItemStack.matches(c.scrapTest.item(), c.scrapList())) c.scrapTest = FilterItemStack.of(c.scrapList());
-        return c.scrapTest.test(c.level(), s);
+        return c.scrapTest.test(c.level(), s) && isFull(job, s);
+    }
+
+    /** Every chest has been looked into, and none has room. One that is gone, out of reach or not loaded may have some: then it waits. */
+    private static boolean isFull(WorkJob job, ItemStack s) {
+        for (WorkPoint p : job.deposits) if (!job.usable(p.pos()) || !(job.c.port(p) instanceof ItemPort port) || port.slots() == 0 || WorkJob.accepts(port, s)) return false;
+        return !job.deposits.isEmpty();
     }
 
     /** Whether any of what it carries is gone now. */

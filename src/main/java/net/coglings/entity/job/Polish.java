@@ -30,6 +30,8 @@ final class Polish extends Rounds {
     private final Scaffold scaffold;
     private final Patina patina;
     @Nullable private BlockPos spot;
+    /** What a Weatherer has made a shade older in this round. */
+    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet aged = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
     private int hands, pause;
     private long noWaxUntil, tooHigh;
     private boolean waxed, far, leftovers;
@@ -44,6 +46,8 @@ final class Polish extends Rounds {
     void observe() { Patina.weathers(c, card.points(net.coglings.card.PointMode.WORK), card.radius()); }
 
     @Nullable private Patina.Change next(ServerLevel level, BlockPos p) { return patina.next(level, p, level.getBlockState(p), this::hasWax); }
+
+    @Override protected void again() { aged.clear(); }
 
     void interrupt() {
         if (spot != null) Claims.release(c.level(), spot, c.getUUID());
@@ -62,7 +66,7 @@ final class Polish extends Rounds {
         return false;
     }
 
-    @Override protected boolean see(ServerLevel level, BlockPos p, BlockState s) { return (!s.isAir() || c.knows(Talent.FILLS_GAPS)) && patina.next(level, p, s, this::hasWax) != null && Claims.isFree(level, p, c.getUUID()); }
+    @Override protected boolean see(ServerLevel level, BlockPos p, BlockState s) { return !aged.contains(p.asLong()) && (!s.isAir() || c.knows(Talent.FILLS_GAPS)) && patina.next(level, p, s, this::hasWax) != null && Claims.isFree(level, p, c.getUUID()); }
 
     /** Null with nothing to do. */
     @Nullable
@@ -75,6 +79,7 @@ final class Polish extends Rounds {
             CoglingStatus full = leftovers && c.isFull() ? supply.giveBack(x -> true) : null;
             if (full != null) return full;
             BlockPos p = search(level);
+            if (p != null && c.knows(Talent.DRIP)) while (job.usable(p.above()) && see(level, p.above(), level.getBlockState(p.above()))) p = p.above(); // it runs down from the top
             if (p != null && Claims.claim(level, p, c.getUUID())) spot = p;
             if (spot == null) {
                 if (tooHigh > level.getGameTime()) c.setAt(net.minecraft.network.chat.Component.translatable("create_coglings.goggles.copper_too_high"));
@@ -151,6 +156,7 @@ final class Polish extends Rounds {
 
     private void finish(ServerLevel level, BlockPos p, BlockState was, Patina.Change change) {
         if (change.takes() != null) supply.use(change.takes(), change.count());
+        if (c.is(Specialty.PATINA_FLASK)) aged.add(p.asLong());
         boolean wax = DataMapHooks.getBlockWaxed(was.getBlock()) == change.to().getBlock();
         if (wax) level.levelEvent(3003, p, 0);
         else if (was.isAir() || change.takes() != null) level.playSound(null, p, change.to().getSoundType(level, p, c).getPlaceSound(), SoundSource.BLOCKS, 0.7F, 0.9F);

@@ -122,7 +122,7 @@ final class Patina {
         if (!(DataMapHooks.getNextOxidizedStage(b) instanceof Block next) || isUpper(s)) return null;
         int most = age < 0 ? 3 : age;
         if (c.knows(Talent.PATCHWORK)) { // each block has a shade of its own, and the greener ones are fewer
-            int h = Math.floorMod(p.hashCode() * 31 + p.getX() * 7919 + p.getZ() * 104729 + p.getY() * 1299709, 10);
+            int h = (int) Math.floorMod(net.minecraft.util.Mth.getSeed(p) >> 8, 10L);
             most = Math.min(most, h < 4 ? 1 : h < 7 ? 2 : h < 9 ? 3 : 0);
         }
         return age(b) < most ? Change.free(next.withPropertiesOf(s)) : null;
@@ -187,7 +187,7 @@ final class Patina {
                 l.add(q);
             }
         }
-        if (c.knows(Talent.DRIP)) for (int k = 1; k <= 8; k++) {
+        if (c.knows(Talent.DRIP)) for (int k = 1; k <= 16; k++) {
             BlockPos q = p.below(k);
             BlockState s = level.getBlockState(q);
             if (s.isAir()) break;

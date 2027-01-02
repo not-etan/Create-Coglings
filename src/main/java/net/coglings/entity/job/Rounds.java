@@ -42,6 +42,9 @@ abstract class Rounds {
     /** Takes note of what is there. Whether there is something to do with it now. */
     protected abstract boolean see(ServerLevel level, BlockPos p, BlockState s);
 
+    /** It starts from the beginning. */
+    protected void again() {}
+
     /** The next place where something is to be done. */
     @Nullable
     protected BlockPos search(ServerLevel level) {
@@ -52,6 +55,7 @@ abstract class Rounds {
                 cursor = 0;
                 swept = clean;
                 clean = true;
+                again();
             }
             int i = cursor % perPoint;
             BlockPos centre = work.get(cursor / perPoint).pos();

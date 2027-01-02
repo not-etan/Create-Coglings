@@ -25,9 +25,9 @@ public final class CoglingsConfig {
     public static final ModConfigSpec SPEC;
     /** Under water, mostly. */
     public static final ModConfigSpec.BooleanValue REEF, BRUSH, SPONGES, BREATH, INK;
-    public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, LOAD_RACK, DOCK_STORE,
+    public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, LOAD_BIG, BIG_TIME, LOAD_RACK, DOCK_STORE,
         WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE, MAGNET_RANGE, ARM_RANGE, PRECISION_MAGNET_RANGE, PRECISION_ARM_RANGE, PARASOL_HEIGHT, SHIELD_COST, BELLOWS_RANGE, BELLOWS_COST, CAT_RANGE, ARM_COST, POUCH_COST, WHEEL_RAIN, WHEEL_STREAM, BOILER_WINDING, FURNACE_TIME, FURNACE_WINDING, PRESS_COST, ROD_RANGE, ROD_CREW, TOOLBOX_RANGE, HEELS_HEIGHT, HEELS_COST, EXTENDO_RANGE;
-    public static final ModConfigSpec.DoubleValue SPRING_FACTOR, SPRING_PLAIN, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, LENS_SIGHT, GEARS_SPEED, GEARS_COST, ROLLERS_SPEED, PLATING_HEALTH, PLATING_ARMOR, LIVELY_SPEED, CALM_SAVING, STIRRING_BLOWS, STIRRING_GUARD, FLYWHEEL_SPEED, HASTY_SPEED, HASTY_SLOW, FASTEST_WALK, THROTTLE_SLOW, THROTTLE_FAST, SWIM_SPEED, FISH_CHANCE;
+    public static final ModConfigSpec.DoubleValue SPRING_FACTOR, SPRING_PLAIN, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, LENS_SIGHT, GEARS_SPEED, GEARS_COST, ROLLERS_SPEED, BIG_SPEED, PLATING_HEALTH, PLATING_ARMOR, LIVELY_SPEED, CALM_SAVING, STIRRING_BLOWS, STIRRING_GUARD, FLYWHEEL_SPEED, HASTY_SPEED, HASTY_SLOW, FASTEST_WALK, THROTTLE_SLOW, THROTTLE_FAST, SWIM_SPEED, FISH_CHANCE;
     public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, TEA, FIRST_DAY, BRIGADE, DIVE_TEAM, WORK_PALS, PRESENTS, POOL_DAY, GIVE_HANDBOOK, EQUIPMENT_SLOT;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
     public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER, BUILD_DAY, UMBRELLAS, CREW_GEAR;
@@ -110,6 +110,9 @@ public final class CoglingsConfig {
         CAT_RANGE = b.comment("Tin Cat: how many blocks creepers keep away from it. 0 = they don't mind it. A creeper that is there already only notices a change after the world was loaded again.").defineInRange("tinCatRange", 6, 0, 16);
         ROLLERS_SPEED = b.comment("Rail Rollers: how many times as fast it rolls along rails. A block costs as many times less.").defineInRange("railRollersSpeed", 2.0, 1.0, 4.0);
         POUCH_COST = b.comment("Ender Pouch: tension used each time it sends away what it carries.").defineInRange("enderPouchCost", 120, 0, 100_000);
+        LOAD_BIG = b.comment("Precision Cargo Frame: items carried per trip. With more than a Cargo Frame holds it is slower.").defineInRange("carryLimitWithPrecisionCargoFrame", 128, 1, 256);
+        BIG_TIME = b.comment("Precision Cargo Frame: ticks it takes to load more than a Cargo Frame holds.").defineInRange("bigLoadTime", 70, 0, 1200);
+        BIG_SPEED = b.comment("Precision Cargo Frame: how fast it walks with more than a Cargo Frame holds, as a share of its usual pace.").defineInRange("bigLoadSpeed", 0.6, 0.1, 1.0);
         LOAD_RACK = b.comment("Sorting Rack: items carried per trip, of up to 8 kinds.").defineInRange("carryLimitWithSortingRack", 32, 1, 256);
         HEELS_HEIGHT = b.comment("Spring Heels: how many blocks high a Cogling leaps, onto a ledge or over a fence.").defineInRange("springHeelsHeight", 3, 2, 3);
         HEELS_COST = b.comment("Spring Heels: tension used by each leap.").defineInRange("springHeelsCost", 20, 0, 100_000);

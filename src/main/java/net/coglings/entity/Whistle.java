@@ -12,7 +12,10 @@ import net.coglings.Upgrade;
 import net.coglings.entity.job.GuardJob;
 import net.coglings.entity.job.MaintainJob;
 import net.coglings.ships.Ships;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -28,7 +31,7 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 final class Whistle {
     private static final int LOOK = 20, ALARM_AGAIN = 200, CALL_AGAIN = 600, SEES = 10, SHOUT = 24, MOST_GUARDS = 3, CROWD = 3;
     private final Cogling c;
-    private long nextAlarm, nextCall;
+    private long nextAlarm, nextCall, nextCry;
     /** What its last alarm was about, and where. */
     private long alarmed = Long.MIN_VALUE / 2;
     private net.minecraft.world.phys.Vec3 there = net.minecraft.world.phys.Vec3.ZERO;
@@ -58,6 +61,32 @@ final class Whistle {
         if (whistles && now >= nextCall && (c.needsKey() || c.getHealth() < 0.5F * c.getMaxHealth())) {
             nextCall = now + CALL_AGAIN;
             call();
+        }
+        if (whistles && c.has(Upgrade.PRECISION_WHISTLE) && c.level() instanceof ServerLevel s) cry(s, now);
+    }
+
+    // ------------------------------------------------------------------------------------------------ the better one
+
+    private static final int WIDE = 8, HIGH = 5, CRY_AGAIN = 200;
+
+    /** What others can help with: somebody is hurt, something burns, or a wall is gone. Everything around its wearer counts, and whoever can help comes over, as if that place were on their card. */
+    private void cry(ServerLevel level, long now) {
+        BlockPos here = Ships.blockAt(c);
+        AABB around = new AABB(here).inflate(WIDE, HIGH, WIDE);
+        List<? extends Cogling> builders = (c.tickCount + c.getId()) % (3 * LOOK) == 0 ? crew(o -> o.helps(MaintainJob.Help.WRECK) != null) : List.of();
+        if (!builders.isEmpty()) Wreckage.watch(level, new UUID(c.getUUID().getMostSignificantBits(), ~c.getUUID().getLeastSignificantBits()), c.getOwnerUUID(), List.of(around)); // from now on it is noted what breaks here
+        if (now < nextCry) return;
+        for (MaintainJob.Help h : MaintainJob.Help.values()) {
+            BlockPos there = h.where(level, c, around);
+            if (there == null) continue;
+            List<? extends Cogling> l = crew(o -> o.helps(h) != null && o.canComeOver());
+            if (l.isEmpty() || l.stream().anyMatch(o -> o.helps(h).isSentTo(there))) continue; // nobody can come, or somebody does already
+            Cogling best = l.stream().<Cogling>map(o -> o).filter(o -> o.wound() >= CoglingsConfig.LOW_TENSION.get()).findFirst().orElse(l.get(0)); // the others would go to a dock first
+            nextCry = now + CRY_AGAIN;
+            blow(h == MaintainJob.Help.FIRE);
+            best.helps(h).send(here);
+            tell(h.name().toLowerCase(java.util.Locale.ROOT), best.getDisplayName());
+            return; // one thing at a time, and the worst first
         }
     }
 

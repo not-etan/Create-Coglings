@@ -82,6 +82,47 @@ public class MaintainJob extends WorkJob {
     private boolean homing;
     private static final int LISTEN = 1200;
 
+    /** What a Precision Signal Whistle calls others for, the worst first. */
+    public enum Help {
+        HURT, FIRE, WRECK;
+
+        /** A place in there where it is needed, or null. */
+        @Nullable
+        public BlockPos where(ServerLevel level, Cogling by, net.minecraft.world.phys.AABB around) {
+            return switch (this) {
+                case HURT -> Care.hurt(level, by.getBoundingBox().inflate(8, 5, 8));
+                case FIRE -> net.coglings.CoglingsConfig.DOUSE.get() ? Rebuild.burning(level, around) : null;
+                case WRECK -> net.coglings.entity.Wreckage.in(level, List.of(around)).stream().findFirst().map(net.coglings.entity.Wreckage.Lost::pos).orElse(null);
+            };
+        }
+    }
+
+    /** Where somebody has whistled for it, and until when that place is looked after as if it were on its card. */
+    @Nullable private BlockPos errand;
+    private long errandUntil;
+
+    public boolean helps(Help h) {
+        return !work.isEmpty() && switch (h) { case HURT -> only == Trade.MEDIC; case FIRE -> does(Trade.FIREFIGHTER); case WRECK -> only == null && card.rebuilds(); };
+    }
+
+    public void send(BlockPos where) {
+        errand = where.immutable();
+        errandUntil = c.level().getGameTime() + LISTEN / 2;
+        look = 0;
+    }
+
+    /** What counts as that place. */
+    private static net.minecraft.world.phys.AABB around(BlockPos p) { return new net.minecraft.world.phys.AABB(p).inflate(8, 5, 8); }
+
+    /** Somebody has whistled for this already, and it sees to it. */
+    public boolean isSentTo(BlockPos p) { return errand() != null && around(errand).contains(p.getCenter()); }
+
+    @Nullable
+    BlockPos errand() {
+        if (errand != null && c.level().getGameTime() > errandUntil) errand = null;
+        return errand;
+    }
+
     public void call(Cogling mate) {
         caller = mate;
         callUntil = c.level().getGameTime() + LISTEN;
@@ -153,7 +194,7 @@ public class MaintainJob extends WorkJob {
         if (does(Trade.TIDE_WATCHER) && breath.calls(level)) return true;
         if (listen-- > 0) return false; // asked every five ticks
         listen = LISTEN_EVERY - 1;
-        return only == Trade.MEDIC && care.calls(level) || does(Trade.FIREFIGHTER) && rebuild.burns(level) || only == null && caller != null && caller.isAlive() && level.getGameTime() < callUntil;
+        return only == Trade.MEDIC && care.calls(level) || does(Trade.FIREFIGHTER) && rebuild.burns(level) || errand() != null && helps(Help.WRECK) && Help.WRECK.where(level, c, around(errand)) != null || only == null && caller != null && caller.isAlive() && level.getGameTime() < callUntil;
     }
 
     private void drop() {

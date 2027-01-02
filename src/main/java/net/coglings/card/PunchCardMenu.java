@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
 /** Edits the card in the player's hand. All buttons go through vanilla's menu button packet, so the mod needs no packets of its own. */
 public class PunchCardMenu extends AbstractContainerMenu {
     public static final int ROW = 17, CARD_HEIGHT = 118 + ROW;
-    public static final int BUTTON_LESS = 10, BUTTON_MORE = 11, BUTTON_CLEAR = 12, BUTTON_ORDER = 13, BUTTON_LESS_2 = 14, BUTTON_MORE_2 = 15, BUTTON_RECORD = 16, BUTTON_STOP = 17, BUTTON_DROP = 18, BUTTON_SPARE = 19, BUTTON_CORNERS = 21, BUTTON_TRADE = 30, BUTTON_SPEED = 100;
+    public static final int BUTTON_LESS = 10, BUTTON_MORE = 11, BUTTON_CLEAR = 12, BUTTON_ORDER = 13, BUTTON_LESS_2 = 14, BUTTON_MORE_2 = 15, BUTTON_RECORD = 16, BUTTON_STOP = 17, BUTTON_DROP = 18, BUTTON_SPARE = 19, BUTTON_CORNERS = 21, BUTTON_NIGHT = 22, BUTTON_TRADE = 30, BUTTON_SPEED = 100;
     /** Synced: how far the player has recorded a route, -1 when they don't; and its stops. */
     private final DataSlot recorded = DataSlot.standalone(), stops = DataSlot.standalone();
     private final Player player;
@@ -130,6 +130,7 @@ public class PunchCardMenu extends AbstractContainerMenu {
         else if (id >= BUTTON_RECORD && id <= BUTTON_DROP) return c.job() == Job.ROUTE && p instanceof ServerPlayer s && record(s, c, id);
         else if (id == BUTTON_ORDER && (c.canSort() || c.job() == Job.OPERATE && c.lookout() != null || c.job() == Job.HERD || c.job() == Job.MAINTAIN || c.job() == Job.ROUTE && c.trade() != Trade.PAVER && mayRunAway())) save(c.withOrdered(!c.ordered()));
         else if (id == BUTTON_SPARE && c.job() != Job.ROUTE) save(c.withSpare(!c.isSpare()));
+        else if (id == BUTTON_NIGHT && c.job() != Job.ROUTE) save(c.withNight(!c.isNight()));
         else if (id == BUTTON_CORNERS && c.canHaveCorners()) save(c.withCorners(!c.hasCorners()));
         else if (id == BUTTON_LESS_2 || id == BUTTON_MORE_2) { // the second line: time between two steps, or the signal that other jobs wait for
             int d = id == BUTTON_MORE_2 ? 1 : -1;

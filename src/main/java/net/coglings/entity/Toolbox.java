@@ -129,15 +129,16 @@ public final class Toolbox {
     /** One of the first kind nearby that there are at least so many of, or nothing. */
     public static ItemStack find(Cogling to, Predicate<ItemStack> what, int least) {
         for (Toolbox t : all(to)) for (Place x : t.places) if (x.n >= least && what.test(x.kind) && to.hasLineOfSight(t.c)) return x.kind.copy();
-        return ItemStack.EMPTY;
+        return Stash.find(to, what, least);
     }
 
     public static void count(Cogling to, it.unimi.dsi.fastutil.objects.Object2IntMap<Item> into) {
         for (Toolbox t : all(to)) if (to.hasLineOfSight(t.c)) for (Place x : t.places) if (x.n > 0) into.mergeInt(x.kind.getItem(), x.n, Integer::sum);
+        Stash.count(to, into);
     }
 
-    /** Whether a mate nearby has it. */
-    public static boolean has(Cogling to, Predicate<ItemStack> what) { return near(to, what) != null; }
+    /** Whether a mate nearby has it, or it lies within reach of its own pouch. */
+    public static boolean has(Cogling to, Predicate<ItemStack> what) { return near(to, what) != null || !Stash.find(to, what, 1).isEmpty(); }
 
     /** Up to so many of this kind, straight to where they belong. Returns how many. */
     static int pass(Cogling to, ItemStack kind, int most) {
@@ -147,7 +148,7 @@ public final class Toolbox {
             to.toss(t.c.blockPosition(), kind, true);
             return n;
         }
-        return 0;
+        return Stash.take(to, s -> ItemStack.isSameItemSameComponents(s, kind), most).stream().mapToInt(ItemStack::getCount).sum();
     }
 
     /** Up to so many into the arms of this one. Returns how many. */
@@ -171,6 +172,11 @@ public final class Toolbox {
             }
             if (all == before) break;
             t.c.award("step/toolbox");
+        }
+        if (all < most) for (ItemStack s : Stash.take(to, s -> what.test(s) && to.roomFor(s) > 0, most - all)) {
+            all += s.getCount();
+            ItemStack over = to.pickUp(s);
+            if (!over.isEmpty()) to.spawnAtLocation(over);
         }
         return all;
     }

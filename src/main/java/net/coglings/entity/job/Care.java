@@ -215,7 +215,14 @@ public final class Care {
         List<LivingEntity> l = new ArrayList<>();
         for (WorkPoint p : work) if (job.usable(p.pos()))
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(Ships.centre(level, p.pos()), 2 * radius + 1, 2 * radius + 1, 2 * radius + 1), Care::isPatient)) if (job.usable(Ships.blockAt(e))) l.add(e);
+        if (job instanceof MaintainJob m && m.errand() != null && job.usable(m.errand())) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(Ships.centre(level, m.errand()), 24, 14, 24), Care::isPatient)) if (!l.contains(e)) l.add(e);
         return l;
+    }
+
+    /** Somebody in there who could do with a medic. */
+    @Nullable
+    static BlockPos hurt(ServerLevel level, AABB in) {
+        return level.getEntitiesOfClass(LivingEntity.class, in, e -> isPatient(e) && health(e) < HURT && !e.hasEffect(MobEffects.REGENERATION) && level.getGameTime() >= e.getPersistentData().getLong(BANDAGED)).stream().findFirst().map(Ships::blockAt).orElse(null);
     }
 
     /** With a bag it looks after its player and those around them on the road as well. During a fight only whoever is badly hurt. Null when nobody needs it. */

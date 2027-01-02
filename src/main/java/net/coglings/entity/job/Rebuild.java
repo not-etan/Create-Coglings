@@ -137,6 +137,7 @@ final class Rebuild {
         List<AABB> l = new ArrayList<>();
         int r = 2 * card.radius();
         for (WorkPoint p : work) if (job.ticking(p.pos()) && p.isHere(c.level())) l.add(new AABB(p.pos()).inflate(r, UP, r).expandTowards(0, HIGH, 0)); // with scaffolding a wall can be mended all the way up
+        if (job instanceof MaintainJob m && m.errand() != null) l.add(new AABB(m.errand()).inflate(8, 5, 8));
         return l;
     }
 
@@ -183,6 +184,22 @@ final class Rebuild {
 
     /** While it fills its spare time with something else: something burns that it could put out. */
     boolean burns(ServerLevel level) { return CoglingsConfig.DOUSE.get() && fire(level, places()) != null; }
+
+    /** Where something burns in there that nobody wants to. */
+    @Nullable
+    static BlockPos burning(ServerLevel level, AABB a) {
+        for (int cx = (int) a.minX >> 4; cx <= (int) a.maxX - 1 >> 4; cx++) for (int cz = (int) a.minZ >> 4; cz <= (int) a.maxZ - 1 >> 4; cz++) {
+            LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+            if (chunk == null) continue;
+            for (int cy = Math.max(level.getMinSection(), (int) a.minY >> 4); cy <= Math.min(level.getMaxSection() - 1, (int) a.maxY - 1 >> 4); cy++) {
+                LevelChunkSection s = chunk.getSection(level.getSectionIndexFromSectionY(cy));
+                if (s.hasOnlyAir() || !s.maybeHas(b -> b.is(BlockTags.FIRE))) continue;
+                for (BlockPos p : BlockPos.betweenClosed((int) a.minX, (int) a.minY, (int) a.minZ, (int) a.maxX - 1, (int) a.maxY - 1, (int) a.maxZ - 1)) if (level.getBlockState(p).is(BlockTags.FIRE) && !isHearth(level.getBlockState(p.below()))) return p.immutable();
+                return null;
+            }
+        }
+        return null;
+    }
 
     private void choose(ServerLevel level) {
         List<AABB> places = places();

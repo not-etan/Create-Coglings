@@ -31,9 +31,9 @@ public final class WorkCard {
     public static final WorkCard BLANK = new WorkCard(Job.HAUL, List.of(), Optional.empty(), ItemStack.EMPTY, 4, 5, false, 1, false, List.of(), USUAL_SPEED, USUAL_HERD, Route.NONE, false, false, More.NONE);
 
     /** What came after the sixteen entries that a codec can have at most: everything new goes in here. */
-    private record More(Optional<Trade> trade) {
-        static final More NONE = new More(Optional.empty());
-        static final com.mojang.serialization.MapCodec<More> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Trade.CODEC.lenientOptionalFieldOf("trade").forGetter(More::trade)).apply(i, More::new));
+    private record More(Optional<Trade> trade, boolean night) {
+        static final More NONE = new More(Optional.empty(), false);
+        static final com.mojang.serialization.MapCodec<More> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Trade.CODEC.lenientOptionalFieldOf("trade").forGetter(More::trade), Codec.BOOL.optionalFieldOf("night", false).forGetter(More::night)).apply(i, More::new));
     }
 
     public static final Codec<WorkCard> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -52,7 +52,7 @@ public final class WorkCard {
         Route.CODEC.optionalFieldOf("route", Route.NONE).forGetter(WorkCard::route),
         Codec.BOOL.optionalFieldOf("spare", false).forGetter(WorkCard::isSpare),
         Codec.BOOL.optionalFieldOf("corners", false).forGetter(c -> c.corners),
-        More.CODEC.forGetter(c -> new More(Optional.ofNullable(c.trade)))).apply(i, WorkCard::new));
+        More.CODEC.forGetter(c -> new More(Optional.ofNullable(c.trade), c.night))).apply(i, WorkCard::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, WorkCard> STREAM_CODEC = StreamCodec.of((buf, c) -> {
         Job.STREAM_CODEC.encode(buf, c.job);
@@ -71,9 +71,10 @@ public final class WorkCard {
         buf.writeBoolean(c.spare);
         buf.writeBoolean(c.corners);
         buf.writeVarInt(c.trade == null ? 0 : c.trade.ordinal() + 1);
+        buf.writeBoolean(c.night);
     }, buf -> new WorkCard(Job.STREAM_CODEC.decode(buf), buf.readCollection(atMost(MAX_POINTS), b -> WorkPoint.STREAM_CODEC.decode(buf)),
         buf.readOptional(ResourceKey.streamCodec(Registries.DIMENSION)), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(),
-        buf.readVarInt(), buf.readBoolean(), buf.readCollection(atMost(MAX_ANCHORS), Anchor.STREAM_CODEC), buf.readVarInt(), buf.readVarInt(), Route.STREAM_CODEC.decode(buf), buf.readBoolean(), buf.readBoolean(), new More(Optional.ofNullable(Trade.byNumber(buf.readVarInt() - 1)))));
+        buf.readVarInt(), buf.readBoolean(), buf.readCollection(atMost(MAX_ANCHORS), Anchor.STREAM_CODEC), buf.readVarInt(), buf.readVarInt(), Route.STREAM_CODEC.decode(buf), buf.readBoolean(), buf.readBoolean(), new More(Optional.ofNullable(Trade.byNumber(buf.readVarInt() - 1)), buf.readBoolean())));
 
     private static <T> IntFunction<List<T>> atMost(int max) {
         return n -> {
@@ -87,7 +88,7 @@ public final class WorkCard {
     private final Optional<ResourceKey<Level>> dimension;
     private final ItemStack filter;
     private final int radius, interval, signal, speed, herd;
-    private final boolean reverse, ordered, spare, corners;
+    private final boolean reverse, ordered, spare, corners, night;
     private final List<Anchor> anchors;
     private final Route route;
     @Nullable private final Trade trade;
@@ -107,21 +108,22 @@ public final class WorkCard {
         this.herd = Math.clamp(herd, 2, MAX_HERD);
         this.route = route;
         this.corners = corners;
-        this.spare = spare && job != Job.ROUTE;
+        night = more.night && job != Job.ROUTE;
+        this.spare = spare && job != Job.ROUTE && !night;
         this.trade = more.trade.filter(t -> t.job == job).orElse(null);
     }
 
     /** A card that is being written: everything on it can be changed until it is done. */
     private static final class Draft {
-        Job job; List<WorkPoint> points; Optional<ResourceKey<Level>> dimension; ItemStack filter; int radius, interval, signal, speed, herd; boolean reverse, ordered, spare, corners; List<Anchor> anchors; Route route; Trade trade;
+        Job job; List<WorkPoint> points; Optional<ResourceKey<Level>> dimension; ItemStack filter; int radius, interval, signal, speed, herd; boolean reverse, ordered, spare, corners, night; List<Anchor> anchors; Route route; Trade trade;
     }
 
     private WorkCard edit(java.util.function.Consumer<Draft> change) {
         Draft d = new Draft();
         d.job = job; d.points = points; d.dimension = dimension; d.filter = filter; d.radius = radius; d.interval = interval; d.signal = signal; d.speed = speed; d.herd = herd;
-        d.reverse = reverse; d.ordered = ordered; d.anchors = anchors; d.route = route; d.spare = spare; d.corners = corners; d.trade = trade;
+        d.reverse = reverse; d.ordered = ordered; d.anchors = anchors; d.route = route; d.spare = spare; d.corners = corners; d.trade = trade; d.night = night;
         change.accept(d);
-        return new WorkCard(d.job, d.points, d.dimension, d.filter, d.radius, d.interval, d.reverse, d.signal, d.ordered, d.anchors, d.speed, d.herd, d.route, d.spare, d.corners, new More(Optional.ofNullable(d.trade)));
+        return new WorkCard(d.job, d.points, d.dimension, d.filter, d.radius, d.interval, d.reverse, d.signal, d.ordered, d.anchors, d.speed, d.herd, d.route, d.spare, d.corners, new More(Optional.ofNullable(d.trade), d.night));
     }
 
     public Job job() { return job; }
@@ -213,7 +215,10 @@ public final class WorkCard {
     public boolean isWalked() { return job == Job.ROUTE && points(PointMode.WORK).isEmpty() && (reverse || trade == Trade.PAVER || !net.coglings.route.Cars.exist() || !CoglingsConfig.get(CoglingsConfig.DRIVE)); }
     /** For a Duty Roster: what to do when there is nothing to do on the first card. */
     public boolean isSpare() { return spare; }
-    public WorkCard withSpare(boolean s) { return edit(d -> d.spare = s); }
+    public WorkCard withSpare(boolean s) { return edit(d -> { d.spare = s; d.night = false; }); }
+    /** For a Cogling with a Precision Duty Roster: its job from dusk to dawn. */
+    public boolean isNight() { return night; }
+    public WorkCard withNight(boolean n) { return edit(d -> { d.night = n; d.spare = false; }); }
     /** RPM at a Hand Crank. */
     public int speed() { return Math.min(speed, CoglingsConfig.fastestCrank()); }
     public boolean isFull() { return points.size() >= CoglingsConfig.get(CoglingsConfig.CARD_MARKS); }
@@ -391,12 +396,12 @@ public final class WorkCard {
 
     @Override
     public boolean equals(Object o) {
-        return this == o || o instanceof WorkCard c && job == c.job && radius == c.radius && interval == c.interval && reverse == c.reverse && signal == c.signal && speed == c.speed && ordered == c.ordered && spare == c.spare && corners == c.corners && trade == c.trade && herd == c.herd && route.equals(c.route)
+        return this == o || o instanceof WorkCard c && job == c.job && radius == c.radius && interval == c.interval && reverse == c.reverse && signal == c.signal && speed == c.speed && ordered == c.ordered && spare == c.spare && night == c.night && corners == c.corners && trade == c.trade && herd == c.herd && route.equals(c.route)
             && points.equals(c.points) && dimension.equals(c.dimension) && anchors.equals(c.anchors) && ItemStack.matches(filter, c.filter);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(job, points, dimension, radius, interval, reverse, signal, speed, ordered, spare, corners, trade, herd, route, anchors, ItemStack.hashItemAndComponents(filter));
+        return Objects.hash(job, points, dimension, radius, interval, reverse, signal, speed, ordered, spare, night, corners, trade, herd, route, anchors, ItemStack.hashItemAndComponents(filter));
     }
 }

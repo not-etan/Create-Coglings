@@ -22,7 +22,7 @@ class WaistLayer extends RenderLayer<Cogling, CoglingModel> {
 
     WaistLayer(RenderLayerParent<Cogling, CoglingModel> parent) { super(parent); }
 
-    private record Fitted(ModelPart belt, ModelPart[] three, ModelPart[] two, ModelPart band, ModelPart pouch, ModelPart clasp, ModelPart holder, ModelPart pearl) {}
+    private record Fitted(ModelPart belt, ModelPart[] three, ModelPart[] two, ModelPart band, ModelPart pouch, ModelPart clasp, ModelPart holder, ModelPart pearl, ModelPart rim) {}
 
     /** All round the body between two heights, a little outside of whatever is there. */
     private static List<ModelPart.Cube> round(CoglingModel m, int of, float y0, float y1, float out) {
@@ -81,7 +81,8 @@ class WaistLayer extends RenderLayer<Cogling, CoglingModel> {
         ModelPart holder = Fit.part(Wear.box(Wear.BRASS, -0.95F, -0.62F, end - 0.25F, 0.95F, 0.62F, end + 0.2F), Wear.box(Wear.BRASS, -0.62F, -0.95F, end - 0.24F, 0.62F, 0.95F, end + 0.19F));
         ModelPart pearl = Fit.part(Wear.box(Wear.ENDER, -0.75F, -0.48F, end, 0.75F, 0.48F, end + 0.6F), Wear.box(Wear.ENDER, -0.48F, -0.75F, end, 0.48F, 0.75F, end + 0.59F), Wear.box(Wear.PEARL, -0.42F, -0.42F, end, 0.42F, 0.42F, end + 0.85F));
         for (ModelPart p : new ModelPart[] {holder, pearl}) p.setPos(k.x, k.y, k.z);
-        return new Fitted(Fit.part(belt), three, two, Fit.part(band), pouch, clasp, holder, pearl);
+        return new Fitted(Fit.part(belt), three, two, Fit.part(band), pouch, clasp, holder, pearl,
+            Fit.part(Wear.box(Wear.GOLD, 0.05F, 0.75F, -1.5F, 1.55F, 1.2F, 1.5F), Wear.box(Wear.GOLD, 0.05F, -0.4F, -1.5F, 1.5F, -0.1F, 1.5F)));
     }
 
     @Override
@@ -119,6 +120,7 @@ class WaistLayer extends RenderLayer<Cogling, CoglingModel> {
             ms.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180));
         } else m.toLeftHip(ms);
         f.pouch.render(ms, out, light, over);
+        if (c.has(Upgrade.PRECISION_POUCH)) f.rim.render(ms, out, light, over);
         f.clasp.render(ms, out, LightTexture.pack(Math.max(7, LightTexture.block(light)), LightTexture.sky(light)), over);
         ms.popPose();
     }

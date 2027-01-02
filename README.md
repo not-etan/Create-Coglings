@@ -24,13 +24,13 @@ Ponder scenes in the game show how everything works, and Engineer's Goggles show
 
 <img src="docs/images/jobs.jpg" alt="A picture of each job: haul, crank, harvest, gather, maintenance, guard, herd, fish, operate and route">
 
-**Fair power:** one Cogling at a Hand Crank makes 512 SU at 32 RPM, twice what a player does, and has to be wound in return. Coglings also feed Blaze Burners, conduct trains and mind a Stock Ticker, [all with nothing but Create](docs/GUIDE.md#stokers-conductors-and-shopkeepers). What each job can do and what it needs is [in the guide](docs/GUIDE.md#how-it-works).
+**Fair power:** one Cogling at a Hand Crank makes 512 SU at 32 RPM, twice what a player does, and has to be wound in return. Coglings also bring you what you order from a stock network, feed Blaze Burners, conduct trains and mind a Stock Ticker, [all with nothing but Create](docs/GUIDE.md#stokers-conductors-shopkeepers-merchants-and-porters). What each job can do and what it needs is [in the guide](docs/GUIDE.md#how-it-works).
 
-## Thirteen upgrades, three slots
+## Fourteen upgrades, three slots
 
 <img src="docs/images/upgrades.png" alt="The thirteen upgrades and what each does, shown on a Cogling: Precision Mainspring, Cargo Frame, Crank Speedometer, Farsight Lens, Quickstep Gears, Brass Plating, Grip Soles, Sealed Joints, Tank Pack, Winding Pack, Signal Whistle, Duty Roster and Pocket Jukebox">
 
-Recipes and exact numbers: [upgrades in the guide](docs/GUIDE.md#upgrades). The Pocket Jukebox also plays records you press yourself, with [five tunes of the Coglings' own](docs/GUIDE.md#music).
+The fourteenth, not in the picture yet, is the Crafting Kit: with it a Cogling makes what you order on an Order Pad. Recipes and exact numbers: [upgrades in the guide](docs/GUIDE.md#upgrades). The Pocket Jukebox also plays records you press yourself, with [five tunes of the Coglings' own](docs/GUIDE.md#music).
 
 ## Thirteen looks
 

@@ -75,6 +75,7 @@ Right-click a Cogling with an upgrade to build it in. It has three slots (`slots
 | Sealed Joints | swims, up and down as well, as fast as it walks; works at marks in open water; no current moves it | 4 dried kelp, 2 copper sheets, slimeball |
 | Signal Whistle | calls guards and mechanics from up to 32 blocks away; in your hand it works like a bell | 3 brass sheets, copper sheet, string |
 | Duty Roster | holds a second card, for when there is nothing to do on the first | 2 Punch Cards, Clipboard, brass sheet |
+| Crafting Kit | makes what you order with an [Order Pad](#orders-and-packages), at the benches marked on its card | Crafting Table, Brass Hand, 2 brass sheets, cogwheel |
 
 There is only room for one pack: Tank or Winding.
 
@@ -116,9 +117,11 @@ Data packs can add songs to the list with the `jukebox_song` tag `create_cogling
 Balance: the saving also counts for cranking. One Cogling with its own dock then averages about 386 SU instead of 380 (calculated). Winding that a Maintenance Cogling gives away is not made cheaper by music.
 
 ## Routes
-A Route card holds a way through the world and its stops. Choose the Route job on the card, press record on its screen, go along the way once (by car, by ship, on foot), add stops with the small button where you like, and press again to finish. If you end near the start it is a round trip, otherwise the way is taken there and back. Both ends are stops anyway. Your walk to the vehicle isn't recorded, nor is what you do after getting out. Another job for the card deletes the route, so that takes a second click. The wait at each stop is set on the card; a signal marked with a sneaking click must also be on before it leaves.
+A Route card holds a way through the world and its stops. Choose the Route job on the card, press record on its screen, go along the way once (on foot, by boat, by car, by ship), add stops with the small button where you like, and press again to finish. If you end near the start it is a round trip, otherwise the way is taken there and back. Both ends are stops anyway. Your walk to the vehicle isn't recorded, nor is what you do after getting out. Another job for the card deletes the route, so that takes a second click. The wait at each stop is set on the card; a signal marked with a sneaking click must also be on before it leaves.
 
-**On foot (rounds).** Needs nothing but Create. Record the way on foot, and mark chests within reach of the stops (once = load here, twice = unload here). The Cogling walks the way you walked, stop after stop, takes what it can carry at the loading stops and leaves it at the others: 16 items, 64 with a Cargo Frame. It follows your line, so lead it where it can walk: up stairs and ladders, through doors it can open. If something is built across the way it tries to get round, then waits there, tells you once, and tries again after a minute, then after ever longer. It winds itself at a Winding Dock near the way. Nothing is loaded for it: where the world stands still it waits at the edge, so a round that must run while you are away belongs in chunks that stay loaded. With Automobility installed, a small button on the card (a boot or a car) says whether a way recorded on foot is walked or driven; a way you drove is driven.
+**On foot (rounds).** Needs nothing but Create. Record the way on foot, and mark chests within reach of the stops (once = load here, twice = unload here). The Cogling walks the way you walked, stop after stop, takes what it can carry at the loading stops and leaves it at the others: 16 items, 64 with a Cargo Frame. It follows your line, so lead it where it can walk: up stairs and ladders, through doors it can open. If something is built across the way it tries to get round, then waits there, tells you once, and tries again after a minute, then after ever longer. It winds itself at a Winding Dock near the way. Nothing is loaded for it: where the world stands still it waits at the edge, so a round that must run while you are away belongs in chunks that stay loaded. A small button on the card (a boot or a car) says whether the way is walked or taken by boat or car: a way you walked starts as one to walk, a way you rowed or drove as one to row or drive.
+
+**Boats.** Needs nothing but Create, too. Record the way in a boat, mark chests within reach of the stops, put a boat on the water near the way and give the card to a Cogling beside it. It gets in and rows from stop to stop, a little slower than you would. With a Boat with Chest it fills the chest at the loading stops and empties it at the others; in a plain boat it carries what fits in its arms. It keeps to the water, rows round another boat on the right, backs out when it is stuck and gets out at a stop to wind itself at a dock near it. Rafts and the boats of other mods work as long as they are built on the game's own boat. Everything below about cars far from players holds for boats as well. Setting: `rowBoats`.
 
 **Cars (Automobility).** Mark chests within reach of the stops (once = load here, twice = unload here). Put a car on the route, give the card to a Cogling beside it. It gets in, drives, tosses the cargo between the chests and the car's own chest (or carries it in its arms), sounds the horn at whoever is in the way, passes other cars on the right, and backs out when it gets stuck. A Winding Dock near a stop is used by itself.
 
@@ -151,14 +154,41 @@ A Route card holds a way through the world and its stops. Choose the Route job o
 
 All of them ask land claims in their owner's name, as harvesting does.
 
-## Stokers, conductors and shopkeepers
-These three need only Create.
+## Stokers, conductors, shopkeepers, merchants and porters
+All of these need only Create.
 
 **Blaze Burners.** Give a Cogling a Haul card, mark a container with fuel once and the Blaze Burner twice. It brings more whenever the burner has room for it, and never so much that fuel is wasted. One card can hold several burners. Blaze Cakes are delivered as well, so keep them out of that container if the burner shouldn't be superheated. Winding Docks are fed the same way.
 
 **Trains.** Lead a Cogling with a Lead onto the seat at the train's controls, before the train is assembled or while it stands at a station. Once it is assembled, click the Cogling with a Create Schedule. It conducts like any other mob, whatever its card says, and that uses none of its winding. Handcars are different, see [other mods](#what-works-with-other-mods-and-what-doesnt).
 
 **Stock Keeper.** Lead a Cogling onto a seat right next to a Stock Ticker, and right-click it to see and order what is in stock. It stays there and needs no winding for it. Your wrench, a brush and Punch Cards still work on it as on any other Cogling, and every other click opens the stock. Sneak + wrench picks it up, so the seat can stay.
+
+**Merchant.** Hand a Haul Cogling an emerald (right-click; sneak-click with an empty hand takes it back). With the emerald in its hand it first offers what it carries to the villagers within 8 blocks of the containers it delivers to, and delivers the emeralds instead. It only sells: one kind of thing for emeralds, at the plain price, without your discounts. What nobody around buys at all is delivered as always. So keep its customers within those 8 blocks: when they stroll further off, the goods are delivered unsold. While its customers are asleep, busy or sold out it waits with its load, and when it has too little left for one more trade it keeps that, brings the emeralds away and goes back for more. A trade for more than it can carry (20 wheat, say, with 16 in its arms) needs a Cargo Frame: without one it delivers the goods like any hauler, and its goggles line says so. Its custom uses up a villager's stock like yours, but the villager learns nothing from it and no experience is left lying about: new trades still take a visit from you. Setting: `tradeWithVillagers`.
+
+**Porter.** Hold a Lead out to a Cogling that has a Cargo Frame and no job, and it comes along with you, without the rope (sneaking ties the rope on as before). Hand it things with a right-click and it carries them, up to four full stacks; sneak-click it with an empty hand and you get them back. It walks at its own pace and needs winding like any other, it climbs what Coglings climb, and it does not appear out of thin air: lose it, and it waits where you lost it until you are back within 40 blocks. Your wrench makes it stay put, the Lead held out again sends it off duty, and a Punch Card puts it back to work. Setting: `porters`.
+
+## Orders and packages
+**Order Pad** (Punch Card, Transmitter, paper, brass nugget). Right-click a Stock Link, Stock Ticker or Redstone Requester with it, and it is linked to that stock network. From then on a right-click in the air shows what is in stock, wherever you are, as long as the storage is in a loaded place. Click for one item, hold Ctrl for ten or Shift for a stack; right-click takes back, and the wheel over your order counts up and down. `@create` in the search finds the items of one mod. An order holds up to nine kinds of items. The address is your own name, unless you write another. Locked networks stay closed to others.
+
+**Having it brought.** Give a Cogling a Haul card, turn on sorting, and mark the Packager once (or the chest or port where the packages arrive). That is all for a postman:
+- A package with a player's name as its address is brought to that player, on foot, or with a throw if they stand on a ledge or across a ditch. They have to be within the Cogling's work range (`workRange`, 48 blocks, twice that with a Farsight Lens) of the place it comes from. If they leave, it takes the package back.
+- A marked container (twice) with a sign on it gets the packages whose address is on the sign. `*` stands for anything, as on a Packager's sign.
+- Whatever else turns up goes to a marked container without a sign, if there is one. Otherwise it stays where it is.
+
+**Sending things back.** The Order Pad's second tab, "Send back", shows what you have with you. Pick items as for an order, and press Send. They stay in your pockets until a Cogling comes for them: one with a sorting card that has the Packager of this stock network marked, no further away than for a delivery. It packs them up, takes them to the Packager, and the Packager puts them into the storage. If there is no room there, you get the package back. If nobody has come after a minute, you are told, and nothing has left your pockets.
+
+**Having something made.** Build a Crafting Kit into a Cogling and give it a sorting Haul card. Mark the Packager, and then the benches it may use, with one click each:
+- a crafting table
+- a furnace, blast furnace or smoker (further clicks mark it as a place to take from or deliver to)
+- a Depot with a turning Mechanical Press above it
+
+The Order Pad's tab "Craft" shows what can be made there from the stock behind that Packager. Click one, and the pad says in how many steps it goes and what it takes; point at it to see each step. What is missing in between is made first. For a Chute, with only raw iron and coal in stock, the Cogling smelts ingots, presses sheets and then crafts. Search for something else to see what is missing for it, in red.
+
+It carries everything as one package, and puts what comes out of each step back into the storage, so nothing is lost if you call it away. In the end it is sent to the address on the pad like any other order. It does one thing after the other, up to a stack at a time, and doesn't deliver packages while it waits at a furnace: a second Cogling for the mail helps. If something runs out halfway, you are told. Enchanted, damaged and named items are never used up.
+
+It sticks to simple work. Mixing, anything with fluids or heat, sequenced assembly, Mechanical Crafters and recipes that depend on luck stay with your machines.
+
+Without sorting, packages are carried like any other item.
 
 ## Lookouts
 Sneak-click a redstone source or gauge with the card. Haul, Crank, Harvest, Gather, Guard, Herd, Fish: they only work while it is on. Sneak-click it again for "while it is off", a third time removes it. Operate: on is the first setting, off the second. The card's -/+ sets how strong the signal must be (a Herd card takes any signal), or "follow" slides between both settings. A short signal still gives one full round on and one off (not on a card that works one machine at a time: there the pauses stop with the signal).

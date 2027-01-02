@@ -206,7 +206,7 @@ public final class WorkCard {
     @Nullable
     public PointMode lacks() {
         for (PointMode m : switch (job) {
-            case HAUL -> List.of(PointMode.TAKE, PointMode.DEPOSIT);
+            case HAUL -> sorts() ? List.of(PointMode.TAKE) : List.of(PointMode.TAKE, PointMode.DEPOSIT); // packages can go straight to a player
             case ROUTE -> List.<PointMode>of();
             case GATHER -> List.of(PointMode.WORK, PointMode.DEPOSIT);
             default -> List.of(PointMode.WORK);

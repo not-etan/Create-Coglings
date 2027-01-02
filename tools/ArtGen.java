@@ -176,7 +176,10 @@ public class ArtGen {
           q.put('P', 0xf4e6c2); q.put('Q', 0xe3cf9f); q.put('R', 0xc9ae78); q.put('T', 0x3b2c1c); q.put('L', 0x6e3b2a); q.put('M', 0x8a4a33); q.put('N', 0xa55c3f); q.put('O', 0x4f2a1f); q.put('G', 0x6fc04a); q.put('X', 0xe0523a);
           Img g = new Img(16, 16, 2); g.art(0, 0, q, // crew ledger: a leather book with brass corners, a cog on the cover and a ribbon
             "................", "..OOOOOOOOOOO...", ".O5NNNNNNNNN5OP.", ".ONNNNNNNNNNMOQ.", ".ONNNN454NNNMOP.", ".ONN4565654NMOQ.", ".ONN56OOO65NMOP.", ".ONN45OOO54NMOQ.", ".ONN4565654NMOP.", ".ONNNN454NNNMOQ.", ".ONNNNNNNNNNMOP.", ".OMGGGMXXMMMLOQ.", ".O5MMMMMMMMM5OP.", "..OOOOOOOOOOOXR.", "...QPQPQPQPQPX..", "..............X.");
-          g.save("item/crew_ledger"); }
+          g.save("item/crew_ledger");
+          g = new Img(16, 16, 2); g.art(0, 0, q, // order pad: a list on a brass board, with an aerial
+            "..........5.....", "..........5.....", ".OOOO54445OOOO..", ".O665455545566O.", ".OPPPPPPPPPPPQO.", ".OPGGPTTTTTPPQO.", ".OPGGPPPPPPPPQO.", ".OPPPPPPPPPPPQO.", ".OPXXPTTTTPPPQO.", ".OPXXPPPPPPPPQO.", ".OPPPPPPPPPPPQO.", ".OP44PTTTTTPPQO.", ".OP44PPPPPPPPQO.", ".OQQQQQQQQQQRRO.", ".OO3333333333OO.", "..OOOOOOOOOOOO..");
+          g.save("item/order_pad"); }
         Map<Character, Integer> p = new HashMap<>(); for (int i = 0; i < 8; i++) { p.put((char) ('0' + i), BRASS[i]); p.put((char) ('a' + i), WOOD[i]); p.put((char) ('A' + i), IRON[i]); p.put((char) ('s' + i), ANDESITE[i]); }
         p.put('P', 0xf4e6c2); p.put('Q', 0xe3cf9f); p.put('R', 0xc9ae78); p.put('S', 0x8d6f45); p.put('T', 0x3b2c1c); p.put('U', 0xfff6dd); p.put('X', 0xc15a36);
         Img g = new Img(16, 16, 1); g.art(0, 0, p, // punch card: stiff paper with rows of holes and a clipped corner
@@ -283,6 +286,10 @@ public class ArtGen {
         ); g.save("item/signal_whistle");
         g = new Img(16, 16, 49); // sealed joints: two rubber rings and the copper that holds them
         disc(g, 10.4, 5.4, 2.4, 5.4, COPPER, 4, 0); disc(g, 10.4, 5.4, 2.4, 3.5, sea, 3, 0); disc(g, 5.6, 10.4, 2.3, 5.5, sea, 4, 0); disc(g, 5.6, 10.4, 2.3, 3.3, COPPER, 3, 0); g.save("item/sealed_joints");
+
+        g = new Img(16, 16, 65); g.art(0, 0, p, // crafting kit: a hammer and a file in a roll of leather, with a brass buckle
+            "....aaaa..a.....", "...aCEFCaaDa....", "...aBDECaaDa....", "...aABCBaaCa....", "....aggaaaDa....", ".....aga.aCa....", "....aagaaaaaaa..", "...afffffeeeeda.", "..afeeeeeedddca.", "..aeddddddccccb.", "..0777766665540.", "..0655555544430.", "..addddd76ccccb.", "..accccc54cbbba.", "..abbbbbaabbbba.", "...aaaaaaaaaaa..");
+        g.save("item/crafting_kit");
 
         // what of them shows on a Cogling: plain brass and copper in any size, a dial, a glass
         g = new Img(64, 64, 46); for (int y = 0; y < 16; y++) for (int x = 0; x < 64; x++) { int[] m = x < 32 ? BRASS : COPPER; int t = 4 + (y % 5 == 0 ? 2 : y % 5 == 4 ? -1 : 0) + (g.r.nextInt(6) == 0 ? g.r.nextBoolean() ? 1 : -1 : 0) - (x % 6 == 5 ? 1 : 0); g.px(x, y, m[Math.max(1, Math.min(7, t))]); }

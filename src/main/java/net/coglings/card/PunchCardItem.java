@@ -139,6 +139,15 @@ public class PunchCardItem extends Item {
             // food and tools come from the first kind of inventory, wool and milk go to the second
             case HERD -> next = old == null ? !sneaking && holdsItems(level, pos, state, side) ? PointMode.TAKE : PointMode.WORK : old.mode() == PointMode.TAKE ? PointMode.DEPOSIT : null;
             case HAUL -> {
+                if (card.sorts() && (old == null || old.mode() != PointMode.WORK) && net.coglings.order.Cookbook.Bench.at(level, pos) != null) { // somewhere to make what is ordered, first of all
+                    next = old == null ? PointMode.WORK : old.mode() == PointMode.TAKE ? PointMode.DEPOSIT : null;
+                    break;
+                }
+                if (!card.sorts() && old == null && net.coglings.order.Cookbook.Bench.at(level, pos) == net.coglings.order.Cookbook.Bench.TABLE) return deny(level, pos, "create_coglings.card.needs_sorting");
+                if (old != null && old.mode() == PointMode.WORK) { // a furnace can be a place to take from as well
+                    next = holdsItems(level, pos, state, side) ? PointMode.TAKE : null;
+                    break;
+                }
                 boolean goods = old != null || holdsItems(level, pos, state, side) || Flow.isAt(level, pos, side), fed = !goods && (HandFed.of(state) != null || HighSeas.fuelSlot(level, pos) != null); // there is nothing to take out of those
                 if (!goods && !fed) return deny(level, pos, Hatch.at(level, pos, state) != null ? "create_coglings.card.hatch_bare" : "create_coglings.card.needs_inventory");
                 next = fed ? PointMode.DEPOSIT : old == null ? PointMode.TAKE : old.mode() == PointMode.TAKE ? PointMode.DEPOSIT : null;

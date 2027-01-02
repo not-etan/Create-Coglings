@@ -36,7 +36,7 @@ class TrinketLayer extends RenderLayer<Cogling, CoglingModel> {
     }
 
     /** Plates for one, two and three pins. A pin is an order of iron, gold or diamond. */
-    record Fitted(ModelPart pocket, ModelPart card, ModelPart stripe, ModelPart box, ModelPart horn, ModelPart record, ModelPart label, ModelPart whistle, ModelPart[] plates, ModelPart[] orders, Fit fit) {}
+    record Fitted(ModelPart pocket, ModelPart card, ModelPart stripe, ModelPart box, ModelPart horn, ModelPart record, ModelPart label, ModelPart whistle, ModelPart hammer, ModelPart[] plates, ModelPart[] orders, Fit fit) {}
 
     static Fitted fit(Look look) {
         Fit f = Fit.of(look);
@@ -71,6 +71,10 @@ class TrinketLayer extends RenderLayer<Cogling, CoglingModel> {
             Fit.box(32, 0, 2, 1, 2, -0.88F, 0.7F, -0.88F, 0.88F, 1.15F, 0.88F), Fit.box(32, 30, 1, 1, 1, -0.5F, -0.75F, -0.79F, 0.5F, -0.2F, -0.7F));
         whistle.setPos(-f.box().x() - 0.55F * d, f.box().y() + h - 1.1F, f.box().z() + 0.9F);
 
+        // the hammer of a Crafting Kit, hanging in a loop beside the chest
+        ModelPart hammer = hang(f.pocket(), Fit.box(0, 55, 1, 4, 1, -0.3F, -0.2F, -0.95F, 0.3F, 2.6F, -0.35F), Fit.box(20, 22, 2, 1, 1, -1.15F, -0.95F, -1.15F, 1.15F, 0.1F, -0.15F), Fit.box(24, 40, 1, 1, 1, -0.5F, 0.6F, -1.05F, 0.5F, 1.1F, 0));
+        hammer.x = -hammer.x;
+
         // the board: dark blue enamel in a gilt frame, a crown on top, a point below
         ModelPart[] plates = new ModelPart[PINS];
         for (int i = 0; i < PINS; i++) {
@@ -79,7 +83,7 @@ class TrinketLayer extends RenderLayer<Cogling, CoglingModel> {
         }
         // the orders: an iron cross, a gold star, a diamond star with long rays
         ModelPart[] orders = {order(24, 0.46F, 0.4F, 0), order(32, 0.5F, 0.5F, 0), order(40, 0.52F, 0.52F, 0.86F)};
-        return new Fitted(pocket, card, stripe, box, horn, record, label, whistle, plates, orders, f);
+        return new Fitted(pocket, card, stripe, box, horn, record, label, whistle, hammer, plates, orders, f);
     }
 
     /** Two squares, one of them on its corner, and rays through both. */
@@ -192,14 +196,15 @@ class TrinketLayer extends RenderLayer<Cogling, CoglingModel> {
         if (c.isInvisible() || getParentModel().covered) return;
         List<Job> pins = CoglingsConfig.SERVICE_PINS.get() ? best(c) : List.of();
         boolean roster = c.has(Upgrade.ROSTER), music = c.has(Upgrade.JUKEBOX);
-        boolean whistle = c.has(Upgrade.WHISTLE);
-        if (pins.isEmpty() && !roster && !music && !whistle) return;
+        boolean whistle = c.has(Upgrade.WHISTLE), kit = c.has(Upgrade.KIT);
+        if (pins.isEmpty() && !roster && !music && !whistle && !kit) return;
         Fitted f = fitted.computeIfAbsent(c.look(), TrinketLayer::fit);
         VertexConsumer out = buf.getBuffer(RenderType.entityCutoutNoCull(PackLayer.SHEET));
         int over = LivingEntityRenderer.getOverlayCoords(c, 0);
         ms.pushPose();
         getParentModel().toBody(ms);
         if (roster) pocket(ms, out, light, over, f, c.otherJob());
+        if (kit) f.hammer.render(ms, out, light, over);
         if (whistle) {
             ms.pushPose();
             if (c.wearsPack() || c.hasFrame()) besidePack(ms, f, -1);

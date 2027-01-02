@@ -95,6 +95,8 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         aboard = false;
     }
 
+    /** It is in a boat. */
+    private boolean floats;
     private int steered = -1;
     /** Whether it had its hands on the wheel in this tick. */
     @Override public boolean steers() { return steered == c.tickCount; }
@@ -131,6 +133,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         }
         steered = c.tickCount;
         aboard = true;
+        floats = Cars.isBoat(v);
         out = 0;
         if (!v.getUUID().equals(car) || !placed || lost && c.tickCount % 20 == 0) locate(v);
         if (lost) return offRoute(v);
@@ -374,6 +377,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         Cars.park(v);
         AllSoundEvents.CONFIRM.playFrom(c, 0.25F, 1.2F);
         c.award("route");
+        if (Cars.isBoat(v)) c.award("ferry");
         c.service().add(net.coglings.card.Job.ROUTE, 1);
         return CoglingStatus.RESTING;
     }
@@ -438,7 +442,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
     private boolean hasRoom(Vec3 at) {
         for (double y = 1; y >= -1; y -= 0.5) {
             AABB box = AABB.ofSize(at.add(0, y + 0.8, 0), 1.6, 1.4, 1.6);
-            if (level().noCollision(box) && !level().noCollision(box.move(0, -0.55, 0))) return true;
+            if (level().noCollision(box) && (floats ? level().containsAnyLiquid(box.move(0, -0.55, 0)) : !level().noCollision(box.move(0, -0.55, 0)))) return true; // a boat keeps to the water, a car to the road
         }
         return false;
     }
@@ -491,8 +495,8 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
 
     /** Whether there is ground a little way ahead, or behind with a number below 0. Walls don't matter: it goes up to them slowly. */
     private boolean hasGround(Entity v, double d) {
-        AABB box = AABB.ofSize(v.position().add(Vec3.directionFromRotation(0, v.getYRot()).scale(d)), 0.8, 0.2, 0.8);
-        return !level().noCollision(box.expandTowards(0, -1.2, 0).expandTowards(0, 0.8, 0));
+        AABB box = AABB.ofSize(v.position().add(Vec3.directionFromRotation(0, v.getYRot()).scale(d)), 0.8, 0.2, 0.8).expandTowards(0, -1.2, 0).expandTowards(0, 0.8, 0);
+        return !level().noCollision(box) || Cars.isBoat(v) && level().containsAnyLiquid(box); // water is a boat's ground
     }
 
     /** In one go where there is room for that, otherwise to and fro. It looks for walls and for drops, before and behind. */

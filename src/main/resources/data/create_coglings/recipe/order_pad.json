@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shapeless", "category": "misc", "ingredients": [{"item": "create_coglings:punch_card"}, {"item": "create:transmitter"}, {"item": "minecraft:paper"}, {"tag": "c:nuggets/brass"}], "result": {"id": "create_coglings:order_pad", "count": 1}}

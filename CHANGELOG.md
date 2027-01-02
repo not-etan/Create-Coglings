@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Order Pad: links to one of Create's stock networks, shows what is in stock from anywhere, and sends for it
+- The Order Pad also sends things back: a Cogling with a sorting card fetches them from you and takes them to the Packager
+- Crafting Kit, a new upgrade: a Cogling makes what you order on the Order Pad, at a crafting table, in furnaces and under a Mechanical Press. What is missing on the way, such as iron sheets, is made first
+- Delivery: a Haul Cogling that sorts brings packages to the player they are addressed to, or to the marked container with that address on a sign
 - Haul marks can have an amount: sneak and scroll over one with the card in hand. An orange mark is kept at that many of each item, a blue one keeps that many back
 - Sorting: a button on Haul and Gather cards sends each item to the container that already has some of it
 - Areas between two corners for Harvest, Gather and Herd, as a second way next to a middle and a size
@@ -15,6 +19,12 @@
 - Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
 - `/coglings crew` prints the crew list into the chat
+- Merchant: a Haul Cogling with an emerald in its hand sells what it carries to the villagers around its delivery chests and delivers the emeralds. With too little left for one more trade it keeps that and goes back for more
+- Porter: a Cogling with a Cargo Frame and no job comes along with whoever holds a Lead out to it, and carries four stacks for them
+- Fixed: a mechanic whose mark is higher above the ground than its area is wide said "Can't reach its work" once it had nothing to do
+- New settings: `tradeWithVillagers`, `porters`
+- Ferry: a Cogling with a Route recorded in a boat rows a boat along it, and loads and unloads a Boat with Chest at its stops. The Route job now has two ways to be useful with only Create: on foot and by boat
+- New setting: `rowBoats`
 - Fixed: a builder with its arms full of blocks found no room for Scaffolding and stopped below high spots
 - Fixed: a Cogling could shut a door that a player had opened. It now closes only the doors it opened itself
 - Fixed: the blank Clipboard opened when it was held out to a builder, and closing it wiped the list

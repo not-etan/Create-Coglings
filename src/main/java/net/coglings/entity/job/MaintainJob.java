@@ -221,7 +221,8 @@ public class MaintainJob extends WorkJob {
     private boolean goHome(ServerLevel level) {
         if (c.isPassenger() || ship() != null || !card.points(net.coglings.card.PointMode.POST).isEmpty() || level.getGameTime() < stayUntil) return false;
         int r = card.radius();
-        if (!homing && work.stream().anyMatch(p -> p.pos().distToCenterSqr(c.position()) <= r * r)) return false;
+        // sideways only: a mark high up on a wall is still the middle of its area, and it can't stand in the air beside it
+        if (!homing && work.stream().anyMatch(p -> Math.pow(p.pos().getX() + 0.5 - c.getX(), 2) + Math.pow(p.pos().getZ() + 0.5 - c.getZ(), 2) <= r * r)) return false;
         homing = true;
         switch (c.travel().upTo(work.get(0).pos())) {
             case MOVING -> { return true; }

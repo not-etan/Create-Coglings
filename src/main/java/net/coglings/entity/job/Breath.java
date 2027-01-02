@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
+import net.coglings.Specialty;
+import net.coglings.Talent;
 import net.coglings.card.WorkPoint;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
@@ -22,6 +24,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -40,7 +43,9 @@ final class Breath {
     private final int radius;
     private final Approach approach;
     private final Map<UUID, Long> missed = new HashMap<>();
-    @Nullable private Player who;
+    private final Bell bell;
+    private final Ring ring;
+    @Nullable private LivingEntity who;
     @Nullable private BlockPos tank;
     private long tanksAt;
     private int age;
@@ -53,15 +58,20 @@ final class Breath {
         this.work = work;
         this.radius = radius;
         approach = new Approach(c);
+        bell = new Bell(c, this);
+        ring = new Ring(c);
     }
 
     void interrupt() {
         who = null;
         age = 0;
         approach.stop();
+        ring.let();
     }
 
-    private static boolean gasps(Player p) { return p.isEyeInFluid(FluidTags.WATER) && p.getAirSupply() < p.getMaxAirSupply() * SHORT; }
+    private int carries() { return c.knows(Talent.SPARE_AIR) ? 2 * CARRY : CARRY; }
+
+    static boolean gasps(LivingEntity p) { return p.isEyeInFluid(FluidTags.WATER) && p.getAirSupply() < p.getMaxAirSupply() * SHORT; }
 
     private static ItemStack tank(Player p) {
         ItemStack s = p.getItemBySlot(EquipmentSlot.CHEST);
@@ -70,7 +80,14 @@ final class Breath {
 
     private static boolean runsLow(Player p) { return !tank(p).isEmpty() && BacktankUtil.getAir(tank(p)) < BacktankUtil.maxAir(tank(p)) / 2; }
 
-    private static boolean wants(Player p) { return p.isAlive() && !p.isCreative() && !p.isSpectator() && (gasps(p) || runsLow(p)); }
+    private static boolean isDiver(Player p) { return p.isAlive() && !p.isCreative() && !p.isSpectator(); }
+
+    /** Whether it has to go to them: a bell to everybody under water, a ring only to those who are running out of air. */
+    private boolean wants(LivingEntity e) {
+        if (c.is(Specialty.DIVING_BELL)) return e instanceof Player p && isDiver(p) && p.isEyeInFluid(FluidTags.WATER);
+        if (c.is(Specialty.LIFE_RING)) return ring.wants(e) || ring.pulls() && e == who && Ring.isInNeed(c, e) || e instanceof Player p && isDiver(p) && runsLow(p) && air > 0;
+        return e instanceof Player p && isDiver(p) && (gasps(p) || runsLow(p));
+    }
 
     /** Someone needs it, and it has something to bring. Everything else can wait then. */
     boolean calls(ServerLevel level) {
@@ -83,14 +100,20 @@ final class Breath {
             missed.values().removeIf(t -> t < level.getGameTime());
             for (WorkPoint p : work) {
                 if (!job.usable(p.pos())) continue;
-                for (Player q : level.getEntitiesOfClass(Player.class, AABB.ofSize(Ships.centre(level, p.pos()), 2 * radius + 1, 2 * radius + 1, 2 * radius + 1), q -> wants(q) && !missed.containsKey(q.getUUID()))) if (who == null || worse(q, who)) who = q;
+                AABB area = AABB.ofSize(Ships.centre(level, p.pos()), 2 * radius + 1, 2 * radius + 1, 2 * radius + 1);
+                for (LivingEntity q : c.knows(Talent.EVERY_SOUL) ? level.getEntitiesOfClass(LivingEntity.class, area, q -> wants(q) && !missed.containsKey(q.getUUID())) : level.getEntitiesOfClass(Player.class, area, q -> wants(q) && !missed.containsKey(q.getUUID()))) if (who == null || worse(q, who)) who = q;
             }
-            if (who != null && air <= 0 && find(level) == null) who = null;
+            if (who != null && air <= 0 && !c.is(Specialty.LIFE_RING) && find(level) == null) who = null;
         }
         return who != null;
     }
 
-    private boolean worse(Player a, Player b) { return gasps(a) != gasps(b) ? gasps(a) : c.distanceToSqr(a) < c.distanceToSqr(b); }
+    private boolean worse(LivingEntity a, LivingEntity b) { return gasps(a) != gasps(b) ? gasps(a) : c.distanceToSqr(a) < c.distanceToSqr(b); }
+
+    /** On the road with its player: a bell works there, too, and fills itself wherever there is air. */
+    void along(ServerLevel level) {
+        if (c.is(Specialty.DIVING_BELL) && c.tickCount % LOOK_EVERY == 0) bell.along(level, carries());
+    }
 
     private void giveUp(ServerLevel level) {
         if (who != null) missed.put(who.getUUID(), level.getGameTime() + MISSED);
@@ -98,6 +121,15 @@ final class Breath {
     }
 
     CoglingStatus hurry(ServerLevel level) {
+        if (c.is(Specialty.LIFE_RING) && (ring.pulls() || gasps(who))) {
+            CoglingStatus s = ring.tick(level, who, approach);
+            if (s != null) {
+                if (!gasps(who) && !ring.pulls()) interrupt();
+                return s;
+            }
+            ring.let(); // they don't want to, or there is a roof over them: then it brings them air, like any other tide watcher
+        }
+        if (c.is(Specialty.DIVING_BELL) && air > 0) return bell.stay(level, who, approach);
         if (++age > PATIENCE) {
             giveUp(level);
             return CoglingStatus.WORKING;
@@ -112,7 +144,10 @@ final class Breath {
             case FAILED -> { giveUp(level); return CoglingStatus.UNREACHABLE; }
             case ARRIVED -> { }
         }
-        Player p = who;
+        if (!(who instanceof Player p)) {
+            giveUp(level);
+            return CoglingStatus.WORKING;
+        }
         interrupt();
         c.lookAt(p, 90, 60);
         if (gasps(p)) {
@@ -136,7 +171,7 @@ final class Breath {
     /** With nothing else to do it fills up, to be ready when it has to be quick. Null when it has enough, or there is nothing to have. */
     @Nullable
     CoglingStatus prepare(ServerLevel level) {
-        return !CoglingsConfig.BREATH.get() || !c.swims() || air >= CARRY / 3 ? null : fill(level);
+        return !CoglingsConfig.BREATH.get() || !c.swims() || air >= carries() / 3 ? null : fill(level);
     }
 
     @Nullable
@@ -152,7 +187,7 @@ final class Breath {
             }
             case ARRIVED -> { }
         }
-        int got = Math.min(t.getAirLevel(), CARRY - air);
+        int got = Math.min(t.getAirLevel(), carries() - air);
         t.setAirLevel(t.getAirLevel() - got);
         t.notifyUpdate();
         air += got;

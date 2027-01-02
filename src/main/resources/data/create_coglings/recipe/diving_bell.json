@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" C ", "CHC", " J "], "key": {"C": {"tag": "c:plates/copper"}, "H": {"item": "create:copper_diving_helmet"}, "J": {"item": "create_coglings:sealed_joints"}}, "result": {"id": "create_coglings:diving_bell", "count": 1}}

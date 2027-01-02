@@ -32,13 +32,13 @@ The Cogling Handbook, a picture book you get with your first Cogling, explains e
 
 Fourteen upgrades: three of any kind fit into one Cogling, and the equipment its trade needs, such as Brass Plating for a Guard, has a slot of its own. The fourteenth, not in the picture yet, is the Crafting Kit: with it a Cogling makes what you order on an Order Pad. Recipes and exact numbers: [upgrades in the guide](docs/GUIDE.md#upgrades). The Pocket Jukebox also plays records you press yourself, with [five tunes of the Coglings' own](docs/GUIDE.md#music).
 
-**Specialists.** Craft a Guard a Bulwark and it becomes a Shieldbearer, with a Ram Plate it is a Tackler. Specialists get better by working: five ranks, a choice of two talents on most of them, and a move of their own on the last. However you move a Cogling, it forgets nothing. [Specialties in the guide](docs/GUIDE.md#specialties)
+**Specialists.** Craft a Guard a Bulwark and it becomes a Shieldbearer, with a Ram Plate it is a Tackler. A Medic with a Flask Sling throws you potions in the middle of a fight, and a Tide Watcher with a Life Ring pulls you out of the sea. Specialists get better by working: five ranks, a choice of two talents on most of them, and a move of their own on the last. Talents build on each other, and the screen says what goes well together. However you move a Cogling, it forgets nothing. [Specialties in the guide](docs/GUIDE.md#specialties)
 
 ## Build your own look
 
 <img src="docs/images/look-menu.png" alt="The look screen: a Cogling dressed as a squire beside a choice of heads, and the same Cogling beside the dyes and metals">
 
-Pick one of 16 ready-made looks or 41 sets, or mix your own from 30 heads, 30 torsos, 30 legs and 30 arms. Each part takes its own dye and metal, or Sync colors keeps them all in step.
+Pick one of 16 ready-made looks or 75 sets, or mix your own from 75 heads, 75 torsos, 75 legs and 75 arms. Each part takes its own dye and metal, or Sync colors keeps them all in step.
 
 Right-click the air with a Cogling in your hand, or a placed one with a Brush, to open the screen. Looks cost nothing, and they all work the same.
 

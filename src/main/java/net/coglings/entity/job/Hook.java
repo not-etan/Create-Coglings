@@ -27,7 +27,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** A hook on a line. Whoever it is thrown to comes flying in an arc and lands beside the one who threw it. Players are only tugged: nobody wants to be carried about by a machine. */
-final class Hook {
+public final class Hook {
     private static final int COST = 400, OUT = 8, IN = 14, AGAIN = 200, BLANKET = 200;
     private static final double REACH = 8, LONG = 16, TUG = 1.15;
     private final Cogling c;
@@ -159,7 +159,7 @@ final class Hook {
     }
 
     /** Whoever falls close to somebody with a net doesn't hurt themselves. */
-    static void falls(net.neoforged.neoforge.event.entity.living.LivingFallEvent e) {
+    public static void falls(net.neoforged.neoforge.event.entity.living.LivingFallEvent e) {
         LivingEntity who = e.getEntity();
         if (e.getDistance() <= 3 || !(who.level() instanceof ServerLevel level) || who instanceof net.minecraft.world.entity.monster.Enemy) return;
         for (Cogling c : level.getEntitiesOfClass(Cogling.class, who.getBoundingBox().inflate(REACH), c -> c != who && c.knows(Talent.SAFETY_NET) && c.tension() > COST && !c.isPaused() && c.hasLineOfSight(who))) {

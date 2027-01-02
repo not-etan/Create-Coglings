@@ -25,8 +25,35 @@ interface Wear {
     /** A box of one material between two corners, in pixels. */
     static ModelPart.Cube box(int of, float x0, float y0, float z0, float x1, float y1, float z1) { return Fit.box(of % 4 * 16, of / 4 * 8, 3, 3, 3, x0, y0, z0, x1, y1, z1); }
 
-    /** At the left hip, with its back to the body: x leads away from it, y down, z to its back. */
-    static Wear atHip(ModelPart... parts) { return (ms, to, light, over, m) -> { ms.pushPose(); m.toLeftHip(ms); for (ModelPart p : parts) p.render(ms, to, light, over); ms.popPose(); }; }
+    /** At the left hip, with its back to the body: x leads away from it, y down, z to its back. It hangs behind the arm, so that the one neither hides nor goes through the other. */
+    static Wear atHip(ModelPart... parts) { return new AtHip(parts); }
+
+    final class AtHip implements Wear {
+        private final ModelPart[] parts;
+        /** How far behind the middle of the hip, in pixels. Found out with the first body it is on. */
+        private float back = -1;
+
+        private AtHip(ModelPart... parts) { this.parts = parts; }
+
+        @Override
+        public void draw(PoseStack ms, VertexConsumer to, int light, int over, CoglingModel m) {
+            if (back < 0) back = m.behindArm(reach(-1), reach(1));
+            ms.pushPose();
+            m.toLeftHip(ms);
+            ms.translate(0, 0, back / 16);
+            for (ModelPart p : parts) p.render(ms, to, light, over);
+            ms.popPose();
+        }
+
+        /** How far it reaches to the front or to the back, as it hangs. */
+        private float reach(int way) {
+            float[] most = {0};
+            for (ModelPart p : parts) p.visit(new PoseStack(), (pose, path, i, cube) -> {
+                for (int k = 0; k < 8; k++) most[0] = Math.max(most[0], way * pose.pose().transformPosition(new org.joml.Vector3f(((k & 1) == 0 ? cube.minX : cube.maxX) / 16, ((k & 2) == 0 ? cube.minY : cube.maxY) / 16, ((k & 4) == 0 ? cube.minZ : cube.maxZ) / 16)).z * 16);
+            });
+            return most[0];
+        }
+    }
 
     /** One on each arm, the right one first. Null for an arm without. */
     static Wear onArms(ModelPart right, ModelPart left) {

@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" F ", "LWL", "LLL"], "key": {"F": {"item": "create:fluid_pipe"}, "L": {"tag": "c:leathers"}, "W": {"item": "minecraft:water_bucket"}}, "result": {"id": "create_coglings:hot_water_bottle", "count": 1}}

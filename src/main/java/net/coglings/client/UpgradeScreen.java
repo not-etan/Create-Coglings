@@ -290,7 +290,7 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
         @Override public int button() { return upgrade == null ? -1 : LookMenu.TAKE_OFF + upgrade.ordinal(); }
 
         private boolean loses() { return Specialty.of(upgrade) != null && cogling.training().matters(); }
-        private boolean isFull() { return upgrade == Upgrade.TANK && !cogling.shownFluid().isEmpty() || upgrade == Upgrade.BATTERY && cogling.batteryShare() > 0; }
+        private boolean isFull() { return upgrade != null && (upgrade.plain() == Upgrade.TANK && !cogling.shownFluid().isEmpty() || upgrade.plain() == Upgrade.BATTERY && cogling.batteryShare() > 0); }
 
         @Override
         public Component told() {

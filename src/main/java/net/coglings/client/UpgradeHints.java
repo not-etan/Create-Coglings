@@ -40,14 +40,14 @@ final class UpgradeHints {
     private static MutableComponent fitting(Cogling c, Upgrade u, boolean sneaks) {
         if (c.slots() == 0) return line("off", ChatFormatting.GRAY);
         if (c.has(u)) return line("has", ChatFormatting.GRAY);
-        if (u.rival() != null && c.has(u.rival())) return line("one_pack", ChatFormatting.GOLD, u.rival().item().getDescription());
+        List<Upgrade> out = u.replaces(c.upgrades());
+        if (u.rival() != null && u.rival().isIn(u.insteadOf(out, c.upgrades()))) return line("one_pack", ChatFormatting.GOLD, u.rival().item().getDescription());
         int used = Upgrade.used(c.upgrades());
-        Upgrade out = u.replaces(c.upgrades());
         if (!u.fitsBeside(c.upgrades(), c.slots())) return line("full", ChatFormatting.GOLD, last(c).item().getDescription());
-        if (out != null && Specialty.of(out) != null && !sneaks && loses(c)) return loss(c, out);
+        if (!out.isEmpty() && Specialty.of(out.get(0)) != null && !sneaks && loses(c)) return loss(c, out.get(0));
         if (Specialty.of(u) instanceof Specialty s) {
             if (!s.serves(c.trade())) return line("only_for", ChatFormatting.GOLD, s.trades.get(0).title());
-            return out == null ? line("becomes", ChatFormatting.GREEN, s.calling(c.trade())) : line("becomes_for", ChatFormatting.GREEN, s.calling(c.trade()), out.item().getDescription());
+            return out.isEmpty() ? line("becomes", ChatFormatting.GREEN, s.calling(c.trade())) : line("becomes_for", ChatFormatting.GREEN, s.calling(c.trade()), out.get(0).item().getDescription());
         }
         MutableComponent no = idle(c, u);
         if (no != null) return no;
@@ -74,7 +74,7 @@ final class UpgradeHints {
         Component name = last.item().getDescription();
         if (!sneaks && (c.shownJob() == Job.HERD || c.otherJob() == Job.HERD) && !c.tool().is(Tags.Items.TOOLS_SHEAR)) return line("herder", ChatFormatting.GRAY, name);
         if (Specialty.of(last) != null && !sneaks && loses(c)) return loss(c, last);
-        boolean full = last == Upgrade.TANK && !c.shownFluid().isEmpty() || last == Upgrade.BATTERY && c.batteryShare() > 0;
+        boolean full = last.plain() == Upgrade.TANK && !c.shownFluid().isEmpty() || last.plain() == Upgrade.BATTERY && c.batteryShare() > 0;
         return full ? line(sneaks ? "spill" : "not_empty", ChatFormatting.GOLD, name) : line("shears", ChatFormatting.GRAY, name);
     }
 

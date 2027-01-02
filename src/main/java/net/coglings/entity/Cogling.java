@@ -158,6 +158,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private final Packs packs = new Packs(this);
     private final Service service = new Service(this);
     private final Mastery mastery = new Mastery(this);
+    private final CrewTalents crewTalents = new CrewTalents(this);
     private final PocketJukebox jukebox = new PocketJukebox(this);
     private final Whistle whistle = new Whistle(this);
     private final Chatter chatter = new Chatter(this);
@@ -391,6 +392,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         else if (!song.tick(this)) song = null;
         if (tickCount == 1) tellTrade(); // a hat that came late would be seen popping up
         if (tickCount % 20 == 0) {
+            crewTalents.look();
             if (onGround() && Ships.under(this) == null) lastGround = blockPosition();
             followMarks();
             lookAround();
@@ -1521,6 +1523,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         Training t = training();
         if (specialty() == null || rank < 2 || rank >= Training.RANKS || rank > t.rank() || t.pick(rank) != 0 || side < 1 || side > 2) return;
         setTraining(t.with(rank, side));
+        award("step/talent");
         fitBody();
         level().broadcastEntityEvent(this, EVENT_SALUTE);
         AllSoundEvents.WRENCH_ROTATE.playOnServer(level(), blockPosition(), 0.8F, 1.5F);
@@ -1564,23 +1567,24 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** Returns false when it doesn't fit, after telling the player why. A specialty takes the place of the one before, or of the plain equipment that it is made from. */
     private boolean build(Player player, ItemStack held, Upgrade u) {
         boolean machine = player instanceof FakePlayer || player.isFakePlayer();
-        Upgrade rival = u.rival(), out = u.replaces(upgrades());
-        if (rival != null && has(rival)) return refuse(player, Component.translatable("create_coglings.cogling.one_pack", getDisplayName(), rival.item().getDescription()));
+        List<Upgrade> out = u.replaces(upgrades());
+        Upgrade rival = u.rival();
+        if (rival != null && rival.isIn(u.insteadOf(out, upgrades()))) return refuse(player, Component.translatable("create_coglings.cogling.one_pack", getDisplayName(), rival.item().getDescription()));
         if (has(u)) return refuse(player, Component.translatable("create_coglings.cogling.has_upgrade", getDisplayName(), u.item().getDescription()));
-        if (!u.fitsBeside(upgrades(), slots()) || out != null && machine) return refuse(player, Component.translatable(slots() == 0 ? "create_coglings.cogling.no_upgrades" : "create_coglings.cogling.slots_full", Upgrade.used(upgrades()), slots()));
-        if (out != null && (unranks(player, out) || holdsTogether(player, out, u))) return false;
+        if (!u.fitsBeside(upgrades(), slots()) || !out.isEmpty() && machine) return refuse(player, Component.translatable(slots() == 0 ? "create_coglings.cogling.no_upgrades" : "create_coglings.cogling.slots_full", Upgrade.used(upgrades()), slots()));
+        for (Upgrade o : out) if (unranks(player, o) || holdsTogether(player, o, u) || isFull(player, o, u, player.isShiftKeyDown())) return false;
         Training learnt = Specialty.of(u) == null ? training() : held.getOrDefault(ModRegistry.TRAINING.get(), Training.NONE), old = training();
         held.consume(1, player);
         int before = Upgrade.used(upgrades());
         setTraining(learnt);
-        setUpgrades(out == null ? u.addTo(upgrades()) : u.insteadOf(out, upgrades()));
+        setUpgrades(u.insteadOf(out, upgrades()));
         int used = Upgrade.used(upgrades());
         if (status() == CoglingStatus.UNFIT) setAt(Component.empty()); // where it said what is missing
         AllSoundEvents.WRENCH_ROTATE.playOnServer(level(), blockPosition(), 0.8F, 1.3F);
         Component said = Component.translatable(used == before ? "create_coglings.cogling.equipped" : "create_coglings.cogling.upgraded", u.item().getDescription(), used, slots()).withStyle(ChatFormatting.GREEN);
         if (specialist() instanceof Specialty s && s.item == u) said = Component.translatable("create_coglings.cogling.specialized", getDisplayName(), callingAndRank()).withStyle(ChatFormatting.GREEN);
         player.displayClientMessage(said, true);
-        if (out != null) ItemHandlerHelper.giveItemToPlayer(player, Mastery.asItem(out, old.loosened()), player.getInventory().selected);
+        for (Upgrade o : out) ItemHandlerHelper.giveItemToPlayer(player, Mastery.asItem(o, old.loosened()), player.getInventory().selected);
         if (Upgrade.list(upgrades()).size() >= slots()) award("specialist");
         if (Specialty.of(u) != null) award("step/specialty");
         return true;
@@ -1596,6 +1600,15 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private boolean unranks(Player player, Upgrade u) {
         if (Specialty.of(u) == null || player.isShiftKeyDown() || !training().matters()) return false;
         refuse(player, Component.translatable("create_coglings.cogling.would_lose", u.item().getDescription(), training().loss()).withStyle(ChatFormatting.GOLD));
+        return true;
+    }
+
+    /** Warns before what is in a pack would be lost with it, unless another of its kind takes its place. */
+    private boolean isFull(Player player, Upgrade off, @Nullable Upgrade on, boolean sure) {
+        if (sure || on != null && on.plain() == off.plain()) return false;
+        boolean tank = off.plain() == Upgrade.TANK && !packs.tank().isEmpty();
+        if (!tank && (off.plain() != Upgrade.BATTERY || packs.charge() <= 0)) return false;
+        refuse(player, Component.translatable("create_coglings.cogling." + (tank ? "tank_full" : "battery_charged"), getDisplayName()));
         return true;
     }
 
@@ -1618,9 +1631,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** Whether it is off. What is still full only comes off when the player is sure: away with it then, such as a rest too small for any bucket. */
     boolean takeOff(Player player, Upgrade u, boolean sure) {
         if (!u.isItselfIn(upgrades())) return false;
-        boolean tank = u == Upgrade.TANK && !packs.tank().isEmpty();
-        if ((tank || u == Upgrade.BATTERY && packs.charge() > 0) && !sure) return refuse(player, Component.translatable("create_coglings.cogling." + (tank ? "tank_full" : "battery_charged"), getDisplayName()));
-        if (holdsTogether(player, u, null)) return false;
+        if (isFull(player, u, null, sure) || holdsTogether(player, u, null)) return false;
         boolean second = u == Upgrade.ROSTER && !other.isEmpty();
         if (u == Upgrade.ROSTER) dropSpare(player);
         if (u == Upgrade.JUKEBOX) jukebox.take(player);

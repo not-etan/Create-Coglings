@@ -14,12 +14,18 @@ import net.minecraft.network.chat.MutableComponent;
  * Whoever works as one gets better at it, rank by rank ({@link Training}), and picks a talent on the way.
  */
 public enum Specialty {
+    // guard
     BULWARK(Upgrade.BULWARK, Upgrade.PLATING, List.of(Trade.GUARD), Talent.TOUGH, Talent.TINKERER, Talent.SPIKED_RIM, Talent.WIDE_RIM, Talent.TEACHER, Talent.RESCUE, Talent.SHIELD_SLAM),
     RAM_PLATE(Upgrade.RAM_PLATE, Upgrade.PLATING, List.of(Trade.GUARD), Talent.BRISK, Talent.TOUGH, Talent.LONG_RUN, Talent.SECOND_WIND, Talent.RESCUE, Talent.WATCHFUL, Talent.STRIKE),
     WHIRLIGIG(Upgrade.WHIRLIGIG, Upgrade.PLATING, List.of(Trade.GUARD), Talent.THRIFTY, Talent.TOUGH, Talent.LONG_FINS, Talent.STEADY_TOP, Talent.TEACHER, Talent.RESCUE, Talent.ARROW_BOUNCER),
     LONG_BARREL(Upgrade.LONG_BARREL, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.THRIFTY, Talent.TINKERER, Talent.LONG_SCOPE, Talent.SPUD_SAVER, Talent.WATCHFUL, Talent.TEACHER, Talent.SKEWER),
     WIDE_BARREL(Upgrade.WIDE_BARREL, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.TOUGH, Talent.BRISK, Talent.FULL_LOAD, Talent.SPUD_SAVER, Talent.RESCUE, Talent.TEACHER, Talent.BLAST_BACK),
-    GLUE_POT(Upgrade.GLUE_POT, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.THRIFTY, Talent.BRISK, Talent.THICK_GLUE, Talent.EASY_TARGET, Talent.WATCHFUL, Talent.TEACHER, Talent.SPLASH);
+    GLUE_POT(Upgrade.GLUE_POT, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.THRIFTY, Talent.BRISK, Talent.THICK_GLUE, Talent.EASY_TARGET, Talent.WATCHFUL, Talent.TEACHER, Talent.SPLASH),
+    // farm, build and dig
+    // upkeep and machines
+    // deliver and serve
+    // transport
+    ;
 
     private static final Map<Upgrade, Specialty> BY_ITEM = new EnumMap<>(Upgrade.class);
     static { for (Specialty s : values()) BY_ITEM.put(s.item, s); }

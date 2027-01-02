@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.png binary
 *.nbt binary
+# Lines from both sides, so that groups can add texts next to each other. Look for doubled keys afterwards.
+src/main/resources/assets/create_coglings/lang/en_us.json merge=union

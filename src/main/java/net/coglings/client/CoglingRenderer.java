@@ -61,24 +61,45 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
     private final Map<Look, Patches> painted = new EnumMap<>(Look.class), lit = new EnumMap<>(Look.class);
 
     /** One put together from parts, with the paint of each slot on its own, since each may have another dye. */
-    private record Mix(CoglingModel model, Patches[] painted, Patches lit) {}
+    private static final class Mix {
+        final long key;
+        final CoglingModel model;
+        final Patches[] painted;
+        final Patches lit;
+        long seen;
+
+        Mix(long key, CoglingModel model, Patches[] painted, Patches lit) {
+            this.key = key;
+            this.model = model;
+            this.painted = painted;
+            this.lit = lit;
+        }
+    }
     private final Patches.Sheet paint, eyes;
-    /** Those seen last. A crew has a few, a full screen of parts some dozens. */
-    private static final int KEPT = 200;
+    /** One that nobody has seen for a minute goes when another is made. However many there are in view, they stay. */
+    private static final int KEPT = 3000;
+    private static final long FORGOTTEN = 60_000;
     private final Map<Long, Mix> mixes = new LinkedHashMap<>(64, 0.75F, true) {
-        @Override protected boolean removeEldestEntry(Map.Entry<Long, Mix> e) { return size() > KEPT; }
+        @Override protected boolean removeEldestEntry(Map.Entry<Long, Mix> e) { return size() > KEPT || net.minecraft.Util.getMillis() - e.getValue().seen > FORGOTTEN; }
     };
+    /** The one asked for last: body, paint and eyes of a Cogling follow each other. */
+    @Nullable private Mix recent;
 
     private Mix mix(Build b) {
-        Build plain = b;
-        for (Slot s : Slot.ALL) plain = plain.with(s, Build.Dye.CREW); // dyes are put on while drawing
-        return mixes.computeIfAbsent(plain.bits(), k -> {
-            Made made = new Made(new Build(k));
+        long key = b.undyed(); // dyes are put on while drawing
+        if (recent != null && recent.key == key) return recent;
+        recent = mixes.get(key);
+        if (recent == null) {
+            Made made = new Made(new Build(key));
             CoglingModel m = new CoglingModel(made);
             Patches[] own = new Patches[Slot.ALL.size()];
             for (Slot s : Slot.ALL) own[s.ordinal()] = new Patches(m.root(), paint, c -> made.flat(c, s));
-            return new Mix(m, own, new Patches(m.root(), eyes, c -> made.flat(c, null)));
-        });
+            recent = new Mix(key, m, own, new Patches(m.root(), eyes, c -> made.flat(c, null)));
+            recent.seen = net.minecraft.Util.getMillis();
+            mixes.put(key, recent);
+        }
+        recent.seen = net.minecraft.Util.getMillis();
+        return recent;
     }
 
     /** The one in use. The game makes a new one whenever resources are loaded again. */

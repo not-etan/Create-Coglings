@@ -68,6 +68,16 @@ public record Build(long bits) {
     /** All parts in the same dye and metal. */
     public boolean isSynced() { return synced(Slot.HEAD).equals(this); }
 
+    private static final long DYES = ~allDyes();
+    private static long allDyes() {
+        Build none = new Build(0);
+        for (Slot s : Slot.ALL) none = none.set(s, PART, DYE, (1 << DYE) - 1);
+        return none.bits;
+    }
+
+    /** Parts and metals alone. */
+    public long undyed() { return bits & DYES; }
+
     /** The same parts, whatever their colours. */
     public boolean sameParts(Build b) {
         for (Slot s : Slot.ALL) if (part(s) != b.part(s)) return false;

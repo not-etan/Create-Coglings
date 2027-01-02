@@ -47,6 +47,9 @@ public final class Made {
     private final Map<ModelPart.Cube, ModelPart.Cube> flat = new IdentityHashMap<>();
     private final Map<ModelPart.Cube, Slot> slots = new IdentityHashMap<>();
 
+    /** Each box of parts.json in every metal, then as it is on the sheets of paint and eyes. All mixes share them, so one more mix costs little. */
+    private static final Map<Parts.Box, ModelPart.Cube[]> CUBES = new IdentityHashMap<>();
+
     /** One that is still being put together. */
     private static final class Knot {
         final List<ModelPart.Cube> cubes = new ArrayList<>();
@@ -101,9 +104,13 @@ public final class Made {
         boolean key = j.name().endsWith("key");
         int sheets = Build.Metal.ALL.size();
         for (Parts.Box b : j.boxes()) {
-            ModelPart.Cube c = cube(b, b.v() + metal.ordinal() * Parts.HEIGHT, sheets * Parts.HEIGHT);
+            ModelPart.Cube[] all = CUBES.computeIfAbsent(b, n -> new ModelPart.Cube[sheets + 1]);
+            int m = metal.ordinal();
+            if (all[m] == null) all[m] = cube(b, b.v() + m * Parts.HEIGHT, sheets * Parts.HEIGHT);
+            if (all[sheets] == null) all[sheets] = cube(b, b.v(), Parts.HEIGHT);
+            ModelPart.Cube c = all[m];
             k.cubes.add(c);
-            flat.put(c, cube(b, b.v(), Parts.HEIGHT));
+            flat.put(c, all[sheets]);
             if (slot != null) slots.put(c, slot);
         }
         for (Parts.Spin s : j.spins()) motions.add(new CoglingModel.Motion(j.name(), s.key() ? CoglingModel.Drive.KEY : CoglingModel.Drive.WALK, s.axis(), s.k(), 0));

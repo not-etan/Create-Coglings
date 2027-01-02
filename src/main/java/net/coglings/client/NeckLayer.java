@@ -10,6 +10,7 @@ import java.util.Map;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
 import net.coglings.Look;
+import net.coglings.Parts;
 import net.coglings.client.model.CoglingModel;
 import net.coglings.entity.Cogling;
 import net.coglings.ships.Craft;
@@ -33,7 +34,7 @@ public class NeckLayer extends RenderLayer<Cogling, CoglingModel> {
     record Neck(float side, float front, float back, float cut, float top, float high, float out, boolean streams, float flap, boolean onHead, float yaw, float pitch) {}
     record Piece(int color, ModelPart part) {}
 
-    private static final Map<Craft, Map<Look, NeckLayer.Gear>> GEAR = new HashMap<>();
+    private static final Map<Craft, Map<Object, NeckLayer.Gear>> GEAR = new HashMap<>();
 
     public NeckLayer(RenderLayerParent<Cogling, CoglingModel> parent) { super(parent); }
 
@@ -51,15 +52,28 @@ public class NeckLayer extends RenderLayer<Cogling, CoglingModel> {
             case PADDLER -> new Neck(3.45F, 4.95F, -1.15F, 0.8F, 0.35F, 1.45F, 0.35F, false, 0, true, 0.5F, 0.6F);
             case COILER -> new Neck(3.45F, 2.95F, 0.75F, 0.8F, -0.75F, 1.35F, 0.35F, false, 0, true, 1, 0.6F);
             case CRAWLER -> new Neck(3.75F, 3.35F, 0.6F, 0.8F, -0.3F, 1, 0.3F, false, 0, true, 1, 0.3F);
+            case STEVEDORE -> new Neck(3.55F, 3.55F, 3.55F, 0.8F, -2.2F, 1.2F, 0.35F, true, 0, true, 1, 0.6F);
+            case MINECART -> new Neck(3.95F, 3.6F, 3.45F, 0.8F, -1.25F, 1.25F, 0.35F, true, 0, true, 1, 1);
+            case BEARING -> new Neck(4.9F, 4.9F, 4.9F, 1.9F, -1.35F, 1.25F, 0.35F, true, 0, true, 1, 1);
             default -> new Neck(5.3F, 4.7F, 4.5F, 2.9F, -8, 1.45F, 1, true, 1.3F, false, 0, 0.45F);
         };
     }
 
-    static Gear gear(Craft craft, Look look) { return GEAR.computeIfAbsent(craft, c -> new HashMap<>()).computeIfAbsent(look, l -> new Gear(craft, neck(l))); }
+    /** All looks put together from parts share what fits their torso. */
+    static Gear gear(Craft craft, CoglingModel m) {
+        Object who = m.made == null ? m.look() : m.made.build == null ? m.made.look : m.made.build.part(Parts.Slot.TORSO).id();
+        return GEAR.computeIfAbsent(craft, c -> new HashMap<>()).computeIfAbsent(who, l -> new Gear(craft, neck(m)));
+    }
+
+    static Neck neck(CoglingModel m) {
+        if (m.made == null || List.of(Look.STEVEDORE, Look.MINECART, Look.BEARING).contains(m.look())) return neck(m.look());
+        float[] n = m.made.neck(1.45F);
+        return new Neck(n[0], n[1], n[2], n[3], n[4], 1.45F, 0.8F, true, 1.3F, false, 0, Math.max(n[0], n[1]) > 5.2F ? 0.15F : 0.45F); // on broad shoulders it lies still
+    }
 
     /** To where the pieces are built from. */
-    static void place(PoseStack ms, CoglingModel model, Look look) {
-        Neck n = neck(look);
+    static void place(PoseStack ms, CoglingModel model) {
+        Neck n = gear(Craft.SHIP, model).n;
         model.toNeck(ms, n.onHead, n.yaw, n.pitch);
     }
 
@@ -68,10 +82,10 @@ public class NeckLayer extends RenderLayer<Cogling, CoglingModel> {
         Craft craft = craft(c);
         if (craft == null || c.isInvisible() || getParentModel().covered) return;
         ms.pushPose();
-        place(ms, getParentModel(), c.look());
+        place(ms, getParentModel());
         VertexConsumer to = buf.getBuffer(RenderType.entityCutoutNoCull(TradeHat.SHEET));
         int overlay = LivingEntityRenderer.getOverlayCoords(c, 0);
-        for (Piece p : gear(craft, c.look()).pieces) p.part.render(ms, to, light, overlay, 0xFF000000 | p.color);
+        for (Piece p : gear(craft, getParentModel()).pieces) p.part.render(ms, to, light, overlay, 0xFF000000 | p.color);
         ms.popPose();
     }
 

@@ -62,10 +62,11 @@ final class Scenes {
     @Nullable
     static Diorama of(String id) {
         for (Upgrade u : Upgrade.values())
-            if (u.id.equals(id)) return one(u == Upgrade.TANK || u == Upgrade.BATTERY || u == Upgrade.FRAME || u == Upgrade.RACK || u == Upgrade.HEELS || u == Upgrade.ANTENNA || u == Upgrade.MAINSPRING || u == Upgrade.HASTY || u == Upgrade.TETHER || u == Upgrade.WATER_WHEEL || u == Upgrade.ROD || u == Upgrade.TOOLBOX ? 215 : 15, c -> {
+            if (u.id.equals(id)) return one(u == Upgrade.TANK || u == Upgrade.BATTERY || u == Upgrade.FRAME || u == Upgrade.RACK || u == Upgrade.HEELS || u == Upgrade.ANTENNA || u == Upgrade.MAINSPRING || u == Upgrade.HASTY || u == Upgrade.TETHER || u == Upgrade.WATER_WHEEL || u == Upgrade.ROD || u == Upgrade.TOOLBOX || u == Upgrade.SPRING || u == Upgrade.BOILER || u == Upgrade.SCRAP ? 215 : 15, c -> {
                 c.setUpgrade(u, true);
                 if (u == Upgrade.TANK) c.showPacks(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000), 0.7F, 0);
                 if (u == Upgrade.LAMPS) c.showLights(1);
+                if (u.plain() == Upgrade.FURNACE || u == Upgrade.BOILER) c.showFire(8, true, true);
                 if (u == Upgrade.BATTERY) c.showPacks(net.neoforged.neoforge.fluids.FluidStack.EMPTY, 0, 0.8F);
             });
         return switch (id) {

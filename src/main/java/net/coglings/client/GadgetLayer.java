@@ -21,7 +21,7 @@ class GadgetLayer extends RenderLayer<Cogling, CoglingModel> {
     GadgetLayer(RenderLayerParent<Cogling, CoglingModel> parent) { super(parent); }
 
     /** Made to measure for one body. The magnet is worn like a watch, the coil a little above it, the glowing spring behind the back. */
-    private record Fitted(ModelPart magnet, ModelPart coil, ModelPart spring, ModelPart[] heels, ModelPart rod, ModelPart tip, ModelPart[] collars, float hand, float[] palm) {}
+    private record Fitted(ModelPart magnet, ModelPart coil, ModelPart spring, ModelPart steel, ModelPart[] heels, ModelPart rod, ModelPart tip, ModelPart[] collars, float hand, float[] palm) {}
     private static final float TURN = 0.62F;
     /** One crossing of the long arm, folded out, and how wide its bars are. */
     private static final float STEP = 3.1F, BAR = 0.3F;
@@ -57,6 +57,14 @@ class GadgetLayer extends RenderLayer<Cogling, CoglingModel> {
         }
         ModelPart spring = Fit.part(turns);
         spring.setPos(k.x, k.y, k.z);
+        ModelPart.Cube[] plain = new ModelPart.Cube[6]; // a simple one: the same in steel
+        for (int i = 0; i < 3; i++) {
+            float z = 0.25F + i * 0.5F, r = 0.95F, s = r * 0.66F;
+            plain[2 * i] = Wear.box(i == 1 ? Wear.IRON : Wear.STEEL, -r, -s, z, r, s, z + 0.32F);
+            plain[2 * i + 1] = Wear.box(i == 1 ? Wear.IRON : Wear.STEEL, -s, -r, z + 0.01F, s, r, z + 0.31F);
+        }
+        ModelPart steel = Fit.part(plain);
+        steel.setPos(k.x, k.y, k.z);
         // springs behind the heels; on those with wheels, round the axles
         boolean rolls = m.feet().isEmpty();
         java.util.List<Fit.Gear> on = Fit.gears(m);
@@ -111,14 +119,14 @@ class GadgetLayer extends RenderLayer<Cogling, CoglingModel> {
             hand = all[4] - 0.4F;
             palm = new float[] {(all[0] + all[3]) / 2, (all[2] + all[5]) / 2};
         }
-        return new Fitted(magnet, Fit.part(rings), spring, heels, rod, tip, collars, hand, palm);
+        return new Fitted(magnet, Fit.part(rings), spring, steel, heels, rod, tip, collars, hand, palm);
     }
 
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
         CoglingModel m = getParentModel();
-        boolean magnet = c.has(Upgrade.MAGNET), arm = c.has(Upgrade.ARM), hasty = c.has(Upgrade.HASTY), heels = c.has(Upgrade.HEELS), antenna = c.has(Upgrade.ANTENNA), far = c.has(Upgrade.EXTENDO);
-        if (c.isInvisible() || m.covered && !heels || !(magnet || arm || hasty || heels || antenna || far)) return;
+        boolean magnet = c.has(Upgrade.MAGNET), arm = c.has(Upgrade.ARM), hasty = c.has(Upgrade.HASTY), steel = Upgrade.SPRING.isItselfIn(c.upgrades()), heels = c.has(Upgrade.HEELS), antenna = c.has(Upgrade.ANTENNA), far = c.has(Upgrade.EXTENDO);
+        if (c.isInvisible() || m.covered && !heels || !(magnet || arm || hasty || steel || heels || antenna || far)) return;
         Fitted f = fitted.computeIfAbsent(m, GadgetLayer::fit);
         VertexConsumer out = buf.getBuffer(RenderType.entityCutoutNoCull(Wear.SHEET));
         int over = LivingEntityRenderer.getOverlayCoords(c, 0);
@@ -150,11 +158,12 @@ class GadgetLayer extends RenderLayer<Cogling, CoglingModel> {
         if (magnet) f.magnet.render(ms, out, light, over);
         if (arm) f.coil.render(ms, out, light, over);
         ms.popPose();
-        if (!hasty) return;
+        if (!hasty && !steel) return;
         ms.pushPose();
         m.toBody(ms);
         if (c.wearsPack() || c.hasFrame()) ms.translate(0, 0, m.keyOut(c.wearsCrate()) / 16);
-        f.spring.render(ms, out, c.wound() > 0.5F ? net.minecraft.client.renderer.LightTexture.pack(Math.max(10, net.minecraft.client.renderer.LightTexture.block(light)), net.minecraft.client.renderer.LightTexture.sky(light)) : light, over); // glows while it is quick
+        if (steel) f.steel.render(ms, out, light, over);
+        else f.spring.render(ms, out, c.wound() > 0.5F ? net.minecraft.client.renderer.LightTexture.pack(Math.max(10, net.minecraft.client.renderer.LightTexture.block(light)), net.minecraft.client.renderer.LightTexture.sky(light)) : light, over); // glows while it is quick
         ms.popPose();
     }
 

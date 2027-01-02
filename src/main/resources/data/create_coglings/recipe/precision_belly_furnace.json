@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["BPB", " X "], "key": {"B": {"tag": "c:plates/brass"}, "P": {"item": "create:precision_mechanism"}, "X": {"item": "create_coglings:belly_furnace"}}, "result": {"id": "create_coglings:precision_belly_furnace", "count": 1}}

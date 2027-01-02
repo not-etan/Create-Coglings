@@ -133,7 +133,7 @@ public final class Handcar {
     private static void pay(Train t, Carriage car) {
         if (!((Object) car instanceof CarriageAccess a) || a.coglings$away().isEmpty()) return;
         String name = BuiltInRegistries.ENTITY_TYPE.getKey(ModRegistry.COGLING.get()).toString();
-        int cost = t.speed != 0 && t.navigation.destination != null ? 20 * CoglingsConfig.DRIVE_COST.get() : 0, most = CoglingsConfig.spring(false);
+        int cost = t.speed != 0 && t.navigation.destination != null ? 20 * CoglingsConfig.DRIVE_COST.get() : 0, most = CoglingsConfig.spring(0);
         for (CompoundTag x : a.coglings$away().values()) {
             if (!x.getString("id").equals(name)) continue; // there is one seat on it
             if (!CoglingsConfig.DRIVE.get()) {

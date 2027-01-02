@@ -121,30 +121,41 @@ With an upgrade in your hand, a line above the hotbar says whether it fits the C
 
 | Upgrade | Effect | Made of |
 | --- | --- | --- |
-| Precision Mainspring | twice the winding, and a dock fills it in the same time | Precision Mechanism, 4 brass sheets |
+| Mainspring | half as much winding again, and a dock fills it in the same time | 4 iron sheets, andesite alloy |
+| Precision Mainspring | twice the winding, and a dock fills it in the same time | Mainspring, Precision Mechanism, 2 brass sheets |
 | Cargo Frame | 64 items per trip instead of 16 | wooden barrel, 2 brass sheets, 5 andesite alloy |
 | Crank Speedometer | cranks at up to 64 RPM instead of 32 | Speedometer, 3 brass sheets, electron tube |
 | Farsight Lens | works up to 96 blocks away instead of 48, looks 64 blocks far for a dock instead of 32; guards notice monsters from half as far again, and a Spudslinger shoots a third farther | spyglass, polished rose quartz, 2 brass sheets |
 | Quickstep Gears | walks 50% faster, for 25% more winding per second, so 17% less per block | cogwheel, large cogwheel, copper sheet, brass sheet |
 | Flywheel Drive | walks 15% faster each second without a stop, up to 80%; the best legs for ways of 50 blocks and more. Takes the place of Quickstep Gears | flywheel, cogwheel, 2 brass sheets |
-| Hasty Spring | walks and guards 30% faster above half wound, 20% slower below, and goes to a dock sooner. Takes the place of a Precision Mainspring | blaze powder, 2 brass sheets, 2 copper sheets |
+| Hasty Spring | walks and guards 30% faster above half wound, 20% slower below, and goes to a dock sooner. Takes the place of a Mainspring | blaze powder, 2 brass sheets, 2 copper sheets |
 | Throwing Arm | throws 16 items at a time up to 16 blocks, where that is quicker than walking, also across a river | Brass Hand, cogwheel, brass and copper sheets |
 | Spring Heels | leaps over fences and up ledges 3 blocks high, for 20 winding a leap. Take the place of Quickstep Gears or a Flywheel Drive | 2 andesite alloy, 2 slimeballs, 2 iron sheets |
 | Sorting Rack | up to 8 kinds of things on one trip, 32 items in all. Takes the place of a Cargo Frame, which carries more of one kind | 6 planks, 2 brass sheets, chest |
 | Extendo Arms | reach 4 blocks for levers, plants and blocks, also from a seat | Brass Hand, 2 piston extension poles, 2 brass sheets |
 | Crew Toolbox | holds a stack each of four kinds. Mates within 8 blocks take blocks, ammunition or potions from it, and it fills up at marked chests it passes | 2 leather, brass sheet, 2 iron sheets, chest |
 | Ender Pouch | what it gathers, harvests or hauls lands in your Ender Chest | 2 string, brass sheet, 3 leather, Ender Chest |
+| Belly Furnace | smelts what it gathers, harvests or hauls before it goes into the chest: 20 things a minute, 8 to a piece of coal. Right-click with coal to fill it. It leaves cobblestone, stone and logs alone | 5 iron sheets, furnace |
+| Precision Belly Furnace | does the same without coal, for 150 winding each. Takes the place of a Belly Furnace | Belly Furnace, Precision Mechanism, 2 brass sheets |
+| Hand Press | presses nine of a kind into a block before it puts them down, together with those in the chest. Only what can be taken apart again | shaft, 2 andesite alloy, 3 iron sheets |
+| Scrap Hatch | throws away what is on its list when no chest has room for it, instead of waiting. Right-click with a List Filter or Attribute Filter to give it the list. What it throws away is gone for good | wooden trapdoor, barrel, 2 iron sheets |
 | Lamp Belt | puts up torches where a runner's route or a guard's patrol is dark; holds 32 | 3 torches, 2 leather, iron sheet |
 | Magnet Coil | draws in what lies within 4 blocks, if its job has a use for it | iron sheets, copper sheet, redstone |
 | Signal Whistle | calls guards and mechanics from up to 32 blocks away; in your hand it works like a bell | 3 brass sheets, copper sheet, string |
 | Duty Roster | holds a second card, for when there is nothing to do on the first | 2 Punch Cards, Clipboard, brass sheet |
 | Link Antenna | right-click a Redstone Link with it first: all Links with the same two items are on while the Cogling works, or while a Guard fights | electron tube, Redstone Link, brass sheet |
 | Throttle Valve | right-click a Redstone Link with it first: the signal sets its pace, from 30% slower to 60% faster. Also turns a Hand Crank slower or faster, and stops it without a signal | red dye, Fluid Valve, Redstone Link, 2 brass nuggets |
+| Little Boiler | burns coal when its spring is down to 40%, and winds itself with it: 4,800 a piece, as much as four minutes of walking. Right-click with coal to fill it. One that has run down gets up again | fluid pipe, 4 copper sheets, bucket, campfire |
 | Little Water Wheel | winds itself: in the rain as much as walking costs, in or beside flowing water as much as cranking at 32 RPM costs. One that has run down gets up again | 4 planks, 4 wooden slabs, brass sheet |
 | Pocket Lightning Rod | under the open sky it draws lightning from 48 blocks around. That does no harm and winds all your Coglings within 12 blocks | Lightning Rod, brass sheet, leather |
 | Ender Tether | a Cogling that breaks wakes up at its Winding Dock with everything it had, but nearly run down | Precision Mechanism, ender pearl, 2 popped chorus fruit, brass sheet |
 | Sturdy Casing | one more slot, and takes none itself; one fits in each Cogling | on an assembly line: sturdy sheet, then another, a Precision Mechanism, a brass sheet, and a press |
 | Pocket Jukebox | plays records, and each has a mood that helps your Coglings within 12 blocks ([Music](#music)) | jukebox, 2 brass sheets, copper sheet, cogwheel |
+
+**Coal** for a Little Boiler and a Belly Furnace is in the same box, up to 64 pieces of coal or charcoal. It fills up at marked chests it passes, from a mate's Crew Toolbox and from what it carries itself. Shears give the rest back.
+
+**Precision** upgrades are made from the simple one and a Precision Mechanism, and take its place. Each does something the simple one can't.
+
 | Equipment | Effect | Made of |
 | --- | --- | --- |
 | Brass Plating | +6 hearts, +5 armor; every Guard and Spudslinger needs it | 7 brass sheets, iron sheet |
@@ -158,7 +169,7 @@ There is only room for one pack: Tank or Winding. One spring and one kind of leg
 
 However much you combine, gears, springs, music and talents together make a Cogling walk 2.1 times as fast at most (`fastestWalk`), and what they add is paid for in winding. In a traveling party none of it counts.
 
-Good pairs: Link Antenna + Throttle Valve for a crew that runs on Redstone, Little Water Wheel for a cranker beside a stream, Ender Pouch + Magnet Coil for a Sweeper far from home, Throwing Arm + Cargo Frame for deliveries of up to 24 blocks, Flywheel Drive + Cargo Frame for longer ones, Speedometer + Mainspring for a cranker (half the trips to the dock, about 9% more power on average at 32 RPM and 17% at 64), Frame + Gears for a carrier, Lens + Gears for a big farm, Sealed Joints + Brass Plating for a wet and dangerous place (one of them in the slot for equipment).
+Good pairs: Belly Furnace + Hand Press, so that a Miner brings home blocks of iron, Belly Furnace + Little Boiler with one load of coal for both, Magnet Coil + Scrap Hatch for a Sweeper who never stands still, Link Antenna + Throttle Valve for a crew that runs on Redstone, Little Water Wheel for a cranker beside a stream, Ender Pouch + Magnet Coil for a Sweeper far from home, Throwing Arm + Cargo Frame for deliveries of up to 24 blocks, Flywheel Drive + Cargo Frame for longer ones, Speedometer + Mainspring for a cranker (half the trips to the dock, about 9% more power on average at 32 RPM and 17% at 64), Frame + Gears for a carrier, Lens + Gears for a big farm, Sealed Joints + Brass Plating for a wet and dangerous place (one of them in the slot for equipment).
 
 **Winding Pack.** It makes a Mechanic the one who keeps a crew running. When there is nothing else to do it goes to a Winding Dock and fills the pack, then winds everyone around its mark who is down to half a spring, whoever has least left first. They go on working meanwhile; someone who is walking stops for a moment. Crankers need not leave the crank for a dock any more: measured in the game over 20 minutes, four crankers with one mechanic and a dock at 64 RPM were at work 98 to 99.9% of the time, and 86% without the pack.
 - **What it holds:** 48,000 winding, two full springs (`packWinding`). Four crankers at 32 RPM use that up in a little over 2 minutes, so the mechanic is back at the dock regularly, and a Precision Mainspring takes twice as much to fill.
@@ -693,11 +704,11 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 All costs at 0 means they never need winding again.
 
 ## Balance of the defaults
-- Full spring: 24,000 tension (48,000 with a Precision Mainspring). Walking costs 1 per tick, cranking 4 per tick.
+- Full spring: 24,000 tension (36,000 with a Mainspring, 48,000 with a Precision Mainspring). Walking costs 1 per tick, cranking 4 per tick.
 - Dock on rotation: 64 SU at 32 RPM, always drawn, puts 1/4 tension per RPM per tick into the dock's own spring. It hands over 27 per tick, so a full wind takes 45 seconds. A Precision Mainspring takes 54 per tick and is full after the same time.
 - Every speed on the slider keeps one Cogling and its own dock going for good.
 - If the only dock is taken, or someone stands in front of it, a Cogling stops working at 5% and waits with its last bit of spring. A Cogling with a Mechanic card winds it meanwhile.
-- Dock on fuel: 12 tension per burn tick. One coal gives 16 minutes of walking or 4 minutes of cranking.
+- Dock on fuel: 12 tension per burn tick. One coal gives 16 minutes of walking or 4 minutes of cranking. In a Little Boiler, which needs no dock, it gives a quarter of that.
 - Cranking at 32 RPM makes 512 SU, twice what a player makes (`crankOutput`). Measured in the game after paying for the dock: one Cogling averages 380 SU (a Starbuncle Wheel with gold makes 384), but its power pauses for about 37 seconds every 4 minutes. Two sharing one crank give 444 SU with the shaft turning 96% of the time. Two with a crank each and one dock give 822 SU.
 - This is net free power, like Create's water wheels. The price is the build cost: brass, an electron tube and a clock per Cogling, plus the dock (about half of that off an assembly line).
 - Maintenance is not free winding: a gift of 3,000 tension comes out of the mechanic's own spring, and what a Winding Pack gives comes from a dock. It fills at 108 per tick.

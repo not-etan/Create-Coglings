@@ -192,7 +192,7 @@ public abstract class WorkJob {
     /** Begins with this one of its deposits. */
     protected void startWith(WorkPoint p) { nextDeposit = Math.max(0, deposits.indexOf(p)); }
 
-    /** A deposit that would accept at least part of the stack right now, starting after the one used last. Any of them when an Ender Pouch would take it. */
+    /** A deposit that would accept at least part of the stack right now, starting after the one used last. Any of them when an Ender Pouch or a Scrap Hatch would take it. */
     protected WorkPoint findDeposit(ItemStack stack, BlockPos except) {
         BlockPos place = except == null ? null : Hatch.place(c.level(), except);
         ItemPort from = except != null && card.pointAt(except) instanceof WorkPoint s ? c.port(s) : null; // two marks on one storage, say a hatch and the chest behind it, are one place
@@ -202,9 +202,23 @@ public abstract class WorkJob {
             ItemPort port = c.port(p);
             if (port != null && (from == null || !port.store().equals(from.store())) && accepts(port, stack) && wants(p, port, stack) && mail(p, stack) >= 0) return p;
         }
-        if (!deposits.isEmpty() && Pouch.takes(this, stack)) return deposits.get(0);
+        if (!deposits.isEmpty() && (Pouch.takes(this, stack) || ScrapHatch.takes(this, stack))) return deposits.get(0);
         return null;
     }
+
+    /** What it brings is only to be put away somewhere: it gathers things, or is a hauler who takes whatever there is. Not for whoever needs just this for its work, or keeps so many of something in stock. */
+    public boolean onlyGathers() {
+        net.coglings.card.Job j = card.job();
+        boolean gathers = switch (j) { case GATHER, HARVEST, HERD, FISH -> true; case HAUL -> c.trade() == net.coglings.card.Trade.HAULER && !card.sorts(); default -> false; };
+        if (gathers) for (WorkPoint p : deposits) if (p.amount() > 0) return false;
+        return gathers && !deposits.isEmpty();
+    }
+
+    public boolean hasPlaceFor(ItemStack s) { return findDeposit(s, null) != null; }
+
+    /** When it last stood at a chest and waited for what is in its Belly Furnace. */
+    private int atFire = -100;
+    public boolean waitsForFire() { return c.tickCount - atFire < 20; }
 
     /** How many more of this a marked place should get: what is missing to the amount on its mark, or any number if it has none. */
     protected static int missing(WorkPoint p, ItemPort port, ItemStack stack) { return p.amount() == 0 ? Integer.MAX_VALUE : Math.max(0, p.amount() - count(port, stack, p.amount())); }
@@ -298,7 +312,7 @@ public abstract class WorkJob {
     /** Whether what it carries can go anywhere. A deposit that is out of sight gets the benefit of the doubt. */
     public boolean canDeliver() {
         for (WorkPoint p : deposits) if (!usable(p.pos())) return true;
-        for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && choose(s, false) == null && !filled(s)) return false;
+        for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && choose(s, false) == null && !filled(s) && !ScrapHatch.takes(this, s)) return false;
         return true;
     }
 
@@ -336,7 +350,13 @@ public abstract class WorkJob {
 
     protected CoglingStatus deliver() {
         if (!(this instanceof HaulJob) && Mitt.passOn(this)) return CoglingStatus.WORKING;
-        if (Pouch.sends(this)) {
+        boolean smelts = c.firebox().isBusy();
+        if (smelts && c.load().getItems().stream().anyMatch(s -> !s.isEmpty() && Pouch.takes(this, s))) { // it goes away from here
+            atFire = c.tickCount;
+            c.firebox().waits();
+            return CoglingStatus.WORKING;
+        }
+        if (!smelts && Pouch.sends(this)) {
             if (!c.isCarrying()) dropOff = sent = null;
             return CoglingStatus.WORKING;
         }
@@ -351,6 +371,7 @@ public abstract class WorkJob {
                 dropOff = p;
                 tooMany = !counts;
             }
+            if (dropOff == null && (smelts || ScrapHatch.burns(this))) return CoglingStatus.WORKING;
             if (dropOff == null) {
                 retryIn = 20;
                 return unreachableOr(CoglingStatus.BLOCKED);
@@ -370,11 +391,17 @@ public abstract class WorkJob {
             }
             case ARRIVED -> { }
         }
+        if (smelts) {
+            atFire = c.tickCount;
+            c.firebox().waits();
+            return CoglingStatus.WORKING;
+        }
         int atOnce = far ? Slinger.LOAD : Integer.MAX_VALUE;
         ItemPort port = c.port(dropOff);
         boolean moved = false;
         ItemStack gave = ItemStack.EMPTY;
         int before = c.carried();
+        if (port != null) Press.at(this, dropOff, port);
         if (port != null) for (int i = 0; i < c.load().getContainerSize(); i++) {
             ItemStack s = c.load().getItem(i);
             if (s.isEmpty() || holdBack.test(s) || far && !gave.isEmpty() && !ItemStack.isSameItemSameComponents(gave, s) || !accepts(port, s)) continue;

@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" P ", "CBC", "CFC"], "key": {"P": {"item": "create:fluid_pipe"}, "C": {"tag": "c:plates/copper"}, "B": {"item": "minecraft:bucket"}, "F": {"item": "minecraft:campfire"}}, "result": {"id": "create_coglings:little_boiler", "count": 1}}

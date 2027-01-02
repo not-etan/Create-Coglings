@@ -339,6 +339,8 @@ All of these need only Create.
 
 **Sending things back.** The Order Pad's second tab, "Send back", shows what you have with you. Pick items as for an order, and press Send. They stay in your pockets until a Cogling comes for them: a Postie that has the Packager of this stock network marked, no further away than for a delivery. It packs them up, takes them to the Packager, and the Packager puts them into the storage. If there is no room there, you get the package back. If nobody has come after a minute, you are told, and nothing has left your pockets.
 
+**Always on you.** On the Order Pad's fourth tab, "Always", you choose what you never want to run out of, such as 64 torches: up to nine kinds and nine stacks of each. Press Save, and keep the pad with you. When less than half of something is left, a Postie that has the Packager of this stock network marked and has nothing else to do orders what is missing and brings it to you. It only does so while you are as near as for a delivery and have a free slot, so nothing piles up while you are away. What is in the packages you carry counts as well. To end it, take everything off the list and press Save.
+
 **Having something made.** Build a Crafting Kit into a Cogling and give it a Crafter card. Mark the Packager, and then the benches it may use, with one click each:
 - a crafting table
 - a furnace, blast furnace or smoker (further clicks mark it as a place to take from or deliver to)

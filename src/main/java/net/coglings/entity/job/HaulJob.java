@@ -421,6 +421,7 @@ public class HaulJob extends WorkJob {
         ItemStack shown = box.copy();
         c.load().setItem(slot, ItemStack.EMPTY);
         c.loadChanged();
+        net.coglings.order.Stocked.arrived(p, shown);
         give(p, shown);
         if (!p.getInventory().add(box)) p.drop(box, false);
         p.displayClientMessage(Component.translatable("create_coglings.mail.here", c.getDisplayName()), true);
@@ -452,6 +453,7 @@ public class HaulJob extends WorkJob {
             if (c.tickCount % 10 != 0) return null;
             for (WorkPoint p : sources) {
                 if (wish != null || !usable(p.pos()) || !(c.level().getBlockEntity(p.pos()) instanceof PackagerBlockEntity)) continue;
+                net.coglings.order.Stocked.look(c, p.pos(), r -> Mail.isNear(c, r, p.pos()) && !c.travel().isAvoided(r.blockPosition()));
                 wish = Returns.find(c, p.pos(), r -> Mail.isNear(c, r, p.pos()) && !c.travel().isAvoided(r.blockPosition()));
                 if (wish != null) from = p;
             }

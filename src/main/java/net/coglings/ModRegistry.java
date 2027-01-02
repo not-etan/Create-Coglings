@@ -51,6 +51,9 @@ public final class ModRegistry {
     /** The stock network that an Order Pad orders from. */
     public static final Supplier<DataComponentType<java.util.UUID>> NETWORK = COMPONENTS.register("network", () ->
         DataComponentType.<java.util.UUID>builder().persistent(net.minecraft.core.UUIDUtil.CODEC).networkSynchronized(net.minecraft.core.UUIDUtil.STREAM_CODEC).build());
+    /** What whoever carries the pad always wants on them. */
+    public static final Supplier<DataComponentType<java.util.List<net.coglings.order.Stocked.Thing>>> KEEP = COMPONENTS.register("keep", () ->
+        DataComponentType.<java.util.List<net.coglings.order.Stocked.Thing>>builder().persistent(net.coglings.order.Stocked.CODEC).networkSynchronized(net.coglings.order.Stocked.STREAM_CODEC).cacheEncoding().build());
     /** Everything a picked-up Cogling remembers: tension, upgrades, paint and its card. */
     public static final Supplier<DataComponentType<CustomData>> COGLING_DATA = COMPONENTS.register("cogling", () ->
         DataComponentType.<CustomData>builder().persistent(CustomData.CODEC).networkSynchronized(CustomData.STREAM_CODEC).build());

@@ -1,0 +1,1 @@
+{"parent": "create_coglings:first_job", "display": {"icon": {"id": "minecraft:oak_chest_boat"}, "title": {"translate": "advancement.create_coglings.yardmaster"}, "description": {"translate": "advancement.create_coglings.yardmaster.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

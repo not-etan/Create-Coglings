@@ -55,7 +55,7 @@ final class DockVisit {
             wait = 40;
             if (dock == null) dock = find(true);
             if (dock == null) {
-                BlockPos taken = share() < CoglingsConfig.LOW_TENSION.get() ? find(false) : null;
+                BlockPos taken = share() < CoglingsConfig.LOW_TENSION.get() || net.coglings.route.Yards.isExpected(c) ? find(false) : null;
                 if (taken != null && Docks.at(c.level(), taken) instanceof WindingDockBlockEntity be) be.ask();
                 waiting = share() < LAST && c.hasJob() && !c.isPassenger() && !c.isCalledOff() && couldWind();
                 return waiting ? CoglingStatus.WAITING : null;

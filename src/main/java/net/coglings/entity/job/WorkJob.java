@@ -49,7 +49,7 @@ public abstract class WorkJob {
             case HARVEST -> new HarvestJob(c, card);
             case GATHER -> new GatherJob(c, card);
             case OPERATE -> new OperateJob(c, card);
-            case MAINTAIN -> new MaintainJob(c, card);
+            case MAINTAIN -> card.trade() == net.coglings.card.Trade.YARDMASTER ? new YardJob(c, card) : new MaintainJob(c, card);
             case GUARD -> new GuardJob(c, card);
             case HERD -> new HerdJob(c, card);
             case FISH -> new FishJob(c, card);
@@ -171,6 +171,9 @@ public abstract class WorkJob {
 
     /** Whether it is worth a way to bring this there. */
     protected boolean wants(WorkPoint p, ItemPort port, ItemStack stack) { return true; }
+
+    /** Begins with this one of its deposits. */
+    protected void startWith(WorkPoint p) { nextDeposit = Math.max(0, deposits.indexOf(p)); }
 
     /** A deposit that would accept at least part of the stack right now, starting after the one used last. */
     protected WorkPoint findDeposit(ItemStack stack, BlockPos except) {

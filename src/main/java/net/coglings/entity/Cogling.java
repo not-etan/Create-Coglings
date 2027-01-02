@@ -38,6 +38,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -1851,7 +1852,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                     if (isCarrying() && !job.canDeliver()) handOver(player);
                     say(Noise.NEW_JOB);
                     if (workCard().job() == Job.CRANK && workCard().speed() > crankSpeed(workCard())) player.displayClientMessage(Component.translatable("create_coglings.cogling.needs_speedometer", getDisplayName(), crankSpeed(workCard()), Upgrade.SPEEDOMETER.item().getDescription()).withStyle(ChatFormatting.GOLD), true);
-                    else player.displayClientMessage(Component.translatable("create_coglings.cogling.new_job", getDisplayName(), workCard().job().title()).withStyle(ChatFormatting.GREEN), true);
+                    else player.displayClientMessage(Advice.behind(Component.empty().append(Component.translatable("create_coglings.cogling.new_job", getDisplayName(), workCard().job().title()).withStyle(ChatFormatting.GREEN)), Advice.onNewJob(this)), true);
                 }
             }
             return InteractionResult.sidedSuccess(client);
@@ -1972,7 +1973,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 player.causeFoodExhaustion(CoglingsConfig.HAND_EXHAUSTION.get().floatValue());
                 level().broadcastEntityEvent(this, EVENT_KEY);
                 say(tension >= maxTension() ? Noise.WOUND : Noise.WIND);
-                player.displayClientMessage(Component.translatable("create_coglings.cogling.wound", Math.round(wound() * 100)), true);
+                award("wound");
+                MutableComponent trouble = switch (status()) { case UNWOUND, IDLE, WAITING -> null; default -> Advice.on(this); }; // those are what the winding is for
+                player.displayClientMessage(Advice.behind(Component.translatable("create_coglings.cogling.wound", Math.round(wound() * 100)), trouble), true);
             }
         }
         return InteractionResult.sidedSuccess(client);
@@ -1987,7 +1990,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     private void tellStatus(Player p) {
-        p.displayClientMessage(Component.empty().append(status().text()).append(Component.translatable("create_coglings.cogling.status_wound", Math.round(wound() * 100)).withStyle(ChatFormatting.GRAY)), true);
+        MutableComponent said = Component.empty().append(status().text()), advice = Advice.on(this);
+        if (!at().getString().isEmpty() && (status() == CoglingStatus.UNFIT || status() == CoglingStatus.NOTHING || status() == CoglingStatus.STUCK)) said.append(Component.literal(" (").append(at()).append(")").withStyle(ChatFormatting.GRAY)); // that is where it says what is missing
+        p.displayClientMessage(advice != null ? Advice.behind(said, advice) : said.append(Component.translatable("create_coglings.cogling.status_wound", Math.round(wound() * 100)).withStyle(ChatFormatting.GRAY)), true);
     }
 
     // ------------------------------------------------------------------------------------------------ as an item

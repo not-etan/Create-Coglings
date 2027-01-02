@@ -32,6 +32,8 @@ Extra support when present: Jade, JEI, Sable with Create: Aeronautics/Simulated 
 
 **Seeing the marks.** Look at a Cogling with Engineer's Goggles on, and the places it works at light up as they do with the card in hand (display setting `goggleMarks`).
 
+**When a Cogling just stands there.** Right-click it with an empty hand, or look at it with Engineer's Goggles on: it says what is wrong and what would help. Most often it is wound down, a mark is more than 48 blocks away, or the place it delivers to is full.
+
 The card stays with you: it copies its job into the Cogling, so one card can brief any number of them. Sneak + card copies a Cogling's job onto the card.
 
 Controls: sneak + empty hand clears the job, wrench pauses, sneak + wrench picks the Cogling up (also out of a seat, a cart or a ship; one on a Lead is let off it first), dye repaints, andesite alloy repairs.

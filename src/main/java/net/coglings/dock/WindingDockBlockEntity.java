@@ -235,6 +235,9 @@ public class WindingDockBlockEntity extends KineticBlockEntity implements Anchor
     /** How full its own spring is, 0 to 1. */
     public float share() { return (float) (stored / capacity()); }
 
+    /** Seconds for one Cogling's winding from which on goggles say how to speed it up. */
+    private static final int SLOW = 300;
+
     /** What it runs on right now, for goggles and Jade. */
     public Component source() {
         if (turning()) return Component.translatable("create_coglings.dock.on_rotation").withStyle(ChatFormatting.AQUA);
@@ -247,6 +250,12 @@ public class WindingDockBlockEntity extends KineticBlockEntity implements Anchor
         Lang.builder(Coglings.ID).translate("dock.title").style(ChatFormatting.WHITE).forGoggles(tip);
         Lang.builder(Coglings.ID).translate("dock.stored").style(ChatFormatting.GRAY).space().add(CoglingStatus.bar(share()).copy()).forGoggles(tip, 1);
         Lang.builder(Coglings.ID).add(source().copy()).forGoggles(tip, 1);
+        double gain = turning() ? Math.abs(getSpeed()) * CoglingsConfig.DOCK_PER_RPM.get() : getBlockState().getValue(WindingDockBlock.LIT) ? CoglingsConfig.DOCK_FUEL.get() : 0;
+        if (gain > 0) {
+            int takes = (int) Math.min(Math.ceil(CoglingsConfig.spring(false) / gain / 20), 359_999);
+            Lang.builder(Coglings.ID).translate("dock.takes", takes / 60 + ":" + (takes % 60 < 10 ? "0" : "") + takes % 60).style(ChatFormatting.GRAY).forGoggles(tip, 1);
+            if (turning() && takes > SLOW) Lang.builder(Coglings.ID).translate("dock.slow").style(ChatFormatting.YELLOW).forGoggles(tip, 1);
+        }
         ItemStack s = fuel.getStackInSlot(0);
         if (!s.isEmpty()) Lang.builder(Coglings.ID).translate("dock.fuel", s.getHoverName(), s.getCount()).style(ChatFormatting.GRAY).forGoggles(tip, 1);
         super.addToGoggleTooltip(tip, sneaking);

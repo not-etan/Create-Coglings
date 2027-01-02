@@ -1,2 +1,2 @@
-{"parent": "create_coglings:root", "display": {"icon": {"id": "create:analog_lever"}, "title": {"translate": "advancement.create_coglings.taught"}, "description": {"translate": "advancement.create_coglings.taught.desc"}},
+{"parent": "create_coglings:first_job", "display": {"icon": {"id": "create:analog_lever"}, "title": {"translate": "advancement.create_coglings.taught"}, "description": {"translate": "advancement.create_coglings.taught.desc"}},
  "criteria": {"done": {"trigger": "minecraft:impossible"}}}

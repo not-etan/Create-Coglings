@@ -766,12 +766,28 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** What it is called for its work. Null without any. */
     @Nullable public Trade trade() { return Trade.byNumber(entityData.get(TRADE)); }
     public void showTrade(@Nullable Trade t) { entityData.set(TRADE, t == null ? -1 : t.ordinal()); }
-    private void tellTrade() { showTrade(job == null ? isPorter() ? Trade.PORTER : null : tradeNow()); }
+    private void tellTrade() { showTrade(seated() instanceof Trade t ? t : job == null ? isPorter() ? Trade.PORTER : null : tradeNow()); }
+
+    /** What a seat makes of it, with Create's own rules: at the controls of a train that has a schedule, or beside a Stock Ticker. */
+    @Nullable
+    private Trade seated() {
+        if (getVehicle() instanceof com.simibubi.create.content.trains.entity.CarriageContraptionEntity t)
+            return t.hasSchedule() && t.getContraption() instanceof com.simibubi.create.content.trains.entity.CarriageContraption c && c.getSeatOf(getUUID()) instanceof BlockPos seat && c.conductorSeats.containsKey(seat) ? Trade.CONDUCTOR : null;
+        if (getVehicle() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity)
+            for (Direction d : Direction.Plane.HORIZONTAL) for (int up = 0; up < 2; up++)
+                if (level().getBlockState(blockPosition().relative(d).above(up)).getBlock() instanceof com.simibubi.create.content.logistics.stockTicker.StockTickerBlock) return Trade.STOCK_KEEPER;
+        return null;
+    }
+
+    /** Without a card, but not without work. */
+    public net.minecraft.network.chat.MutableComponent doing() {
+        return status() == CoglingStatus.IDLE && trade() instanceof Trade t && !t.hasHat() ? Component.translatable("create_coglings.status.seated") : status().text();
+    }
 
     private Trade tradeNow() {
         WorkCard w = workCard();
         if (job instanceof net.coglings.entity.job.HaulJob h && h.isSteward() && w.trade() != Trade.COOK) return Trade.STEWARD;
-        if (job instanceof net.coglings.entity.job.HaulJob h && h.isCook()) return Trade.COOK;
+        if (job instanceof net.coglings.entity.job.HaulJob h && h.isCook()) return Trade.withKit(w);
         Trade t = Trade.of(w, tool(), Ships.under(this) != null);
         if (t == Trade.DRIVER && (getVehicle() instanceof net.minecraft.world.entity.vehicle.Boat || getVehicle() == null && startsOnWater(w))) return Trade.ROWER;
         return t == Trade.MECHANIC && CoglingsConfig.get(CoglingsConfig.SPONGES) && onHead().is(net.minecraft.world.item.Items.SPONGE) ? Trade.MOPPER : t;
@@ -1418,7 +1434,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public int badge() { return entityData.get(BADGE); }
     public void setBadge(int n) { entityData.set(BADGE, Math.clamp(n, 0, BADGES)); }
     /** The one that is on its head: AUTO for that of its trade. */
-    public Hat shownHat() { return hat() == Hat.AUTO && trade() == null ? Hat.NONE : hat(); }
+    public Hat shownHat() { return hat() == Hat.AUTO && !(trade() instanceof Trade t && t.hasHat()) ? Hat.NONE : hat(); }
     /** Things that sit well on a head. */
     public static final TagKey<net.minecraft.world.item.Item> HEADWEAR = TagKey.create(Registries.ITEM, Coglings.id("worn_on_head"));
     public ItemStack onHead() { return entityData.get(ON_HEAD); }
@@ -2024,7 +2040,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     private void tellStatus(Player p) {
-        p.displayClientMessage(Component.empty().append(status().text()).append(Component.translatable("create_coglings.cogling.status_wound", Math.round(wound() * 100)).withStyle(ChatFormatting.GRAY)), true);
+        p.displayClientMessage(Component.empty().append(doing()).append(Component.translatable("create_coglings.cogling.status_wound", Math.round(wound() * 100)).withStyle(ChatFormatting.GRAY)), true);
     }
 
     // ------------------------------------------------------------------------------------------------ as an item

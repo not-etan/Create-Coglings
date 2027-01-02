@@ -23,16 +23,16 @@ public enum Trade implements StringRepresentable {
     FARMER("farmer", Group.FARM, Job.HARVEST), HERDER("herder", Group.FARM, Job.HERD), ANGLER("angler", Group.FARM, Job.FISH), FORESTER("forester", Group.FARM, Job.HARVEST), REEFKEEPER("reefkeeper", Group.FARM, Job.HARVEST),
     BUILDER("builder", Group.BUILD, Job.MAINTAIN), MINER("miner", Group.BUILD, Job.HARVEST), RELIC_HUNTER("relic_hunter", Group.BUILD, Job.HARVEST),
     MECHANIC("mechanic", Group.UPKEEP, Job.MAINTAIN), SWEEPER("sweeper", Group.UPKEEP, Job.GATHER), LAMPLIGHTER("lamplighter", Group.UPKEEP, Job.MAINTAIN), FIREFIGHTER("firefighter", Group.UPKEEP, Job.MAINTAIN), MOPPER("mopper", Group.UPKEEP, Job.MAINTAIN),
-    STEWARD("steward", Group.SERVE, Job.HAUL), COOK("cook", Group.SERVE, Job.HAUL), MERCHANT("merchant", Group.SERVE, Job.HAUL),
-    DRIVER("driver", Group.TRANSPORT, Job.ROUTE), ROWER("rower", Group.TRANSPORT, Job.ROUTE), CAPTAIN("captain", Group.TRANSPORT, Job.ROUTE), ENGINEER("engineer", Group.TRANSPORT, Job.OPERATE), DECKHAND("deckhand", Group.TRANSPORT, Job.HAUL),
+    STEWARD("steward", Group.SERVE, Job.HAUL), COOK("cook", Group.SERVE, Job.HAUL), MERCHANT("merchant", Group.SERVE, Job.HAUL), STOCK_KEEPER("stock_keeper", Group.SERVE, null),
+    CONDUCTOR("conductor", Group.TRANSPORT, null), DRIVER("driver", Group.TRANSPORT, Job.ROUTE), ROWER("rower", Group.TRANSPORT, Job.ROUTE), CAPTAIN("captain", Group.TRANSPORT, Job.ROUTE), ENGINEER("engineer", Group.TRANSPORT, Job.OPERATE), DECKHAND("deckhand", Group.TRANSPORT, Job.HAUL),
     GUARD("guard", Group.GUARD, Job.GUARD), SPUDSLINGER("spudslinger", Group.GUARD, Job.GUARD), TIDE_WATCHER("tide_watcher", Group.GUARD, Job.MAINTAIN),
     HAULER("hauler", Group.DELIVER, Job.HAUL), POSTIE("postie", Group.DELIVER, Job.HAUL), PORTER("porter", Group.DELIVER, null), RUNNER("runner", Group.DELIVER, Job.ROUTE),
-    OPERATOR("operator", Group.MACHINES, Job.OPERATE), CRANKER("cranker", Group.MACHINES, Job.CRANK), STOKER("stoker", Group.MACHINES, Job.HAUL);
+    OPERATOR("operator", Group.MACHINES, Job.OPERATE), CRANKER("cranker", Group.MACHINES, Job.CRANK), STOKER("stoker", Group.MACHINES, Job.HAUL), CRAFTER("crafter", Group.MACHINES, Job.HAUL);
 
     /** The departments on the card, each with the thing that stands for it. */
     public enum Group {
-        FARM("farm", () -> Items.WHEAT), BUILD("build", () -> Items.BRICKS), UPKEEP("upkeep", AllItems.WRENCH::get), SERVE("serve", () -> Items.BREAD),
-        TRANSPORT("transport", () -> Items.OAK_BOAT), GUARD("guard", () -> Items.IRON_SWORD), DELIVER("deliver", () -> Items.CHEST), MACHINES("machines", AllBlocks.COGWHEEL::get);
+        FARM("farm", () -> Items.WHEAT), BUILD("build", () -> Items.BRICKS), UPKEEP("upkeep", () -> AllItems.WRENCH.get()), SERVE("serve", () -> Items.BREAD),
+        TRANSPORT("transport", () -> Items.OAK_BOAT), GUARD("guard", () -> Items.IRON_SWORD), DELIVER("deliver", () -> Items.CHEST), MACHINES("machines", () -> AllBlocks.COGWHEEL.get());
 
         public final String id;
         private final Supplier<ItemLike> icon;
@@ -44,14 +44,15 @@ public enum Trade implements StringRepresentable {
 
         public MutableComponent title() { return Component.translatable("create_coglings.group." + id); }
         public ItemStack icon() { return new ItemStack(icon.get()); }
-        public List<Trade> trades() { return Stream.of(VALUES).filter(t -> t.group == this).toList(); }
+        /** Those that the card shows. */
+        public List<Trade> trades() { return Stream.of(VALUES).filter(t -> t.group == this && t.isListed()).toList(); }
     }
 
     private static final Trade[] VALUES = values();
     public static final StringRepresentable.EnumCodec<Trade> CODEC = StringRepresentable.fromEnum(Trade::values);
     public final String id;
     public final Group group;
-    /** The job that its card is written for. Null for the one that needs no card. */
+    /** The job that its card is written for. Null for those that need no card. */
     @Nullable public final Job job;
 
     Trade(String id, Group group, @Nullable Job job) {
@@ -71,7 +72,26 @@ public enum Trade implements StringRepresentable {
     /** Those that look after one thing only. A mechanic does all of it. */
     public boolean isSpecialist() { return this == LAMPLIGHTER || this == FIREFIGHTER || this == MOPPER || this == TIDE_WATCHER; }
     /** Those whose cards have to sort. */
-    boolean sorts() { return this == STEWARD || this == COOK || this == POSTIE; }
+    public boolean sorts() { return this == STEWARD || this == COOK || this == POSTIE || this == CRAFTER; }
+
+    /** The card leaves out what follows from the place someone works at, who comes along without a card, and what needs a mod that is not there. */
+    public boolean isListed() {
+        return switch (this) {
+            case PORTER, ENGINEER, DECKHAND -> false;
+            case DRIVER -> net.coglings.route.Cars.areThere();
+            case ROWER -> net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.FERRY);
+            case CAPTAIN -> net.coglings.ships.Ships.exist();
+            default -> true;
+        };
+    }
+
+    /** These two wear a cap of Create's in their seat. */
+    public boolean hasHat() { return this != CONDUCTOR && this != STOCK_KEEPER; }
+
+    /** Whoever has a Crafting Kit cooks in a kitchen and crafts everywhere else, unless the card says which. */
+    public static Trade withKit(WorkCard card) {
+        return card.trade() == COOK || card.trade() != CRAFTER && has(card, PointMode.WORK, "smoker", "cooking_pot", "skillet", "stove", "campfire") ? COOK : CRAFTER;
+    }
 
     /** The one chosen on the card, unless the tool in its hand says more. Without a choice it follows from the marks. */
     public static Trade of(WorkCard card, ItemStack tool, boolean aboard) {

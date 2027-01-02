@@ -9,7 +9,9 @@ Extra support when present: Jade, JEI, Sable with Create: Aeronautics/Simulated 
 2. Wind it: hold right-click with an empty hand, or let it use a **Winding Dock** (shaft from behind, or furnace fuel).
 3. Right-click the air with a **Punch Card** to choose what it should be, right-click blocks to mark them, then right-click the Cogling with the card.
 
-**Choosing.** The card shows eight groups, and in the chosen group one hat for each trade. The text below says what that trade does and what it needs. A card without marks also takes a hint: the first block you click, such as farmland, a log or a Hand Crank, chooses a trade that fits. Anything unusual is behind the button with the three dots.
+**Choosing.** The card shows eight groups, and in the chosen group one hat for each trade. The text below says what that trade does and what it needs. A card without marks also takes a hint: the first block you click, such as farmland, a log or a Hand Crank, chooses a trade that fits. A kind of mark that the trade still lacks is named in red. What is rarely needed is behind the button with the three dots, as a list to tick; the button turns gold when something in it is switched on.
+
+Driver and Captain are only on the card when there is a mod with cars or ships for them.
 
 | Group | Trade | What it does |
 | --- | --- | --- |
@@ -29,20 +31,23 @@ Extra support when present: Jade, JEI, Sable with Create: Aeronautics/Simulated 
 | Serve | Steward | Takes orders at a table and brings food and drink |
 | | Cook | Makes what the steward's guests order |
 | | Merchant | With an emerald in its hand, sells what it carries to villagers |
-| Transport | Driver, Rower | Go from stop to stop along a way you recorded, by car or by boat, with cargo |
+| | Stock Keeper | Sits beside a Stock Ticker and hands out what is in stock. Needs no card |
+| Transport | Conductor | Runs a train by its Schedule. Needs no card |
+| | Driver, Rower | Go from stop to stop along a way you recorded, by car or by boat, with cargo |
 | | Captain | Steers a ship along a recorded way |
-| | Engineer | Sets throttles, burners and valves aboard |
-| | Deckhand | Loads and unloads a ship |
+| | Engineer | An Operator aboard a ship: sets throttles, burners and valves. It is not on the card, because the name comes from where it works |
+| | Deckhand | A Hauler aboard a ship. Not on the card either |
 | Guard | Guard | Fights monsters around a mark with the weapon you hand it (right-click) or its fists, patches itself up with andesite alloy from a marked chest. Needs Brass Plating |
 | | Spudslinger | A guard with a Potato Cannon |
 | | Tide Watcher | Brings air to divers and does nothing else |
 | Deliver | Hauler | Moves items from "take" marks to "deposit" marks. 16 per trip, 64 with a Cargo Frame |
 | | Postie | Brings packages to whoever they are addressed to, and sorts things into the containers that hold them already |
-| | Porter | Without a card, and with a Cargo Frame, comes along with you and carries your things |
+| | Porter | Not on the card: without one, and with a Cargo Frame, comes along with you and carries your things |
 | | Runner | Goes from stop to stop along a way you recorded on foot, with cargo in its arms |
 | Machines | Operator | Puts machines at the settings you showed it, or presses them, on a timer, on a signal, or step by step |
 | | Cranker | Turns a Hand Crank at the speed set on the card: 512 SU at 32 RPM |
 | | Stoker | Keeps burners, furnaces and docks fed |
+| | Crafter | With a Crafting Kit, makes what you order on an [Order Pad](#orders-and-packages) |
 
 Some trades share one kind of job, so a tool still says more: hand a Farmer an axe and it becomes a Forester. Cards written before the groups existed go on working.
 
@@ -50,9 +55,9 @@ Some trades share one kind of job, so a tool still says more: hand a Farmer an a
 
 **Amounts.** Hold a Hauler card, sneak and turn the mouse wheel over a mark. On an orange mark the number is how many of each item the Cogling keeps there: it stops at that number and comes back once a quarter of it is gone. On a blue mark it is how many of each item it leaves behind. Down to nothing again means no limit. A chest with 16 coal beside the furnace, or the last stack of wheat left for the bread: that is what it is for.
 
-**Sorting.** The small drawer button on a Hauler, Postie or Sweeper card. Each item then goes to the marked container that already has some of it, a new kind of item gets an empty container, and only when there is neither does it go wherever there is room.
+**Sorting.** Tick "Sort things" behind the three dots of a Hauler or Sweeper card; Postie, Steward, Cook and Crafter always do it. Each item then goes to the marked container that already has some of it, a new kind of item gets an empty container, and only when there is neither does it go wherever there is room.
 
-**Two corners.** The small square button on a Farmer, Sweeper or Herder card. Instead of a middle and a size you mark two opposite corners, and the area is exactly what lies between them, even long and narrow. A card can hold several such areas, two marks each. Taking off one corner takes off its partner too.
+**Two corners.** Tick "Area between two marks" behind the three dots of a Farmer, Sweeper or Herder card. Instead of a middle and a size you mark two opposite corners, and the area is exactly what lies between them, even long and narrow. A card can hold several such areas, two marks each. Taking off one corner takes off its partner too.
 
 **Seeing the marks.** Look at a Cogling with Engineer's Goggles on, and the places it works at light up as they do with the card in hand (display setting `goggleMarks`).
 
@@ -118,7 +123,7 @@ Good pairs: Speedometer + Mainspring for a cranker (half the trips to the dock, 
 **What you can see.** Upgrades show on the body. A pack is a pair of cylinders on its back, with the winding key between them (on top of the shell of a Scuttler): the tank shows its fluid and how full it is, the Winding Pack shows two steel springs, which are pressed together as they are wound. The Cargo Frame is an open crate on its back with the load looking out, covered with a cloth while it is empty. The Speedometer is worn on the right wrist, the Lens over the right eye. Under a low ceiling a Cogling ducks, so its hat fits through where it does. With a Duty Roster, the card that waits for its turn sticks out of a belt pocket, with a stripe in the colour of its job. A Pocket Jukebox is a little box with a brass horn, and its record turns while it plays.
 
 ## Two jobs and service pins
-**Spare-time job.** Press the small card button at the bottom right of a Punch Card to make it a spare-time card, and give it to a Cogling with a Duty Roster that already has a first card. When there has been nothing to do on the first for 5 seconds, it turns to the second. It comes back when the first card's signal comes on, when a guard sees a monster, when a machine is due, and otherwise every 30 seconds to have a look. What it has in its arms is put away and taken out again with the card it belongs to, and a guard who also herds has a tool for each job. The two jobs must lie within its range of each other (48 blocks). If both cards carry fluids, it stays at one until its tank is empty, because it has only one tank. A sneaking, empty hand clears the spare-time card first. A Route can't be combined with another job.
+**Spare-time job.** Tick "Only in spare time" behind the three dots of a Punch Card, and give it to a Cogling with a Duty Roster that already has a first card. When there has been nothing to do on the first for 5 seconds, it turns to the second. It comes back when the first card's signal comes on, when a guard sees a monster, when a machine is due, and otherwise every 30 seconds to have a look. What it has in its arms is put away and taken out again with the card it belongs to, and a guard who also herds has a tool for each job. The two jobs must lie within its range of each other (48 blocks). If both cards carry fluids, it stays at one until its tank is empty, because it has only one tank. A sneaking, empty hand clears the spare-time card first. A Route can't be combined with another job.
 
 **Service record.** Each Cogling counts what it has done in each job, also when you carry it around as an item. Pins on an enamel plate show it, on its chest or on the sides of a shell, in iron, gold or diamond (say 1,000, 10,000 and 100,000 items hauled); it wears its best three. Sneak while you look at it with goggles to read the record. Pins change nothing about its work.
 
@@ -210,7 +215,7 @@ All of these need only Create.
 
 **Sending things back.** The Order Pad's second tab, "Send back", shows what you have with you. Pick items as for an order, and press Send. They stay in your pockets until a Cogling comes for them: a Postie that has the Packager of this stock network marked, no further away than for a delivery. It packs them up, takes them to the Packager, and the Packager puts them into the storage. If there is no room there, you get the package back. If nobody has come after a minute, you are told, and nothing has left your pockets.
 
-**Having something made.** Build a Crafting Kit into a Cogling and give it a Postie card. Mark the Packager, and then the benches it may use, with one click each:
+**Having something made.** Build a Crafting Kit into a Cogling and give it a Crafter card. Mark the Packager, and then the benches it may use, with one click each:
 - a crafting table
 - a furnace, blast furnace or smoker (further clicks mark it as a place to take from or deliver to)
 - a Depot with a turning Mechanical Press above it
@@ -241,7 +246,7 @@ Sneak-click a redstone source or gauge with the card. Most trades then only work
 - **Teach:** set the machine by hand, click it with an Operator card, and the card holds that setting. Change it and click again for a second one. The same click again removes the mark.
 - **Known controls:** levers, Analog Levers and lookalikes, doors, valve handles, clutches, every Create number box, Simulated's Throttle Lever and Steering Wheel, Dash Panels, Deep Seas' Command Sub, High Seas' Boat Engine (keys held at the tiller, speed limit, on and off), walkers' Pilot Controls, engine controllers, train switches, Linked Typewriters and Linked Controllers on a lectern (which keys are held).
 - **Any other block:** if your own click just changed its state (a repeater's delay, a comparator's mode), the card remembers that state. Blocks that only react to a click are pressed, at the spot where you clicked; plain blocks are refused.
-- **One machine at a time:** the small button on the card. Machines are set in the order you marked them, with a pause between. A signal marked among them is a step that waits. When the orders end, everything is set back in reverse.
+- **One machine at a time:** a choice behind the three dots, once the card watches a signal. Machines are set in the order you marked them, with a pause between. A signal marked among them is a step that waits. When the orders end, everything is set back in reverse.
 - **Crew:** Coglings with copies of one card share its machines and orders. One that only waits at a machine gives way to a Cogling with another card.
 - **Seat:** mark a Create seat (one per card) for a fixed post; it works what it reaches from there. Or lead a Cogling to a seat with a Lead: there it stays until it gets a card or a tap with a wrench.
 - **Roll call:** sneak while ringing (with empty hands) and they line up in front of you, salute and report in the chat what is wrong, who stayed behind and who is low on winding. After `rollCallSeconds` (15), or at the next ring, they go back to what they did. Whoever is seated, driving, holding on in a storm, paused, run down or on a Lead stays put. Take a Create Clipboard in your hand while they line up, and the report is written on it instead, as a list to tick off, behind what is on it already.

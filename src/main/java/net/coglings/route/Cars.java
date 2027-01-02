@@ -44,7 +44,9 @@ public final class Cars {
     /** Rafts and the boats of other mods are boats, too, as long as they are built on the game's own. */
     public static boolean isBoat(@Nullable Entity e) { return e instanceof net.minecraft.world.entity.vehicle.Boat && e.isAlive() && net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.FERRY); }
     public static boolean isCar(@Nullable Entity e) { return e != null && e.isAlive() && (isBoat(e) || isAutomobile(e)); }
-    public static boolean exist() { return net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.FERRY) || !broken && ModList.get().isLoaded("automobility"); }
+    public static boolean exist() { return net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.FERRY) || areThere(); }
+    /** Real cars, not boats. */
+    public static boolean areThere() { return !broken && ModList.get() != null && ModList.get().isLoaded("automobility"); }
 
     /** On the car itself: whose Cogling drives it. */
     public static final String DRIVER = "create_coglings:driver";

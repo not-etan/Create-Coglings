@@ -2,10 +2,12 @@
 
 ## Unreleased
 - Trades: a Cogling is called by what it does, such as Forester, Spudslinger, Postie or Captain, in the goggles, Jade, the Crew Ledger and the roll call. Jobs and cards work as before
-- A hat for each of the 28 trades, worn from the start. Dye colors the trim of most of them, and the Operator's lamps show whether it is at work. A hat you chose stays. "No hat" has to be chosen once more on Coglings from before this version
 - Build your own look: 30 heads, 30 torsos, 30 legs and 30 arms to mix on the Brush's screen, and 21 sets to start from. Each part takes its own dye and one of eight metals, or Sync colors keeps the whole Cogling in step
 - Six new ready-made looks: Hefter, Hoop, Night Owl, Bear, Minecart and Bearing. Apprentice, Kettle and Mantel are no longer offered, but Coglings that have one of them keep it
-- The Punch Card shows eight groups (Farm, Build & Dig, Upkeep, Serve, Transport, Guard, Deliver, Machines) and in each a hat for every trade. The text below says what that trade does and needs. Rare switches are behind a button with three dots. Cards you already have work as before
+- A hat for each trade, worn from the start. Dye colors the trim of most of them, and the Operator's lamps show whether it is at work. A hat you chose stays. "No hat" has to be chosen once more on Coglings from before this version
+- The Punch Card shows eight groups (Farm, Build & Dig, Upkeep, Serve, Transport, Guard, Deliver, Machines) and in each a hat for every trade. The text below says what that trade does and needs. Rare choices are a list to tick behind three dots, and a kind of mark that is still missing is named in red. Cards you already have work as before
+- New on the lists: Crafter (makes what you order on an Order Pad; the Cook keeps to the kitchen), and two that need no card, Conductor and Stock Keeper, with how to get one. Driver and Captain only show when there are cars or ships
+- On the day it was built a Cogling with a job keeps its work hat. Only those without one put on the party hat
 - The first block you click with an empty card chooses a fitting trade
 - Lamplighter, Firefighter, Mopper and Tide Watcher can be chosen by themselves and then do nothing else. A Mechanic still does it all
 - Order Pad: links to one of Create's stock networks, shows what is in stock from anywhere, and sends for it
@@ -19,7 +21,7 @@
 - Areas between two corners for Harvest, Gather and Herd, as a second way next to a middle and a size
 - Engineer's Goggles light up the marks of the Cogling you look at. Display setting: `goggleMarks`
 - With `ownerOnly`, players on the owner's scoreboard team may use a Cogling or a Job Board too
-- Rounds: the Route job now works with only Create installed. A Cogling walks a way you recorded on foot, stop after stop, and carries cargo between the chests marked at the stops. With Automobility a button on the card says whether such a way is walked or driven
+- Rounds: the Route job now works with only Create installed. A Cogling walks a way you recorded on foot, stop after stop, and carries cargo between the chests marked at the stops. The trade says how: Runner on foot, Rower by boat, Driver by car
 - Forester: a Harvest Cogling with an axe fells whole trees around its mark, brings in the wood and plants a sapling where each stood. Log walls and trees without grown leaves are left alone
 - A Cogling wears a flower, a flower pot, a pumpkin, a cake and other small things on its head when handed one (item tag `worn_on_head`). Small things stand on its own cap, and a bucket is worn upside down like a helmet
 - On a few days in December and October, Coglings without a hat of their own turn up in season

@@ -528,6 +528,7 @@
   "create_coglings.goggles.needs_brush" : "Would brush here with empty hands and a brush from its chest",
   "create_coglings.goggles.way_blocked" : "Finds no way along its route",
   "create_coglings.goggles.world_ends" : "Waiting where the loaded world ends",
+  "create_coglings.goggles.scraps" : "Taking apart: %s",
   "create_coglings.goggles.needs_anvil" : "No Anvil at its green mark",
   "create_coglings.goggles.mends" : "Mending: %s",
   "create_coglings.goggles.mends_for" : "Mending %s for %s",

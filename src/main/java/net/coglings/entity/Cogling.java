@@ -233,7 +233,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     /** How many times as fast as a plain one it walks. */
-    double haste() { return (has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1) * (knows(Talent.BRISK) ? 1.15 : 1); }
+    double haste() { return (has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1) * (knows(Talent.BRISK) ? 1.15 : 1) * (is(Specialty.RACING_CRANK) && !party.isIn() ? 1.5 : 1); }
 
     private void fit(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> what, double value) {
         var a = getAttribute(what);

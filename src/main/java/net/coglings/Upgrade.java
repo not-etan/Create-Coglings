@@ -26,6 +26,7 @@ public enum Upgrade {
     BULWARK("bulwark"), RAM_PLATE("ram_plate"), WHIRLIGIG("whirligig"), LONG_BARREL("long_barrel"), WIDE_BARREL("wide_barrel"), GLUE_POT("glue_pot"),
     // farm, build and dig
     // upkeep and machines
+    PANTOGRAPH("pantograph"), SIGNAL_BOOK("signal_book"), LOAD_GAUGE("load_gauge"), RACING_CRANK("racing_crank"), FLYWHEEL_HUB("flywheel_hub"), FIRE_TONGS("fire_tongs"), THERMOMETER("thermometer"), TALLY_BOARD("tally_board"), BLUEPRINT_ROLL("blueprint_roll"),
     // deliver and serve
     // transport
     ;

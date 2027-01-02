@@ -29,6 +29,12 @@ public enum Talent {
     THICK_GLUE(() -> Items.HONEY_BOTTLE), EASY_TARGET(() -> Items.TARGET), SPLASH(() -> Items.SLIME_BLOCK),
     // farm, build and dig
     // upkeep and machines
+    FILTER_COPY(() -> AllItems.FILTER.get()), LAST_TOUCH(() -> Items.LEVER), ALL_AT_ONCE(() -> AllBlocks.ROTATION_SPEED_CONTROLLER.get()),
+    FIRST_TO_LAST(() -> Items.COMPARATOR), GOOD_MEMORY(() -> Items.REDSTONE_TORCH), LONG_ARM(() -> AllItems.EXTENDO_GRIP.get()),
+    FORESIGHT(() -> AllItems.GOGGLES.get()), QUICK_BACK(() -> Items.CLOCK), JUST_ENOUGH(() -> AllBlocks.STRESSOMETER.get()),
+    LAST_DROP(() -> Items.HONEY_BOTTLE), QUICK_SIP(() -> Items.GLASS_BOTTLE), HAND_OVER(() -> AllBlocks.HAND_CRANK.get()), HEAVY_WHEEL(() -> Items.IRON_BLOCK), LONG_SWING(() -> AllBlocks.FLYWHEEL.get()),
+    BIG_BATCH(() -> Items.RAW_IRON_BLOCK), HOT_HANDS(() -> Items.IRON_INGOT), CHARCOAL(() -> Items.CHARCOAL), LEFTOVERS(() -> Items.STICK), GOOD_AIM(() -> Items.COAL), STEAM_SENSE(() -> AllBlocks.STEAM_ENGINE.get()),
+    ON_THE_DOT(() -> Items.TARGET), KEEPS_SOME(() -> Items.BARREL), PACKS_BLOCKS(() -> Items.COAL_BLOCK), THINKS_AHEAD(() -> Items.BOOKSHELF), HAND_DELIVERY(() -> AllBlocks.CARDBOARD_BLOCK.get()),
     // deliver and serve
     // transport
     ;

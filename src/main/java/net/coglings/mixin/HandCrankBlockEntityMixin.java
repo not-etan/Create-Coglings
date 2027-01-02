@@ -26,6 +26,9 @@ public abstract class HandCrankBlockEntityMixin extends GeneratingKineticBlockEn
     /** How fast a Cogling is turning it, 0 while none does. Saved and sent along, so that the shaft adds up again after a restart and goggles show what is really made. */
     @Unique private int coglings$rpm;
 
+    /** Server only: ticks for which it still turns by itself, paid for by the Cogling that has just left. */
+    @Unique private int coglings$swing;
+
     private HandCrankBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
@@ -47,9 +50,36 @@ public abstract class HandCrankBlockEntityMixin extends GeneratingKineticBlockEn
     @Override
     public void coglings$setWorked(int rpm) {
         coglings$worked = 10;
+        coglings$swing = 0;
         if (coglings$rpm == rpm) return;
         coglings$rpm = rpm;
         if (level != null && !level.isClientSide && inUse > 0) updateGeneratedRotation(); // taking over from a player mid-turn, or another speed
+    }
+
+    @Override
+    public void coglings$swing(int ticks) {
+        if (coglings$rpm <= 0 || inUse <= 0) return;
+        coglings$swing = ticks;
+        setChanged();
+    }
+
+    @Override public int coglings$swinging() { return coglings$swing; }
+
+    /** A player has the handle now. Coglings say so before they push. */
+    @Inject(method = "turn", at = @At("HEAD"))
+    private void coglings$taken(boolean back, CallbackInfo ci) { coglings$swing = 0; }
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void coglings$turnOn(CallbackInfo ci) {
+        if (coglings$swing <= 0 || level == null || level.isClientSide) return;
+        if (coglings$rpm <= 0 || inUse <= 0 || level.hasNeighborSignal(worldPosition)) {
+            coglings$swing = 0;
+            inUse = Math.min(inUse, 1);
+            return;
+        }
+        coglings$swing--;
+        inUse = Math.max(inUse, 3);
+        coglings$worked = Math.max(coglings$worked, 3);
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
@@ -72,11 +102,13 @@ public abstract class HandCrankBlockEntityMixin extends GeneratingKineticBlockEn
     @Inject(method = "write", at = @At("TAIL"))
     private void coglings$write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci) {
         if (coglings$rpm > 0) tag.putInt("CoglingSpeed", coglings$rpm);
+        if (coglings$swing > 0 && !clientPacket) tag.putInt("CoglingSwing", coglings$swing);
     }
 
     @Inject(method = "read", at = @At("TAIL"))
     private void coglings$read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci) {
         coglings$rpm = Math.clamp(tag.getInt("CoglingSpeed"), 0, WorkCard.MAX_SPEED);
         coglings$worked = coglings$rpm > 0 ? 10 : 0;
+        if (!clientPacket) coglings$swing = Math.clamp(tag.getInt("CoglingSwing"), 0, 20 * 600);
     }
 }

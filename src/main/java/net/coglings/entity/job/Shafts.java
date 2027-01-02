@@ -17,7 +17,7 @@ record Shafts(float capacity, float stress, boolean still) {
         if (!(level.getBlockEntity(pos) instanceof KineticBlockEntity be) || !be.hasNetwork()) return null;
         KineticNetwork n = be.getOrCreateNetwork();
         if (n == null) return null;
-        return new Shafts(n.calculateCapacity() - (without == null ? 0 : n.getActualCapacityOf(without)), n.calculateStress(), be.isOverStressed());
+        return new Shafts(n.calculateCapacity() - (without == null || !n.sources.containsKey(without) ? 0 : n.getActualCapacityOf(without)), n.calculateStress(), be.isOverStressed());
     }
 
     boolean isOver(float share) { return stress > capacity * share + 0.01F; }

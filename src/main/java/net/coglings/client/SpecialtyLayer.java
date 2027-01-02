@@ -19,7 +19,7 @@ class SpecialtyLayer extends RenderLayer<Cogling, CoglingModel> {
     static {
         GuardWear.add(ALL);
         // farm, build and dig
-        // upkeep and machines
+        MachineWear.add(ALL);
         // deliver and serve
         // transport
     }

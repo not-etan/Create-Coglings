@@ -58,7 +58,7 @@ final class PaveJob extends WorkJob {
     /** Natural ground, the only thing that it takes away. */
     private static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, Coglings.id("paver_ground"));
     private static final TagKey<Item> LAMPS = TagKey.create(Registries.ITEM, Coglings.id("paver_lamps"));
-    private static final int STRETCH = 12, FLIGHT = 10, PAUSE = 4, HOP = 12, FAR = 20, AGAIN = 600, KINDS_EVERY = 200, SHUN = 1200, WAIT = 100;
+    private static final int STRETCH = 12, FLIGHT = 10, PAUSE = 4, HOP = 12, FAR = 20, AGAIN = 600, KINDS_EVERY = 200, SHUN = 1200, WAIT = 100, REFUSED = 3, NOT_OURS = 12_000;
     private static final double REACH = 4, PACE = 0.12;
 
     /** @param k how many blocks from the beginning the middle of the road is that it belongs to, @param off how far from there it is */
@@ -76,6 +76,9 @@ final class PaveJob extends WorkJob {
     private final Supply supply;
     private final FilterItemStack filter;
     private final Map<BlockPos, Long> shunned = new HashMap<>();
+    /** Chunks where a land claim said no a few times, and until when it asks no more there. Or it would walk up and down in them for good, a minute after the first no. */
+    private final Map<Long, Long> closed = new HashMap<>();
+    private final Map<Long, Integer> refusals = new HashMap<>();
     private final Map<Integer, Bed> beds = new HashMap<>();
     /** What there is in the inventories: to pave with, for bridges, and for lamps. */
     private final List<Item> paving = new ArrayList<>(), planks = new ArrayList<>(), lamps = new ArrayList<>(), posts = new ArrayList<>();
@@ -175,6 +178,7 @@ final class PaveJob extends WorkJob {
     private CoglingStatus choose(ServerLevel level) {
         if (stretch >= stretches()) stretch = 0;
         shunned.values().removeIf(t -> t < level.getGameTime());
+        closed.values().removeIf(t -> t < level.getGameTime());
         beds.clear();
         double from = stretch * STRETCH, to = Math.min(track.length(), from + STRETCH);
         if (!ticking(BlockPos.containing(track.at(from))) || !ticking(BlockPos.containing(track.at(to)))) { // nobody has been near there: it can go and see
@@ -274,7 +278,7 @@ final class PaveJob extends WorkJob {
         int k = (int) Math.round(cell.k);
         Bed bed = bed(level, k);
         BlockPos at = new BlockPos(cell.x, bed.y, cell.z), over = at.above();
-        if (shunned.containsKey(at) || shunned.containsKey(over)) {
+        if (shunned.containsKey(at) || shunned.containsKey(over) || isClosed(at)) {
             left = true;
             return null;
         }
@@ -323,7 +327,7 @@ final class PaveJob extends WorkJob {
                     if (isLit(level, p)) return null;
                     if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) continue;
                     boolean post = level.getBlockState(p).is(BlockTags.FENCES) && level.getBlockState(p.above()).canBeReplaced();
-                    if (!post && (!level.getBlockState(p).canBeReplaced() || !level.getBlockState(p).getFluidState().isEmpty() || !level.getBlockState(p.above()).isAir()) || shunned.containsKey(p) || shunned.containsKey(p.above())) break;
+                    if (!post && (!level.getBlockState(p).canBeReplaced() || !level.getBlockState(p).getFluidState().isEmpty() || !level.getBlockState(p.above()).isAir()) || shunned.containsKey(p) || shunned.containsKey(p.above()) || isClosed(p)) break;
                     if (post) return p;
                     if (best == null) best = p;
                     break;
@@ -487,7 +491,7 @@ final class PaveJob extends WorkJob {
             case FAILED -> { return give(t, level); }
             case ARRIVED -> { }
         }
-        if (!level.mayInteract(c.hands(), t.at)) return give(t, level);
+        if (!level.mayInteract(c.hands(), t.at)) return refused(t, level);
         if (t.act == Act.DIG) c.act(t.at);
         else {
             laying = new ItemStack(item);
@@ -495,6 +499,18 @@ final class PaveJob extends WorkJob {
         }
         flight = t.act == Act.DIG ? 5 : FLIGHT;
         return CoglingStatus.WORKING;
+    }
+
+    private boolean isClosed(BlockPos p) { return closed.containsKey(net.minecraft.world.level.ChunkPos.asLong(p)); }
+
+    /** Someone else's land. Claims go by chunks, so after a few times it leaves the whole chunk alone. */
+    private CoglingStatus refused(Todo t, ServerLevel level) {
+        long chunk = net.minecraft.world.level.ChunkPos.asLong(t.at);
+        if (refusals.merge(chunk, 1, Integer::sum) >= REFUSED) {
+            refusals.remove(chunk);
+            closed.put(chunk, level.getGameTime() + NOT_OURS);
+        }
+        return give(t, level);
     }
 
     /** Not this one, for the time being. */
@@ -521,7 +537,7 @@ final class PaveJob extends WorkJob {
             List<ItemStack> drops = new ArrayList<>();
             BlockHelper.destroyBlockAs(level, p, c.hands(), new ItemStack(Items.IRON_PICKAXE), 1, drops::add);
             if (level.getBlockState(p) == was) { // a protection mod said no
-                give(t, level);
+                refused(t, level);
                 return;
             }
             if (t.act != Act.DIG) supply.use(s -> s.is(item), 1);
@@ -546,7 +562,7 @@ final class PaveJob extends WorkJob {
             before.restore(Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
             level.restoringBlockSnapshots = false;
             if (takes) c.pickUp(new ItemStack(item));
-            give(t, level);
+            refused(t, level);
             return;
         }
         if (!takes) supply.use(s -> s.is(item), 1);

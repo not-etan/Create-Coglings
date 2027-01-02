@@ -28,10 +28,27 @@ public class HandbookItem extends Item {
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
 
-    /** Whoever gets their first Cogling gets the book with it, once: an advancement is only earned once. */
+    private static final String GIVEN = "create_coglings:handbook";
+
+    /** Whoever gets their first Cogling gets the book with it. */
     public static void given(AdvancementEvent.AdvancementEarnEvent e) {
-        if (!e.getAdvancement().id().equals(Coglings.id("root")) || !CoglingsConfig.get(CoglingsConfig.GIVE_HANDBOOK)) return;
+        if (!e.getAdvancement().id().equals(Coglings.id("root"))) return;
+        give(e.getEntity());
+    }
+
+    /** One book for each player, whichever way they come by their first Cogling. Not into the hand: with that empty they wind it. */
+    static void give(Player p) {
+        var kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        if (kept.getBoolean(GIVEN) || !CoglingsConfig.get(CoglingsConfig.GIVE_HANDBOOK)) return;
+        kept.putBoolean(GIVEN, true);
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
         ItemStack book = new ItemStack(ModRegistry.HANDBOOK.get());
-        if (!e.getEntity().getInventory().contains(book)) e.getEntity().getInventory().placeItemBackInInventory(book);
+        var bag = p.getInventory();
+        for (int i = 0; i < bag.items.size(); i++)
+            if (i != bag.selected && bag.items.get(i).isEmpty()) {
+                bag.setItem(i, book);
+                return;
+            }
+        bag.placeItemBackInInventory(book);
     }
 }

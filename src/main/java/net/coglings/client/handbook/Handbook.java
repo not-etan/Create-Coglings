@@ -196,9 +196,8 @@ public final class Handbook {
         trades(Chapter.SERVE, Trade.STEWARD, Trade.COOK, Trade.MERCHANT);
         add(Chapter.SERVE, "stock_keeper").icon(AllBlocks.STOCK_TICKER.get()).needs(AllBlocks.STOCK_TICKER.get(), AllBlocks.SEATS.get(DyeColor.RED).get(), Items.LEAD).ponder("seats");
 
-        boolean ships = ModList.get().isLoaded("sable");
         for (Upgrade u : new Upgrade[] {Upgrade.MAINSPRING, Upgrade.GEARS, Upgrade.LENS, Upgrade.SEALS, Upgrade.PLATING, Upgrade.SOLES, Upgrade.FRAME, Upgrade.SPEEDOMETER, Upgrade.TANK, Upgrade.BATTERY, Upgrade.KIT, Upgrade.ROSTER, Upgrade.WHISTLE, Upgrade.JUKEBOX}) {
-            if (u == Upgrade.SOLES && !ships) continue;
+            if (!u.isOfUse()) continue;
             add(Chapter.UPGRADES, u.id).icon(u.item()).recipe(u.id).upgrade = u;
         }
 

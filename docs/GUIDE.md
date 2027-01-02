@@ -4,6 +4,17 @@ Small wind-up brass workers for Create (Minecraft 1.21.1, NeoForge, Create 6.0.1
 Works on its own with Create. Needed on the server and by every player.
 Extra support when present: Jade, JEI, Sable with Create: Aeronautics/Simulated (moving ships), Deep Seas (submarines), High Seas (boat engines), Let It Walk (walkers), Dash Panels, Automobility, TFMG, Create: New Age, Steam 'n' Rails, FTB Quests. Other mods' machines work through their levers, buttons, number boxes and block states without special support.
 
+## The Cogling Handbook
+
+You get one with your first Cogling; a lost one is made from a book and a cogwheel. It explains everything below in short steps with pictures, so read that first and come here for the numbers.
+
+- Right-click to open it where you left off. Type on its first page to search.
+- Right-click a Cogling with it: it opens at the trouble that one is in, or at its trade.
+- The question mark on a Punch Card opens it at the chosen job. Close it, and you are back at the card.
+- "Watch it" plays the Ponder scene. "Read more" has the finer points. The third tab is [My crew](#big-crews-the-job-board-and-my-crew).
+- Pages about Driver, Captain, Engineer, Deckhand and Grip Soles are there only with the mods they need.
+- Setting: `giveHandbook` (on).
+
 ## How it works
 1. Craft a **Cogling** and place it. It starts wound down.
 2. Wind it: hold right-click with an empty hand, or let it use a **Winding Dock** (shaft from behind, or furnace fuel).
@@ -37,6 +48,8 @@ Extra support when present: Jade, JEI, Sable with Create: Aeronautics/Simulated 
 The card stays with you: it copies its job into the Cogling, so one card can brief any number of them. Sneak + card copies a Cogling's job onto the card.
 
 Controls: sneak + empty hand clears the job, wrench pauses, sneak + wrench picks the Cogling up (also out of a seat, a cart or a ship; one on a Lead is let off it first), dye repaints, andesite alloy repairs.
+
+**A Cogling before you have brass.** About half of all abandoned mineshafts have one sitting in them, run down and dented, with a lantern beside it. It is yours as soon as you touch it, and you get the Punch Card it still had. Wind it with an empty hand and mend it with andesite alloy. Nothing can harm it until it is found. Only in parts of the world that are new since this version. Setting: `lostCoglings`.
 
 ## Cranking speed
 A slider on the card goes from 8 to 64 RPM in steps of 8 (drag, click, mouse wheel or arrow keys). Up to 32 any Cogling can do it, above that it needs a **Crank Speedometer**; without one it turns at 32.
@@ -73,7 +86,7 @@ Right-click a Cogling with an upgrade to build it in. It has three slots (`slots
 | Brass Plating | +6 hearts, +5 armor; needed for guards | 7 brass sheets, iron sheet |
 | Tank Pack | carries fluids on Haul jobs: 12 buckets of one kind | Fluid Tank, 2 copper sheets, 2 leather |
 | Winding Pack | for the Maintenance job: holds 48,000 winding from a dock and winds others with it where they work, about four of them from half to full | copper ingot, zinc ingot, 4 brass sheets, block of redstone, electron tube |
-| Grip Soles | holds on to a deck tilted up to 70 degrees and works what it reaches from there; no knockback | 2 leather, 2 slimeballs, copper sheet |
+| Grip Soles (only with Sable) | holds on to a deck tilted up to 70 degrees and works what it reaches from there; no knockback | 2 leather, 2 slimeballs, copper sheet |
 | Sealed Joints | swims, up and down as well, as fast as it walks; works at marks in open water; no current moves it | 4 dried kelp, 2 copper sheets, slimeball |
 | Signal Whistle | calls guards and mechanics from up to 32 blocks away; in your hand it works like a bell | 3 brass sheets, copper sheet, string |
 | Duty Roster | holds a second card, for when there is nothing to do on the first | 2 Punch Cards, Clipboard, brass sheet |
@@ -228,24 +241,24 @@ Sneak-click a redstone source or gauge with the card. Haul, Crank, Harvest, Gath
 - A player holding the wheel, throttle or keys comes first.
 - Cost: 10 tension per action, 4 per tick while a wheel or valve turns, 1 per tick for a held key. Waiting and watching are free.
 
-## Big crews: the Job Board and the Crew Ledger
-**Job Board.** A board for up to six Punch Cards (three wooden slabs over slab, card, slab, over two andesite alloy). Right-click it with a card to pin it. Any of your Coglings that stands within 24 blocks (`boardRange`) with no job, nothing in its arms and some spring left takes a card by itself, the nearest first. The card stays on the board and the Cogling works from a copy, so work belongs to the place: hand that Cogling another card, pick it up or lose it, and the next free one takes over. Right-click the board with an empty hand to see the cards and set how many hands each one asks for, one to eight. Fewer hands, and the last to come is let go; take the card down, and all who worked on it are free within a few seconds and put down what they carried. Goggles show how many are at work on each card.
+## Big crews: the Job Board and My crew
+**Job Board.** A board for up to six Punch Cards (three wooden slabs over slab, card, slab, over two andesite alloy). Right-click it with a card to pin it. Any of your Coglings that stands within 24 blocks (`boardRange`) with no job, nothing in its arms and some spring left takes a card by itself, the nearest first. The card stays on the board and the Cogling works from a copy, so work belongs to the place: hand that Cogling another card, pick it up or lose it, and the next free one takes over. Right-click the board with an empty hand to see the cards and set how many hands each one asks for, none to eight. Fewer hands, and the last to come is let go; take the card down, and all who worked on it are free within a few seconds and put down what they carried. Goggles show how many are at work on each card.
 - A Cogling only takes a job it is fit for: Guard needs Brass Plating, a Haul card with nothing but tanks to take from needs a Tank Pack, every mark has to be within its work range, and jobs turned off in the settings are not handed out. One that turns out not to be up to a card gives it back, and the next one gets it.
 - Every card gets one hand before any card gets a second, so a small crew is spread over all the cards.
 - One whose job you clear by hand (sneak + empty hand) keeps away from boards for a minute, so you can hand it something else or pick it up. A paused one is never hired.
 - One that is out of sight for five minutes, because its chunk went to sleep, loses its place to the next. When it wakes up it finds that out and is free again.
-- Cards for spare time and routes for a car or a ship can't be pinned. Routes on foot can.
+- **0 hands:** the board only keeps the card, and whoever worked on it is free. That pauses a job until you need it again, or keeps a spare card in sight. Cards for spare time and routes for a car, a boat or a ship are always only kept, because someone has to be handed those.
 - A board takes only its owner's Coglings. One that a Schematicannon or a command placed belongs to whoever uses it first. With `ownerOnly` it can also only be changed by its owner and the owner's team.
 
-**Crew Ledger.** A book (book, Punch Card, brass nugget). Right-click to read it: one line for each Cogling you own, with its name, job, what it is doing, its spring, and how far away it is and which way. Those that need you come first, and a button shows only those. Click a line and that Cogling glows through walls for a quarter of a minute. Coglings where the world is not loaded are listed as they were last seen, in grey, and can't be pointed out. A Cogling gets its line the first time it is awake after this update.
+**My crew.** The third tab of the Cogling Handbook: one line for each Cogling you own, with its name, job, what it is doing, its spring, and how far away it is and which way. Those that need you come first, and a button shows only those. Click a line and that Cogling glows through walls for a quarter of a minute; if something is wrong with it, another button opens the page that says what to do. Coglings where the world is not loaded are listed as they were last seen, in gray, and can't be pointed out.
 - When you log in, you are told in one line which of your Coglings are stuck or run down.
 - `/coglings crew` prints the same list into the chat.
 
-**Named cards and the Card Rack.** A Punch Card named on an anvil shows that name wherever cards are listed: on the Job Board, in its goggles text and on the rack. The Card Rack (three wooden slabs over andesite alloy, a Punch Card, andesite alloy) hangs on a wall and keeps eight cards that are not in use, each in its own pocket. Right-click with a card to put it into the pocket you point at, with an empty hand to take one out, and just look at the rack to read what each card is called. Hoppers and funnels fill and empty it, and a comparator counts the cards. The rack only keeps cards; work is handed out by the Job Board.
+**Named cards.** A Punch Card named on an anvil shows that name wherever cards are listed: on the Job Board and in its goggles text.
 
 **Number plates.** On the look screen (right-click a Cogling with a Brush), the button left of the hats gives it a small enamel plate on its chest, beside the gauge: 1 to 9, 0, or one of six signs. A click is the next one, a right-click the one before, and the empty one takes it off again. Two low looks wear it elsewhere, the Paddler on its deck and the Coiler below its gauge. The plate stays on when the Cogling is picked up.
 
-**Cubby.** A little home (planks around a block of wool, andesite alloy below). A Cogling of yours with no job within 16 blocks walks up to a free one and tucks in. You see two eyes in the dark, its goggles text says who is in, and the Crew Ledger lists it as tucked in. Asleep it is out of the way, keeps its winding and costs the server next to nothing. It comes out by itself when a Job Board nearby has a card for it or when you call the roll, and a right-click on the Cubby knocks it out: then it stays out for a minute, so you can hand it a card or pick it up. One Cubby holds one Cogling. Cubbies don't work aboard ships. Setting: `cubbies`.
+**Cubby.** A little home (planks around a block of wool, andesite alloy below). A Cogling of yours with no job within 16 blocks walks up to a free one and tucks in. You see two eyes in the dark, its goggles text says who is in, and My crew lists it as tucked in. Asleep it is out of the way, keeps its winding and costs the server next to nothing. It comes out by itself when a Job Board nearby has a card for it or when you call the roll, and a right-click on the Cubby knocks it out: then it stays out for a minute, so you can hand it a card or pick it up. One Cubby holds one Cogling. Cubbies don't work aboard ships. Setting: `cubbies`.
 
 **Paint is the team.** Paint a Cogling with a dye, and that colour is its team. Rub the same dye onto a Job Board, a Bell or a Steam Whistle (right-click; the dye is not used up) and it speaks only to the Coglings painted that colour: the blue board hires the blue ones, the red bell sends the red ones on their break and leaves the others at work. The same dye once more and it speaks to everyone again. With a dye in your other hand, a Signal Whistle or a bell you ring by hand calls that colour for this one call, and the roll call lines up only that colour. A little cloud in the colour shows whom a call was for, and goggles show a board's colour. Unpainted Coglings are in no team. Setting: `paintTeams`.
 
@@ -304,7 +317,7 @@ For pack makers:
 
 ## Hats and spare time
 - **Names:** type one at the top of the screen where you choose a look. No name tag needed. Empty the field to take the name away.
-- **Hats:** a Cogling wears the hat of its trade, so you can see what it does from across the room. The trade follows from its card, its tool and where it works (the table below), and it is also what Engineer's Goggles, Jade and the Crew Ledger call it. Dye colors the trim of most hats along with the body. The Operator's two lamps are red while it waits and green while it works.
+- **Hats:** a Cogling wears the hat of its trade, so you can see what it does from across the room. The trade follows from its card, its tool and where it works (the table below), and it is also what Engineer's Goggles, Jade and My crew in the handbook call it. Dye colors the trim of most hats along with the body. The Operator's two lamps are red while it waits and green while it works.
 - **Another hat:** a Brush opens the looks, with a row of hats below: no hat, the hat of its trade (the default), straw hat, hard hat, captain's cap, watchman's helmet, top hat or engineer's cap. One you choose stays, whatever the job.
 - **Anything else on its head:** hand it a flower, a sapling, a flower pot, a pumpkin, a cake, a lantern, a bucket or another small thing (item tag `worn_on_head`), and it wears that instead of its hat. Sneak + empty hand takes it off again; picked up or destroyed, it gives it back. `wornItems` hides them for you.
 - **Holidays:** from 24 to 26 December those without a hat you chose wear a red cap, from 29 to 31 October a carved pumpkin. It goes by your computer's date and only you see it (`holidayHats`).
@@ -355,7 +368,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | `jobs` | Each of the ten jobs on or off |
 | `trades` | Guards' damage (4) and its cost, how often an animal is milked (300 s), how long a bite takes (20 s) and how often it is landed (35%), rebuilding (on) and how long damage is remembered (7 days), putting out fires (on), how far they toss (9) |
 | `routes` | Longest route (20,000 blocks), cars (8) and ships (2) per player under way, cars travel unseen (on), going on while the owner is away (as the card says) |
-| `behavior` | Open doors and gates (on), drive vehicles (on), climb back aboard (on), owners only `ownerOnly` (off; whoever is on the owner's scoreboard team or in their party of Open Parties and Claims, and operators, may too), Coglings per player (0 = no limit), work songs (on), a chapter in FTB Quests `questChapter` (on), and the small things they do for fun, each with a switch: `pats`, `overwinding`, `hatTips`, `welcomeBack`, `gamesOfCatch`, `campfires` (all on), riding Chain Conveyors `rideChains` and elevators `rideElevators` (on) |
+| `behavior` | Open doors and gates (on), drive vehicles (on), climb back aboard (on), owners only `ownerOnly` (off; whoever is on the owner's scoreboard team or in their party of Open Parties and Claims, and operators, may too), Coglings per player (0 = no limit), work songs (on), the handbook with the first Cogling `giveHandbook` (on), a chapter in FTB Quests `questChapter` (on), and the small things they do for fun, each with a switch: `pats`, `overwinding`, `hatTips`, `welcomeBack`, `gamesOfCatch`, `campfires` (all on), riding Chain Conveyors `rideChains` and elevators `rideElevators` (on), how many mineshafts of a hundred have a lost Cogling `lostCoglings` (50) |
 | Display (client) | Goggle information, outlines and hints of the card, a Cogling's marks seen through goggles `goggleMarks` (on), signs over stuck Coglings `stuckMarks` (on), idle poses, service pins on the chest (on), how loud Coglings are `noiseVolume` (100%), ticking of low springs `ticking` (on), things worn on the head `wornItems`, holiday hats `holidayHats`, cardboard boxes `duckAndCover`, build day hats `buildDayHats` and umbrellas `umbrellas` (all on) |
 
 All costs at 0 means they never need winding again.

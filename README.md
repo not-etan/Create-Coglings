@@ -18,7 +18,7 @@ Show a Cogling its job with a Punch Card and it hauls, cranks, farms, fishes, gu
 3. Right-click the air with a **Punch Card** to choose the job, then right-click blocks to mark them.
 4. Right-click the Cogling with the card. You keep the card, so one can brief a whole crew.
 
-Ponder scenes in the game show how everything works, and Engineer's Goggles show what each Cogling is doing.
+The Cogling Handbook, a picture book you get with your first Cogling, explains every job in short steps. Ponder scenes show how everything works, and Engineer's Goggles show what each Cogling is doing.
 
 ## Ten jobs
 

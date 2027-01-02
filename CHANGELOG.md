@@ -1,7 +1,9 @@
 # Changelog
 
 ## Unreleased
-- Trades: a Cogling is called by what it does, such as Forester, Spudslinger, Postie or Captain, in the goggles, Jade, the Crew Ledger and the roll call. Jobs and cards work as before
+- Cogling Handbook: a short picture book that comes with your first Cogling. It starts with building, winding and the first job, has a page for every trade and upgrade with what you need and what to click, and can be searched. Right-click a Cogling with it, or click the question mark on a Punch Card, and the right page opens. Setting: `giveHandbook`
+- My crew, a tab in the handbook: one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, a click makes one glow through walls, and a button opens the page that says what to do
+- Trades: a Cogling is called by what it does, such as Forester, Spudslinger, Postie or Captain, in the goggles, Jade, the handbook and the roll call. Jobs and cards work as before
 - A hat for each of the 28 trades, worn from the start. Dye colors the trim of most of them, and the Operator's lamps show whether it is at work. A hat you chose stays. "No hat" has to be chosen once more on Coglings from before this version
 - Order Pad: links to one of Create's stock networks, shows what is in stock from anywhere, and sends for it
 - The Order Pad also sends things back: a Cogling with a sorting card fetches them from you and takes them to the Packager
@@ -20,17 +22,20 @@
 - On a few days in December and October, Coglings without a hat of their own turn up in season
 - Duck and cover: a cardboard box while a creeper is close. Only a picture: it ducks until all of it fits, and only its feet show when it walks
 - Job Board: pin up to six Punch Cards to it, and your Coglings without a job nearby take one by themselves. Each card asks for one to eight hands. The card stays pinned, so the next free Cogling takes over when one is sent elsewhere
-- Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
+- The mark for where things go is a clearer orange
 - At login you are told which of your Coglings are stuck or run down
 - Easier to start with: until one of your Coglings has done its first work, the Punch Card says what to click next. A Cogling that stands still says what would help, in the goggles, in Jade and when you right-click it with an empty hand, and when it gets a card it says at once if it has to be wound first, lacks something or is too far away. Two new advancements lead from the first winding to the first job
 - On a Haul card the second container you click is where things go, so two clicks make a complete card. Clicking a mark again still changes it
 - A small sign floats over a Cogling of yours that needs you: a key when it has run down, an exclamation mark when it is stuck. Display setting: `stuckMarks`
 - Goggles on a Winding Dock say how long the winding for one Cogling takes at its speed or on fuel, and that it can be turned faster when that is slow
 - `/coglings crew` prints the crew list into the chat
-- Card Rack: a wall rack for eight Punch Cards that shows what each is called. Cards named on an anvil show their name on the Job Board too
+- Punch Cards named on an anvil show their name on the Job Board too
+- A card on the Job Board can ask for 0 hands: the board then only keeps it, which pauses that job. Cards for spare time and for vehicles can be kept there as well
+- Lost Coglings: about half of all newly generated abandoned mineshafts have a run-down Cogling in them, with a Punch Card, for whoever finds it. Setting `lostCoglings`
+- Grip Soles can only be made with Sable installed, because only its ships have decks that tilt
 - Chain Conveyor rides: on a long way a Cogling hangs on to a turning chain from wheel to wheel, which costs its spring nothing. Setting `rideChains`
 - Chores for pack makers: a `hand_fed` entry can say when a block wants its item (`property`, `when`), and such a chore is clicked the way a player clicks
-- Ponder scenes for the Job Board and Card Rack, the Cubby, building from a Schematic and riding the chain
+- Ponder scenes for the Job Board, the Cubby, building from a Schematic and riding the chain
 - Other mods: Coglings have map icons in Xaero's Minimap and JourneyMap, one for each look
 - Haulers put down what a machine hands back in exchange when no drop-off takes it, such as the empty ammo container of a Create Big Cannons autocannon, and load a big cannon with a Quick-Firing Breech one shell at a time
 - Other mods: with CC: Tweaked a Winding Dock is a peripheral that lists its crew; with Open Parties and Claims the members of your party count as friends under `ownerOnly`

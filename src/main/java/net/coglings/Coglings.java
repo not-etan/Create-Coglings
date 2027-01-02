@@ -70,7 +70,6 @@ public class Coglings {
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(ModRegistry.COGLING.get(), Cogling.attributes().build()));
         modBus.addListener((RegisterCapabilitiesEvent e) -> {
             e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModRegistry.WINDING_DOCK_BE.get(), WindingDockBlockEntity::fuelAccess);
-            e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModRegistry.CARD_RACK_BE.get(), (rack, side) -> rack.items());
             net.coglings.compat.Computers.register(e);
         });
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {

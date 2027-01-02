@@ -34,7 +34,7 @@ public final class CoglingsConfig {
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
     public enum Away { NEVER, CARD, ALWAYS }
     public static final ModConfigSpec.EnumValue<Away> AWAY;
-    public static final ModConfigSpec.IntValue BLOW_COST, MILK_EVERY, INK_EVERY, FISH_SECONDS, REBUILD_DAYS, TOSS, ROUTE_LENGTH, MOST_CARS, MOST_SHIPS;
+    public static final ModConfigSpec.IntValue LOST, BLOW_COST, MILK_EVERY, INK_EVERY, FISH_SECONDS, REBUILD_DAYS, TOSS, ROUTE_LENGTH, MOST_CARS, MOST_SHIPS;
     public static final ModConfigSpec.DoubleValue BLOW;
     private static final Map<Job, ModConfigSpec.BooleanValue> JOBS = new EnumMap<>(Job.class);
 
@@ -134,6 +134,7 @@ public final class CoglingsConfig {
         POTATO = b.comment("A guard with Create's Potato Cannon shoots what its marked inventories hold for it. Slower than a player, and weaker than a blade.").define("potatoCannonGuards", true);
         WHISTLE_BELL = b.comment("A Steam Whistle on a heated boiler calls the Coglings of whoever placed it off their work when it starts to blow, and back with the next blast, as a Bell does. The range is bellRange.").define("steamWhistleCalls", true);
         TEAMS = b.comment("A dye rubbed onto a Bell, a Steam Whistle or a Job Board makes it speak only to the Coglings painted that colour. A dye in the other hand does the same for a Signal Whistle or a bell rung by hand.").define("paintTeams", true);
+        LOST = b.comment("How many of a hundred abandoned mineshafts have a run-down Cogling in them that somebody left behind. Counts for places that are generated from now on. 0 = none.").defineInRange("lostCoglings", 50, 0, 100);
         CUBBIES = b.comment("A Cogling with no job walks to a free Cubby of its owner's within 16 blocks and sleeps in it until it gets work. Asleep it costs the server next to nothing.").define("cubbies", true);
         ALARM = b.comment("A Winding Dock powers a Redstone Lamp or a Nixie Tube on top of it while a Cogling within 24 blocks is stuck, blocked, run down or otherwise needs its owner.").define("dockAlarm", true);
         FERRY = b.comment("A Cogling with a Route that was recorded in a boat rows a boat along it, and loads and unloads a boat with a chest at its stops. Needs driveVehicles.").define("rowBoats", true);

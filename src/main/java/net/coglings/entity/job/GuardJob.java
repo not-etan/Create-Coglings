@@ -98,6 +98,38 @@ public class GuardJob extends WorkJob {
         return yes;
     }
 
+    // ------------------------------------------------------------------------------------------------ as a bodyguard
+
+    private static final int BODYGUARDS = 2;
+    private static final double AROUND = 10, LEASH = 14;
+
+    /** In a party its marks don't count: it looks out for its player and the others that come along, and for nobody else. True while there is someone to fight. Asked every tick. */
+    public boolean watchOver(Player p, List<Cogling> party) {
+        if (!c.has(Upgrade.PLATING) || !CoglingsConfig.allows(net.coglings.card.Job.GUARD) || c.isPassenger()) return false;
+        if (swing > 0) swing--;
+        if (foe != null && (foe.distanceToSqr(p) > LEASH * LEASH || c.distanceToSqr(p) > LEASH * LEASH)) letGo(); // never far from its player
+        if (foe == null && look-- <= 0) {
+            look = LOOK_EVERY / 2;
+            if (c.distanceToSqr(p) < AROUND * AROUND && party.stream().filter(o -> o != c && o.workJob() instanceof GuardJob g && g.foe != null).count() < BODYGUARDS) foe = attacker(p, party);
+        }
+        return foe != null;
+    }
+
+    public CoglingStatus defend() { return fight(); }
+
+    @Nullable
+    private LivingEntity attacker(Player p, List<Cogling> party) {
+        long now = c.level().getGameTime();
+        ignored.values().removeIf(t -> t < now);
+        LivingEntity best = null;
+        boolean struck = p.tickCount - p.getLastHurtMobTimestamp() < 100;
+        for (Mob m : c.level().getEntities(EntityTypeTest.forClass(Mob.class), p.getBoundingBox().inflate(AROUND, UP, AROUND), m -> isFoe(m) && !ignored.containsKey(m.getId()))) {
+            boolean after = m.getTarget() == p && !p.isCreative() || m.getTarget() instanceof Cogling o && party.contains(o) || struck && p.getLastHurtMob() == m;
+            if (after && (best == null || c.distanceToSqr(m) < c.distanceToSqr(best)) && java.util.Objects.equals(Ships.under(m), Ships.under(c))) best = m;
+        }
+        return best;
+    }
+
     private void letGo() {
         foe = null;
         helping = 0;

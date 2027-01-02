@@ -28,6 +28,9 @@ public final class Tending {
         swing = way = 0;
     }
 
+    /** With its hands on someone. */
+    public boolean isBusy() { return mate != null; }
+
     /** Null when nobody needs it. */
     @Nullable
     public CoglingStatus tick(List<Cogling> party) {

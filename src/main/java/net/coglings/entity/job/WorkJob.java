@@ -209,7 +209,7 @@ public abstract class WorkJob {
     /** What it brings is only to be put away somewhere: it gathers things, or is a hauler who takes whatever there is. Not for whoever needs just this for its work, or keeps so many of something in stock. */
     public boolean onlyGathers() {
         net.coglings.card.Job j = card.job();
-        boolean gathers = switch (j) { case GATHER, HARVEST, HERD, FISH -> true; case HAUL -> c.trade() == net.coglings.card.Trade.HAULER && !card.sorts(); default -> false; };
+        boolean gathers = switch (j) { case GATHER, HARVEST, HERD, FISH -> true; case HAUL -> net.coglings.card.Trade.hauls(c.trade()) && !card.sorts(); default -> false; };
         if (gathers) for (WorkPoint p : deposits) if (p.amount() > 0) return false;
         return gathers && !deposits.isEmpty();
     }

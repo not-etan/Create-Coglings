@@ -19,7 +19,7 @@ final class Pouch {
     @Nullable
     private static ServerPlayer owner(WorkJob job) {
         Cogling c = job.c;
-        if (!c.has(Upgrade.POUCH) || c.getOwnerUUID() == null || !(c.level() instanceof ServerLevel l) || job.card.job() == Job.HAUL && c.trade() != Trade.HAULER) return null;
+        if (!c.has(Upgrade.POUCH) || c.getOwnerUUID() == null || !(c.level() instanceof ServerLevel l) || job.card.job() == Job.HAUL && !Trade.hauls(c.trade())) return null;
         for (WorkPoint p : job.deposits) if (p.amount() > 0) return null;
         return l.getServer().getPlayerList().getPlayer(c.getOwnerUUID()) instanceof ServerPlayer p && p.isAlive() ? p : null;
     }

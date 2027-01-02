@@ -32,6 +32,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import javax.annotation.Nullable;
 
 /** Moves items from the "take" blocks to the "deposit" blocks, one kind of item per trip. */
@@ -182,7 +183,7 @@ public class HaulJob extends WorkJob {
 
     // ------------------------------------------------------------------------------------------------ over the rail
 
-    private static final int GAP_KNOWN = 20 * 60, AIM = 8;
+    private static final int GAP_KNOWN = 20 * 60, AIM = 8, ASH = 8;
     /** Marks with no way to them, but within a throw, and until when that is taken for granted. */
     private final Map<BlockPos, Long> gaps = new HashMap<>();
     /** The marks are on more than one side: ship and shore, or two ships. */
@@ -306,6 +307,19 @@ public class HaulJob extends WorkJob {
             return true;
         }
         return false;
+    }
+
+    private int ash;
+
+    /** What is left of a fire grows plants. The poorer the fuel, the more there is of it. */
+    @Override
+    protected void given(WorkPoint at, ItemStack fed, int n) {
+        if (n <= 0 || !c.knows(Talent.ASHES) || fed.getBurnTime(null) <= 0 || !fed.getCraftingRemainingItem().isEmpty()) return;
+        ash += n;
+        if (ash < ASH) return;
+        ItemStack over = c.pickUp(new ItemStack(Items.BONE_MEAL, ash / ASH));
+        if (!over.isEmpty()) c.spawnAtLocation(over);
+        ash %= ASH;
     }
 
     /** Of all that would burn there, what is of least use for it. */
@@ -593,6 +607,7 @@ public class HaulJob extends WorkJob {
         if (from != null) t.putInt("From", card.points().indexOf(from)); // not where it is: that may be on a ship
         kit.save(t);
         serving.save(t);
+        if (ash > 0) t.putInt("Ash", ash);
     }
 
     @Override
@@ -602,6 +617,7 @@ public class HaulJob extends WorkJob {
         from = i >= 0 && i < card.points().size() ? card.points().get(i) : null;
         kit.load(t);
         serving.load(t);
+        ash = Math.clamp(t.getInt("Ash"), 0, ASH);
     }
 
     /** Somebody picks it up, or has other work for it. */

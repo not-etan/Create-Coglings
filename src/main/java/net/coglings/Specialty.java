@@ -23,15 +23,15 @@ public enum Specialty {
     GLUE_POT(Upgrade.GLUE_POT, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.THRIFTY, Talent.BRISK, Talent.THICK_GLUE, Talent.EASY_TARGET, Talent.WATCHFUL, Talent.TEACHER, Talent.SPLASH),
     // farm, build and dig
     // upkeep and machines
-    PANTOGRAPH(Upgrade.PANTOGRAPH, null, List.of(Trade.OPERATOR), Talent.BRISK, Talent.THRIFTY, Talent.FILTER_COPY, Talent.LAST_TOUCH, Talent.TEACHER, Talent.SPEAKS_UP, Talent.ALL_AT_ONCE),
-    SIGNAL_BOOK(Upgrade.SIGNAL_BOOK, null, List.of(Trade.OPERATOR), Talent.BRISK, Talent.THRIFTY, Talent.FIRST_TO_LAST, Talent.GOOD_MEMORY, Talent.TEACHER, Talent.ALARM, Talent.LONG_ARM),
-    LOAD_GAUGE(Upgrade.LOAD_GAUGE, null, List.of(Trade.OPERATOR, Trade.CRANKER), Talent.THRIFTY, Talent.BRISK, Talent.FORESIGHT, Talent.QUICK_BACK, Talent.SPEAKS_UP, Talent.TEACHER, Talent.JUST_ENOUGH),
-    RACING_CRANK(Upgrade.RACING_CRANK, Upgrade.SPEEDOMETER, List.of(Trade.CRANKER), Talent.THRIFTY, Talent.TINKERER, Talent.LAST_DROP, Talent.QUICK_SIP, Talent.TEACHER, Talent.HELPING_HAND, Talent.HAND_OVER),
-    FLYWHEEL_HUB(Upgrade.FLYWHEEL_HUB, null, List.of(Trade.CRANKER), Talent.THRIFTY, Talent.TINKERER, Talent.HEAVY_WHEEL, Talent.QUICK_SIP, Talent.HELPING_HAND, Talent.SPEAKS_UP, Talent.LONG_SWING),
-    FIRE_TONGS(Upgrade.FIRE_TONGS, null, List.of(Trade.STOKER), Talent.FIREPROOF, Talent.BRISK, Talent.BIG_BATCH, Talent.HOT_HANDS, Talent.TEACHER, Talent.TIDY, Talent.CHARCOAL),
-    THERMOMETER(Upgrade.THERMOMETER, null, List.of(Trade.STOKER), Talent.FIREPROOF, Talent.THRIFTY, Talent.LEFTOVERS, Talent.GOOD_AIM, Talent.SPEAKS_UP, Talent.TEACHER, Talent.STEAM_SENSE),
-    TALLY_BOARD(Upgrade.TALLY_BOARD, Upgrade.KIT, List.of(Trade.CRAFTER), Talent.THRIFTY, Talent.BRISK, Talent.ON_THE_DOT, Talent.KEEPS_SOME, Talent.SPEAKS_UP, Talent.TEACHER, Talent.PACKS_BLOCKS),
-    BLUEPRINT_ROLL(Upgrade.BLUEPRINT_ROLL, Upgrade.KIT, List.of(Trade.CRAFTER), Talent.BRISK, Talent.THRIFTY, Talent.THINKS_AHEAD, Talent.KEEPS_SOME, Talent.TEACHER, Talent.HELPING_HAND, Talent.HAND_DELIVERY),
+    PANTOGRAPH(Upgrade.PANTOGRAPH, null, List.of(Trade.OPERATOR), Talent.FILTER_COPY, Talent.LONG_REACH, Talent.LAST_TOUCH, Talent.MIRROR, Talent.TEACHER, Talent.SPEAKS_UP, Talent.ALL_AT_ONCE),
+    SIGNAL_BOOK(Upgrade.SIGNAL_BOOK, null, List.of(Trade.OPERATOR), Talent.GOOD_MEMORY, Talent.SOFT_CHANGE, Talent.FIRST_TO_LAST, Talent.STEP_BY_STEP, Talent.TEACHER, Talent.ALARM, Talent.LONG_ARM),
+    LOAD_GAUGE(Upgrade.LOAD_GAUGE, null, List.of(Trade.OPERATOR, Trade.CRANKER), Talent.FORESIGHT, Talent.QUICK_BACK, Talent.FAIR_TURNS, Talent.EMERGENCY, Talent.SPEAKS_UP, Talent.TEACHER, Talent.JUST_ENOUGH),
+    RACING_CRANK(Upgrade.RACING_CRANK, Upgrade.SPEEDOMETER, List.of(Trade.CRANKER), Talent.LAST_DROP, Talent.QUICK_SIP, Talent.RUN_UP, Talent.FRESH_START, Talent.TEACHER, Talent.HELPING_HAND, Talent.HAND_OVER),
+    FLYWHEEL_HUB(Upgrade.FLYWHEEL_HUB, null, List.of(Trade.CRANKER), Talent.HEAVY_WHEEL, Talent.QUICK_SIP, Talent.PEAK_POWER, Talent.TWO_CRANKS, Talent.HELPING_HAND, Talent.SPEAKS_UP, Talent.LONG_SWING),
+    FIRE_TONGS(Upgrade.FIRE_TONGS, null, List.of(Trade.STOKER), Talent.BIG_BATCH, Talent.HOT_HANDS, Talent.SPARKS, Talent.SCRAPS, Talent.TEACHER, Talent.TIDY, Talent.CHARCOAL),
+    THERMOMETER(Upgrade.THERMOMETER, null, List.of(Trade.STOKER), Talent.LEFTOVERS, Talent.GOOD_AIM, Talent.ASHES, Talent.HOT_SPOT, Talent.SPEAKS_UP, Talent.TEACHER, Talent.STEAM_SENSE),
+    TALLY_BOARD(Upgrade.TALLY_BOARD, Upgrade.KIT, List.of(Trade.CRAFTER), Talent.ON_THE_DOT, Talent.KEEPS_SOME, Talent.BEST_SELLERS, Talent.NIGHT_SHIFT, Talent.SPEAKS_UP, Talent.TEACHER, Talent.PACKS_BLOCKS),
+    BLUEPRINT_ROLL(Upgrade.BLUEPRINT_ROLL, Upgrade.KIT, List.of(Trade.CRAFTER), Talent.THINKS_AHEAD, Talent.KEEPS_SOME, Talent.SPARE_TOOL, Talent.PATTERN_BOOK, Talent.TEACHER, Talent.HELPING_HAND, Talent.HAND_DELIVERY),
     // deliver and serve
     // transport
     ;

@@ -12,10 +12,12 @@ import net.coglings.entity.Claims;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
 import net.coglings.entity.ItemPort;
+import net.coglings.mixin.FurnaceAccessor;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -37,7 +39,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 final class Furnaces {
     /** What it smelts without being told to. Anything else has to be on the card's filter. */
     static final TagKey<Item> SMELTED = TagKey.create(Registries.ITEM, Coglings.id("smelted_by_stokers")), FUEL = TagKey.create(Registries.ITEM, Coglings.id("burned_by_stokers"));
-    private static final int INPUT = 0, FIRE = 1, RESULT = 2, FEW = 4, LOG_TIME = 300;
+    private static final int INPUT = 0, FIRE = 1, RESULT = 2, FEW = 4, LOG_TIME = 300, CLOSE = 12;
     private final HaulJob job;
     private final Cogling c;
     private final List<WorkPoint> sources, furnaces, stores;
@@ -133,6 +135,11 @@ final class Furnaces {
 
     private boolean isListed(ItemStack s) { return !job.card.filter().isEmpty() && CardFilter.of(job.card).test(c.level(), s); }
 
+    /** Tools and armor that are nearly used up, and that nobody has put any work into. */
+    private boolean isScrap(ItemStack s) {
+        return c.knows(Talent.SCRAPS) && s.isDamageableItem() && !s.isEnchanted() && !s.has(DataComponents.CUSTOM_NAME) && !s.has(DataComponents.TRIM) && 4 * s.getDamageValue() >= 3 * s.getMaxDamage();
+    }
+
     /** What its chests have for a fire, each kind once and with all there is of it. Read once for all furnaces, because a vault has many slots. */
     private final List<ItemStack> stock = new ArrayList<>();
 
@@ -145,7 +152,7 @@ final class Furnaces {
             seen.add(port.store());
             for (int i = 0; i < port.slots(); i++) {
                 ItemStack s = port.look(i);
-                if (s.isEmpty() || !s.is(SMELTED) && !s.is(FUEL) && !s.is(ItemTags.LOGS_THAT_BURN) && !isListed(s)) continue;
+                if (s.isEmpty() || !isScrap(s) && !s.is(SMELTED) && !s.is(FUEL) && !s.is(ItemTags.LOGS_THAT_BURN) && !isListed(s)) continue;
                 ItemStack same = find(s);
                 if (same.isEmpty()) stock.add(s.copy());
                 else same.grow(s.getCount());
@@ -162,7 +169,7 @@ final class Furnaces {
     private boolean choose(AbstractFurnaceBlockEntity f) {
         ItemStack in = f.getItem(INPUT), out = f.getItem(RESULT);
         for (ItemStack s : stock) {
-            if (!in.isEmpty() && !ItemStack.isSameItemSameComponents(in, s) || !s.is(SMELTED) && !isListed(s) || !(recipe(f, s) instanceof RecipeHolder<? extends AbstractCookingRecipe> r)) continue;
+            if (!in.isEmpty() && !ItemStack.isSameItemSameComponents(in, s) || !s.is(SMELTED) && !isListed(s) && !isScrap(s) || !(recipe(f, s) instanceof RecipeHolder<? extends AbstractCookingRecipe> r)) continue;
             ItemStack made = r.value().getResultItem(c.level().registryAccess());
             if (isFood(s) && !isFood(made) || !out.isEmpty() && !ItemStack.isSameItemSameComponents(out, made) && !in.isEmpty()) continue;
             int n = Math.min(Math.min(s.getMaxStackSize() - in.getCount(), batch()), s.getCount());
@@ -286,6 +293,10 @@ final class Furnaces {
             moved += got.getCount();
             shown = got.copyWithCount(1);
             hold(got);
+        }
+        if (c.knows(Talent.SPARKS) && c.level() instanceof ServerLevel level && level.hasNearbyAlivePlayer(furnace.pos().getX() + 0.5, furnace.pos().getY(), furnace.pos().getZ() + 0.5, CLOSE)) { // for nobody it would only be gone
+            f.getRecipesToAwardAndPopExperience(level, c.position());
+            ((FurnaceAccessor) f).coglings$made().clear();
         }
         c.loadChanged();
         if (moved > 0) {

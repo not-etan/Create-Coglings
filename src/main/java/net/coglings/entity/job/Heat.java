@@ -5,6 +5,7 @@ import com.simibubi.create.AllTags.AllItemTags;
 import com.simibubi.create.api.registry.CreateDataMaps;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
+import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity;
 import com.simibubi.create.content.processing.recipe.HeatCondition;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
@@ -50,7 +51,8 @@ final class Heat {
         if (!isBurner(level, p.pos())) return true;
         boolean special = fuel.getItemHolder().getData(CreateDataMaps.SUPERHEATED_BLAZE_BURNER_FUELS) != null || AllItemTags.BLAZE_BURNER_FUEL_SPECIAL.matches(fuel);
         if (level.getBlockEntity(p.pos().above()) instanceof BasinBlockEntity basin) return basin(level, basin, special);
-        return !c.knows(Talent.STEAM_SENSE) || !(level.getBlockEntity(p.pos().above()) instanceof FluidTankBlockEntity) || boiler(level, burners, p);
+        if (!(level.getBlockEntity(p.pos().above()) instanceof FluidTankBlockEntity)) return true;
+        return special ? c.knows(Talent.HOT_SPOT) && isShort(level, burners, p) : !c.knows(Talent.STEAM_SENSE) || boiler(level, burners, p);
     }
 
     static boolean isBurner(Level level, BlockPos pos) { return level.getBlockEntity(pos) instanceof BlazeBurnerBlockEntity; }
@@ -94,6 +96,21 @@ final class Heat {
             }
         }
         return found == 0 ? 0 : found == all ? ALL : 1;
+    }
+
+    /** All the burners on the card are lit under this boiler, and it still has more engines than that is enough for. */
+    private static boolean isShort(Level level, List<WorkPoint> burners, WorkPoint p) {
+        if (!(level.getBlockEntity(p.pos().above()) instanceof FluidTankBlockEntity t) || t.getControllerBE() == null) return false;
+        FluidTankBlockEntity whole = t.getControllerBE();
+        int heat = 0;
+        for (WorkPoint b : burners) {
+            BlockPos over = b.pos().above();
+            if (!level.isLoaded(over) || !isBurner(level, b.pos()) || !(level.getBlockEntity(over) instanceof FluidTankBlockEntity o) || o.getControllerBE() != whole) continue;
+            BlazeBurnerBlock.HeatLevel h = BlazeBurnerBlock.getHeatLevelOf(level.getBlockState(b.pos()));
+            if (!h.isAtLeast(BlazeBurnerBlock.HeatLevel.FADING)) return false;
+            heat += h == BlazeBurnerBlock.HeatLevel.SEETHING ? 2 : 1;
+        }
+        return heat < whole.boiler.attachedEngines;
     }
 
     /** One burner for each engine, those that come first on the card. */

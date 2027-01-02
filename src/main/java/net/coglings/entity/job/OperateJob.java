@@ -1,6 +1,7 @@
 package net.coglings.entity.job;
 
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.kinetics.speedController.SpeedControllerBlockEntity;
 import com.simibubi.create.content.logistics.filter.FilterItem;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
@@ -61,7 +62,7 @@ public class OperateJob extends WorkJob {
     /** What to do at a station. Without a dial: click it, or give it the filter of the model. */
     private record Task(WorkPoint at, @Nullable Dial dial, @Nullable Setting to, int which) {}
 
-    private static final int FILTER = 2, FAR = 16, LOOK_EVERY = 5, FINISH = 8, GRACE = 60, TRIES = 40, STEP_ASIDE = 60;
+    private static final int FILTER = 2, FAR = 16, NEAR = 6, LOOK_EVERY = 5, FINISH = 8, GRACE = 60, TRIES = 40, STEP_ASIDE = 60, PATIENCE = 20 * 20;
     private static final long LONG_AGO = Long.MIN_VALUE / 4;
     private final int number, marks;
     /** For cards that work in order; empty otherwise. */
@@ -198,9 +199,21 @@ public class OperateJob extends WorkJob {
     /** The signal is a number, and that machine on the card is meant. On a card that follows the signal it can also mean so many of them. */
     private void call(Roll roll, long now, boolean fresh) {
         int n = order.steadySignal();
-        if (n == 0 && c.knows(Talent.GOOD_MEMORY)) return;
+        if (c.knows(Talent.STEP_BY_STEP)) {
+            boolean next = n > 0 && !roll.high;
+            roll.high = n > 0;
+            if (next) roll.turn = roll.turn % work.size() + 1;
+            if (n > 0) n = roll.turn;
+        }
+        if (n == 0 && c.knows(Talent.GOOD_MEMORY)) n = roll.called;
+        roll.called = n;
         boolean many = card.signal() == WorkCard.FOLLOW && c.knows(Talent.FIRST_TO_LAST);
-        for (int i = 0; i < work.size(); i++) roll.set(i, (many ? i < n : i + 1 == n) ? 0 : Roll.LOW, now, fresh);
+        boolean waits = false; // the new one has to run before the old one stops
+        for (int i = 0; i < work.size(); i++) if (many ? i < n : i + 1 == n) {
+            roll.set(i, 0, now, fresh);
+            waits |= c.knows(Talent.SOFT_CHANGE) && !fresh && usable(work.get(i).pos()) && (task != null && task.at == work.get(i) || want(work.get(i)) != null) && now - roll.since(i) < PATIENCE;
+        }
+        for (int i = 0; i < work.size(); i++) if (!(many ? i < n : i + 1 == n) && !waits) roll.set(i, Roll.LOW, now, fresh);
     }
 
     private boolean isOn(WorkPoint p) { return isRolled() ? order.roll().level(work.indexOf(p)) < Roll.LOW : order.isOn(); }
@@ -259,7 +272,8 @@ public class OperateJob extends WorkJob {
         if (!p.settings().isEmpty() && !m.settings().isEmpty()) {
             Setting its = p.settings().get(0), like = m.settings().get(0);
             Dial dial = Dials.of(level, pos, its);
-            if (dial != null && dial == Dials.of(level, m.pos(), like) && !dial.isTurn() && its.box() == like.box() && dial.read(level, m.pos(), m.side(), like) instanceof Setting to) {
+            if (dial != null && dial == Dials.of(level, m.pos(), like) && !dial.isTurn() && its.box() == like.box() && dial.read(level, m.pos(), m.side(), like) instanceof Setting there) {
+                Setting to = c.knows(Talent.MIRROR) ? mirrored(level, pos, dial, there) : there;
                 same = dial.isAt(level, pos, p.side(), to);
                 if (!same && now - settled.getOrDefault(pos, LONG_AGO) >= GRACE) return new Task(p, dial, to, 0);
             }
@@ -267,6 +281,12 @@ public class OperateJob extends WorkJob {
         if (isOtherFilter(level, m, p) && now - settled.getOrDefault(pos, LONG_AGO) >= GRACE) return new Task(p, null, null, FILTER);
         if (same) settled.put(pos.immutable(), now);
         return null;
+    }
+
+    /** The other way round: off for on, left for right. What has no other way is set the same. */
+    private static Setting mirrored(ServerLevel level, BlockPos pos, Dial dial, Setting s) {
+        if (level.getBlockEntity(pos) instanceof SpeedControllerBlockEntity) return new Setting(s.row() ^ 1, s.value()); // its two lines are the two ways it can turn
+        return dial.slides(level, pos, Direction.UP, s) || !(dial.opposite(s) instanceof Setting o) ? s : o;
     }
 
     /** Only plain things: a list or attribute filter is an item that someone has made, and there is only one of it. */
@@ -312,7 +332,10 @@ public class OperateJob extends WorkJob {
     }
 
     /** Some masters needn't walk up to a machine. */
-    private boolean isInSight(BlockPos pos) { return (c.knows(Talent.ALL_AT_ONCE) || c.knows(Talent.LONG_ARM)) && c.travel().seenFrom(pos).distanceToSqr(Vec3.atCenterOf(pos)) < FAR * FAR; }
+    private boolean isInSight(BlockPos pos) {
+        int far = c.knows(Talent.ALL_AT_ONCE) || c.knows(Talent.LONG_ARM) ? FAR : c.knows(Talent.LONG_REACH) ? NEAR : 0;
+        return far > 0 && c.travel().seenFrom(pos).distanceToSqr(Vec3.atCenterOf(pos)) < far * far;
+    }
 
     // ------------------------------------------------------------------------------------------------ what to do
 

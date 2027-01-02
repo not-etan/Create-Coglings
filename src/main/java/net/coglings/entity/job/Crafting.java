@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
@@ -132,6 +133,7 @@ public final class Crafting {
         }
         if (best == null) return (!missing.isEmpty() ? Component.translatable("create_coglings.craft.missing", names(missing)) : Component.translatable(full ? "create_coglings.craft.queue" : "create_coglings.craft.nobody")).withStyle(ChatFormatting.GOLD);
         best.orders.add(new Wanted(UUID.randomUUID(), network, p.getUUID(), p.getGameProfile().getName(), address, -1, what.copyWithCount(1), count, new int[1]));
+        best.pattern = what.copyWithCount(Math.min(count, what.getMaxStackSize()));
         return Component.translatable("create_coglings.craft.taken", best.c.getDisplayName(), count, what.getHoverName()).withStyle(ChatFormatting.GREEN);
     }
 
@@ -238,7 +240,8 @@ public final class Crafting {
 
     // ------------------------------------------------------------------------------------------------ unasked
 
-    private static final int LOOK = 200, LATER = 1200, KEPT = 16, NEAR = 16, LOOSE = 64;
+    private static final int LOOK = 200, LATER = 1200, KEPT = 16, NEAR = 16, LOOSE = 64, CREW = 32;
+    private static final float FADES = 0.985F;
     /** Something to make without an order, and the mark where it belongs. */
     record Wish(ItemStack what, int count, int shelf) {}
     private long later;
@@ -304,12 +307,34 @@ public final class Crafting {
         List<Wish> l = new ArrayList<>();
         List<BigItemStack> stock = stock(job, null);
         List<ItemStack> list = listed();
+        ItemStack best = bestSeller(stock, list);
         for (ItemStack s : list) {
-            int there = count(stock, s);
-            if (c.knows(Talent.ON_THE_DOT) ? there < most : 4 * there < 3 * most) l.add(new Wish(s, Math.min(STACK, most - there), shelf));
+            int there = count(stock, s), goal = most * (c.knows(Talent.NIGHT_SHIFT) && c.level().isNight() || ItemStack.isSameItemSameComponents(s, best) ? 2 : 1);
+            if (c.knows(Talent.ON_THE_DOT) ? there < goal : 4 * there < 3 * goal) l.add(new Wish(s, Math.min(STACK, goal - there), shelf));
         }
         if (c.knows(Talent.PACKS_BLOCKS) && blocks(stock, list, shelf) instanceof Wish w) l.add(w);
         return l;
+    }
+
+    private record Sale(ItemStack what, int there, float gone) {}
+    private final List<Sale> sales = new ArrayList<>();
+
+    /** Of all on the list, what has been taken out most lately. */
+    private ItemStack bestSeller(List<BigItemStack> stock, List<ItemStack> list) {
+        if (!c.knows(Talent.BEST_SELLERS)) return ItemStack.EMPTY;
+        List<Sale> now = new ArrayList<>();
+        Sale best = null;
+        for (ItemStack s : list) {
+            int there = count(stock, s);
+            float gone = 0;
+            for (Sale old : sales) if (ItemStack.isSameItemSameComponents(old.what, s)) gone = old.gone * FADES + Math.max(0, old.there - there);
+            Sale sale = new Sale(s, there, gone);
+            now.add(sale);
+            if (gone >= 1 && (best == null || gone > best.gone)) best = sale;
+        }
+        sales.clear();
+        sales.addAll(now);
+        return best == null ? ItemStack.EMPTY : best.what;
     }
 
     private List<ItemStack> listed() {
@@ -350,8 +375,20 @@ public final class Crafting {
                 if (count(stock, s) < s.getCount()) l.add(new Wish(s.copyWithCount(1), n - Math.min(n - 1, count(stock, s)), job.card.points().indexOf(p)));
             }
         }
+        int shelf = shelf();
+        if (shelf < 0) return l;
+        List<BigItemStack> stock = stock(job, null);
+        if (c.knows(Talent.PATTERN_BOOK) && !pattern.isEmpty() && count(stock, pattern) < pattern.getCount()) l.add(new Wish(pattern.copyWithCount(1), pattern.getCount() - count(stock, pattern), shelf));
+        if (c.knows(Talent.SPARE_TOOL)) for (Cogling o : c.level().getEntitiesOfClass(Cogling.class, c.getBoundingBox().inflate(CREW), o -> Objects.equals(o.getOwnerUUID(), c.getOwnerUUID()))) {
+            ItemStack tool = o.getMainHandItem();
+            if (!tool.isDamageableItem() || 4 * tool.getDamageValue() < 3 * tool.getMaxDamage() || stock.stream().anyMatch(b -> b.stack.is(tool.getItem()))) continue;
+            l.add(new Wish(new ItemStack(tool.getItem()), 1, shelf));
+        }
         return l;
     }
+
+    /** What was ordered last, and how many of it. */
+    private ItemStack pattern = ItemStack.EMPTY;
 
     /** On its way through the storage for the last time, to bring what was ordered by hand. */
     private boolean handing, byPost;
@@ -750,6 +787,7 @@ public final class Crafting {
     // ------------------------------------------------------------------------------------------------ after a restart
 
     void save(CompoundTag t) {
+        if (!pattern.isEmpty()) t.put("Pattern", pattern.save(c.registryAccess()));
         ListTag l = new ListTag();
         for (Wanted w : orders) {
             CompoundTag o = new CompoundTag();
@@ -769,6 +807,7 @@ public final class Crafting {
     }
 
     void load(CompoundTag t) {
+        pattern = ItemStack.parseOptional(c.registryAccess(), t.getCompound("Pattern"));
         orders.clear();
         for (Tag x : t.getList("Orders", Tag.TAG_COMPOUND)) {
             CompoundTag o = (CompoundTag) x;

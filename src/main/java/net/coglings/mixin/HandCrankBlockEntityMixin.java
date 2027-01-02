@@ -25,6 +25,7 @@ public abstract class HandCrankBlockEntityMixin extends GeneratingKineticBlockEn
     @Unique private int coglings$worked;
     /** How fast a Cogling is turning it, 0 while none does. Saved and sent along, so that the shaft adds up again after a restart and goggles show what is really made. */
     @Unique private int coglings$rpm;
+    @Unique private float coglings$strength = 1;
 
     /** Server only: ticks for which it still turns by itself, paid for by the Cogling that has just left. */
     @Unique private int coglings$swing;
@@ -43,7 +44,7 @@ public abstract class HandCrankBlockEntityMixin extends GeneratingKineticBlockEn
         float capacity = super.calculateAddedStressCapacity();
         if (coglings$rpm <= 0) return capacity;
         // remembered (and saved) by Create, so that the network adds up again after a restart
-        lastCapacityProvided = capacity * CoglingsConfig.get(CoglingsConfig.CRANK_OUTPUT).floatValue();
+        lastCapacityProvided = capacity * CoglingsConfig.get(CoglingsConfig.CRANK_OUTPUT).floatValue() * coglings$strength;
         return lastCapacityProvided;
     }
 
@@ -54,6 +55,14 @@ public abstract class HandCrankBlockEntityMixin extends GeneratingKineticBlockEn
         if (coglings$rpm == rpm) return;
         coglings$rpm = rpm;
         if (level != null && !level.isClientSide && inUse > 0) updateGeneratedRotation(); // taking over from a player mid-turn, or another speed
+    }
+
+    @Override
+    public void coglings$setStrength(float times) {
+        float to = Math.round(times * 10) / 10F; // each change is counted by the whole network
+        if (coglings$strength == to) return;
+        coglings$strength = to;
+        if (level != null && !level.isClientSide && inUse > 0) updateGeneratedRotation();
     }
 
     @Override
@@ -92,9 +101,11 @@ public abstract class HandCrankBlockEntityMixin extends GeneratingKineticBlockEn
         if (coglings$rpm <= 0 || level == null || level.isClientSide) return;
         if (inUse <= 0) {
             coglings$worked = coglings$rpm = 0;
+            coglings$strength = 1;
             sendData();
         } else if (--coglings$worked <= 0) { // a player went on without the Cogling
             coglings$rpm = 0;
+            coglings$strength = 1;
             updateGeneratedRotation();
         }
     }
@@ -102,6 +113,7 @@ public abstract class HandCrankBlockEntityMixin extends GeneratingKineticBlockEn
     @Inject(method = "write", at = @At("TAIL"))
     private void coglings$write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci) {
         if (coglings$rpm > 0) tag.putInt("CoglingSpeed", coglings$rpm);
+        if (coglings$rpm > 0 && coglings$strength != 1) tag.putFloat("CoglingStrength", coglings$strength);
         if (coglings$swing > 0 && !clientPacket) tag.putInt("CoglingSwing", coglings$swing);
     }
 
@@ -109,6 +121,7 @@ public abstract class HandCrankBlockEntityMixin extends GeneratingKineticBlockEn
     private void coglings$read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci) {
         coglings$rpm = Math.clamp(tag.getInt("CoglingSpeed"), 0, WorkCard.MAX_SPEED);
         coglings$worked = coglings$rpm > 0 ? 10 : 0;
+        coglings$strength = tag.contains("CoglingStrength") ? Math.clamp(tag.getFloat("CoglingStrength"), 1, 4) : 1;
         if (!clientPacket) coglings$swing = Math.clamp(tag.getInt("CoglingSwing"), 0, 20 * 600);
     }
 }

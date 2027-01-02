@@ -106,6 +106,7 @@ public class LostCogling extends Feature<NoneFeatureConfiguration> {
         else bag.placeItemBackInInventory(card);
         p.sendSystemMessage(Component.translatable("create_coglings.cogling.found"));
         HandbookItem.give(p);
+        c.award("root"); // found is as good as built: everything else comes after this one
         c.award("lost_and_found");
         return true;
     }

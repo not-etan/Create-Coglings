@@ -309,6 +309,7 @@ public class ArtGen {
             for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { boolean edge = x == 0 || y == 0 || x == n - 1 || y == n - 1; g.px(u + 1 + x, 33 + y, edge ? BRASS[x + y < n ? 6 : 3] : x + y == 2 ? 0xd6f3fa : x + y == 4 ? 0x3f7f9c : 0x6fc4de); } }
         packs(g); trinkets(g);
         g.save("entity/cogling/upgrades");
+        plainUpgrades();
         gear();
         specialtySheet();
         guardSpecialties();
@@ -317,6 +318,22 @@ public class ArtGen {
         machineSpecialties();
         deliverSpecialties();
         transportSpecialties();
+    }
+
+    /** upgrades for anyone: a horseshoe magnet with a coil, a forearm with a hand that throws, a flywheel, a spring that glows */
+    static void plainUpgrades() throws IOException {
+        Map<Character, Integer> p = letters();
+        p.put('!', 0xffd75a); p.put('@', 0xff9a2e); p.put('#', 0xe0561c); p.put('$', 0x9c2f12); p.put('%', 0xfff3b0); p.put('&', 0xd8dce0); p.put('*', 0x5a1a10); p.put('r', 0x5a1512); p.put('s', 0x8c1f16); p.put('t', 0xb93324); p.put('u', 0xe0664e);
+        Img g = new Img(16, 16, 91); g.art(0, 0, p,
+            "................", ".....rr0000.....", "...rrtu0654rr...", "..rtuut0654ttr..", ".rtutss0554sssr.", ".rtusrr0000rssr.", ".rutsr....rtssr.", ".rttsr....rtssr.", "0000000..0000000", "0665540..0665540", "0000000..0000000", ".rttsr....rtssr.", ".AAAAA....AAAAA.", ".A&HHA....A&HGA.", ".A&HGA....AHHGA.", ".AAAAA....AAAAA."); g.save("item/magnet_coil");
+        g = new Img(16, 16, 92); g.art(0, 0, p,
+            ".........00.00..", "........065065..", ".....00.064064..", "....0650064064..", "....065006555400", ".....06555554460", ".....0555554440.", "......0555440...", ".....0AAAA00....", "....innnmli.....", "...iAAAAAi......", "..innnmli.......", ".0AAAAA0........", "0665430.........", "0554330.........", ".00000.........."); g.save("item/throwing_arm");
+        g = new Img(16, 16, 93); disc(g, 8, 8, 4.9, 7.9, BRASS, 4, 0);
+        for (int i = 3; i < 13; i++) for (int k = -1; k < 1; k++) { if (g.b.getRGB(i, 8 + k) == 0) g.px(i, 8 + k, BRASS[k < 0 ? 5 : 2]); if (g.b.getRGB(8 + k, i) == 0) g.px(8 + k, i, BRASS[k < 0 ? 5 : 2]); }
+        disc(g, 8, 8, 0, 2.7, IRON, 5, 0); g.px(7, 7, 0xd8dce0);
+        for (int[] r : new int[][] {{3, 3}, {12, 3}, {3, 12}, {12, 12}}) g.px(r[0], r[1], COPPER[4]); g.save("item/flywheel_drive");
+        g = new Img(16, 16, 94); g.art(0, 0, p,
+            "................", "...0000000000...", "..076665555430..", "...0000000000...", "....*@!%!!@#*...", "...*#@@@##$$*...", "....*********...", "...*@!%!!@@#*...", "...*#@@###$$*...", "....*********...", "...*@!%!!@@#*...", "...*#@@###$$*...", "...0000000000...", "..076665555430..", "...0000000000...", "................"); g.save("item/hasty_spring");
     }
 
     /** The letters for drawings of specialties: 0-7 brass, A-H iron, i-p copper, a-h wood. */

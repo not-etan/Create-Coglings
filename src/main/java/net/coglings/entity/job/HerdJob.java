@@ -149,6 +149,9 @@ public class HerdJob extends WorkJob {
     /** What only one herder at a time looks after; no block is that deep down. */
     static BlockPos key(Animal a) { return new BlockPos(a.getId(), -100000, 0); }
 
+    /** Eggs, wool and whatever else the animals leave behind. */
+    @Override boolean draws(net.minecraft.world.entity.Entity e) { return roundup == null && !holdsFeed() && !Magnet.isThrown(e) && gather.draws(e); }
+
     @Override
     public CoglingStatus tick() {
         if (work.isEmpty()) return CoglingStatus.NOTHING;

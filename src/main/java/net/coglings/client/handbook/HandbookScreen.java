@@ -116,6 +116,7 @@ public class HandbookScreen extends Screen {
         for (Chapter c : Chapter.values()) {
             if (c.entries.isEmpty()) continue;
             order.add(new Spread(c, null, 0));
+            if (c == Chapter.UPGRADES) for (int i = 1; (2 * i - 1) * ROWS < plain(c).size(); i++) order.add(new Spread(c, null, i));
             for (Entry e : c.entries) for (int i = 0; i <= extra(e); i++) order.add(new Spread(c, e, i));
         }
         lay();
@@ -234,7 +235,8 @@ public class HandbookScreen extends Screen {
             addRenderableWidget(new Foot(at.entry.chapter));
             if (at.part == 0) entry(at.entry);
             else more(at.entry, at.part);
-        } else if (at.chapter != null) contents(at.chapter);
+        } else if (at.chapter != null && at.part > 0) plain(at.chapter, at.part);
+        else if (at.chapter != null) contents(at.chapter);
         else if (at == CREW) crew.open(px(0), px(1), top + TOP, top + BOTTOM);
         else home(kept);
     }
@@ -371,19 +373,32 @@ public class HandbookScreen extends Screen {
         if (!c.isWork() && c.entries.get(c == Chapter.CREWS ? 2 : 0).scene instanceof Diorama d) picture(d, x, y);
     }
 
-    /** On the left what some trades can't do without, on the right what anyone is better with. By name only. */
+    /** Upgrades on one page, by name only. */
+    private static final int ROWS = 10;
+
+    /** What anyone is better with. */
+    private static List<Entry> plain(Chapter c) { return c.entries.stream().filter(e -> e.upgrade != null && !e.upgrade.isEquipment()).toList(); }
+
+    /** On the left what some trades can't do without, and the one page about all specialties. On the right begins what is for anyone. */
     private void upgrades(Chapter c, int x, int y) {
-        for (int page = 0; page < 2; page++) {
-            boolean equipment = page == 0;
-            y = heading(Component.translatable(Handbook.KEY + "chapter.upgrades." + (equipment ? "equipment" : "any")), page, equipment ? y : top + TOP) - 1;
-            for (Entry e : c.entries) {
-                if (e.upgrade == null || e.upgrade.isEquipment() != equipment) continue;
+        y = heading(Component.translatable(Handbook.KEY + "chapter.upgrades.equipment"), 0, y) - 1;
+        for (boolean special : new boolean[] {true, false}) for (Entry e : c.entries) if (special ? e.upgrade == null : e.upgrade != null && e.upgrade.isEquipment()) {
+            addRenderableWidget(new Row(x, y, e, 17));
+            y += 17;
+        }
+        plain(c, 0);
+    }
+
+    /** One spread of what is for anyone: the first has only its right page for that. */
+    private void plain(Chapter c, int part) {
+        List<Entry> all = plain(c);
+        for (int page = part == 0 ? 1 : 0; page < 2; page++) {
+            int from = (2 * part - 1 + page) * ROWS;
+            if (from >= all.size()) return;
+            int y = heading(Component.translatable(Handbook.KEY + "chapter.upgrades.any"), page, top + TOP) - 1;
+            for (Entry e : all.subList(from, Math.min(all.size(), from + ROWS))) {
                 addRenderableWidget(new Row(px(page), y, e, 17));
                 y += 17;
-            }
-            if (!equipment) for (Entry e : c.entries) if (e.upgrade == null) { // the one page about all specialties
-                y = heading(e.line(), page, y + 6) - 1;
-                addRenderableWidget(new Row(px(page), y, e, 17));
             }
         }
     }

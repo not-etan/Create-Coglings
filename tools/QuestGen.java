@@ -107,7 +107,7 @@ public class QuestGen {
 
         // ---- deliver
         quest("cargo_frame", -9, 3, "Deliver: Heavy Lifting", "64 items per trip instead of 16.",
-            "A Cargo Frame is an upgrade for your Hauler. Right-click a Cogling with an upgrade to build it in. There is room for three, and Shears take the last one off again.")
+            "A Cargo Frame is an upgrade for your Hauler. Right-click a Cogling with an upgrade to build it in. There is room for three, and equipment such as Brass Plating has a slot of its own. Shears take the last one off again.")
             .after("winding_dock").have("create_coglings:cargo_frame").xp(75).add();
         quest("porter", -10.25, 3, "Carry That for You?", "The Porter comes along with you.",
             "Hold a Lead out to a Cogling with a Cargo Frame, and it follows you. Hand it things with a right-click, up to four stacks, and sneak-click it with an empty hand to get them back. When your pockets are full, it picks up the rest.",
@@ -195,9 +195,9 @@ public class QuestGen {
             "Sneak and right-click a redstone source or a gauge with the card. The Cogling then only works while it is on. Sneak-click it again for the opposite.",
             "", "Nearly every job can have such a lookout.")
             .after("operate").icon("minecraft:spyglass").deed("lookout", "Give a Cogling something to keep an eye on").gift("minecraft:redstone", 16).xp(75).add();
-        quest("specialist", -2, 7.75, "Specialist", "Fill every slot of one Cogling.",
-            "Three upgrades fit into a Cogling. Good pairs: Speedometer and Mainspring for a Cranker, Cargo Frame and Quickstep Gears for a Hauler, Farsight Lens and Quickstep Gears for a big farm.")
-            .after("mainspring").shape("hexagon", 1.5).icon("create_coglings:cogling").deed("specialist", "Fill every upgrade slot of a Cogling").gift("create:brass_ingot", 4).xp(150).add();
+        quest("specialist", -2, 7.75, "Specialist", "Build three upgrades into one Cogling.",
+            "Three upgrades fit into a Cogling, and one piece of equipment besides. Good pairs: Speedometer and Mainspring for a Cranker, Cargo Frame and Quickstep Gears for a Hauler, Farsight Lens and Quickstep Gears for a big farm.")
+            .after("mainspring").shape("hexagon", 1.5).icon("create_coglings:cogling").deed("specialist", "Build three upgrades into one Cogling").gift("create:brass_ingot", 4).xp(150).add();
 
         // ---- upkeep
         quest("gather", 0, 3, "Upkeep: Finders Keepers", "Upkeep, then Sweeper, on the card.",

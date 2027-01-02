@@ -144,7 +144,7 @@ public class GuardJob extends WorkJob {
     public CoglingStatus tick() {
         if (work.isEmpty()) return CoglingStatus.NOTHING;
         if (!c.has(Upgrade.PLATING)) {
-            c.setAt(net.minecraft.network.chat.Component.translatable("create_coglings.goggles.needs", Upgrade.PLATING.item().getDescription()));
+            c.setAt(Upgrade.PLATING.needed());
             return CoglingStatus.UNFIT;
         }
         if (swing > 0) swing--;

@@ -1,1 +1,0 @@
-{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["SSS", "ACA"], "key": {"S": {"tag": "minecraft:wooden_slabs"}, "C": {"item": "create_coglings:punch_card"}, "A": {"item": "create:andesite_alloy"}}, "result": {"id": "create_coglings:card_rack", "count": 1}}

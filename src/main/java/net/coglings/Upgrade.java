@@ -28,6 +28,9 @@ public enum Upgrade {
 
     public Item item() { return ModRegistry.UPGRADES.get(this).get(); }
 
+    /** Grip Soles are for tilted decks, and only Sable has those. Without it there is no recipe for them either. */
+    public boolean isOfUse() { return this != SOLES || net.neoforged.fml.ModList.get().isLoaded("sable"); }
+
     @Nullable
     public static Upgrade of(ItemStack s) { return s.getItem() instanceof PartItem p ? p.upgrade : null; }
 

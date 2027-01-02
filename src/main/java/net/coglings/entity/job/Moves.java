@@ -129,8 +129,13 @@ public final class Moves {
         if (c.getNavigation().isDone() && to.hasWanted()) to.setWantedPosition(to.getWantedX(), to.getWantedY(), to.getWantedZ(), RUN_PACE);
         c.spend(2);
         if (c.level() instanceof ServerLevel s && running % 2 == 0) s.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, c.getBlockStateOn()), c.getX(), c.getY() + 0.1, c.getZ(), 4, 0.2, 0, 0.2, 0.1);
+        strike(e, 1.2);
+    }
+
+    /** A master bowls over whoever else is that close, each of them once a run. */
+    private void strike(LivingEntity but, double r) {
         if (!c.knows(Talent.STRIKE)) return;
-        for (Mob m : foes(1.2, 0.5)) if (m != e && bowled.add(m.getId())) {
+        for (Mob m : foes(r, 0.5)) if (m != but && bowled.add(m.getId())) {
             c.hit(m, 1, true);
             throwBack(m, 1);
             Plight.stun(m);
@@ -146,6 +151,7 @@ public final class Moves {
         c.strike(e, 2);
         throwBack(e, 1.5);
         Plight.stun(e);
+        strike(e, 2.5);
         c.playSound(SoundEvents.IRON_GOLEM_ATTACK, 0.8F, 1.2F);
         if (c.knows(Talent.LIGHT_FEET)) slips = runs;
         return true;
@@ -155,7 +161,7 @@ public final class Moves {
     boolean slips(LivingEntity e) {
         if (now() >= slips) return false;
         double d = c.distanceTo(e);
-        if (d >= SLIP_FAR) c.travel().stop();
+        if (d >= SLIP_FAR) c.getNavigation().stop();
         else if (c.getNavigation().isDone()) {
             Vec3 away = c.position().subtract(e.position()).multiply(1, 0, 1).normalize();
             boolean goes = false;

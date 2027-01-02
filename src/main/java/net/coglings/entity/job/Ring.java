@@ -114,7 +114,7 @@ public final class Ring {
         if (!c.knows(Talent.FISH_IT_OUT) || c.tickCount % 10 != 0) return false;
         ServerLevel level = (ServerLevel) c.level();
         double r = c.knows(Talent.LONG_LINE) ? 2 * FISHES : FISHES;
-        for (ItemEntity i : level.getEntitiesOfClass(ItemEntity.class, c.getBoundingBox().inflate(r, 6, r), i -> i.isAlive() && i.isInWater() && i.getAge() > FLOATS && !i.hasPickUpDelay() && i.getDeltaMovement().horizontalDistanceSqr() < 1e-3 && c.hasLineOfSight(i))) {
+        for (ItemEntity i : level.getEntitiesOfClass(ItemEntity.class, c.getBoundingBox().inflate(r), i -> i.isAlive() && i.isInWater() && i.getAge() > FLOATS && !i.hasPickUpDelay() && i.getDeltaMovement().horizontalDistanceSqr() < 1e-3 && c.hasLineOfSight(i))) {
             if (!(level.getNearestPlayer(c.getX(), c.getY(), c.getZ(), BRINGS, p -> p instanceof Player q && !q.isSpectator() && c.obeys(q)) instanceof Player p)) return false;
             Toss.show(c, i.blockPosition(), i.getItem(), true);
             level.sendParticles(ParticleTypes.SPLASH, i.getX(), i.getY() + 0.3, i.getZ(), 10, 0.2, 0.1, 0.2, 0.1);

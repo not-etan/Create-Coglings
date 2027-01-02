@@ -30,6 +30,12 @@ final class DeliverWear {
         to.put(Specialty.CAMP_STOVE, m -> Wear.atHip(Fit.part(
             Wear.box(Wear.COPPER, 0.1F, -0.6F, -1.5F, 2.1F, 1.7F, 1.5F), Wear.box(Wear.STEEL, 0, -0.9F, -1.65F, 2.25F, -0.5F, 1.65F), Wear.box(Wear.COAL, 2, 0, -0.8F, 2.2F, 1.1F, 0.8F), Wear.box(Wear.LAMP, 2.02F, 0.4F, -0.55F, 2.27F, 1, 0.55F), Wear.box(Wear.COAL, 0.4F, -1.3F, -1, 1.9F, -0.85F, 0.9F), Wear.box(Wear.WOOD, 0.95F, -1.25F, 0.8F, 1.35F, -0.95F, 2.4F))));
         to.put(Specialty.GUIDES_FLAG, DeliverWear::flag);
+        to.put(Specialty.PICNIC_BASKET, m -> Wear.atHip(Fit.part(
+            Wear.box(Wear.ROPE, 0.1F, -0.6F, -1.9F, 2, 1.7F, 1.9F), Wear.box(Wear.WOOD, 0, 1.3F, -2, 2.1F, 1.8F, 2), Wear.box(Wear.RED, 0, -0.95F, -2, 2.1F, -0.3F, 2), Wear.box(Wear.WHITE, -0.03F, -0.98F, -1.2F, 2.13F, -0.27F, -0.4F), Wear.box(Wear.WHITE, -0.03F, -0.98F, 0.4F, 2.13F, -0.27F, 1.2F),
+            Wear.box(Wear.WOOD, 0.9F, -2.5F, -1.6F, 1.25F, -0.9F, -1.25F), Wear.box(Wear.WOOD, 0.9F, -2.5F, 1.25F, 1.25F, -0.9F, 1.6F), Wear.box(Wear.WOOD, 0.9F, -2.8F, -1.6F, 1.25F, -2.45F, 1.6F))));
+        to.put(Specialty.BRASS_SCALES, m -> Wear.atHip(Fit.part(
+            Wear.box(Wear.LEATHER, 0, -0.5F, -0.6F, 0.9F, 0.5F, 0.6F), Wear.box(Wear.BRASS, 0.85F, -2.1F, -0.22F, 1.3F, 1.7F, 0.22F), Wear.box(Wear.BRASS, 0.9F, -1.7F, -2.1F, 1.25F, -1.35F, 2.1F), Wear.box(Wear.ROPE, 0.98F, -1.4F, -2, 1.17F, 0.5F, -1.8F), Wear.box(Wear.ROPE, 0.98F, -1.4F, 1.8F, 1.17F, 0.5F, 2),
+            Wear.box(Wear.BRASS, 0.4F, 0.5F, -2.6F, 1.8F, 0.85F, -1.2F), Wear.box(Wear.BRASS, 0.4F, 0.5F, 1.2F, 1.8F, 0.85F, 2.6F), Wear.box(Wear.GREEN, 0.75F, -0.05F, -2.2F, 1.45F, 0.5F, -1.6F))));
     }
 
     private static ModelPart tilted(float by, ModelPart.Cube... of) {

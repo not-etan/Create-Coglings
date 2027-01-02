@@ -27,7 +27,7 @@ public enum Upgrade {
     // farm, build and dig
     // upkeep and machines
     // deliver and serve
-    CATCHERS_MITT("catchers_mitt"), SORTING_SATCHEL("sorting_satchel"), HOSE_REEL("hose_reel"), PARCEL_TWINE("parcel_twine"), MAIL_GLIDER("mail_glider"), TOOL_ROLL("tool_roll"), TRAIL_COMPASS("trail_compass"), CAMP_STOVE("camp_stove"), GUIDES_FLAG("guides_flag"),
+    CATCHERS_MITT("catchers_mitt"), SORTING_SATCHEL("sorting_satchel"), HOSE_REEL("hose_reel"), PARCEL_TWINE("parcel_twine"), MAIL_GLIDER("mail_glider"), TOOL_ROLL("tool_roll"), TRAIL_COMPASS("trail_compass"), CAMP_STOVE("camp_stove"), GUIDES_FLAG("guides_flag"), PICNIC_BASKET("picnic_basket"), BRASS_SCALES("brass_scales"),
     // transport
     ;
 

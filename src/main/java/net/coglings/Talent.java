@@ -42,6 +42,8 @@ public enum Talent {
     LIGHT_WAY_BACK(() -> Items.BUCKET), QUICK_KNOT(() -> Items.STRING), EXPRESS(() -> Items.FIREWORK_ROCKET), TAILWIND(() -> Items.WIND_CHARGE),
     AIR_RESCUE(() -> Items.ELYTRA), GOOD_PACE(() -> Items.SUGAR), QUICK_FLAME(() -> Items.BLAZE_POWDER), WELL_SEASONED(() -> Items.GLISTERING_MELON_SLICE),
     WHETSTONE(() -> Items.GRINDSTONE), SAFETY_LINE(() -> Items.LEAD), TEA_BREAK(() -> AllItems.BUILDERS_TEA.get()),
+    HOT_SERVICE(() -> Items.RABBIT_STEW), ROOM_SERVICE(() -> Items.BELL), SECOND_HELPING(() -> Items.PUMPKIN_PIE), FAVOURITES(() -> Items.CAKE),
+    KNOWS_EVERYONE(() -> Items.PLAYER_HEAD), REGULAR(() -> Items.POPPY), BARGAIN_HUNTER(() -> Items.EMERALD), WANDERERS(() -> Items.LEAD), TWO_PRICES(() -> Items.ENCHANTED_BOOK),
     // transport
     ;
 
@@ -52,5 +54,10 @@ public enum Talent {
     public String id() { return name().toLowerCase(Locale.ROOT); }
     public MutableComponent title() { return Component.translatable("create_coglings.talent." + id()); }
     public MutableComponent text() { return Component.translatable("create_coglings.talent." + id() + ".text"); }
+    /** What it means in this trade, where that is not the same as everywhere else. */
+    public MutableComponent text(net.coglings.card.Trade in) {
+        String own = "create_coglings.talent." + id() + "." + in.getSerializedName();
+        return net.minecraft.locale.Language.getInstance().has(own) ? Component.translatable(own) : text();
+    }
     public ItemStack icon() { return new ItemStack(icon.get()); }
 }

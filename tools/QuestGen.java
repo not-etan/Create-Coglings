@@ -431,6 +431,9 @@ public class QuestGen {
             "A Rower with a Ticket Punch is a Ferryman and goes by people, not by the clock. Wait at one of its stops, and it comes to you. Get in, and it takes you along. You sit behind it, and it keeps the oars.",
             "", "The same works for the Driver of a car and the Captain of a ship.")
             .after("ferry").apart().icon("create_coglings:ticket_punch").deed("step/ferryman", "Get on board with a Ferryman, Cabbie or Ferry Captain").gift("minecraft:paper", 8).xp(100).add();
+        quest("buyer", 1, 10.25, "Sent to the Shops", "A specialty for Merchants.",
+            "With Brass Scales a Merchant becomes a Buyer and spends your emeralds instead of earning them. Put emeralds in the blue chest and what you want into the filter slot of the card. It buys that from villagers within 8 blocks of the orange chest and puts it in there.")
+            .after("merchant").apart().icon("create_coglings:brass_scales").deed("job/buyer", "Have a Cogling buy something from a villager").gift("minecraft:emerald", 4).xp(100).add();
 
         String chapter = id("chapter:coglings");
         words.put("chapter." + chapter + ".title", "Create: Coglings");

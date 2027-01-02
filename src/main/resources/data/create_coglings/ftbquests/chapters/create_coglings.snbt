@@ -980,6 +980,17 @@
 			rewards: [{ id: "4C06ADA91E7637F3", type: "item", item: { count: 1, id: "minecraft:paper" }, count: 8 }, { id: "4C06ACA91E763980", type: "xp", xp: 100 }],
 			x: -0.1d,
 			y: 10.25d
+		},
+		{
+			dependencies: ["4C0666B0DB67B329"],
+			hide_dependency_lines: true,
+			hide_until_deps_complete: true,
+			icon: { count: 1, id: "create_coglings:brass_scales" },
+			id: "4C0683E24B1324F6",
+			tasks: [{ id: "4C06825ABCF9544A", type: "advancement", advancement: "create_coglings:job/buyer", criterion: "", icon: { count: 1, id: "create_coglings:brass_scales" } }],
+			rewards: [{ id: "4C0622A8217767F1", type: "item", item: { count: 1, id: "minecraft:emerald" }, count: 4 }, { id: "4C0623A8217765BE", type: "xp", xp: 100 }],
+			x: 1.0d,
+			y: 10.25d
 		}
 	]
 }

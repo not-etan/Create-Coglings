@@ -24,13 +24,14 @@ final class SignView {
     private static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/signs.png");
     private static final double FAR = 32;
     /** Ticks of trouble before it shows: most of it passes by itself. A full chest is often meant to be full for a while. */
-    private static final int SOON = 60, FULL = 400;
+    private static final int SOON = 60, FULL = 400, CALM = 200;
     /** Blocks. The sheet: plates of 11 x 11, 16 apart. */
     private static final float SIZE = 0.3F;
 
     static void draw(Cogling c, float pt, PoseStack ms, MultiBufferSource buf, Vec3 off, Quaternionf camera, double distance, boolean named) {
         CoglingStatus s = c.status();
-        if (!WindingDockBlockEntity.needsOwner(s)) {
+        if (WindingDockBlockEntity.needsOwner(s)) c.stuckLast = s == CoglingStatus.UNWOUND ? -1 : c.tickCount;
+        else if (c.stuckSince < 0 || c.stuckLast < 0 || c.tickCount - c.stuckLast > CALM || s != CoglingStatus.WALKING && s != CoglingStatus.NOTHING) { // on its way, it may only be trying again
             c.stuckSince = -1;
             return;
         }

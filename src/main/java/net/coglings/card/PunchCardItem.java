@@ -173,9 +173,9 @@ public class PunchCardItem extends Item {
             return watch(stack, card, level, pos, side, state);
         PointMode next;
         switch (card.job()) {
-            case ROUTE -> next = old == null ? PointMode.TAKE : old.mode() == PointMode.TAKE ? PointMode.DEPOSIT : null;
+            case ROUTE -> next = old != null && old.mode() == PointMode.WORK ? null : turn(card, old);
             // food and tools come from the first kind of inventory, wool and milk go to the second
-            case HERD -> next = old == null ? !sneaking && holdsItems(level, pos, state, side) ? PointMode.TAKE : PointMode.WORK : old.mode() == PointMode.TAKE ? PointMode.DEPOSIT : null;
+            case HERD -> next = old == null ? !sneaking && holdsItems(level, pos, state, side) ? turn(card, null) : PointMode.WORK : old.mode() == PointMode.WORK ? null : turn(card, old);
             case HAUL -> {
                 if (card.sorts() && (old == null || old.mode() != PointMode.WORK) && net.coglings.order.Cookbook.Bench.at(level, pos) != null) { // somewhere to make what is ordered, first of all
                     next = old == null ? PointMode.WORK : old.mode() == PointMode.TAKE ? PointMode.DEPOSIT : null;
@@ -225,7 +225,9 @@ public class PunchCardItem extends Item {
             List<WorkCard.Area> all = read(stack).areas();
             return (second && !all.isEmpty() ? Component.translatable("create_coglings.card.corner_2", all.get(all.size() - 1).wide(), all.get(all.size() - 1).deep()) : Component.translatable("create_coglings.card.corner_1")).withColor(PointMode.WORK.color);
         }
-        Component said = put(stack, card, level, WorkPoint.at(level, pos, side, next), next != PointMode.DEPOSIT);
+        // what goes into the top of a furnace is to be smelted, and a stoker only brings fuel
+        Direction at = next == PointMode.DEPOSIT && side == Direction.UP && card.trade() == Trade.STOKER && level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity ? Direction.NORTH : side;
+        Component said = put(stack, card, level, WorkPoint.at(level, pos, at, next), next != PointMode.DEPOSIT);
         return Advice.isNew(player) ? Component.empty().append(said).append(". ").append(nextStep(read(stack)).withStyle(ChatFormatting.GOLD)) : said;
     }
 
@@ -261,7 +263,7 @@ public class PunchCardItem extends Item {
     }
 
     /**
-     * What the next click makes of a mark on a Haul card. The first container is where things come from and the second where they go, which is all that most
+     * What the next click makes of a container on a Haul, Route or Herd card. The first container is where things come from and the second where they go, which is all that most
      * cards need. More clicks on a mark go through the other colour and then take it off. Null: it comes off.
      */
     @Nullable

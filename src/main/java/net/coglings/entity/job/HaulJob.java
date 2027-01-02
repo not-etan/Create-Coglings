@@ -89,6 +89,7 @@ public class HaulJob extends WorkJob {
         if (kit.isBusy()) return kit.tick();
         if (c.isCarrying()) {
             if (carriesMail()) return bringMail();
+            if (lacksPurse()) return CoglingStatus.UNFIT;
             CoglingStatus sold = trader.tick((net.minecraft.server.level.ServerLevel) c.level()); // with an emerald in its hand, villagers come before chests
             saving = trader.isSavingUp() && !c.isFull(); // too little for a trade: the goods stay in its arms and it goes back for more
             boolean holds = saving || trader.isWaiting();
@@ -96,7 +97,10 @@ public class HaulJob extends WorkJob {
             if (holds) for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && !trader.keeps(s)) return deliver(); // emeralds and the like don't wait
             if (sold != null) return sold;
             if (!saving) return deliver();
-        } else saving = false;
+        } else {
+            saving = false;
+            if (lacksPurse()) return CoglingStatus.UNFIT;
+        }
         if (pack.isBusy()) return pack.tick();
         if (source == null && !poured) { // items and fluid take turns; what is in a pack already goes out even when the lookout says stop
             poured = true;
@@ -196,6 +200,20 @@ public class HaulJob extends WorkJob {
     protected CoglingStatus unreachableOr(CoglingStatus other) {
         if (mixed) for (WorkPoint p : card.points()) if (p.mode() != PointMode.WATCH && isAcross(p) && !usable(p.pos())) return CoglingStatus.AWAY;
         return super.unreachableOr(other);
+    }
+
+    private boolean penniless;
+
+    /** A merchant without its emerald can't trade, and would only put the goods where the emeralds belong. */
+    private boolean lacksPurse() {
+        boolean was = penniless;
+        penniless = card.trade() == net.coglings.card.Trade.MERCHANT && CoglingsConfig.TRADE.get() && !Trader.isPurse(c.tool());
+        if (penniless) {
+            c.getNavigation().stop();
+            source = null;
+            c.setAt(Component.translatable("create_coglings.goggles.needs", net.minecraft.world.item.Items.EMERALD.getDescription()));
+        } else if (was) c.setAt(Component.empty());
+        return penniless;
     }
 
     private boolean poured, flows, stuck;

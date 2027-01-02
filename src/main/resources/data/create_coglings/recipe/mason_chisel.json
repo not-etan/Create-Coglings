@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["IS", "ID"], "key": {"I": {"tag": "c:plates/iron"}, "S": {"item": "minecraft:stonecutter"}, "D": {"item": "minecraft:stick"}}, "result": {"id": "create_coglings:mason_chisel", "count": 1}}

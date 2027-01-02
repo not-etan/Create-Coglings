@@ -43,7 +43,34 @@ final class FarmWear {
             Wear.box(Wear.IRON, 0.75F, 1, -1.6F, 1.35F, 1.7F, -1), Wear.box(Wear.IRON, 0.75F, 1, -0.3F, 1.35F, 1.7F, 0.3F), Wear.box(Wear.IRON, 0.75F, 1, 1, 1.35F, 1.7F, 1.6F)));
         to.put(Specialty.SALVAGE_HOOK, m -> hip(Wear.box(Wear.STEEL, 0.85F, -1.6F, -0.3F, 1.45F, 1.5F, 0.3F), Wear.box(Wear.ZINC, 0.95F, -2.4F, -0.6F, 1.35F, -1.5F, 0.6F), Wear.box(Wear.STEEL, 0.86F, 1, -1.8F, 1.44F, 1.6F, 1.8F), Wear.box(Wear.STEEL, 0.9F, -0.2F, -2.1F, 1.4F, 1.3F, -1.6F), Wear.box(Wear.STEEL, 0.9F, -0.2F, 1.6F, 1.4F, 1.3F, 2.1F), Wear.box(Wear.STEEL, 1.4F, 1.01F, -0.29F, 2.8F, 1.59F, 0.29F), Wear.box(Wear.STEEL, 2.5F, -0.2F, -0.25F, 3, 1.3F, 0.25F)));
         to.put(Specialty.LOG_TONGS, m -> Wear.atHip(bar(0.35F, 0.5F), bar(0.95F, -0.5F), Fit.part(Wear.box(Wear.BRASS, 0.25F, -0.5F, -0.5F, 1.75F, 0.5F, 0.5F))));
+        to.put(Specialty.FOLDING_CRANE, m -> Wear.atHip(Fit.part(Wear.box(Wear.BRASS, 0.1F, 1.1F, -1.3F, 1.95F, 2.3F, 1.3F), Wear.box(Wear.COPPER, 0.35F, 1.35F, -1.5F, 1.7F, 2.05F, 1.5F)), folded(0.5F, 0.42F, -1.9F, 2.1F), folded(1.15F, -0.42F, -2.4F, 1.4F), Fit.part(Wear.box(Wear.ROPE, 1.3F, -2.1F, 1.15F, 1.55F, 0.2F, 1.4F), Wear.box(Wear.STEEL, 1.15F, 0.2F, 0.95F, 1.7F, 0.55F, 1.6F), Wear.box(Wear.STEEL, 1.2F, 0.5F, 1.35F, 1.65F, 1, 1.65F), Wear.box(Wear.STEEL, 1.2F, 0.9F, 0.8F, 1.65F, 1.2F, 1.64F))));
+        to.put(Specialty.EARTH_SCOOP, m -> hip(Wear.box(Wear.STEEL, 0.2F, -0.7F, -1.5F, 2.2F, 1.5F, 1.5F), Wear.box(Wear.IRON, 0.05F, -1.1F, -1.75F, 2.4F, -0.55F, 1.75F), Wear.box(Wear.LEATHER, 0.4F, -1.5F, -1.2F, 2, -0.9F, 1.2F), Wear.box(Wear.IRON, 0.4F, 1.3F, -1.3F, 2, 1.75F, 1.3F), Wear.box(Wear.STEEL, 1, 1.7F, -1.1F, 1.5F, 2.3F, -0.7F), Wear.box(Wear.STEEL, 1, 1.7F, -0.2F, 1.5F, 2.3F, 0.2F), Wear.box(Wear.STEEL, 1, 1.7F, 0.7F, 1.5F, 2.3F, 1.1F)));
+        to.put(Specialty.TREASURE_COMPASS, m -> Wear.atHip(Fit.part(Wear.box(Wear.COPPER, 0.15F, -1.2F, -1.7F, 1.15F, 1.2F, 1.7F), Wear.box(Wear.COPPER, 0.16F, -1.7F, -1.2F, 1.14F, 1.7F, 1.2F), Wear.box(Wear.WHITE, 0.5F, -1, -1.2F, 1.25F, 1, 1.2F), Wear.box(Wear.WHITE, 0.51F, -1.2F, -1, 1.24F, 1.2F, 1), Wear.box(Wear.BRASS, 0.35F, -2.5F, -0.45F, 0.95F, -1.6F, 0.45F)), needle()));
+        to.put(Specialty.JACKHAMMER, m -> unlessHeld(Wear.atHip(Fit.part(Wear.box(Wear.BRASS, 0.7F, -2.5F, -1.7F, 1.3F, -1.95F, 1.7F), Wear.box(Wear.COPPER, 0.3F, -2, -0.75F, 1.7F, 0.5F, 0.75F), Wear.box(Wear.BRASS, 0.2F, -1.2F, -0.85F, 1.8F, -0.6F, 0.85F), Wear.box(Wear.STEEL, 0.65F, 0.4F, -0.35F, 1.35F, 2.5F, 0.35F)))));
+        to.put(Specialty.WRECKING_BALL, m -> hip(Wear.box(Wear.IRON, 0.1F, -0.5F, -1.1F, 2.5F, 1.7F, 1.1F), Wear.box(Wear.IRON, 0.4F, -0.8F, -0.8F, 2.2F, 2, 0.8F), Wear.box(Wear.IRON, 0.4F, -0.2F, -1.4F, 2.2F, 1.4F, 1.4F), Wear.box(Wear.ZINC, 1.05F, -1.4F, -0.35F, 1.55F, -0.7F, 0.35F), Wear.box(Wear.STEEL, 0.95F, -2, -0.2F, 1.65F, -1.3F, 0.2F), Wear.box(Wear.ZINC, 1.05F, -2.6F, -0.35F, 1.55F, -1.9F, 0.35F)));
+        to.put(Specialty.PRY_BAR, m -> Wear.atHip(turned(0.45F, Wear.box(Wear.RED, 0.6F, -2, -0.3F, 1.2F, 2.2F, 0.3F), Wear.box(Wear.STEEL, 0.62F, 2.1F, -0.25F, 1.18F, 2.9F, 0.25F), Wear.box(Wear.STEEL, 0.58F, -2.7F, -0.32F, 1.22F, -1.9F, 0.32F), Wear.box(Wear.STEEL, 0.6F, -3, -0.1F, 1.2F, -2.5F, 1.1F), Wear.box(Wear.STEEL, 0.62F, -2.9F, 0.9F, 1.18F, -2, 1.3F))));
+        to.put(Specialty.MASON_CHISEL, m -> Wear.atHip(turned(0.5F, Wear.box(Wear.WOOD, 0.25F, -0.2F, -0.25F, 0.75F, 2.6F, 0.25F), Wear.box(Wear.WOOD, 0, -1.8F, -1.1F, 1, -0.1F, 1.1F)), turned(-0.5F, Wear.box(Wear.WOOD, 1.05F, -2.1F, -0.35F, 1.65F, -0.2F, 0.35F), Wear.box(Wear.BRASS, 1, -0.3F, -0.4F, 1.7F, 0.2F, 0.4F), Wear.box(Wear.STEEL, 1.1F, 0.1F, -0.3F, 1.6F, 2.3F, 0.3F), Wear.box(Wear.STEEL, 1.15F, 1.8F, -0.55F, 1.55F, 2.5F, 0.55F))));
     }
+
+    private static ModelPart turned(float by, ModelPart.Cube... of) {
+        ModelPart p = Fit.part(of);
+        p.xRot = by;
+        return p;
+    }
+
+    /** One half of the folded jib. */
+    private static ModelPart folded(float x, float by, float top, float end) { return turned(by, Wear.box(Wear.BRASS, x, top, -0.35F, x + 0.5F, end, 0.35F)); }
+
+    /** What it has in its hand just now doesn't hang at its hip as well. */
+    private static Wear unlessHeld(Wear w) {
+        return new Wear() {
+            private boolean held;
+            @Override public void move(Cogling c, float pt, float age) { held = c.tool().isEmpty(); }
+            @Override public void draw(PoseStack ms, VertexConsumer to, int light, int over, CoglingModel m) { if (!held) w.draw(ms, to, light, over, m); }
+        };
+    }
+
+    private static ModelPart needle() { return turned(0.7F, Wear.box(Wear.RED, 1.2F, -1, -0.18F, 1.4F, 0, 0.18F), Wear.box(Wear.STEEL, 1.2F, 0, -0.18F, 1.4F, 1, 0.18F)); }
 
     /** How far it may stand out before the arm that hangs beside it gets in its way. */
     private static final float ROOM = 2.2F;

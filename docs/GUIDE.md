@@ -324,7 +324,7 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 - **Blueprint Roll.** The Crafter makes what other Coglings at the same chest run out of.
 
 **Kitchens, shops and storage.**
-- **Picnic Basket.** The Steward needs its pantry and a table as before. It brings food to whoever of your crew's players gets hungry within its range, and leaves golden apples alone. What you ordered last is what you like best.
+- **Picnic Basket.** The Steward needs its pantry and a table as before. It brings food to you and your teammates when you get hungry within its range, and leaves golden apples alone. What you ordered last is what you like best.
 - **Recipe Box.** The Cook remembers what guests order or take and keeps 16 of it ready. It always leaves eight of every ingredient.
 - **Brass Scales.** Put what you want to buy into the filter slot of the Merchant's card. Without a filter it buys nothing and says so.
 - **Stock Slate.** Right-click a Stock Keeper with it while it sits at its Stock Ticker. It writes to its owner when something runs low.

@@ -22,7 +22,7 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.Vec3;
 
 /** The tide watcher with a diving bell: it stays with a diver, and everybody close to it can breathe. The air comes from what {@link Breath} has filled in. */
-final class Bell {
+final class AirBell {
     private static final int BEAT = 10, LAST = 10, DRAWS = 5, DRAW_COST = 10;
     private static final double NEAR = 6, WIDE = 10, BESIDE = 2.5;
     private final Cogling c;
@@ -31,7 +31,7 @@ final class Bell {
     private final Set<UUID> divers = new HashSet<>();
     private int half;
 
-    Bell(Cogling c, Breath breath) {
+    AirBell(Cogling c, Breath breath) {
         this.c = c;
         this.breath = breath;
     }

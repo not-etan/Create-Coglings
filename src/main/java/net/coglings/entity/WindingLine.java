@@ -63,7 +63,7 @@ final class WindingLine {
     private static double hands(Cogling c) { return c.look().frontal(); }
 
     /** From the middle of its body to the middle of its own key. */
-    private static double key(Cogling c) { return 0.3 + c.look().tail() + (c.look().carriesOnTop() ? 0 : c.wearsCrate() ? 0.165 : c.wearsPack() ? 0.115 : 0); }
+    private static double key(Cogling c) { return 0.3 + c.tail() + (c.look().carriesOnTop() ? 0 : c.wearsCrate() ? 0.165 : c.wearsPack() ? 0.115 : 0); }
 
     @Nullable
     private static Vec3 place(Cogling c, Vec3 from, Vec3 way, double far, List<Vec3> taken) {

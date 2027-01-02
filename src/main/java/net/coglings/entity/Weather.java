@@ -37,7 +37,7 @@ public final class Weather {
         Water w = at(c);
         if (w == Water.NONE || c.tension() >= c.maxTension()) return;
         int got = EACH * (w == Water.STREAM ? CoglingsConfig.WHEEL_STREAM : CoglingsConfig.WHEEL_RAIN).get();
-        if (got > 0) c.award("water_wheel");
+        if (got > 0) c.award("step/water_wheel");
         if (c.tension() > 0) {
             kept = 0;
             c.rewind(got);
@@ -101,6 +101,6 @@ public final class Weather {
         }
         l.playSound(null, c.blockPosition(), SoundEvents.COPPER_BULB_TURN_ON, SoundSource.NEUTRAL, 1, 0.7F);
         c.say(Noise.WOUND);
-        if (crew > 0) c.award("lightning_rod");
+        if (crew > 0) c.award("step/lightning");
     }
 }

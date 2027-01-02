@@ -69,6 +69,7 @@ public final class Fares {
         AllSoundEvents.CONTROLLER_CLICK.playOnServer(level, e.blockPosition(), 1, 1.4F);
         level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.PAPER)), e.getX(), e.getY() + 1, e.getZ(), 5, 0.2, 0.2, 0.2, 0.03);
         c.swing(e.blockPosition());
+        c.award("step/ferryman");
     }
 
     /** How near to a stop somebody has to be for it to come. */

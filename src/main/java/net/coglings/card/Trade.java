@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.Tags;
 
-/** What a Cogling is called for its work, and whose hat it wears: a job says what it does, a trade what it does it with. The Crew Ledger saves the ids, so they stay as they are. */
+/** What a Cogling is called for its work, and whose hat it wears: a job says what it does, a trade what it does it with. The crew list saves the ids, so they stay as they are. */
 public enum Trade {
     FARMER("farmer"), HERDER("herder"), ANGLER("angler"), FORESTER("forester"), REEFKEEPER("reefkeeper"),
     BUILDER("builder"), MINER("miner"), RELIC_HUNTER("relic_hunter"),

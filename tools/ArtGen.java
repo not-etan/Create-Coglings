@@ -187,10 +187,7 @@ public class ArtGen {
     static void items() throws IOException {
         { Map<Character, Integer> q = new HashMap<>(); for (int i = 0; i < 8; i++) { q.put((char) ('0' + i), BRASS[i]); q.put((char) ('a' + i), WOOD[i]); }
           q.put('P', 0xf4e6c2); q.put('Q', 0xe3cf9f); q.put('R', 0xc9ae78); q.put('T', 0x3b2c1c); q.put('L', 0x6e3b2a); q.put('M', 0x8a4a33); q.put('N', 0xa55c3f); q.put('O', 0x4f2a1f); q.put('G', 0x6fc04a); q.put('X', 0xe0523a);
-          Img g = new Img(16, 16, 2); g.art(0, 0, q, // crew ledger: a leather book with brass corners, a cog on the cover and a ribbon
-            "................", "..OOOOOOOOOOO...", ".O5NNNNNNNNN5OP.", ".ONNNNNNNNNNMOQ.", ".ONNNN454NNNMOP.", ".ONN4565654NMOQ.", ".ONN56OOO65NMOP.", ".ONN45OOO54NMOQ.", ".ONN4565654NMOP.", ".ONNNN454NNNMOQ.", ".ONNNNNNNNNNMOP.", ".OMGGGMXXMMMLOQ.", ".O5MMMMMMMMM5OP.", "..OOOOOOOOOOOXR.", "...QPQPQPQPQPX..", "..............X.");
-          g.save("item/crew_ledger");
-          g = new Img(16, 16, 2); g.art(0, 0, q, // order pad: a list on a brass board, with an aerial
+          Img g = new Img(16, 16, 2); g.art(0, 0, q, // order pad: a list on a brass board, with an aerial
             "..........5.....", "..........5.....", ".OOOO54445OOOO..", ".O665455545566O.", ".OPPPPPPPPPPPQO.", ".OPGGPTTTTTPPQO.", ".OPGGPPPPPPPPQO.", ".OPPPPPPPPPPPQO.", ".OPXXPTTTTPPPQO.", ".OPXXPPPPPPPPQO.", ".OPPPPPPPPPPPQO.", ".OP44PTTTTTPPQO.", ".OP44PPPPPPPPQO.", ".OQQQQQQQQQQRRO.", ".OO3333333333OO.", "..OOOOOOOOOOOO..");
           g.save("item/order_pad"); }
         Map<Character, Integer> p = new HashMap<>(); for (int i = 0; i < 8; i++) { p.put((char) ('0' + i), BRASS[i]); p.put((char) ('a' + i), WOOD[i]); p.put((char) ('A' + i), IRON[i]); p.put((char) ('s' + i), ANDESITE[i]); }
@@ -523,6 +520,35 @@ public class ArtGen {
         for (int k = 0; k < 8; k++) g.art(k * 16, 238, p, ic[k]);
         g.save("gui/looks");
     }
+    static final int[] CLOTH = {0x16323a, 0x1d4049, 0x255059, 0x2e6069, 0x38707a, 0x45838c};
+    /** the handbook: a bound book lying open, 312 x 218, and below it what moves: bookmarks, arrows and the arrow of a recipe. And its picture in the inventory. */
+    static void handbook() throws IOException {
+        Img g = new Img(512, 256, 77); int W = 312, H = 218;
+        g.rect(0, 0, W, H, CLOTH[0]); g.rect(1, 1, W - 2, H - 2, CLOTH[2]);
+        for (int y = 1; y < H - 1; y++) for (int x = 1; x < W - 1; x++) if (g.r.nextInt(5) == 0) g.px(x, y, CLOTH[g.r.nextBoolean() ? 1 : 3]);
+        for (int x = 1; x < W - 1; x++) { g.px(x, 1, CLOTH[4]); g.px(x, H - 2, CLOTH[1]); } for (int y = 1; y < H - 1; y++) { g.px(1, y, CLOTH[4]); g.px(W - 2, y, CLOTH[1]); }
+        for (int c = 0; c < 4; c++) for (int j = 0; j < 9; j++) for (int i = 0; i < 9 - j; i++) { // brass corners
+            int x = c % 2 == 0 ? i : W - 1 - i, y = c < 2 ? j : H - 1 - j; g.px(x, y, i == 0 || j == 0 ? BRASS[1] : i + j == 8 ? BRASS[2] : i == 1 || j == 1 ? BRASS[c == 0 ? 6 : 5] : BRASS[4]); }
+        for (int c = 0; c < 4; c++) g.px(c % 2 == 0 ? 3 : W - 4, c < 2 ? 3 : H - 4, BRASS[1]);
+        g.rect(W / 2 - 6, 0, 12, H, CLOTH[1]); g.rect(W / 2 - 6, 0, 1, H, CLOTH[0]); g.rect(W / 2 + 5, 0, 1, H, CLOTH[0]);
+        int[] paper = {0xb99a5e, 0xd8c08b, 0xe9d6a8, 0xf1e1b8, 0xf6e9c6, 0xfaf0d3};
+        for (int p = 0; p < 2; p++) { int x0 = p == 0 ? 6 : W / 2, x1 = p == 0 ? W / 2 : W - 6;
+            for (int k = 0; k < 3; k++) { int a = p == 0 ? x0 + k : x0, b = p == 0 ? x1 : x1 - k; g.rect(a, 6 + (k > 0 ? 0 : 1), b - a, H - 12 - k - (k > 0 ? 0 : 1), k % 2 == 0 ? paper[0] : paper[2]); } // the edges of the pages below
+            int a = p == 0 ? x0 + 3 : x0, b = p == 0 ? x1 : x1 - 3;
+            for (int y = 6; y < H - 9; y++) for (int x = a; x < b; x++) { int d = p == 0 ? x1 - 1 - x : x - x0, t = d == 0 ? 0 : d < 3 ? 1 : d < 6 ? 2 : d < 11 ? 3 : 4; if (d > 12 && g.r.nextInt(38) == 0) t += g.r.nextInt(3) == 0 ? 1 : -1; g.px(x, y, paper[t]); } }
+        for (int y = H - 9; y < H - 3; y++) for (int x = W / 2 + 62; x < W / 2 + 69; x++) g.px(x, y, x == W / 2 + 62 ? 0xc2543f : x == W / 2 + 68 ? 0x7c2a1d : 0xa33b2a); // a ribbon between the pages
+        for (int s = 0; s < 2; s++) { int x = s * 26; int[] m = s == 0 ? new int[]{0x8a6a3a, 0xd8c08b, 0xe3cf9f} : new int[]{0xb99a5e, 0xfaf0d3, 0xf6e9c6};
+            g.rect(x + 1, 220, 22, 1, m[0]); g.rect(x, 221, 24, 19, m[0]); g.rect(x + 1, 221, 22, 19, m[2]); g.rect(x + 1, 221, 22, 1, m[1]); g.rect(x + 1, 221, 1, 19, m[1]); }
+        for (int h = 0; h < 2; h++) for (int d = 0; d < 2; d++) { int x = 52 + d * 20, y = 220 + h * 11, m = h == 0 ? 0xa8864c : 0xc98212, k = h == 0 ? 0x7a5c2e : 0x8a4f12;
+            for (int i = 0; i < 18; i++) for (int j = 0; j < 9; j++) { int q = d == 0 ? i : 17 - i; boolean head = q < 7 && Math.abs(j - 4) <= q * 4 / 6, shaft = q >= 7 && j > 2 && j < 6; if (head || shaft) g.px(x + i, y + j, j > 4 ? k : m); } }
+        for (int i = 0; i < 22; i++) for (int j = 0; j < 15; j++) { int q = 21 - i; if (q < 8 && Math.abs(j - 7) <= q || q >= 8 && j > 5 && j < 9) g.px(92 + i, 220 + j, 0xb99a5e); }
+        g.save("gui/handbook");
+        Map<Character, Integer> q = new HashMap<>(); for (int i = 0; i < 8; i++) q.put((char) ('0' + i), BRASS[i]); for (int i = 0; i < 6; i++) q.put((char) ('a' + i), CLOTH[i]);
+        q.put('P', 0xf6e9c6); q.put('Q', 0xd8c08b); q.put('X', 0xc2543f); q.put('Y', 0x7c2a1d);
+        g = new Img(16, 16, 2); g.art(0, 0, q, // a book in blue cloth with brass corners, a winding key on the cover and a red ribbon
+            "................", "..aaaaaaaaaaa...", ".a56eeeeeee65aP.", ".a5eddddddde5bQ.", ".aedd55d55dddbP.", ".aed5dd5dd5ddbQ.", ".aed5dd5dd5ddbP.", ".aedd55555dddbQ.", ".aeddddd5ddddbP.", ".aeddddd5ddddbQ.", ".aedddd445dddbP.", ".a4cccccccccbbQ.", ".a34cccccccb43P.", "..aaaaaaaaaaXY..", "...QPQPQPQPQXY..", "............X...");
+        g.save("item/handbook");
+    }
     static void slot(Img g, int x, int y) { g.rect(x, y, 18, 18, ANDESITE[7]); g.rect(x, y, 17, 17, IRON[0]); g.rect(x + 1, y + 1, 16, 16, 0x6b6f6c); }
 
     // ---------------------------------------------------------------- generated files
@@ -565,7 +591,7 @@ public class ArtGen {
 
     public static void main(String[] a) throws Exception {
         String root = a.length > 0 ? a[0] : "."; RES = root + "/src/main/resources/assets/create_coglings/"; JAVA = root + "/src/main/java/net/coglings/";
-        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); felt(); umbrella(); badges(); cardboard(); board(); cubby(); pole(); gui(); picker(); json(root + "/build/cogling-shape.json");
+        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); felt(); umbrella(); badges(); cardboard(); board(); cubby(); pole(); gui(); picker(); handbook(); json(root + "/build/cogling-shape.json");
         System.out.println("art written to " + RES);
     }
 }

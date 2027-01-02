@@ -54,7 +54,7 @@ public class JeiCompat implements IModPlugin {
         info(r, ModRegistry.JOB_BOARD_ITEM.get(), "job_board");
         info(r, ModRegistry.CARD_RACK_ITEM.get(), "card_rack");
         info(r, ModRegistry.CUBBY_ITEM.get(), "cubby");
-        info(r, ModRegistry.CREW_LEDGER.get(), "crew_ledger");
+        info(r, ModRegistry.HANDBOOK.get(), "handbook");
         info(r, ModRegistry.ORDER_PAD.get(), "order_pad");
         info(r, ModRegistry.BRASS_POLE_ITEM.get(), "brass_pole");
         for (net.coglings.Upgrade u : net.coglings.Upgrade.values()) info(r, u.item(), switch (u) { case JUKEBOX, WHISTLE, SEALS, TANK, BATTERY, ROSTER, KIT -> u.id; default -> "upgrade"; });

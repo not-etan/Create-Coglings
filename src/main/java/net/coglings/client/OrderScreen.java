@@ -32,7 +32,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * The Order Pad: what a stock network has, what is to be sent, and to whom. The other tabs are for the way back, out of the player's pockets, and for what is
  * to be made first. Clicks count as at Create's Stock Ticker: one, Ctrl for ten, Shift for a stack, the right button takes back.
- * Drawn without a texture, like the Crew Ledger.
+ * Drawn without a texture.
  */
 public class OrderScreen extends Screen {
     private static final int COLS = 9, ROWS = 6, CELL = 20, GRID_Y = 36, BAR = 6, W = COLS * CELL + 16 + BAR + 1, ORDER_Y = GRID_Y + ROWS * CELL + 16, FOOT_Y = ORDER_Y + CELL + 8, H = FOOT_Y + 22;

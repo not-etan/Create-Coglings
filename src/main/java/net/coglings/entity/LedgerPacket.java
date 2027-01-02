@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** The Crew Ledger asks for its page again and again while it is open, and for one of the crew to be pointed out. */
+/** "My crew" in the handbook asks for its page again and again while it is open, and for one of the crew to be pointed out. */
 public final class LedgerPacket {
     private LedgerPacket() {}
 

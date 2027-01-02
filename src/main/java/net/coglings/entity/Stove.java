@@ -21,7 +21,14 @@ import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 
 /** A Camp Stove on the back of someone who comes along: whenever its player rests, it cooks the raw food in its arms, piece by piece. Its spring heats the stove, so there is no fuel, and it is no cheaper than walking. */
 public final class Stove {
-    private static final int TIME = 200, WARM = 4, NEAR = 8, HUNGRY = 14;
+    private static final int TIME = 200, WARM = 4, NEAR = 8, HUNGRY = 14, CHEWS = 600;
+    /** Until when somebody is busy with the piece they got. */
+    private static final java.util.Map<java.util.UUID, Long> CHEWING = new java.util.HashMap<>();
+
+    private static boolean isChewing(Player p) {
+        long left = CHEWING.getOrDefault(p.getUUID(), 0L) - p.level().getGameTime();
+        return left > 0 && left <= CHEWS;
+    }
     private final Cogling c;
     private int timer;
     /** Found nothing raw the last time it looked. */
@@ -92,9 +99,10 @@ public final class Stove {
         c.loadChanged();
         l.playSound(null, c.blockPosition(), SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.NEUTRAL, 0.15F, 1.8F);
         c.mastery().learn(Job.HAUL);
-        if (c.knows(Talent.PASS_IT_ROUND)) for (Player o : l.getEntitiesOfClass(Player.class, c.getBoundingBox().inflate(NEAR), o -> !o.isSpectator() && !o.hasInfiniteMaterials() && o.getFoodData().getFoodLevel() <= HUNGRY && Cogling.isFriend(l, c.getOwnerUUID(), o))) {
+        if (c.knows(Talent.PASS_IT_ROUND)) for (Player o : l.getEntitiesOfClass(Player.class, c.getBoundingBox().inflate(NEAR), o -> !o.isSpectator() && !o.hasInfiniteMaterials() && o.getFoodData().getFoodLevel() <= HUNGRY && !isChewing(o) && Cogling.isFriend(l, c.getOwnerUUID(), o))) {
             ItemStack shown = out.copy();
             if (!o.getInventory().add(out)) continue;
+            CHEWING.put(o.getUUID(), l.getGameTime() + CHEWS);
             c.toss(o.blockPosition(), shown, false);
             if (out.isEmpty()) return;
         }

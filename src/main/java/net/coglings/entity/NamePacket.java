@@ -9,7 +9,7 @@ import net.minecraft.util.StringUtil;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** What the player has typed so far as a Cogling's name on the screen with the looks. */
+/** What the player has typed so far as a name: a Cogling's on the screen with the looks, or a workplace's on its Job Board. */
 public record NamePacket(int menu, String name) implements CustomPacketPayload {
     /** As long as an anvil allows. */
     public static final int LONGEST = 50;
@@ -27,6 +27,7 @@ public record NamePacket(int menu, String name) implements CustomPacketPayload {
     public static String clean(String typed) { return StringUtil.filterText(typed).strip(); }
 
     private static void handle(NamePacket p, IPayloadContext ctx) {
+        if (ctx.player().containerMenu instanceof net.coglings.board.JobBoardMenu b && b.containerId == p.menu && !ctx.player().isSpectator()) b.rename(ctx.player(), p.name);
         if (ctx.player().containerMenu instanceof LookMenu m && m.containerId == p.menu && !ctx.player().isSpectator()) m.rename(p.name);
     }
 }

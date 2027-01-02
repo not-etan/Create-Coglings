@@ -17,7 +17,7 @@ The first public release. 1.0.0 was only passed around among friends.
 - Coglings climb ladders, scaffolding and Brass Poles, and ride Chain Conveyors and elevators
 
 **Nicer to have around**
-- Build your own look from 30 heads, 30 torsos, 30 legs and 30 arms, or start from a ready-made one
+- Build your own look from 75 heads, 75 torsos, 75 legs and 75 arms, or start from a ready-made one
 - They have voices, with a volume of their own in the settings
 - Names, number plates, umbrellas, a Cubby to sleep in and games of catch
 - A chapter for FTB Quests

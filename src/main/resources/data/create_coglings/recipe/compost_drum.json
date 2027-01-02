@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["I", "C", "W"], "key": {"I": {"tag": "c:plates/iron"}, "C": {"item": "minecraft:composter"}, "W": {"item": "create:cogwheel"}}, "result": {"id": "create_coglings:compost_drum", "count": 1}}

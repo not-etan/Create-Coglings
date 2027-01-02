@@ -20,7 +20,7 @@ import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * "My crew" in the handbook: one line for each Cogling of the reader across both pages, those that need someone first.
+ * "My crew" in the handbook: one line for each Cogling of the reader across both pages, those that need someone first. With Job Boards, each of them has its own part with its crew below.
  * A click points one out: it glows through walls for a while. If something is wrong with it, a button leads to the page that says what to do.
  */
 final class CrewPages {
@@ -28,11 +28,15 @@ final class CrewPages {
     /** Where the columns begin: two on the left page, three on the right. */
     private static final int NAME = 10, JOB = 74, SPRING = 84, PLACE = 88;
 
+    /** One line of the list: a Cogling, or the head of a workplace; with neither, of those who work elsewhere. */
+    private record Row(@Nullable Roster.Line one, @Nullable Roster.Place place) {}
+
+    private static List<Roster.Place> places = List.of();
     private static List<Roster.Line> crew = List.of();
     private static boolean known;
 
     private final HandbookScreen book;
-    private List<Roster.Line> shown = List.of();
+    private List<Row> shown = List.of();
     private int left, right, top, list, rows = 1, first, age, note;
     private boolean onlyStuck, dragging;
     @Nullable private UUID pointed;
@@ -43,6 +47,7 @@ final class CrewPages {
 
     static void arrived(LedgerPacket.Page p) {
         crew = p.crew();
+        places = p.places();
         known = true;
     }
 
@@ -61,6 +66,7 @@ final class CrewPages {
         }));
         known = false;
         crew = List.of();
+        places = List.of();
         ask(null);
         sift(null);
     }
@@ -69,12 +75,32 @@ final class CrewPages {
 
     @Nullable
     private Roster.Line chosen() {
-        for (Roster.Line l : shown) if (l.id().equals(pointed)) return l;
+        for (Row r : shown) if (r.one != null && r.one.id().equals(pointed)) return r.one;
         return null;
     }
 
+    /** Workplace by workplace, then everyone else. Without any, or when only those in trouble are asked for, one list for all. */
+    private List<Row> sorted() {
+        List<Row> all = new ArrayList<>();
+        if (onlyStuck || places.isEmpty()) {
+            for (Roster.Line l : crew) if (!onlyStuck || l.needsHelp()) all.add(new Row(l, null));
+            return all;
+        }
+        List<Roster.Line> rest = new ArrayList<>(crew);
+        for (Roster.Place p : places) {
+            all.add(new Row(null, p));
+            for (Roster.Line l : crew) if (p.pos().equals(l.place()) && p.dim().equals(l.dim())) {
+                all.add(new Row(l, null));
+                rest.remove(l);
+            }
+        }
+        if (!rest.isEmpty()) all.add(new Row(null, null));
+        for (Roster.Line l : rest) all.add(new Row(l, null));
+        return all;
+    }
+
     void sift(@Nullable LedgerPacket.Page p) {
-        shown = onlyStuck ? crew.stream().filter(Roster.Line::needsHelp).toList() : crew;
+        shown = sorted();
         scroll(0);
         sifter.setMessage(Component.translatable(onlyStuck ? "create_coglings.ledger.all" : "create_coglings.ledger.only_stuck"));
         help.visible = chosen() instanceof Roster.Line l && Handbook.of(l.state()) != null;
@@ -98,8 +124,9 @@ final class CrewPages {
             return dragged(my);
         }
         if (!isOver(mx) || first + row >= shown.size()) return false;
+        if (shown.get(first + row).one == null) return false;
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.15F));
-        pointed = shown.get(first + row).id();
+        pointed = shown.get(first + row).one.id();
         ask(pointed);
         sift(null);
         return true;
@@ -129,7 +156,11 @@ final class CrewPages {
         for (int x : new int[] {left, right}) g.fill(x, list - 2, x + WIDE, list - 1, 0xFFD3BC88);
         int place = WIDE - PLACE - (shown.size() > rows ? BAR + 1 : 0);
         for (int i = 0; i < rows && first + i < shown.size(); i++) {
-            Roster.Line l = shown.get(first + i);
+            Roster.Line l = shown.get(first + i).one;
+            if (l == null) {
+                head(g, font, shown.get(first + i).place, list + i * ROW, mx, my);
+                continue;
+            }
             int y = list + i * ROW, ink = l.awake() ? Words.INK : 0x9A8765;
             boolean over = isOver(mx) && my >= y && my < y + ROW;
             int shade = l.id().equals(pointed) ? 0x80FBCC68 : over ? 0x50FBCC68 : i % 2 == 1 ? 0x18A0722A : 0;
@@ -160,7 +191,22 @@ final class CrewPages {
 
     private void head(GuiGraphics g, Font font, String key, int x) { g.drawString(font, Component.translatable("create_coglings.ledger." + key), x, top + 14, Words.FAINT, false); }
 
-    private static Component called(Roster.Line l) { return l.called() == null ? Component.translatable("create_coglings.crew.no_job") : l.called(); }
+    /** The name of a workplace on the left page, and how it stands there on the right one. */
+    private void head(GuiGraphics g, Font font, @Nullable Roster.Place p, int y, int mx, int my) {
+        for (int x : new int[] {left, right}) {
+            g.fill(x, y, x + WIDE, y + ROW, 0x38A0722A);
+            g.fill(x, y + ROW - 1, x + WIDE, y + ROW, 0x70A0722A);
+        }
+        Component title = p == null ? Component.translatable("create_coglings.place.elsewhere") : p.title();
+        g.drawString(font, Component.literal(fit(font, title.getString(), WIDE - 16)).withStyle(ChatFormatting.BOLD), left + 1, y + 2, Words.INK, false);
+        if (p == null) return;
+        g.drawString(font, fit(font, p.state().getString(), WIDE + (shown.size() > rows ? -BAR - 1 : 5)), right, y + 2, p.want() == 0 ? Words.FAINT : p.have() < p.want() ? 0xB06A12 : 0x4E7F2C, false);
+        if (!isOver(mx) || my < y || my >= y + ROW) return;
+        List<Component> t = List.of(title.copy().withStyle(ChatFormatting.WHITE), p.state().withStyle(ChatFormatting.GRAY), Component.translatable("create_coglings.crew.at", p.pos().getX(), p.pos().getY(), p.pos().getZ()).withStyle(ChatFormatting.GRAY));
+        book.setTooltipForNextRenderPass(t.stream().map(Component::getVisualOrderText).toList());
+    }
+
+    private static Component called(Roster.Line l) { return l.called() == null && l.state() == CoglingStatus.OFF_SHIFT ? Component.translatable("create_coglings.place.resting") : l.called() == null ? Component.translatable("create_coglings.crew.no_job") : l.called(); }
 
     /** In a word or two, where the whole text is too long for the column. */
     private static String brief(CoglingStatus s) {

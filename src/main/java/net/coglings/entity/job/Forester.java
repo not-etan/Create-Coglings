@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
+import net.coglings.Specialty;
+import net.coglings.Talent;
 import net.coglings.card.Job;
 import net.coglings.card.WorkPoint;
 import net.coglings.entity.Cogling;
@@ -14,6 +16,7 @@ import net.coglings.entity.ItemPort;
 import net.coglings.mixin.optional.TreeAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -41,7 +44,7 @@ import net.minecraft.world.phys.AABB;
  * Where a tree stood, a sapling of its kind goes back: one of those that fell out of it, or one from where the wood is brought. What doesn't fit into its arms lies at the foot of the tree until it is back.
  */
 final class Forester {
-    private static final int MOST_STUMPS = 32, FIRST = 30, PER_LOG = 3, LONGEST = 140, BLOW_EVERY = 9;
+    private static final int MOST_STUMPS = 32, FIRST = 30, PER_LOG = 3, LONGEST = 140, BLOW_EVERY = 9, TOWED = 256;
     private final HarvestJob job;
     private final Cogling c;
 
@@ -60,6 +63,20 @@ final class Forester {
         c = job.who();
     }
 
+    /** Behind it on a chain: all that fell from a tree, and for that it walks slowly. */
+    private boolean drags;
+    boolean drags() { return drags; }
+    int loadLimit() { return drags ? TOWED : 0; }
+
+    private void drag(boolean b) {
+        if (drags == b) return;
+        drags = b;
+        c.refit();
+    }
+
+    /** Whether there is still something behind it. */
+    void letGo() { if (drags && !c.isCarrying()) drag(false); }
+
     void interrupt() {
         planting = null;
         blows = 0;
@@ -67,6 +84,7 @@ final class Forester {
 
     void save(CompoundTag t) {
         if (broke) t.putBoolean("Broke", true);
+        if (drags) t.putBoolean("Drags", true);
         if (pile != null) t.putLong("Pile", pile.asLong());
         if (bare.isEmpty()) return;
         ListTag l = new ListTag();
@@ -81,6 +99,7 @@ final class Forester {
 
     void load(CompoundTag t) {
         broke = t.getBoolean("Broke");
+        drags = t.getBoolean("Drags");
         pile = t.contains("Pile") ? BlockPos.of(t.getLong("Pile")) : null;
         bare.clear();
         for (Tag x : t.getList("Bare", Tag.TAG_COMPOUND)) if (x instanceof CompoundTag s && bare.size() < MOST_STUMPS) {
@@ -186,6 +205,17 @@ final class Forester {
         return false;
     }
 
+    /** Another foot of the trunk that it has just cut. */
+    @Nullable
+    BlockPos nextFoot(ServerLevel level, BlockPos pos) {
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) if (isFoot(level, p, level.getBlockState(p)) && job.mayUse(p) && level.mayInteract(c.hands(), p)) return p.immutable();
+        if (!c.knows(Talent.WHOLE_GROVE) || !drags || c.carried() > TOWED / 2) return null;
+        for (BlockPos p : BlockPos.withinManhattan(pos, GROVE, 2, GROVE)) if (standsOnSoil(level, p, level.getBlockState(p)) && isIn(p) && isFoot(level, p, level.getBlockState(p)) && job.mayUse(p) && level.mayInteract(c.hands(), p) && !c.travel().isAvoided(p)) return p.immutable();
+        return null;
+    }
+
+    private static final int GROVE = 8;
+
     /** One tick at the foot of the tree. True when that is the end of it. */
     boolean chop(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
@@ -196,29 +226,49 @@ final class Forester {
             c.swing(pos);
             level.levelEvent(2001, pos, Block.getId(state)); // chips fly
         }
-        if (++blows < Math.min(LONGEST, FIRST + PER_LOG * logs)) return false;
+        int takes = isTimber(level, pos) ? LONGEST : Math.min(LONGEST, FIRST + PER_LOG * logs);
+        if (c.knows(Talent.SHAKE_DOWN) && blows % BLOW_EVERY == 0) level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, leaf(level, pos)), pos.getX() + 0.5, pos.getY() + 3, pos.getZ() + 0.5, 12, 1.2, 0.6, 1.2, 0);
+        if (++blows < takes) return false;
         blows = 0;
         if (isFoot(level, pos, state)) fell(level, pos, state, logs); // somebody else may have been faster
         return true;
     }
 
+    /** One who can take a trunk of four in one go stands in front of such a one. */
+    private boolean isTimber(ServerLevel level, BlockPos pos) { return c.knows(Talent.TIMBER) && !feet(level, pos).isEmpty(); }
+
+    /** The other feet of the same trunk. */
+    private static List<BlockPos> feet(ServerLevel level, BlockPos pos) {
+        List<BlockPos> l = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) if (!p.equals(pos) && level.getBlockState(p).is(level.getBlockState(pos).getBlock()) && standsOnSoil(level, p, level.getBlockState(p))) l.add(p.immutable());
+        return l;
+    }
+
     private void fell(ServerLevel level, BlockPos pos, BlockState state, int logs) {
         ItemStack axe = c.tool(), swung = axe.copy(); // Create wears a tool on the leaves as well. Here only the wood counts
         List<ItemStack> fallen = new ArrayList<>();
+        List<BlockPos> feet = isTimber(level, pos) ? feet(level, pos) : List.of();
         BlockHelper.destroyBlockAs(level, pos, c.hands(), swung, 1F, fallen::add);
         if (level.getBlockState(pos) == state) { // a protection mod said no
             c.travel().avoid(pos);
             return;
         }
+        for (BlockPos p : feet) BlockHelper.destroyBlockAs(level, p, c.hands(), swung, 1F, fallen::add);
         TreeCutter.findTree(level, pos, state).destroyBlocks(level, swung, c.hands(), (p, drop) -> fallen.add(drop));
+        if (!feet.isEmpty()) logs = Math.max(0, fallen.stream().filter(s -> s.is(ItemTags.LOGS)).mapToInt(ItemStack::getCount).sum() - 1); // counted from one foot there are none
         axe.hurtAndBreak(logs + 1, c, EquipmentSlot.MAINHAND);
         broke = c.tool().isEmpty();
         c.act(pos);
         c.spend(CoglingsConfig.ACTION_COST.get() * logs / 4.0);
         c.service().add(Job.HARVEST, 1);
         c.award("forester");
+        if (c.knows(Talent.SHAKE_DOWN)) for (ItemStack s : List.copyOf(fallen)) if (!s.isEmpty() && (!(s.getItem() instanceof net.minecraft.world.item.BlockItem) || isSapling(s))) fallen.add(s.copy()); // it has shaken the tree before
         sapling(level, pos, state, fallen);
+        for (BlockPos p : feet) if (level.getBlockState(p).isAir()) sapling(level, p, state, fallen);
+        if (c.knows(Talent.NURSERY)) nursery(level, pos, state, fallen);
+        fallen.sort(java.util.Comparator.comparing(s -> !s.is(ItemTags.LOGS))); // its arms hold four kinds
         boolean over = false;
+        if (c.is(Specialty.LOG_TONGS) && job.brings() && c.carried() + fallen.stream().mapToInt(ItemStack::getCount).sum() > c.loadLimit()) drag(true);
         for (ItemStack drop : fallen) {
             if (drop.isEmpty()) continue;
             over |= job.brings() && c.roomFor(drop) < drop.getCount();
@@ -261,6 +311,27 @@ final class Forester {
         level.setBlockAndUpdate(pos, Block.byItem(found.getItem()).defaultBlockState());
         found.shrink(1);
         c.loadChanged();
+    }
+
+    private static final int NURSERY = 5;
+
+    /** NURSERY: if a sapling is left over, it gets a place of its own near by, as long as there is one within the area. */
+    private void nursery(ServerLevel level, BlockPos at, BlockState log, List<ItemStack> fallen) {
+        Item kind = saplingOf(log);
+        for (ItemStack s : fallen) if (!s.isEmpty() && (kind == null ? isSapling(s) : s.is(kind)) && !s.is(Seeder.IN_FOURS)) for (BlockPos p : BlockPos.withinManhattan(at, NURSERY, 2, NURSERY)) {
+            if (p.distManhattan(at) < 4 || !level.getBlockState(p.below()).is(BlockTags.DIRT) || !canGrow(level, p, s.getItem()) || !isIn(p) || !job.mayUse(p) || !level.mayInteract(c.hands(), p) || !Seeder.hasRoom(level, p)) continue;
+            if (!Rounds.put(c, level, p.immutable(), Block.byItem(s.getItem()).defaultBlockState())) continue;
+            c.toss(p.immutable(), s.copyWithCount(1), false);
+            s.shrink(1);
+            return;
+        }
+    }
+
+    private boolean isIn(BlockPos p) { return job.areas.stream().anyMatch(a -> a.box(1, 3).contains(p.getCenter())); }
+
+    private static BlockState leaf(Level level, BlockPos pos) {
+        for (BlockPos p : BlockPos.withinManhattan(pos.above(4), 2, 3, 2)) if (level.getBlockState(p).getBlock() instanceof LeavesBlock) return level.getBlockState(p);
+        return Blocks.OAK_LEAVES.defaultBlockState();
     }
 
     boolean isPlanting() { return planting != null; }

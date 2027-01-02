@@ -66,14 +66,18 @@ final class LineView {
         ms.pushPose();
         ms.translate(to.x, to.y, to.z);
         ms.pushPose();
-        ms.scale(0.4F, 0.4F, 0.4F);
-        ms.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
-        PoseStack.Pose p = ms.last();
-        VertexConsumer out = buf.getBuffer(FLOAT);
+        net.minecraft.client.model.geom.ModelPart own = FarmWear.onLine(c);
         int light = LevelRenderer.getLightColor(c.level(), BlockPos.containing(to.add(here).add(0, 0.3, 0)));
-        for (int k = 0; k < 4; k++) {
-            int x = k == 1 || k == 2 ? 1 : 0, y = k > 1 ? 1 : 0;
-            out.addVertex(p, x - 0.5F, y - 0.5F, 0).setColor(-1).setUv(x, 1 - y).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0);
+        if (own != null) own.render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(Wear.SHEET)), light, OverlayTexture.NO_OVERLAY);
+        else {
+            ms.scale(0.4F, 0.4F, 0.4F);
+            ms.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+            PoseStack.Pose p = ms.last();
+            VertexConsumer out = buf.getBuffer(FLOAT);
+            for (int k = 0; k < 4; k++) {
+                int x = k == 1 || k == 2 ? 1 : 0, y = k > 1 ? 1 : 0;
+                out.addVertex(p, x - 0.5F, y - 0.5F, 0).setColor(-1).setUv(x, 1 - y).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0);
+            }
         }
         ms.popPose();
         ms.popPose();

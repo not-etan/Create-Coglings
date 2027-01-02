@@ -138,13 +138,24 @@ public final class WorkCard {
             d.trade = t;
             if (t.sorts()) d.ordered = true;
             else if (sorted) d.ordered = false;
-            if (t.job == Job.ROUTE) d.reverse = t == Trade.RUNNER;
+            if (t.job == Job.ROUTE) d.reverse = t == Trade.RUNNER || t == Trade.PAVER;
+            if (t == Trade.PAVER) d.radius = USUAL_ROAD;
+            else if (c.trade == Trade.PAVER || trade == Trade.PAVER) d.radius = BLANK.radius;
         });
     }
     public List<WorkPoint> points() { return points; }
     public Optional<ResourceKey<Level>> dimension() { return dimension; }
     /** A wrangler knows its herd. */
     public boolean takesFilter() { return job.usesFilter && trade != Trade.WRANGLER; }
+
+    /** What its first two keys change. A quartermaster's place is its anvil, and its crew is wherever it is. */
+    public Job.Setting setting() { return trade == Trade.QUARTERMASTER ? Job.Setting.NONE : job.setting; }
+
+    /** Half the width of a paver's road, counted from the middle and with it. It is kept where other jobs keep the size of their area. */
+    private static final int USUAL_ROAD = 2, WIDEST_ROAD = 3;
+    /** 1, 3 or 5 blocks. */
+    public int roadWidth() { return 2 * Math.min(radius, WIDEST_ROAD) - 1; }
+    public WorkCard withRoad(int by) { return edit(d -> d.radius = Math.clamp(Math.min(radius, WIDEST_ROAD) + by, 1, WIDEST_ROAD)); }
 
     /** A copy, because Create's filters change the stack they are given. */
     public ItemStack filter() { return filter.copy(); }
@@ -199,7 +210,7 @@ public final class WorkCard {
     public boolean onFoot() { return reverse && job == Job.ROUTE; }
     public WorkCard withOnFoot(boolean f) { return job == Job.ROUTE ? edit(d -> d.reverse = f) : this; }
     /** A route without a ship's controls is walked when the card says so, and wherever there is nothing to drive. */
-    public boolean isWalked() { return job == Job.ROUTE && points(PointMode.WORK).isEmpty() && (reverse || !net.coglings.route.Cars.exist() || !CoglingsConfig.get(CoglingsConfig.DRIVE)); }
+    public boolean isWalked() { return job == Job.ROUTE && points(PointMode.WORK).isEmpty() && (reverse || trade == Trade.PAVER || !net.coglings.route.Cars.exist() || !CoglingsConfig.get(CoglingsConfig.DRIVE)); }
     /** For a Duty Roster: what to do when there is nothing to do on the first card. */
     public boolean isSpare() { return spare; }
     public WorkCard withSpare(boolean s) { return edit(d -> d.spare = s); }
@@ -236,7 +247,7 @@ public final class WorkCard {
     public PointMode lacks() {
         for (PointMode m : switch (job) {
             case HAUL -> sorts() ? List.of(PointMode.TAKE) : List.of(PointMode.TAKE, PointMode.DEPOSIT); // packages can go straight to a player
-            case ROUTE -> List.<PointMode>of();
+            case ROUTE -> trade == Trade.PAVER ? List.of(PointMode.TAKE) : List.<PointMode>of();
             case GATHER -> List.of(PointMode.WORK, PointMode.DEPOSIT);
             default -> List.of(PointMode.WORK);
         }) if (points(m).isEmpty() || m == PointMode.WORK && hasCorners() && areas().isEmpty()) return m;

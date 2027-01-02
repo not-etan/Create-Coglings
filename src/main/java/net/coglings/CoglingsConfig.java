@@ -38,6 +38,7 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.DoubleValue BLOW, PARTY_PACE, PARTY_WIND_MORE;
     public static final ModConfigSpec.IntValue BANDAGE_WAIT, BANDAGE_COST;
     public static final ModConfigSpec.DoubleValue BANDAGE;
+    public static final ModConfigSpec.IntValue MEND_COST, MEND_TIME, MEND_RANGE, LAMP_EVERY, LONGEST_BRIDGE;
     private static final Map<Job, ModConfigSpec.BooleanValue> JOBS = new EnumMap<>(Job.class);
 
     /** What only the player at this computer sees. */
@@ -132,6 +133,11 @@ public final class CoglingsConfig {
         BANDAGE = b.comment("Hearts that a Medic's bandage heals, one every five seconds. It is made of nothing but winding. 0 = no bandages, only what its marked inventories hold.").defineInRange("bandageHearts", 3.0, 0.0, 100.0);
         BANDAGE_WAIT = b.comment("Seconds after a bandage has done its work before the same patient can get another one, from whichever Medic.").defineInRange("bandageWait", 15, 0, 3600);
         BANDAGE_COST = b.comment("Tension used by each bandage.").defineInRange("bandageCost", 100, 0, 100_000);
+        MEND_COST = b.comment("Tension a Quartermaster uses for each material that it mends with. One material mends a quarter of a tool or a piece of armor, as at an anvil.").defineInRange("mendCost", 500, 0, 100_000);
+        MEND_TIME = b.comment("Seconds a Quartermaster hammers for each material.").defineInRange("mendTime", 3, 1, 60);
+        MEND_RANGE = b.comment("How many blocks around its anvil a Quartermaster looks after the tools of its crew, and how far it goes to bring a player something back.").defineInRange("mendRange", 32, 4, 96);
+        LAMP_EVERY = b.comment("A Paver with lamps in its chests puts one beside the road every so many blocks. 0 = none.").defineInRange("lampEvery", 12, 0, 64);
+        LONGEST_BRIDGE = b.comment("The widest gap a Paver bridges, in blocks. Whatever is wider is left to a Builder. 0 = no bridges.").defineInRange("longestBridge", 8, 0, 64);
         REBUILD = b.comment("Mechanics rebuild what explosions, monsters and fire destroy around their marks, for the same material a player would need. Turning this off also forgets the damage that is still to be repaired.").define("rebuild", true);
         REBUILD_DAYS = b.comment("After this many days in the game, damage nobody has repaired is forgotten.").defineInRange("rebuildDays", 7, 1, 10_000);
         PLANS = b.comment("A Mechanic that is handed a Schematic which has been put in its place builds it, block by block, from the inventories marked on its card.").define("buildSchematics", true);

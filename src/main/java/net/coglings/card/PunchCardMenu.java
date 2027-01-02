@@ -128,7 +128,7 @@ public class PunchCardMenu extends AbstractContainerMenu {
         }
         else if (id == BUTTON_CLEAR) save(c.keepsRoute() ? c.withoutPoints() : c.cleared());
         else if (id >= BUTTON_RECORD && id <= BUTTON_DROP) return c.job() == Job.ROUTE && p instanceof ServerPlayer s && record(s, c, id);
-        else if (id == BUTTON_ORDER && (c.canSort() || c.job() == Job.OPERATE && c.lookout() != null || c.job() == Job.HERD || c.job() == Job.MAINTAIN || c.job() == Job.ROUTE && mayRunAway())) save(c.withOrdered(!c.ordered()));
+        else if (id == BUTTON_ORDER && (c.canSort() || c.job() == Job.OPERATE && c.lookout() != null || c.job() == Job.HERD || c.job() == Job.MAINTAIN || c.job() == Job.ROUTE && c.trade() != Trade.PAVER && mayRunAway())) save(c.withOrdered(!c.ordered()));
         else if (id == BUTTON_SPARE && c.job() != Job.ROUTE) save(c.withSpare(!c.isSpare()));
         else if (id == BUTTON_CORNERS && c.canHaveCorners()) save(c.withCorners(!c.hasCorners()));
         else if (id == BUTTON_LESS_2 || id == BUTTON_MORE_2) { // the second line: time between two steps, or the signal that other jobs wait for
@@ -139,9 +139,9 @@ public class PunchCardMenu extends AbstractContainerMenu {
             else return false;
         } else if (id == BUTTON_LESS || id == BUTTON_MORE) {
             int d = id == BUTTON_MORE ? 1 : -1;
-            switch (c.job().setting) {
+            switch (c.setting()) {
                 case RADIUS -> { if (c.hasCorners()) return false; save(c.withRadius(c.radius() + d)); }
-                case INTERVAL -> save(c.job() == Job.ROUTE ? c.withInterval(step(c, d)) : c.inOrder() ? c.withSignal(Math.min(c.threshold() + d, 15)) : c.lookout() != null ? c.withSignal(c.signal() + d) : c.withInterval(c.interval() + d));
+                case INTERVAL -> save(c.trade() == Trade.PAVER ? c.withRoad(d) : c.job() == Job.ROUTE ? c.withInterval(step(c, d)) : c.inOrder() ? c.withSignal(Math.min(c.threshold() + d, 15)) : c.lookout() != null ? c.withSignal(c.signal() + d) : c.withInterval(c.interval() + d));
                 case DIRECTION -> save(c.reversed());
                 default -> { return false; }
             }

@@ -55,6 +55,7 @@ public class MaintainJob extends WorkJob {
     private final Sponges sponges;
     private final Breath breath;
     private final Care care;
+    private final Smithy smithy;
     /** Hull blocks that were cracked when last seen, so that it knows what belongs into a hole. */
     private final Map<BlockPos, Hull> hull = new HashMap<>();
     /** Things that no marked inventory had, and until when it doesn't ask again. */
@@ -87,6 +88,7 @@ public class MaintainJob extends WorkJob {
         sponges = new Sponges(c, this, card);
         breath = new Breath(c, this, work, card.radius());
         care = new Care(c, this, card);
+        smithy = new Smithy(c, this, card);
         rebuild.keeps = s -> lamps.needs(s) || sponges.needs(s);
     }
 
@@ -99,7 +101,11 @@ public class MaintainJob extends WorkJob {
         sponges.interrupt();
         breath.interrupt();
         care.interrupt();
+        smithy.interrupt();
     }
+
+    /** A player holds something worn out to a quartermaster. */
+    public void accept(net.minecraft.world.entity.player.Player p, ItemStack held) { smithy.accept(p, held); }
 
     private boolean does(Trade t) { return only == null || only == t; }
 
@@ -141,10 +147,12 @@ public class MaintainJob extends WorkJob {
     @Override @Nullable public net.minecraft.world.item.ItemStack checklist() { return rebuild.checklist((ServerLevel) c.level()); }
     @Override public void save(net.minecraft.nbt.CompoundTag t) {
         rebuild.save(t);
+        smithy.save(t);
         if (breath.air > 0) t.putInt("Air", breath.air);
     }
     @Override public void load(net.minecraft.nbt.CompoundTag t) {
         rebuild.load(t);
+        smithy.load(t);
         breath.air = t.getInt("Air");
     }
 
@@ -152,8 +160,8 @@ public class MaintainJob extends WorkJob {
     public CoglingStatus tick() {
         if (work.isEmpty()) return CoglingStatus.NOTHING;
         ServerLevel level = (ServerLevel) c.level();
-        if (only == Trade.MEDIC) {
-            CoglingStatus s = care.tick(level);
+        if (only == Trade.MEDIC || only == Trade.QUARTERMASTER) {
+            CoglingStatus s = only == Trade.MEDIC ? care.tick(level) : smithy.tick(level);
             return s != null ? s : goHome(level) ? CoglingStatus.WALKING : unreachableOr(CoglingStatus.NOTHING);
         }
         if (does(Trade.TIDE_WATCHER) && breath.calls(level)) { // a diver can't wait

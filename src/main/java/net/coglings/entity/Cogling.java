@@ -161,6 +161,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private final Service service = new Service(this);
     private final Mastery mastery = new Mastery(this);
     private final CrewTalents crewTalents = new CrewTalents(this);
+    private final SafetyLine safetyLine = new SafetyLine(this);
     private final PocketJukebox jukebox = new PocketJukebox(this);
     private final Whistle whistle = new Whistle(this);
     private final Chatter chatter = new Chatter(this);
@@ -221,7 +222,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private void fitBody() {
         float lost = getMaxHealth() - getHealth(), before = getMaxHealth();
         boolean plated = has(Upgrade.PLATING);
-        fit(Attributes.MAX_HEALTH, Math.min(1024, CoglingsConfig.HEALTH.get() + (plated ? CoglingsConfig.PLATING_HEALTH.get() : 0) + (specialty() instanceof Specialty s && s.has(training(), Talent.TOUGH) ? 10 : 0))); // whatever it is doing: a dent is not to come and go with its card
+        fit(Attributes.MAX_HEALTH, Math.min(1024, CoglingsConfig.HEALTH.get() + (plated ? CoglingsConfig.PLATING_HEALTH.get() : 0))); // whatever it is doing: a dent is not to come and go with its card
         fit(Attributes.ARMOR, Math.min(30, CoglingsConfig.ARMOR.get() + (plated ? CoglingsConfig.PLATING_ARMOR.get() : 0)));
         fit(Attributes.MOVEMENT_SPEED, CoglingsConfig.SPEED.get() * Math.sqrt(haste())); // a mob's real speed goes with the square of this
         fit(Attributes.FOLLOW_RANGE, Math.max(64, workRange() * 4 / 3)); // how far it looks for a way
@@ -244,7 +245,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public boolean isDragging() { return entityData.get(DRAGS); }
 
     /** How many times as fast as a plain one it walks. */
-    double haste() { return (has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1) * (knows(Talent.BRISK) ? 1.15 : 1) * (drags() ? knows(Talent.EASY_LOAD) ? 0.85 : 0.6 : 1); }
+    double haste() { return (has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1) * (drags() ? knows(Talent.EASY_LOAD) ? 0.85 : 0.6 : 1); }
 
     private void fit(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> what, double value) {
         var a = getAttribute(what);
@@ -367,6 +368,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public boolean isAtHelm() { return hasJob() && !job.isAtRest(); }
 
     public boolean isPaused() { return paused; }
+    /** Wound, and neither paused nor sent off duty. */
+    public boolean isAwake() { return tension > 0 && !paused && !calledOff; }
 
     private void think() {
         if (tickCount % 100 == 0) {
@@ -403,6 +406,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (song == null) WorkSong.maybe(this);
         else if (!song.tick(this)) song = null;
         if (tickCount == 1) tellTrade(); // a hat that came late would be seen popping up
+        safetyLine.tick();
         if (tickCount % 20 == 0) {
             crewTalents.look();
             if (onGround() && Ships.under(this) == null) lastGround = blockPosition();
@@ -833,10 +837,13 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     @Nullable public net.coglings.ships.Craft craft() { return net.coglings.ships.Craft.byNumber(entityData.get(CRAFT)); }
     public void showCraft(@Nullable net.coglings.ships.Craft c) { entityData.set(CRAFT, c == null ? -1 : c.ordinal()); }
 
+    /** A few specialists do their own work for the player they travel with, also with a crate on their back. */
+    boolean hasWorkOnTheRoad() { return party.isIn() && job != null && (has(Upgrade.DOCTORS_BAG) && tradeNow() == Trade.MEDIC || has(Upgrade.DIVING_BELL) && tradeNow() == Trade.TIDE_WATCHER); }
+
     private void tellTrade() {
         Trade seat = seated();
         if (seat != null && seat != trade()) award("job/" + (seat == Trade.CONDUCTOR ? "conductor" : "stock_keeper")); // for quests
-        showTrade(seat != null ? seat : isPorter() && !isMechanic() && !(job instanceof net.coglings.entity.job.GuardJob) ? Trade.PORTER : job == null ? null : tradeNow());
+        showTrade(seat != null ? seat : isPorter() && !isMechanic() && !(job instanceof net.coglings.entity.job.GuardJob) && !hasWorkOnTheRoad() ? Trade.PORTER : job == null ? null : tradeNow());
         showCraft(job == null ? null : craftNow());
     }
 
@@ -1074,7 +1081,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** The game pushes the one behind the shield. That is no good for somebody who has to hold a place. */
     @Override
-    protected void blockUsingShield(LivingEntity attacker) { if (knows(Talent.SPIKED_RIM)) attacker.hurt(damageSources().thorns(this), 3); }
+    protected void blockUsingShield(LivingEntity attacker) {
+        if (knows(Talent.SPIKED_RIM)) attacker.hurt(damageSources().thorns(this), 3);
+        if (job instanceof net.coglings.entity.job.GuardJob g) g.moves().blocked();
+    }
 
     @Override
     protected void hurtCurrentlyUsedShield(float amount) {
@@ -1228,7 +1238,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** Pays for its work. Tension comes in whole numbers, some costs don't: the rest is owed until it adds up. */
     public void spend(double amount) {
-        owed += jukebox.save(amount) * (knows(Talent.THRIFTY) ? 0.8 : 1);
+        owed += jukebox.save(amount);
         setTension(tension - (int) owed);
         owed -= (int) owed;
     }
@@ -2535,7 +2545,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     @Override
     public boolean isInvulnerableTo(DamageSource s) {
-        return super.isInvulnerableTo(s) || (isTuckedIn() || lost) && !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || s.is(HARMLESS) || s.getEntity() instanceof Player p && !obeys(p);
+        return super.isInvulnerableTo(s) || (isTuckedIn() || lost) && !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || s.is(HARMLESS) || !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && job instanceof net.coglings.entity.job.GuardJob g && g.moves().isCharging() && knows(Talent.HARD_HEAD) || s.getEntity() instanceof Player p && !obeys(p);
     }
 
     /** On a chain it swings right through the edge of each wheel on the way, which must not choke it. */
@@ -2556,6 +2566,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** Or it would shove the animal beside the gate out through it, and a row of patients would hold up a medic. */
     private boolean slipsPast(Entity e) { return e instanceof net.minecraft.world.entity.AgeableMob && (shownJob() == Job.HERD && e instanceof net.minecraft.world.entity.animal.Animal || trade() == Trade.MEDIC); }
     @Override public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance e) { return false; }
+    /** A flask thrown for somebody else doesn't mend it: that is what its mechanic is for. */
+    @Override public boolean isAffectedByPotions() { return false; }
     @Override public boolean shouldDropExperience() { return false; }
     @Override public void makeStuckInBlock(BlockState s, Vec3 v) {} // berry bushes and webs don't hold a clockwork
     // it says so itself, as loud as each player has set it

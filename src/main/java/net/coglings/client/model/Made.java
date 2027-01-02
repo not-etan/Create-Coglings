@@ -30,7 +30,9 @@ public final class Made {
     /** Which part of the body a box belongs to. */
     public enum Region { TORSO, HEAD, CAP, LEGS, RIGHT_ARM, LEFT_ARM }
     /** A box at rest, upright, seen from the origin of the body: x, y, z from, then to. */
-    public record Solid(Region region, float[] at, boolean collar) {
+    public record Solid(Region region, float[] at, boolean collar, float grown) {
+        /** Where its upper side is drawn: some are drawn a little larger than they are. */
+        float top() { return at[1] - grown; }
         boolean covers(float x, float y) { return at[0] < x && at[3] > x && at[1] < y && at[4] > y; }
     }
 
@@ -45,6 +47,7 @@ public final class Made {
     final List<CoglingModel.Motion> motions = new ArrayList<>();
     /** Each box as it is on the sheets of paint and eyes, where nothing comes in several metals. */
     private final Map<ModelPart.Cube, ModelPart.Cube> flat = new IdentityHashMap<>();
+    private final Map<ModelPart.Cube, Float> grown = new java.util.IdentityHashMap<>();
     private final Map<ModelPart.Cube, Slot> slots = new IdentityHashMap<>();
 
     /** Each box of parts.json in every metal, then as it is on the sheets of paint and eyes. All mixes share them, so one more mix costs little. */
@@ -110,6 +113,7 @@ public final class Made {
             if (all[sheets] == null) all[sheets] = cube(b, b.v(), Parts.HEIGHT);
             ModelPart.Cube c = all[m];
             k.cubes.add(c);
+            grown.put(c, b.g());
             flat.put(c, all[sheets]);
             if (slot != null) slots.put(c, slot);
         }
@@ -145,7 +149,7 @@ public final class Made {
                     at[a + 3] = Math.max(at[a + 3], p[a]);
                 }
             }
-            solids.add(new Solid(path.contains("/cap") ? Region.CAP : path.contains("/head") ? Region.HEAD : path.contains("right_arm") ? Region.RIGHT_ARM : path.contains("left_arm") ? Region.LEFT_ARM : path.startsWith("/body") ? Region.TORSO : Region.LEGS, at, path.contains("/collar") || path.contains("/neckband")));
+            solids.add(new Solid(path.contains("/cap") ? Region.CAP : path.contains("/head") ? Region.HEAD : path.contains("right_arm") ? Region.RIGHT_ARM : path.contains("left_arm") ? Region.LEFT_ARM : path.startsWith("/body") ? Region.TORSO : Region.LEGS, at, path.contains("/collar") || path.contains("/neckband"), grown.getOrDefault(cube, 0F)));
         });
         return r;
     }
@@ -176,9 +180,9 @@ public final class Made {
             side = Math.max(side, Math.max(-s.at[0], s.at[3]));
             front = Math.max(front, -s.at[2]);
             back = Math.max(back, s.at[5]);
-            if (s.at[3] - s.at[0] > 7.2F) top = Math.min(top, Math.max(s.at[1], top - 0.3F) - 0.25F); // not in one plane with its shoulders
+            if (s.at[3] - s.at[0] > 7.2F) top = Math.min(top, Math.max(s.top(), top - 0.3F) - 0.25F); // not in one plane with its shoulders
         }
-        for (int i = 0; i < 4; i++) for (Solid s : near) if (Math.abs(s.at[1] - top) < 0.1F) top = s.at[1] - 0.12F; // nor with anything else
+        for (int i = 0; i < 4; i++) for (Solid s : near) if (Math.abs(s.top() - top) < 0.12F) top = s.top() - 0.15F; // nor with anything else
         side += 0.25F;
         front += 0.25F;
         back += 0.25F;

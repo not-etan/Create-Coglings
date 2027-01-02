@@ -3,7 +3,12 @@ package net.coglings.client;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
 import net.coglings.Look;
+import net.coglings.client.model.CoglingModel;
+import net.coglings.client.model.Made;
+import net.coglings.client.model.Made.Region;
+import net.coglings.client.model.Made.Solid;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.core.Direction;
 
@@ -51,9 +56,9 @@ public record Fit(Pack pack, Spot strap, Spot pins, float pinSize, Spot pocket, 
     }
 
     /** How far its arms turn inwards around a crate. */
-    public static float holdYaw(Look look) { return held(look).yaw(); }
+    public static float holdYaw(CoglingModel m) { return held(m).yaw(); }
     /** How far they are lifted for anything they carry. */
-    public static float holdPitch(Look look) { return held(look).pitch(); }
+    public static float holdPitch(CoglingModel m) { return held(m).pitch(); }
 
     /** The middle of its right eye. */
     public static org.joml.Vector3f eye(Look look) { return new org.joml.Vector3f(lens(look).x(), lens(look).y(), lens(look).z()); }
@@ -140,6 +145,107 @@ public record Fit(Pack pack, Spot strap, Spot pins, float pinSize, Spot pocket, 
             case CRAWLER -> new Fit(new Pack(-7.7F, 5.6F, 2.1F, 1.65F, 5.2F, 0, 0, false), new Spot(-3, -5, -8), new Spot(4, -5.2, -2.3), 0.9F, new Spot(4.05F, -5.8F, 0, 1.5708F), new Spot(4.6, -6.7, 4.6), 2.5F, 1);
             default -> new Fit(new Pack(-0.2F, 5.05F, 2.5F, 1.65F, 6.4F, 0, -2.5F, true), new Spot(-3.15, -6.4, -3), new Spot(3.1, -6.7, -3), 1, new Spot(-2.2, -2.2, -3.4), new Spot(look == Look.OLDTIMER ? -4 : 4, -6.4, 3), 3.2F, look == Look.OLDTIMER ? -1 : 1); // clear of the big monocle
         };
+    }
+
+    // ------------------------------------------------------------------------------------------------ for those drawn from parts.json all of this is measured
+
+    /** @param badge where the number plate goes: see {@link BadgeLayer}. @param handY and handZ the space between its hands when it carries something */
+    public record Measured(Fit fit, Crate crate, Held held, Spot lens, float lensSize, List<Tyre> tyres, List<Gear> gears, @javax.annotation.Nullable Track track, float[] badge, float handY, float handZ) {
+        /** How far back a pack reaches. */
+        public float behind() { return fit.pack.z + fit.pack.r; }
+    }
+
+    static Fit of(CoglingModel m) { return m.made == null ? of(m.look()) : m.made.sizes.fit; }
+    static Crate crate(CoglingModel m) { return m.made == null ? crate(m.look()) : m.made.sizes.crate; }
+    static Held held(CoglingModel m) { return m.made == null ? held(m.look()) : m.made.sizes.held; }
+    static Spot lens(CoglingModel m) { return m.made == null ? lens(m.look()) : m.made.sizes.lens; }
+    static float lensSize(CoglingModel m) { return m.made == null ? lensSize(m.look()) : m.made.sizes.lensSize; }
+    static List<Tyre> tyres(CoglingModel m) { return m.made == null ? tyres(m.look()) : m.made.sizes.tyres; }
+    static List<Gear> gears(CoglingModel m) { return m.made == null ? gears(m.look()) : m.made.sizes.gears; }
+    @javax.annotation.Nullable static Track track(CoglingModel m) { return m.made == null ? track(m.look()) : m.made.sizes.track; }
+
+    public static Measured measure(Made made, float armLength, List<ModelPart> wheels, List<ModelPart> tracks) {
+        ModelPart body = made.root.getChild("body"), head = body.getChild("head"), arm = body.getChild("left_arm"), needle = body.getChild("needle");
+        float neck = -head.y, half = 0, inner = 99, legsTop = 0, face = 0;
+        for (Solid s : made.solids) {
+            if (s.region() == Region.TORSO && s.at()[1] < arm.y + 2 && s.at()[4] > arm.y) half = Math.max(half, s.at()[3]);
+            if (s.region() == Region.LEFT_ARM) inner = Math.min(inner, s.at()[0]);
+            if (s.region() == Region.TORSO) face = Math.min(face, s.at()[2]);
+        }
+        half = Math.min(half, 4.5F);
+        // what stands on its back keeps clear of the back itself, of legs that reach up behind it, and of the head
+        float back = made.surface(false, 0, 4.2F, 1 - neck, -0.4F, 3), stand = -0.2F;
+        for (Solid s : made.solids) if (s.region() == Region.LEGS && s.at()[5] > back + 0.3F && Math.abs(s.at()[0] + s.at()[3]) < 8 && s.at()[1] < 0) legsTop = Math.min(legsTop, s.at()[1]);
+        stand = Math.max(-3, Math.min(stand, legsTop - 0.15F));
+        float r = 1.65F, high = Math.clamp(neck + stand - 1.35F, 4.2F, 6.4F), z = back + r + 0.4F;
+        Pack pack = new Pack(stand, z, 2.5F, r, high, 0, Math.min(-2.5F, stand - 2.3F), true);
+        // on the chest: straps from the shoulders down, pins on the left one, a pocket low on the right
+        float top = 1.3F - neck, side = Math.min(3.1F, half - 0.9F);
+        Spot strap = new Spot(-side, top, made.surface(true, -side, 0.7F, top, pack.belt + 0.5F, face), 0), pins = new Spot(side, top, made.surface(true, side, 0.8F, top, top + 3.5F, face), 0);
+        Spot pocket = new Spot(-2.2F, -2.3F, made.surface(true, -2.2F, 1.2F, -2.4F, -0.2F, face) - 0.05F, 0), box = new Spot(Math.min(4, half), top, made.surface(false, Math.min(4, half), 1, top, top + 3.2F, back), 0);
+        Fit fit = new Fit(pack, strap, pins, 1, pocket, box, 3.2F, 1);
+
+        // in its hands
+        float handY = arm.y + armLength * 0.36F + 0.4F, handZ = -armLength * 0.93F - 1.5F, wide = Math.clamp(2 * (arm.x + inner(made, arm)) - 1.1F, 5.5F, 9.5F), deep = 3.8F;
+        Held held = new Held(handY + 1.7F, Math.min(handZ + 1, face - deep / 2 - 0.5F), wide, 3.6F, deep, 0);
+
+        float[] e = made.eye;
+        List<Tyre> tyres = new ArrayList<>();
+        List<Gear> gears = new ArrayList<>();
+        for (int i = 0; i < wheels.size(); i++) {
+            ModelPart w = wheels.get(i);
+            float[] all = {0, 0, 0}; // half its width, how far out it is, and the same without its teeth
+            for (String n : new String[] {"", "_teeth", "_teeth2"}) measure(w, n, all);
+            if (all[0] == 0 || all[0] > all[1] * 0.6F) continue; // a ball, or a ring of pieces
+            gears.add(new Gear(i, w.x < 0 ? -1 : 1, all[0] + 0.1F, all[1] * 0.55F));
+            if (w.x == 0) gears.add(new Gear(i, -1, all[0] + 0.1F, all[1] * 0.55F));
+            if (w.getAllParts().count() > 1) tyres.add(new Tyre(i, all[0] + 0.1F, all[2] - 0.35F, all[1] - 0.02F, all[1] + 0.12F, all[1] > 3 ? 12 : 8)); // those without teeth are of rubber already
+        }
+        Track track = null;
+        if (!tracks.isEmpty() && made.build != null && made.build.part(net.coglings.Parts.Slot.LEGS).id().equals("treads")) track = new Track(1.5F, 1.9F, 18, new float[] {-0.18F, -3.15F}, new float[] {-0.18F, 3.15F});
+        return new Measured(fit, new Crate(pack.y, pack.z, 8.2F, Math.min(5.8F, high - 0.6F), 3.3F, 0.9F), held, new Spot(e[0], e[1], e[2] + 0.05F), Math.clamp(e[3] + 0.4F, 1.4F, 2.4F), tyres, gears, track, plate(made, needle), handY, handZ);
+    }
+
+    /** How far the inner side of a left arm is from its middle, below the shoulder. */
+    private static float inner(Made made, ModelPart arm) {
+        float in = 0;
+        for (Solid s : made.solids) if (s.region() == Region.LEFT_ARM && s.at()[4] > arm.y + 4) in = Math.min(in, s.at()[0] - arm.x);
+        return in;
+    }
+
+    private static void measure(ModelPart wheel, String part, float[] all) {
+        ModelPart[] of = {part.isEmpty() ? wheel : null};
+        for (String n : new String[] {"wheel", "wheel_right", "wheel_left", "wheel_r1", "wheel_r2", "wheel_l1", "wheel_l2"}) if (!part.isEmpty() && wheel.hasChild(n + part)) of[0] = wheel.getChild(n + part);
+        if (of[0] == null) return;
+        boolean own = part.isEmpty();
+        of[0].visit(new com.mojang.blaze3d.vertex.PoseStack(), (pose, path, i, c) -> {
+            if (!path.isEmpty()) return;
+            float out = Math.max(Math.max(-c.minY, c.maxY), Math.max(-c.minZ, c.maxZ));
+            all[0] = Math.max(all[0], Math.max(-c.minX, c.maxX));
+            all[1] = Math.max(all[1], out);
+            if (own) all[2] = Math.max(all[2], out);
+        });
+    }
+
+    /** The number plate goes where the chest is flat beside the gauge, or as flat as it gets: to the left first. */
+    private static float[] plate(Made made, ModelPart needle) {
+        float[] best = {3, 0, 0.05F, 0};
+        float least = 99;
+        for (float[] p : new float[][] {{3, 0}, {3, 1}, {-3, 0}, {-3, 1}, {2.7F, 2}, {-2.7F, 2}, {3.4F, 0.5F}, {-3.4F, 0.5F}, {0, 3.6F}, {0, 4.2F}}) {
+            float near = 99, far = -99;
+            boolean gap = false;
+            for (float dx = -0.9F; dx <= 0.91F; dx += 0.9F) for (float dy = -1.3F; dy <= 1.31F; dy += 0.65F) {
+                float z = made.front(needle.x + p[0] + dx, needle.y + p[1] + dy);
+                gap |= Float.isNaN(z);
+                near = Math.min(near, Float.isNaN(z) ? 99 : z);
+                far = Math.max(far, Float.isNaN(z) ? -99 : z);
+            }
+            float rough = far - near + (gap ? 5 : 0);
+            if (near == 99 || rough >= least - 0.05F) continue;
+            least = rough;
+            best = new float[] {p[0], p[1], needle.z - near + 0.06F, 0};
+        }
+        return best;
     }
 
     /** A box with a picture of w by h by d pixels, stretched to any size. Without any sides named it has all of them. */

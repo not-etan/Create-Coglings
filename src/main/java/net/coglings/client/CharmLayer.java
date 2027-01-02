@@ -44,7 +44,7 @@ public class CharmLayer extends RenderLayer<Cogling, CoglingModel> {
         ms.pushPose();
         if (look == Look.SCUTTLER) model.toBody(ms);
         else model.toHead(ms);
-        ms.translate(0, HatLayer.peak(model, look) / 16F, HatLayer.back(look) / 16F);
+        ms.translate(0, HatLayer.peak(model) / 16F, HatLayer.back(model) / 16F);
         VertexConsumer to = buf.getBuffer(RenderType.entityCutoutNoCull(SHEET));
         int overlay = LivingEntityRenderer.getOverlayCoords(c, 0);
         float out = Mth.clamp(up * 2, 0, 1), open = Mth.clamp(up * 2 - 1, 0, 1); // first the stick comes up, then it opens

@@ -38,7 +38,13 @@ final class PocketJukebox {
             still = c.isBusy() || c.status() == CoglingStatus.FIGHTING ? 0 : isOff() ? BREAK : Math.min(BREAK, still + 1);
             if (still >= BREAK) plays = false;
             else if (look && (plays || still == 0)) plays = !isDrownedOut(plays);
-            if (plays && look && keepTime(c, Mood.of(c.registryAccess(), c.record())) >= CREW) c.award("music");
+            if (plays && look) {
+                Mood m = Mood.of(c.registryAccess(), c.record());
+                if (keepTime(c, m) >= CREW) {
+                    c.award("music");
+                    if (m == Mood.CALM) c.award("step/calm");
+                }
+            }
         }
         boolean inTime = c.tickCount < inTimeUntil;
         c.showMusic((plays ? PLAYING : 0) | (inTime ? IN_TIME | mood.ordinal() << MOOD : 0));

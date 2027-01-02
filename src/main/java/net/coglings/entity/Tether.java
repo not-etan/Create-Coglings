@@ -187,7 +187,7 @@ public final class Tether {
         level.sendParticles(ParticleTypes.PORTAL, to.x, to.y + 0.5, to.z, 50, 0.2, 0.3, 0.2, 0.4);
         level.playSound(null, c.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.NEUTRAL, 0.7F, 1.5F);
         tell(s, t, "create_coglings.tether.home", ChatFormatting.GREEN, t.name, c.blockPosition().getX(), c.blockPosition().getY(), c.blockPosition().getZ());
-        c.award("tether");
+        c.award("step/tether");
         return true;
     }
 

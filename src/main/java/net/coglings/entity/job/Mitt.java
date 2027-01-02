@@ -60,6 +60,7 @@ final class Mitt {
         h.caught(Toss.TIME);
         job.threw(stops ? Toss.TIME : 0);
         again = c.level().getGameTime() + (stops ? REST : Toss.TIME);
+        c.award("step/mitt");
         return true;
     }
 

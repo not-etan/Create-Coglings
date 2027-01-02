@@ -28,7 +28,7 @@ public class QuestGen {
     static void exists(String path) { if (!Files.exists(Path.of(root, "src/main/resources", path))) throw new IllegalStateException("there is no " + path); }
 
     static class Quest {
-        final String key; final double x, y; String shape = "", icon = "", size = ""; boolean optional, shown;
+        final String key; final double x, y; String shape = "", icon = "", size = ""; boolean optional, shown, apart;
         final List<String> after = new ArrayList<>(), tasks = new ArrayList<>(), rewards = new ArrayList<>(), needs = new ArrayList<>();
         Quest(String key, double x, double y, String title, String subtitle, String... text) {
             this.key = key; this.x = x; this.y = y;
@@ -42,6 +42,8 @@ public class QuestGen {
         /** In sight from the start. The others turn up once what they come after is done. */
         Quest shown() { shown = true; return this; }
         Quest optional() { optional = true; return this; }
+        /** Far from what it comes after: no line leads there, it would cross half the chapter. */
+        Quest apart() { apart = true; return this; }
         /** Only if one of these mods is there. No quest without that need may come after it. */
         Quest needs(String... mods) { needs.addAll(List.of(mods)); return this; }
         private String task(String type) { return "{ id: " + q(id(key + "/task" + tasks.size())) + ", type: " + q(type); }
@@ -56,6 +58,7 @@ public class QuestGen {
             StringBuilder s = new StringBuilder("\t\t{\n");
             if (!needs.isEmpty()) s.append("\t\t\tcreate_coglings_needs: [").append(String.join(", ", needs.stream().map(QuestGen::q).toList())).append("],\n");
             if (!after.isEmpty()) s.append("\t\t\tdependencies: [").append(String.join(", ", after.stream().map(k -> q(id(k))).toList())).append("],\n");
+            if (apart) s.append("\t\t\thide_dependency_lines: true,\n");
             if (!shown) s.append("\t\t\thide_until_deps_complete: true,\n");
             if (!icon.isEmpty()) s.append("\t\t\ticon: ").append(item(icon)).append(",\n");
             s.append("\t\t\tid: ").append(q(id(key))).append(",\n");
@@ -378,12 +381,59 @@ public class QuestGen {
             "", "With time on their hands they also play catch, and sit down by a campfire at night.")
             .after("looks").optional().icon("minecraft:poppy").tick("Pat a Cogling on the head").xp(25).add();
         quest("jukebox", 4.5, -1.5, "Music to Work By", "A Pocket Jukebox and a record.",
-            "Build a Pocket Jukebox into a Cogling and hand it any music disc. It plays while it works, and your Coglings around it walk a little faster and use less winding.",
+            "Build a Pocket Jukebox into a Cogling and hand it any music disc. It plays while it works, and your Coglings around it work in time with the music.",
             "", "Right-click with a Blank Record to press a tune onto it. Five of them are the Coglings' own.")
             .after("looks").have("create_coglings:pocket_jukebox").have("create_coglings:blank_record").xp(75).add();
         quest("music", 6, -1.5, "Whistle While They Work", "Play a record to a crew.",
             "Three Coglings or more should be working close by.")
             .after("jukebox").icon("minecraft:music_disc_cat").deed("music", "Play a record to a crew of three or more").xp(100).add();
+        quest("calm", 7.5, -1.5, "Mood Music", "Every record has a mood.",
+            "It is written on each disc. To a lively record your Coglings walk faster, to a stirring one they hit harder, and to a calm one they use less winding. A crew that is often at its dock likes the calm ones.",
+            "", "Cat, Far, Mellohi, Relic and Creator (Music Box) are calm.")
+            .after("music").optional().icon("minecraft:music_disc_far").deed("step/calm", "Play a calm record to a crew of three or more").xp(75).add();
+
+        // ---- plain upgrades that do something of their own, next to those who use them
+        quest("toolbox", 0, 7.5, "Pass the Bricks", "One of the crew carries supplies for all.",
+            "Build a Crew Toolbox into a Cogling and right-click it with blocks, food, potions or ammunition. It carries four kinds, a stack of each, and the others within 8 blocks take what they need from it.",
+            "", "It fills up again by itself when it comes past a marked chest with more of the same.")
+            .after("builder").icon("create_coglings:crew_toolbox").deed("step/toolbox", "Have a Cogling fetch something out of a mate's toolbox").gift("minecraft:bricks", 32).xp(75).add();
+        quest("water_wheel", 1, 7.5, "Singing in the Rain", "A spring that winds itself.",
+            "A Little Water Wheel winds its Cogling in the rain, and four times as fast in or right beside flowing water. Put a Cranker next to a stream, and at 32 RPM it never has to stop.")
+            .after("winding_pack").icon("create_coglings:little_water_wheel").deed("step/water_wheel", "Have water wind a Cogling").xp(75).add();
+        quest("lightning", 0.5, 8.75, "Storm Catcher", "Wound by lightning.",
+            "Build a Pocket Lightning Rod into a Cogling and let it stand under the open sky. In a thunderstorm it draws the lightning from 48 blocks around. Nobody gets hurt, and every one of your Coglings within 12 blocks is fully wound.")
+            .after("water_wheel").optional().icon("create_coglings:lightning_rod").deed("step/lightning", "Wind your Coglings with a bolt of lightning").gift("minecraft:copper_ingot", 8).xp(150).add();
+        quest("casing", -3.3, 8.75, "Room for One More", "A fourth slot for upgrades.",
+            "A Sturdy Casing takes no slot itself and makes room for one more upgrade. Each Cogling can have one. It is made on an assembly line, from two Sturdy Sheets, a Precision Mechanism and a Brass Sheet, and your recipe viewer shows the steps.")
+            .after("specialist").have("create_coglings:sturdy_casing").xp(150).add();
+        quest("tether", 4.2, 8.75, "Home Again", "For those you don't want to lose.",
+            "A Cogling with an Ender Tether doesn't stay broken. Ten seconds later it wakes up at the Winding Dock where it was last wound, with everything it had and nearly run down.",
+            "", "Good for a specialist with a dangerous job.")
+            .after("rank").icon("create_coglings:ender_tether").deed("step/tether", "Have a broken Cogling wake up at its dock").gift("minecraft:ender_pearl", 2).xp(100).add();
+
+        // ---- one specialty for each group, in a row of their own. Guard has its own at "specialty"
+        quest("mitt", -4.5, 10.25, "Catch!", "A specialty for Haulers.",
+            "Build a Catcher's Mitt into two or more Haulers with the same card. Whoever carries something throws it to the next one and turns back for more, so each of them only walks a part of the way.",
+            "", "Like every specialty, it gets better the longer its wearer works.")
+            .after("cargo_frame").apart().icon("create_coglings:catchers_mitt").deed("step/mitt", "Have a Cogling throw its load to another one").xp(100).add();
+        quest("sower", -3.4, 10.25, "Filling the Gaps", "A specialty for Farmers.",
+            "A Farmer only plants again what it has cut. With a Seed Drill it becomes a Sower, and plants every bare place in its area with the seeds from its chest.",
+            "", "Foresters, Reefkeepers and Gardeners can use a Seed Drill, too.")
+            .after("harvest").apart().icon("create_coglings:seed_drill").deed("step/sower", "Have a Cogling plant a bare place").gift("minecraft:beetroot_seeds", 16).xp(100).add();
+        quest("smelter", -2.3, 10.25, "Hot Off the Tongs", "A specialty for Stokers.",
+            "With Fire Tongs a Stoker becomes a Smelter and looks after your furnaces by itself. Mark a chest with ore and coal in blue, and the furnaces and a chest for what comes out in orange.")
+            .after("stoker").apart().icon("create_coglings:fire_tongs").deed("step/smelter", "Have a Cogling empty a furnace").gift("minecraft:raw_iron", 16).xp(100).add();
+        quest("crane", -1.2, 10.25, "Up, Up and in Place", "A specialty for Builders.",
+            "With a Folding Crane a Cogling reaches 18 blocks far and puts up whole towers without any scaffolding.",
+            "", "It helps a Wrecker take them down again, and a Paver with long bridges.")
+            .after("architect").apart().icon("create_coglings:folding_crane").deed("step/crane", "Have a Cogling work with a Folding Crane").xp(100).add();
+        quest("ferryman", -0.1, 10.25, "Tickets, Please!", "A specialty for Rowers.",
+            "A Rower with a Ticket Punch is a Ferryman and goes by people, not by the clock. Wait at one of its stops, and it comes to you. Get in, and it takes you along. You sit behind it, and it keeps the oars.",
+            "", "The same works for the Driver of a car and the Captain of a ship.")
+            .after("ferry").apart().icon("create_coglings:ticket_punch").deed("step/ferryman", "Get on board with a Ferryman, Cabbie or Ferry Captain").gift("minecraft:paper", 8).xp(100).add();
+        quest("buyer", 1, 10.25, "Sent to the Shops", "A specialty for Merchants.",
+            "With Brass Scales a Merchant becomes a Buyer and spends your emeralds instead of earning them. Put emeralds in the blue chest and what you want into the filter slot of the card. It buys that from villagers within 8 blocks of the orange chest and puts it in there.")
+            .after("merchant").apart().icon("create_coglings:brass_scales").deed("job/buyer", "Have a Cogling buy something from a villager").gift("minecraft:emerald", 4).xp(100).add();
 
         String chapter = id("chapter:coglings");
         words.put("chapter." + chapter + ".title", "Create: Coglings");

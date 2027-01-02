@@ -293,6 +293,7 @@ final class Furnaces {
             moved += got.getCount();
             shown = got.copyWithCount(1);
             hold(got);
+            if (!got.isEmpty()) c.award("step/smelter");
         }
         if (c.knows(Talent.SPARKS) && c.level() instanceof ServerLevel level && level.hasNearbyAlivePlayer(furnace.pos().getX() + 0.5, furnace.pos().getY(), furnace.pos().getZ() + 0.5, CLOSE)) { // for nobody it would only be gone
             f.getRecipesToAwardAndPopExperience(level, c.position());

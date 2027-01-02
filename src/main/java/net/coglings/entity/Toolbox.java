@@ -170,7 +170,7 @@ public final class Toolbox {
                 to.toss(t.c.blockPosition(), x.kind, true);
             }
             if (all == before) break;
-            t.c.award("crew_toolbox");
+            t.c.award("step/toolbox");
         }
         return all;
     }

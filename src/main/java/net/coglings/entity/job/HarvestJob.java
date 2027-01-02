@@ -50,6 +50,7 @@ import net.neoforged.neoforge.common.util.TriState;
 /**
  * Cuts ripe crops in a square around each marked block and replants them, using Create's own idea of what a ripe crop is.
  * With an axe in its hand it is a forester as well: it fells the trees that have grown there, whole, as Create's Mechanical Saw does, and puts a sapling back.
+ * See Digger, Reef and Relics for what it does with other tools.
  */
 public class HarvestJob extends WorkJob {
     /** Looks ripe, but there is nothing in it. */
@@ -65,13 +66,19 @@ public class HarvestJob extends WorkJob {
     private boolean foundThisRound, delivering;
     /** A lonely sea pickle that bone meal would do good, and one that is getting some. */
     private BlockPos hungry, feeding;
+    /** Whether this round over the marks has come past living coral that could grow more. */
+    private boolean bareReef;
     private final Forester forester;
     private final Digger digger;
+    private final Reef reef;
+    private final Relics relics;
 
     public HarvestJob(Cogling c, WorkCard card) {
         super(c, card);
         forester = new Forester(this);
         digger = new Digger(this, work);
+        reef = new Reef(this);
+        relics = new Relics(this);
     }
 
     @Override
@@ -81,6 +88,7 @@ public class HarvestJob extends WorkJob {
         feeding = null;
         rest = 0;
         digger.interrupt();
+        relics.interrupt();
         forester.interrupt();
     }
 
@@ -142,15 +150,29 @@ public class HarvestJob extends WorkJob {
             treeIs = forester.isFoot(level, crop, level.getBlockState(crop));
         }
         boolean tree = treeIs;
-        if (!tree && !isRipe(level, crop, level.getBlockState(crop))) {
+        BlockState found = level.getBlockState(crop);
+        boolean relic = !tree && relics.finds(level, crop, found), coral = !tree && reef.cuts(level, crop, found);
+        if (!tree && !relic && !coral && !isRipe(level, crop, found)) {
             crop = null;
             return c.status();
+        }
+        if (relic && relics.fetch(forester) instanceof CoglingStatus s) {
+            if (s == CoglingStatus.UNREACHABLE) crop = null;
+            return s;
         }
         switch (c.travel().to(crop)) {
             case MOVING -> { return CoglingStatus.WALKING; }
             // a whole field behind a fence would otherwise mean one hopeless search for a path after another
             case FAILED -> { crop = null; rest = Math.min(200, 20 * ++fails); return CoglingStatus.UNREACHABLE; }
             case ARRIVED -> fails = 0;
+        }
+        if (relic) {
+            if (!relics.brush(level, crop, found)) return CoglingStatus.WORKING;
+            c.act(crop);
+            c.service().add(net.coglings.card.Job.HARVEST, 1);
+            crop = null;
+            if (!deposits.isEmpty() && c.isFull()) delivering = true;
+            return CoglingStatus.WORKING;
         }
         if (tree) {
             if (!forester.chop(level, crop)) return CoglingStatus.WORKING; // a tree takes more than one blow
@@ -159,7 +181,8 @@ public class HarvestJob extends WorkJob {
             return CoglingStatus.WORKING;
         }
         int before = c.carried();
-        cut(level, crop);
+        if (coral) reef.cut(level, crop, found);
+        else cut(level, crop);
         c.act(crop);
         c.service().add(net.coglings.card.Job.HARVEST, 1);
         crop = null;
@@ -180,6 +203,7 @@ public class HarvestJob extends WorkJob {
                 }
                 foundThisRound = false;
                 hungry = null;
+                bareReef = false;
                 return false;
             }
             // from one block under the lowest mark to three above the highest
@@ -190,8 +214,12 @@ public class HarvestJob extends WorkJob {
                 cursor = 0;
                 field++;
             }
-            if (hungry == null && isHungry(level, pos) && usable(pos) && level.mayInteract(c.hands(), pos)) hungry = pos;
-            if (usable(pos) && (isRipe(level, pos, level.getBlockState(pos)) || forester.fells(level, pos, level.getBlockState(pos))) && level.mayInteract(c.hands(), pos)) {
+            if (!bareReef && reef.isBare(level, pos) && usable(pos) && level.mayInteract(c.hands(), pos)) {
+                bareReef = true; // coral comes before sea pickles, which would eat all the bone meal while it waits for its next meal
+                hungry = null;
+            }
+            if (hungry == null && (bareReef ? reef.isHungry(level, pos) : isHungry(level, pos)) && usable(pos) && level.mayInteract(c.hands(), pos)) hungry = pos;
+            if (usable(pos) && (isRipe(level, pos, level.getBlockState(pos)) || forester.fells(level, pos, level.getBlockState(pos)) || reef.cuts(level, pos, level.getBlockState(pos)) || relics.finds(level, pos, level.getBlockState(pos))) && level.mayInteract(c.hands(), pos)) {
                 crop = pos;
                 foundThisRound = true;
                 return true;
@@ -240,7 +268,7 @@ public class HarvestJob extends WorkJob {
     }
 
     private CoglingStatus feed(ServerLevel level) {
-        if (!isHungry(level, feeding)) {
+        if (!isHungry(level, feeding) && !reef.isHungry(level, feeding)) {
             feeding = null;
             return CoglingStatus.WORKING;
         }
@@ -272,7 +300,8 @@ public class HarvestJob extends WorkJob {
         BlockState s = level.getBlockState(feeding);
         c.load().removeItemType(Items.BONE_MEAL, 1);
         c.loadChanged();
-        ((SeaPickleBlock) s.getBlock()).performBonemeal(level, level.random, feeding, s);
+        if (s.getBlock() instanceof SeaPickleBlock pickle) pickle.performBonemeal(level, level.random, feeding, s);
+        else reef.feed(level, feeding);
         level.levelEvent(1505, feeding, 15);
         c.act(feeding);
         feeding = null;
@@ -389,7 +418,7 @@ public class HarvestJob extends WorkJob {
     }
 
     /** What has dropped there this very moment. */
-    private void collect(ServerLevel level, AABB where) {
+    void collect(ServerLevel level, AABB where) {
         if (!deposits.isEmpty()) for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, where, e -> e.tickCount == 0 && e.isAlive() && !e.getItem().isEmpty())) {
             ItemStack left = c.pickUp(e.getItem().copy());
             if (left.isEmpty()) e.discard();

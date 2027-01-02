@@ -1,0 +1,1 @@
+{"parent": "create_coglings:digger", "display": {"icon": {"id": "minecraft:brain_coral"}, "title": {"translate": "advancement.create_coglings.reef"}, "description": {"translate": "advancement.create_coglings.reef.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

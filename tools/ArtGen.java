@@ -369,6 +369,12 @@ public class ArtGen {
         box(g, 32, 13, 4, 1, 4, panels);
         g.save("entity/cogling/umbrella");
     }
+    /** Plain cloth for the hats of the trades, almost white: client/TradeHat.java gives each piece its colour. */
+    static void felt() throws IOException {
+        Img g = new Img(64, 64, 57);
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) { int v = 213 + g.r.nextInt(43); g.px(x, y, v << 16 | v << 8 | v); }
+        g.save("entity/cogling/felt");
+    }
     static void hats() throws IOException {
         Img g = new Img(128, 64, 51);
         int[] pail = {0x4a4d50, 0x62666a, 0x7c8084, 0x989ca0, 0xb2b6b9, 0xc8cbcd, 0xdcdedf, 0xf0f1f1};
@@ -559,7 +565,7 @@ public class ArtGen {
 
     public static void main(String[] a) throws Exception {
         String root = a.length > 0 ? a[0] : "."; RES = root + "/src/main/resources/assets/create_coglings/"; JAVA = root + "/src/main/java/net/coglings/";
-        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); umbrella(); badges(); cardboard(); board(); cubby(); pole(); gui(); picker(); json(root + "/build/cogling-shape.json");
+        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); felt(); umbrella(); badges(); cardboard(); board(); cubby(); pole(); gui(); picker(); json(root + "/build/cogling-shape.json");
         System.out.println("art written to " + RES);
     }
 }

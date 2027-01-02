@@ -26,6 +26,7 @@ import net.coglings.card.HandFed;
 import net.coglings.card.Job;
 import net.coglings.card.PointMode;
 import net.coglings.card.PunchCardItem;
+import net.coglings.card.Trade;
 import net.coglings.card.WorkCard;
 import net.coglings.card.WorkPoint;
 import net.coglings.entity.job.WorkJob;
@@ -116,7 +117,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private static final EntityDataAccessor<Component> SHIP = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.COMPONENT);
     /** Clients have to know that a click may open a menu. */
     private static final EntityDataAccessor<Boolean> STEWARD = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Integer> DUTY = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> TRADE = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     /** What is in its Tank Pack (one drop of it, as saved), and how full tank and battery are, both per mille in one number. */
     private static final EntityDataAccessor<CompoundTag> FLUID = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<Integer> FILL = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
@@ -231,7 +232,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(HAT, Hat.USUAL.ordinal()).define(UPGRADES, 0)
-            .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(DUTY, -1).define(STEWARD, false).define(OWNER, Optional.empty())
+            .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(TRADE, -1).define(STEWARD, false).define(OWNER, Optional.empty())
             .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0).define(ON_HEAD, ItemStack.EMPTY);
         b.define(BADGE, 0).define(BUILT, 0);
     }
@@ -356,6 +357,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         }
         if (song == null) WorkSong.maybe(this);
         else if (!song.tick(this)) song = null;
+        if (tickCount == 1) tellTrade(); // a hat that came late would be seen popping up
         if (tickCount % 20 == 0) {
             followMarks();
             lookAround();
@@ -503,13 +505,13 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     private void changeShift() {
         halt();
-        trade();
+        swapCards();
         tellCard(false); // where there was no way a moment ago there is none now
         chatter.shift();
     }
 
     /** The two cards change places, with all that belongs to them. */
-    private void trade() {
+    private void swapCards() {
         ItemStack c = card;
         card = other;
         other = c;
@@ -536,7 +538,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (fresh) travel.forget();
         entityData.set(JOB, card.isEmpty() ? -1 : workCard().job().ordinal());
         entityData.set(OTHER_JOB, other.isEmpty() ? -1 : PunchCardItem.read(other).job().ordinal());
-        entityData.set(DUTY, -1);
+        if (tickCount > 0 && !level().isClientSide) tellTrade();
+        else showTrade(null);
         entityData.set(SEES, Component.empty());
     }
 
@@ -544,7 +547,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private void setSpare(ItemStack stack) {
         if (spareTime) {
             halt();
-            trade();
+            swapCards();
         }
         other = stack;
         otherJob = stack.isEmpty() ? null : WorkJob.create(this, PunchCardItem.read(stack));
@@ -720,7 +723,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         String name = ship == null ? null : Ships.name(level(), ship);
         entityData.set(SHIP, name == null || name.isBlank() ? Component.empty() : Component.literal(name));
         entityData.set(STEWARD, steward() != null);
-        entityData.set(DUTY, ship == null || job == null ? -1 : Duty.of(workCard()).ordinal());
+        tellTrade();
         entityData.set(SEES, job == null || !inJobDimension() ? Component.empty() : job.sees());
         if (ship != null && tickCount % 100 == 0 && isBusy()
             && level().getEntities(ModRegistry.COGLING.get(), getBoundingBox().inflate(64), c -> c.isBusy() && Objects.equals(c.getOwnerUUID(), getOwnerUUID()) && ship.equals(Ships.under(c))).size() >= 3) award("crew");
@@ -757,7 +760,25 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public void setAt(Component c) { entityData.set(AT, c); }
     public Component seen() { return entityData.get(SEES); }
     public Component shipName() { return entityData.get(SHIP); }
-    @Nullable public Duty duty() { return Duty.byId(entityData.get(DUTY)); }
+    /** What it is called for its work. Null without any. */
+    @Nullable public Trade trade() { return Trade.byNumber(entityData.get(TRADE)); }
+    public void showTrade(@Nullable Trade t) { entityData.set(TRADE, t == null ? -1 : t.ordinal()); }
+    private void tellTrade() { showTrade(job == null ? isPorter() ? Trade.PORTER : null : tradeNow()); }
+
+    private Trade tradeNow() {
+        WorkCard w = workCard();
+        if (job instanceof net.coglings.entity.job.HaulJob h && h.isSteward()) return Trade.STEWARD;
+        if (job instanceof net.coglings.entity.job.HaulJob h && h.isCook()) return Trade.COOK;
+        Trade t = Trade.of(w, tool(), Ships.under(this) != null);
+        if (t == Trade.DRIVER && (getVehicle() instanceof net.minecraft.world.entity.vehicle.Boat || getVehicle() == null && startsOnWater(w))) return Trade.ROWER;
+        return t == Trade.MECHANIC && CoglingsConfig.get(CoglingsConfig.SPONGES) && onHead().is(net.minecraft.world.item.Items.SPONGE) ? Trade.MOPPER : t;
+    }
+
+    private boolean startsOnWater(WorkCard w) {
+        if (w.route().path().isEmpty()) return false;
+        BlockPos p = w.route().path().get(0);
+        return level().isLoaded(p) && (level().getFluidState(p).is(net.minecraft.tags.FluidTags.WATER) || level().getFluidState(p.below()).is(net.minecraft.tags.FluidTags.WATER));
+    }
 
     // ------------------------------------------------------------------------------------------------ helpers for its work
 
@@ -1278,7 +1299,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private void setCard(ItemStack stack) {
         if (spareTime) {
             halt();
-            trade();
+            swapCards();
         }
         shift = 0;
         putCard(stack);
@@ -1387,8 +1408,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public void setHat(Hat h) { entityData.set(HAT, h.ordinal()); }
     public int badge() { return entityData.get(BADGE); }
     public void setBadge(int n) { entityData.set(BADGE, Math.clamp(n, 0, BADGES)); }
-    /** The one that is on its head, also when it chooses by itself. */
-    public Hat shownHat() { return hat().worn(shownJob(), duty()); }
+    /** The one that is on its head: AUTO for that of its trade. */
+    public Hat shownHat() { return hat() == Hat.AUTO && trade() == null ? Hat.NONE : hat(); }
     /** Things that sit well on a head. */
     public static final TagKey<net.minecraft.world.item.Item> HEADWEAR = TagKey.create(Registries.ITEM, Coglings.id("worn_on_head"));
     public ItemStack onHead() { return entityData.get(ON_HEAD); }
@@ -2120,7 +2141,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         setLook(Look.byName(t.getString("Look")));
         setOwner(t.hasUUID("Owner") ? t.getUUID("Owner") : null);
         if (t.getBoolean("SpareTime") && otherJob != null) {
-            trade();
+            swapCards();
             tellCard();
         }
         setTool(hand);

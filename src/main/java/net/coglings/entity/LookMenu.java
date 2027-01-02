@@ -4,6 +4,7 @@ import net.coglings.Hat;
 import net.coglings.Look;
 import net.coglings.ModRegistry;
 import net.coglings.card.PunchCardItem;
+import net.coglings.card.Trade;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -67,7 +68,8 @@ public class LookMenu extends AbstractContainerMenu {
             copy.setUpgrades(cogling.upgrades());
             copy.showPacks(cogling.shownFluid(), cogling.tankShare(), cogling.batteryShare());
             copy.setTool(cogling.tool());
-            copy.setHat(cogling.shownHat());
+            copy.setHat(cogling.hat());
+            copy.showTrade(cogling.trade());
         } else {
             CustomData d = held().get(ModRegistry.COGLING_DATA.get());
             if (d == null) return;
@@ -76,8 +78,9 @@ public class LookMenu extends AbstractContainerMenu {
             copy.setUpgrades(net.coglings.Upgrade.load(t));
             Packs.show(copy, t);
             copy.setTool(ItemStack.parseOptional(player.registryAccess(), t.getCompound("Tool")));
-            ItemStack card = hat() == Hat.AUTO ? ItemStack.parseOptional(player.registryAccess(), t.getCompound("Card")) : ItemStack.EMPTY;
-            copy.setHat(hat().worn(card.isEmpty() ? null : PunchCardItem.read(card).job(), null));
+            ItemStack card = ItemStack.parseOptional(player.registryAccess(), t.getCompound("Card"));
+            copy.setHat(hat());
+            copy.showTrade(card.isEmpty() ? null : Trade.of(PunchCardItem.read(card), copy.tool(), false));
         }
     }
 

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Trades: a Cogling is called by what it does, such as Forester, Spudslinger, Postie or Captain, in the goggles, Jade, the Crew Ledger and the roll call. Jobs and cards work as before
+- A hat for each of the 28 trades, worn from the start. Dye colors the trim of most of them, and the Operator's lamps show whether it is at work. A hat you chose stays. "No hat" has to be chosen once more on Coglings from before this version
 - Order Pad: links to one of Create's stock networks, shows what is in stock from anywhere, and sends for it
 - The Order Pad also sends things back: a Cogling with a sorting card fetches them from you and takes them to the Packager
 - Crafting Kit, a new upgrade: a Cogling makes what you order on the Order Pad, at a crafting table, in furnaces and under a Mechanical Press. What is missing on the way, such as iron sheets, is made first

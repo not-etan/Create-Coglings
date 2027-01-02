@@ -288,6 +288,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     private float pt;
     /** What it has on its head in this picture. */
     public Hat hat = Hat.NONE;
+    @javax.annotation.Nullable public net.coglings.card.Trade trade;
     /** Something that is no hat but sits there all the same, and the time of year if that shows. */
     public net.minecraft.world.item.ItemStack onHead = net.minecraft.world.item.ItemStack.EMPTY;
     public net.coglings.client.Season festive = net.coglings.client.Season.NONE;
@@ -345,6 +346,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         boolean capped = c.isPassenger() && EntityHats.getHatFor(c) != null;
         onHead = capped || !net.coglings.CoglingsConfig.WORN_ITEMS.get() ? net.minecraft.world.item.ItemStack.EMPTY : c.onHead();
         hat = capped || !onHead.isEmpty() ? Hat.NONE : c.shownHat();
+        trade = c.trade();
         // a few days a year those without a hat of their own turn up in season
         festive = capped || !onHead.isEmpty() || c.hat() != Hat.NONE && c.hat() != Hat.AUTO ? net.coglings.client.Season.NONE
             : net.coglings.CoglingsConfig.BUILD_DAY.get() && net.coglings.client.Season.isToday(c.buildDay()) ? net.coglings.client.Season.PARTY // its own day comes first

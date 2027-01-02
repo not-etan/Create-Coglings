@@ -5,6 +5,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.coglings.Coglings;
 import net.coglings.Hat;
 import net.coglings.Look;
@@ -80,20 +81,26 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
         CoglingModel model = getParentModel();
         ItemStack worn = worn(model);
         ModelPart hat = part(model);
-        if (hat == null && worn.isEmpty() || c.isInvisible() || model.covered) return;
+        TradeHat own = own(model);
+        boolean bare = hat == null && own == null;
+        if (bare && worn.isEmpty() || c.isInvisible() || model.covered) return;
         Look look = c.look();
         ms.pushPose();
         if (look == Look.SCUTTLER) getParentModel().toBody(ms); // its face is far too low for a hat
         else getParentModel().toHead(ms);
-        ms.translate(0, (hat == null ? model.stand(slight(worn)) : top(look) - lift(look, model.hatFold)) / 16F, back(look) / 16F);
+        ms.translate(0, (bare ? model.stand(slight(worn)) : top(look) - lift(look, model.hatFold)) / 16F, back(look) / 16F);
         if (model.hatTip > 0) { // lifted to someone
             ms.translate(0, -1.8F * model.hatTip / 16F, -0.6F * model.hatTip / 16F);
             ms.mulPose(com.mojang.math.Axis.XP.rotationDegrees(14 * model.hatTip));
         }
         float size = size(look);
-        if (hat == null) {
+        if (bare) {
             ms.scale(1, model.hatFold, 1);
             wear(worn, ms, buf, light, c, size);
+        }
+        else if (hat == null) {
+            ms.scale(size, size * TradeHat.HIGH * getParentModel().hatFold, size);
+            own.render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(TradeHat.SHEET)), light, LivingEntityRenderer.getOverlayCoords(c, 0), c);
         }
         else {
             ms.scale(size, size * HIGH * getParentModel().hatFold, size);
@@ -125,6 +132,10 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
 
     private static ModelPart part(CoglingModel m) { return m.festive == Season.PARTY ? PARTY : m.festive == Season.WINTER ? WINTER : m.onHead.is(Items.BUCKET) ? BUCKET : HATS.get(m.hat); }
 
+    /** The one of its trade. */
+    @Nullable private static TradeHat own(CoglingModel m) { return m.hat == Hat.AUTO && m.trade != null && part(m) == null && worn(m).isEmpty() ? TradeHat.of(m.trade) : null; }
+    private static boolean hatted(CoglingModel m) { return part(m) != null || own(m) != null; }
+
     private static VoxelShape shape(ItemStack worn) { return worn.getItem() instanceof BlockItem b ? b.getBlock().defaultBlockState().getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) : Shapes.empty(); }
 
     /** Flowers, a lantern, anything that lies flat: it stands on the look's own cap. A large one takes its place. */
@@ -134,9 +145,9 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
     }
 
     /** Whether the look's own cap shows. */
-    public static boolean keepsCap(CoglingModel m) { return part(m) == null && (worn(m).isEmpty() || slight(worn(m)) && m.look() != Look.SCUTTLER); }
+    public static boolean keepsCap(CoglingModel m) { return !hatted(m) && (worn(m).isEmpty() || slight(worn(m)) && m.look() != Look.SCUTTLER); }
 
-    public static boolean bare(CoglingModel m) { return part(m) == null && worn(m).isEmpty(); }
+    public static boolean bare(CoglingModel m) { return !hatted(m) && worn(m).isEmpty(); }
 
     /** How tall whatever it wears is, before it is folded. */
     public static float tall(CoglingModel m, Look look) {
@@ -144,16 +155,17 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
         if (m.festive == Season.PARTY) return 7 * size(look) * HIGH;
         if (m.onHead.is(Items.BUCKET)) return 5 * size(look) * HIGH;
         ItemStack worn = worn(m);
+        if (own(m) instanceof TradeHat h) return h.tall() * size(look) * TradeHat.HIGH;
         if (worn.isEmpty()) return tall(look, m.hat);
         VoxelShape s = shape(worn);
         return s.isEmpty() ? 1 : 16 * (float) s.max(Direction.Axis.Y) * size(look) * (slight(worn) ? SMALL : LARGE);
     }
 
     /** What folding it all the way would save. */
-    public static float gives(CoglingModel m, Look look) { return tall(m, look) - (part(m) == null ? 0 : lift(look, 0)); }
+    public static float gives(CoglingModel m, Look look) { return tall(m, look) - (!hatted(m) ? 0 : lift(look, 0)); }
 
     /** Its highest point, from the origin of the part it is on. */
-    public static float peak(CoglingModel m, Look look) { return (part(m) == null ? m.stand(slight(worn(m))) : top(look) - lift(look, m.hatFold)) - tall(m, look) * m.hatFold; }
+    public static float peak(CoglingModel m, Look look) { return (!hatted(m) ? m.stand(slight(worn(m))) : top(look) - lift(look, m.hatFold)) - tall(m, look) * m.hatFold; }
 
     private static float tall(Look look, Hat hat) {
         float tall = switch (hat) { case STRAW -> 4; case TOP -> 7; case HARD -> 4.6F; case HELMET -> 4.7F; case CAPTAIN, ENGINEER -> 3.8F; default -> 0; };
@@ -172,5 +184,5 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
     static float size(Look l) { return switch (l) { case MANTEL -> 1.17F; case UNICOG -> 1.12F; case SCUTTLER, PADDLER -> 0.8F; case COILER, CRAWLER -> 0.85F; case DIVER -> 1.12F; default -> 1.05F; }; }
 
     /** How far behind the origin its middle is. */
-    static float back(Look l) { return switch (l) { case SCUTTLER -> 0.5F; case MANTEL -> -0.5F; case TRUNDLER -> -1.5F; case PADDLER -> -3.2F; case COILER -> -1.2F; case CRAWLER -> -1.6F; default -> 0; }; }
+    static float back(Look l) { return switch (l) { case SCUTTLER -> 1.7F; case MANTEL -> -0.5F; case TRUNDLER -> -1.5F; case PADDLER -> -3.2F; case COILER -> -1.2F; case CRAWLER -> -1.6F; default -> 0; }; }
 }

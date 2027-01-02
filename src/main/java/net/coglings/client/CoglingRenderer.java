@@ -128,7 +128,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
         for (Look l : Look.values()) sheets.add(RenderType.entityCutoutNoCull(OUTFITS.get(l).skin));
         for (Look l : Look.values()) sheets.add(RenderType.entityCutoutNoCull(OUTFITS.get(l).paint));
         for (Look l : Look.values()) sheets.add(RenderType.eyes(OUTFITS.get(l).eyes));
-        for (ResourceLocation worn : List.of(PackLayer.SHEET, CrateLayer.SHEET, HatLayer.SHEET)) sheets.add(RenderType.entityCutoutNoCull(worn));
+        for (ResourceLocation worn : List.of(PackLayer.SHEET, CrateLayer.SHEET, HatLayer.SHEET, TradeHat.SHEET)) sheets.add(RenderType.entityCutoutNoCull(worn));
         sheets.forEach(e::registerRenderBuffer);
         batched = List.copyOf(sheets);
     }

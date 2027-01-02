@@ -49,6 +49,8 @@ public class MaintainJob extends WorkJob {
     /** For the buildings around it. The crew comes first. */
     private final Rebuild rebuild;
     private final Lamps lamps;
+    private final Sponges sponges;
+    private final Breath breath;
     /** Hull blocks that were cracked when last seen, so that it knows what belongs into a hole. */
     private final Map<BlockPos, Hull> hull = new HashMap<>();
     /** Things that no marked inventory had, and until when it doesn't ask again. */
@@ -77,7 +79,9 @@ public class MaintainJob extends WorkJob {
         supplies = card.points(PointMode.TAKE);
         rebuild = new Rebuild(c, this, card);
         lamps = new Lamps(c, this, card);
-        rebuild.keeps = lamps::needs;
+        sponges = new Sponges(c, this, card);
+        breath = new Breath(c, this, work, card.radius());
+        rebuild.keeps = s -> lamps.needs(s) || sponges.needs(s);
     }
 
     @Override
@@ -86,6 +90,8 @@ public class MaintainJob extends WorkJob {
         drop();
         rebuild.interrupt();
         lamps.interrupt();
+        sponges.interrupt();
+        breath.interrupt();
     }
 
     private void drop() {
@@ -124,13 +130,23 @@ public class MaintainJob extends WorkJob {
     }
 
     @Override @Nullable public net.minecraft.world.item.ItemStack checklist() { return rebuild.checklist((ServerLevel) c.level()); }
-    @Override public void save(net.minecraft.nbt.CompoundTag t) { rebuild.save(t); }
-    @Override public void load(net.minecraft.nbt.CompoundTag t) { rebuild.load(t); }
+    @Override public void save(net.minecraft.nbt.CompoundTag t) {
+        rebuild.save(t);
+        if (breath.air > 0) t.putInt("Air", breath.air);
+    }
+    @Override public void load(net.minecraft.nbt.CompoundTag t) {
+        rebuild.load(t);
+        breath.air = t.getInt("Air");
+    }
 
     @Override
     public CoglingStatus tick() {
         if (work.isEmpty()) return CoglingStatus.NOTHING;
         ServerLevel level = (ServerLevel) c.level();
+        if (breath.calls(level)) { // a diver can't wait
+            if (task != null) drop();
+            return breath.hurry(level);
+        }
         if (task != null && !isStillNeeded(level, task)) drop();
         if (task == null) {
             if (look-- <= 0) {
@@ -140,6 +156,10 @@ public class MaintainJob extends WorkJob {
             }
             if (task == null) {
                 CoglingStatus s = rebuild.tick();
+                if (s != null) return s;
+                s = breath.prepare(level);
+                if (s != null) return s;
+                s = sponges.tick(level);
                 if (s != null) return s;
                 s = lamps.tick(level); // last of all: a dark corner can wait
                 if (s != null) return s;

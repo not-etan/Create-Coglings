@@ -73,6 +73,7 @@ public class HerdJob extends WorkJob {
     private static final double REACH = 0.8;
     private final Supply supply;
     private Hives hives;
+    private Squids squids;
     private final Approach approach;
     private final GatherJob gather;
     private final Pouring milk;
@@ -93,6 +94,7 @@ public class HerdJob extends WorkJob {
         approach = new Approach(c);
         gather = new GatherJob(c, card);
         hives = new Hives(c, this, areas, supply);
+        squids = new Squids(c, this, areas);
         milk = new Pouring(this, c, List.of(), deposits, CardFilter.of(card));
         look = c.getId() % LOOK_EVERY;
     }
@@ -106,6 +108,7 @@ public class HerdJob extends WorkJob {
     @Override
     public void interrupt() {
         if (hives != null) hives.interrupt();
+        if (squids != null) squids.interrupt();
         super.interrupt();
         gather.interrupt();
         milk.interrupt();
@@ -137,8 +140,10 @@ public class HerdJob extends WorkJob {
             if (milk.isBusy()) return milk.tick();
         }
         if (!allowed()) return deposits.isEmpty() ? unreachableOr(CoglingStatus.WATCHING) : gather.tick();
-        if (hives.isBusy() || !c.isFull()) { // honey, when a hive is full of it
+        if (hives.isBusy() || squids.isBusy() || !c.isFull()) { // honey, when a hive is full of it
             CoglingStatus s = hives.tick((ServerLevel) c.level());
+            if (s != null) return s;
+            if (!deposits.isEmpty()) s = squids.tick((ServerLevel) c.level());
             if (s != null) return s;
         }
         boolean goods = c.isCarrying() && !holdsFeed();

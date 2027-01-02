@@ -24,7 +24,7 @@ public final class CoglingsConfig {
     /** Rules of the world, the same for everyone on a server. */
     public static final ModConfigSpec SPEC;
     /** Under water, mostly. */
-    public static final ModConfigSpec.BooleanValue REEF, BRUSH;
+    public static final ModConfigSpec.BooleanValue REEF, BRUSH, SPONGES, BREATH, INK;
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
         WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
@@ -34,7 +34,7 @@ public final class CoglingsConfig {
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
     public enum Away { NEVER, CARD, ALWAYS }
     public static final ModConfigSpec.EnumValue<Away> AWAY;
-    public static final ModConfigSpec.IntValue BLOW_COST, MILK_EVERY, FISH_SECONDS, REBUILD_DAYS, TOSS, ROUTE_LENGTH, MOST_CARS, MOST_SHIPS;
+    public static final ModConfigSpec.IntValue BLOW_COST, MILK_EVERY, INK_EVERY, FISH_SECONDS, REBUILD_DAYS, TOSS, ROUTE_LENGTH, MOST_CARS, MOST_SHIPS;
     public static final ModConfigSpec.DoubleValue BLOW;
     private static final Map<Job, ModConfigSpec.BooleanValue> JOBS = new EnumMap<>(Job.class);
 
@@ -124,6 +124,7 @@ public final class CoglingsConfig {
         BLOW = b.comment("Damage a guard does with its bare fists, once a second. A weapon it was handed adds to that. An iron golem does 7 to 21.").defineInRange("guardDamage", 4.0, 0.0, 1024.0);
         BLOW_COST = b.comment("Tension used by each blow of a guard.").defineInRange("guardBlowCost", 30, 0, 100_000);
         MILK_EVERY = b.comment("Seconds before a herder milks the same animal again.").defineInRange("milkEvery", 300, 1, 1_000_000);
+        INK_EVERY = b.comment("Seconds before the same squid can be tickled again.").defineInRange("tickleEvery", 600, 1, 1_000_000);
         FISH_CHANCE = b.comment("How often a Cogling lands what has taken its bait. 0.35 = about one bite in three.").defineInRange("fishChance", 0.35, 0.0, 1.0);
         FISH_SECONDS = b.comment("How long a Cogling waits for a bite, on average, in seconds. Lure and rain make it shorter.").defineInRange("fishSeconds", 20, 3, 3600);
         REBUILD = b.comment("Coglings with the Maintenance job rebuild what explosions, monsters and fire destroy around their marks, for the same material a player would need. Turning this off also forgets the damage that is still to be repaired.").define("rebuild", true);
@@ -136,6 +137,9 @@ public final class CoglingsConfig {
         LAMPS = b.comment("A Cogling with the Maintenance job puts torches from its marked inventories wherever the floor of its area is dark enough for monsters.").define("lightUp", true);
         REEF = b.comment("A Cogling with the Harvest job and a Silk Touch tool cuts living coral where it stands close. In warm oceans it also grows more, with bone meal from where its harvest goes.").define("tendReefs", true);
         BRUSH = b.comment("A Cogling with the Harvest job and empty hands brushes suspicious sand and gravel, if there is a brush where its harvest goes.").define("brushRelics", true);
+        SPONGES = b.comment("A Cogling with the Maintenance job, Sealed Joints and a sponge on its head dries out the flooded room at its mark with sponges from its marked inventories.").define("dryRooms", true);
+        BREATH = b.comment("A Cogling with the Maintenance job and Sealed Joints takes air from a Backtank that stands in its area to players who are running out of it under water.").define("bringAir", true);
+        INK = b.comment("A Cogling with the Herd job and Sealed Joints tickles the squid in its area, which each let go of an ink sac.").define("tickleSquid", true);
         DIG = b.comment("A Cogling with the Harvest job and a pickaxe digs out the blocks that were marked whenever they have grown back: cobblestone, basalt, obsidian, ice, and crystals on a marked block. Which blocks is in the block tags dug and dug_beside.").define("digMarks", true);
         HIVES = b.comment("A Cogling with the Herd job takes the honey from full hives in its area: into glass bottles from its marked inventories, or as combs with its shears.").define("tendHives", true);
         DOUSE = b.comment("Coglings with the Maintenance job put out fires around their marks.").define("putOutFires", true);

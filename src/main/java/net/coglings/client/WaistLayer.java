@@ -22,7 +22,7 @@ class WaistLayer extends RenderLayer<Cogling, CoglingModel> {
 
     WaistLayer(RenderLayerParent<Cogling, CoglingModel> parent) { super(parent); }
 
-    private record Fitted(ModelPart belt, ModelPart lanterns, ModelPart lit, ModelPart unlit, ModelPart band, ModelPart pouch, ModelPart clasp, ModelPart holder, ModelPart pearl) {}
+    private record Fitted(ModelPart belt, ModelPart[] three, ModelPart[] two, ModelPart band, ModelPart pouch, ModelPart clasp, ModelPart holder, ModelPart pearl) {}
 
     /** All round the body between two heights, a little outside of whatever is there. */
     private static List<ModelPart.Cube> round(CoglingModel m, int of, float y0, float y1, float out) {
@@ -48,21 +48,29 @@ class WaistLayer extends RenderLayer<Cogling, CoglingModel> {
 
     private static void hang(List<ModelPart.Cube> to, int of, float x, float half, float y0, float y1, float z, float from, float end) { to.add(Wear.box(of, x - half, y0, z + Math.min(from, end), x + half, y1, z + Math.max(from, end))); }
 
-    private static Fitted fit(CoglingModel m) {
-        float y = m.look() == net.coglings.Look.COILER ? -5.2F : m.waist(), half = 99;
-        for (float[] b : m.around(y)) half = Math.min(half, b[3]);
-        half = Math.clamp(half, 2.5F, 4.4F);
-        List<ModelPart.Cube> belt = round(m, Wear.LEATHER, y - 0.5F, y + 0.4F, 0.2F), band = round(m, Wear.DARK, y + 1F, y + 2F, 0.22F), lanterns = new ArrayList<>(), lit = new ArrayList<>(), unlit = new ArrayList<>();
-        boolean behind = m.look().isLow() && m.look() != net.coglings.Look.TRUNDLER; // where its head hides the front, and its back is free
+    /** Hanging from the belt at these places: what they are made of, and their light when it is on and when it is off. */
+    private static ModelPart[] lanterns(CoglingModel m, float y, boolean behind, float... at) {
+        List<ModelPart.Cube> lanterns = new ArrayList<>(), lit = new ArrayList<>(), unlit = new ArrayList<>();
         float d = behind ? 1 : -1;
-        for (int i = -1; i < 2; i++) {
-            float x = 0.3F + i * (half - 1.1F) * 0.72F, z = face(m, x, y, behind) + 0.2F * d, top = y - 0.05F; // the middle one beside the buttons
+        for (float x : at) {
+            float z = face(m, x, y, behind) + 0.2F * d, top = y - 0.05F;
             hang(lanterns, Wear.BRASS, x, 0.25F, top - 0.3F, top + 0.5F, z, -0.1F * d, 0.35F * d);
             hang(lanterns, Wear.COPPER, x, 0.7F, top + 0.4F, top + 0.75F, z, 0.1F * d, 1.5F * d);
             hang(lanterns, Wear.COPPER, x, 0.7F, top + 1.85F, top + 2.15F, z, 0.1F * d, 1.5F * d);
             hang(lit, Wear.LAMP, x, 0.5F, top + 0.7F, top + 1.9F, z, 0.3F * d, 1.3F * d);
             hang(unlit, Wear.COAL, x, 0.5F, top + 0.7F, top + 1.9F, z, 0.3F * d, 1.3F * d);
         }
+        return new ModelPart[] {Fit.part(lanterns), Fit.part(lit), Fit.part(unlit)};
+    }
+
+    private static Fitted fit(CoglingModel m) {
+        float y = m.look() == net.coglings.Look.COILER ? -5.2F : m.waist(), half = 99;
+        for (float[] b : m.around(y)) half = Math.min(half, b[3]);
+        half = Math.clamp(half, 2.5F, 4.4F);
+        List<ModelPart.Cube> belt = round(m, Wear.LEATHER, y - 0.5F, y + 0.4F, 0.2F), band = round(m, Wear.DARK, y + 1F, y + 2F, 0.22F);
+        boolean behind = m.look().isLow() && m.look() != net.coglings.Look.TRUNDLER; // where its head hides the front, and its back is free
+        float aside = (half - 1.1F) * 0.72F;
+        ModelPart[] three = lanterns(m, y, behind, 0.3F - aside, 0.3F, 0.3F + aside), two = lanterns(m, y, behind, -2.75F, 2.75F); // the middle one beside the buttons; none where a furnace sits
         float[] w = m.around(y + 1.5F).stream().reduce((a, b) -> a[3] - a[0] > b[3] - b[0] ? a : b).orElse(new float[] {-4, 0, -4, 4, 0, 4});
         for (int i = -1; i < 2; i += 2) for (float side : new float[] {w[2] - 0.3F, w[5] + 0.3F}) band.add(Wear.box(Wear.BRASS, i * (w[3] - 0.9F) - 0.28F, y + 1.22F, side - 0.1F, i * (w[3] - 0.9F) + 0.28F, y + 1.78F, side + 0.1F)); // rivets
         for (int i = -1; i < 2; i += 2) for (float z : new float[] {w[2] + 1, w[5] - 1}) band.add(Wear.box(Wear.BRASS, i * (w[3] + 0.3F) - 0.1F, y + 1.22F, z - 0.28F, i * (w[3] + 0.3F) + 0.1F, y + 1.78F, z + 0.28F));
@@ -73,7 +81,7 @@ class WaistLayer extends RenderLayer<Cogling, CoglingModel> {
         ModelPart holder = Fit.part(Wear.box(Wear.BRASS, -0.95F, -0.62F, end - 0.25F, 0.95F, 0.62F, end + 0.2F), Wear.box(Wear.BRASS, -0.62F, -0.95F, end - 0.24F, 0.62F, 0.95F, end + 0.19F));
         ModelPart pearl = Fit.part(Wear.box(Wear.ENDER, -0.75F, -0.48F, end, 0.75F, 0.48F, end + 0.6F), Wear.box(Wear.ENDER, -0.48F, -0.75F, end, 0.48F, 0.75F, end + 0.59F), Wear.box(Wear.PEARL, -0.42F, -0.42F, end, 0.42F, 0.42F, end + 0.85F));
         for (ModelPart p : new ModelPart[] {holder, pearl}) p.setPos(k.x, k.y, k.z);
-        return new Fitted(Fit.part(belt), Fit.part(lanterns), Fit.part(lit), Fit.part(unlit), Fit.part(band), pouch, clasp, holder, pearl);
+        return new Fitted(Fit.part(belt), three, two, Fit.part(band), pouch, clasp, holder, pearl);
     }
 
     @Override
@@ -89,9 +97,10 @@ class WaistLayer extends RenderLayer<Cogling, CoglingModel> {
         if (casing) f.band.render(ms, out, light, over);
         if (lamps) {
             f.belt.render(ms, out, light, over);
-            f.lanterns.render(ms, out, light, over);
-            if (c.lights() > 0) f.lit.render(ms, out, LightTexture.FULL_BRIGHT, over);
-            else f.unlit.render(ms, out, light, over);
+            ModelPart[] l = c.has(Upgrade.FURNACE) ? f.two : f.three;
+            l[0].render(ms, out, light, over);
+            if (c.lights() > 0) l[1].render(ms, out, LightTexture.FULL_BRIGHT, over);
+            else l[2].render(ms, out, light, over);
         }
         if (tether) {
             ms.pushPose();

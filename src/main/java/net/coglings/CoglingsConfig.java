@@ -26,8 +26,8 @@ public final class CoglingsConfig {
     /** Under water, mostly. */
     public static final ModConfigSpec.BooleanValue REEF, BRUSH, SPONGES, BREATH, INK;
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, LOAD_RACK, DOCK_STORE,
-        WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE, MAGNET_RANGE, ARM_RANGE, ARM_COST, POUCH_COST, WHEEL_RAIN, WHEEL_STREAM, ROD_RANGE, ROD_CREW, TOOLBOX_RANGE, HEELS_HEIGHT, HEELS_COST, EXTENDO_RANGE;
-    public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, LENS_SIGHT, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, LIVELY_SPEED, CALM_SAVING, STIRRING_BLOWS, STIRRING_GUARD, FLYWHEEL_SPEED, HASTY_SPEED, HASTY_SLOW, FASTEST_WALK, THROTTLE_SLOW, THROTTLE_FAST, SWIM_SPEED, FISH_CHANCE;
+        WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE, MAGNET_RANGE, ARM_RANGE, ARM_COST, POUCH_COST, WHEEL_RAIN, WHEEL_STREAM, BOILER_WINDING, FURNACE_TIME, FURNACE_WINDING, PRESS_COST, ROD_RANGE, ROD_CREW, TOOLBOX_RANGE, HEELS_HEIGHT, HEELS_COST, EXTENDO_RANGE;
+    public static final ModConfigSpec.DoubleValue SPRING_FACTOR, SPRING_PLAIN, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, LENS_SIGHT, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, LIVELY_SPEED, CALM_SAVING, STIRRING_BLOWS, STIRRING_GUARD, FLYWHEEL_SPEED, HASTY_SPEED, HASTY_SLOW, FASTEST_WALK, THROTTLE_SLOW, THROTTLE_FAST, SWIM_SPEED, FISH_CHANCE;
     public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, TEA, FIRST_DAY, BRIGADE, DIVE_TEAM, WORK_PALS, PRESENTS, POOL_DAY, GIVE_HANDBOOK, EQUIPMENT_SLOT;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
     public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER, BUILD_DAY, UMBRELLAS, CREW_GEAR;
@@ -113,6 +113,11 @@ public final class CoglingsConfig {
         THROTTLE_FAST = b.comment("Throttle Valve: how many times as fast it walks at signal 15. Each block costs as many times as much.").defineInRange("throttleFastest", 1.6, 1.0, 4.0);
         WHEEL_RAIN = b.comment("Little Water Wheel: tension it gives each tick in the rain. Walking uses 1.").defineInRange("waterWheelRain", 1, 0, 1000);
         WHEEL_STREAM = b.comment("Little Water Wheel: tension it gives each tick in flowing water or right beside it. Cranking at 32 RPM uses 4.").defineInRange("waterWheelStream", 4, 0, 1000);
+        SPRING_PLAIN = b.comment("Mainspring: how many times as much tension the spring holds.").defineInRange("plainMainspringFactor", 1.5, 1.0, 100.0);
+        BOILER_WINDING = b.comment("Little Boiler: tension it gives each tick while a piece of coal burns, which takes 1600 ticks. Walking uses 1.").defineInRange("littleBoilerWinding", 3, 0, 1000);
+        FURNACE_TIME = b.comment("Belly Furnace: ticks it needs for each item. A furnace needs 200.").defineInRange("bellyFurnaceTime", 60, 20, 12_000);
+        FURNACE_WINDING = b.comment("Precision Belly Furnace: tension used for each item that it smelts.").defineInRange("precisionBellyFurnaceCost", 150, 0, 100_000);
+        PRESS_COST = b.comment("Hand Press: tension used for each block that it presses.").defineInRange("handPressCost", 10, 0, 100_000);
         ROD_RANGE = b.comment("Lightning Rod: from how many blocks around it a Cogling under the open sky draws lightning. 0 = never.").defineInRange("lightningRodRange", 48, 0, 128);
         ROD_CREW = b.comment("Lightning Rod: how many blocks around it the strike winds its owner's Coglings.").defineInRange("lightningRodCrew", 12, 0, 48);
         TOOLBOX_RANGE = b.comment("Crew Toolbox: from how many blocks away its mates take things out.").defineInRange("crewToolboxRange", 8, 1, 32);
@@ -262,7 +267,10 @@ public final class CoglingsConfig {
     public static boolean allows(Job job) { return get(JOBS.get(job)); }
 
     /** Tension in a full spring. */
-    public static int spring(boolean precise) { return precise ? (int) Math.min(1e9, get(MAX_TENSION) * get(SPRING_FACTOR)) : get(MAX_TENSION); }
+    public static int spring(long upgrades) {
+        double more = Upgrade.MAINSPRING.isItselfIn(upgrades) ? get(SPRING_FACTOR) : Upgrade.SPRING.isItselfIn(upgrades) ? get(SPRING_PLAIN) : 1;
+        return (int) Math.min(1e9, get(MAX_TENSION) * more);
+    }
 
     /** Blocks. */
     public static int workRange(boolean lens) { return reach(get(WORK_RANGE), lens); }
@@ -297,8 +305,8 @@ public final class CoglingsConfig {
     public static int packRate() { return 4 * windingRate(); }
 
     /** Tension that a dock hands over per tick, so that an ordinary Cogling is full after the time set. */
-    public static int windingRate() { return windingRate(false); }
+    public static int windingRate() { return windingRate(0); }
 
-    /** A Precision Mainspring holds more and takes it faster, so that it is full after the same time. */
-    public static int windingRate(boolean precise) { return (int) Math.max(1, Math.ceil(spring(precise) / (get(DOCK_SECONDS) * 20))); }
+    /** A Mainspring holds more and takes it faster, so that it is full after the same time. */
+    public static int windingRate(long upgrades) { return (int) Math.max(1, Math.ceil(spring(upgrades) / (get(DOCK_SECONDS) * 20))); }
 }

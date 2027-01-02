@@ -127,6 +127,9 @@ public enum Trade implements StringRepresentable {
         };
     }
 
+    /** Whether it just brings things from one place to another: aboard a ship, a Hauler is called a Deckhand. */
+    public static boolean hauls(@Nullable Trade t) { return t == HAULER || t == DECKHAND; }
+
     private static Trade guess(WorkCard card, ItemStack tool, boolean aboard) {
         return switch (card.job()) {
             case HARVEST -> has(card, PointMode.WORK, "suspicious") ? RELIC_HUNTER : has(card, PointMode.WORK, "coral") ? REEFKEEPER : tool.is(ItemTags.AXES) ? FORESTER : tool.is(ItemTags.PICKAXES) ? MINER : FARMER;

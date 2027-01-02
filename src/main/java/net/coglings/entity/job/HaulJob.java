@@ -485,6 +485,7 @@ public class HaulJob extends WorkJob {
             if (p.amount() == 0) return most;
             room += missing(p, to, what);
         }
+        if (room == 0 && (Pouch.takes(this, what) || ScrapHatch.takes(this, what))) return most; // not into a chest
         return (int) Math.min(most, room);
     }
 

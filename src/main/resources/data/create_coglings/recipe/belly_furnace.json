@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["III", "IFI"], "key": {"I": {"tag": "c:plates/iron"}, "F": {"item": "minecraft:furnace"}}, "result": {"id": "create_coglings:belly_furnace", "count": 1}}

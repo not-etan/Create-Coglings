@@ -10,6 +10,7 @@
     "minecraft:leather",
     "minecraft:arrow",
     "create:andesite_alloy",
-    "create:brass_sheet"
+    "create:brass_sheet",
+    "#minecraft:coals"
   ]
 }

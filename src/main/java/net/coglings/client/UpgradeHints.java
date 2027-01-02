@@ -53,7 +53,7 @@ final class UpgradeHints {
         if (u.isTuned() && !net.minecraft.client.Minecraft.getInstance().player.getMainHandItem().has(net.coglings.ModRegistry.CHANNEL.get())) return Component.translatable("create_coglings.antenna.untuned").withStyle(ChatFormatting.GOLD);
         MutableComponent no = idle(c, u);
         if (no != null) return no;
-        if (!out.isEmpty()) return line(out.contains(Upgrade.MAINSPRING) && c.wound() * CoglingsConfig.spring(true) > CoglingsConfig.spring(false) ? "swaps_spring" : "swaps", ChatFormatting.GREEN, out.get(0).item().getDescription());
+        if (!out.isEmpty()) return line(c.wound() * CoglingsConfig.spring(c.upgrades()) > CoglingsConfig.spring(u.insteadOf(out, c.upgrades())) ? "swaps_spring" : "swaps", ChatFormatting.GREEN, out.get(0).item().getDescription());
         if (u == Upgrade.CASING) return line("casing", ChatFormatting.GREEN);
         return Upgrade.used(u.addTo(c.upgrades())) == used ? line("equipment", ChatFormatting.GREEN) : line("fits", ChatFormatting.GREEN, used, c.slots());
     }
@@ -67,6 +67,7 @@ final class UpgradeHints {
             case KIT -> List.of(Job.HAUL);
             case TANK -> List.of(Job.HAUL, Job.HERD);
             case BATTERY -> List.of(Job.MAINTAIN);
+            case FURNACE, PRECISION_FURNACE, PRESS, SCRAP -> List.of(Job.HAUL, Job.GATHER, Job.HARVEST, Job.HERD, Job.FISH);
             case MAGNET -> List.of(Job.GATHER, Job.HARVEST, Job.HERD);
             case LAMPS -> List.of(Job.GUARD, Job.ROUTE);
             case POUCH -> List.of(Job.HAUL, Job.GATHER, Job.HARVEST, Job.HERD, Job.FISH, Job.MAINTAIN);

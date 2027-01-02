@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" I ", "IAI", " I "], "key": {"I": {"tag": "c:plates/iron"}, "A": {"item": "create:andesite_alloy"}}, "result": {"id": "create_coglings:mainspring", "count": 1}}

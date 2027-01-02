@@ -22,6 +22,7 @@ public enum Upgrade {
     // for anyone
     MAINSPRING("precision_mainspring"), FRAME("cargo_frame"), SPEEDOMETER("crank_speedometer"), LENS("farsight_lens"), GEARS("quickstep_gears"), PLATING("brass_plating"), SOLES("grip_soles"), TANK("tank_pack"), BATTERY("battery_pack"), ROSTER("duty_roster"), JUKEBOX("pocket_jukebox"), WHISTLE("signal_whistle"), SEALS("sealed_joints"), KIT("crafting_kit"),
     MAGNET("magnet_coil"), ARM("throwing_arm"), FLYWHEEL("flywheel_drive"), HASTY("hasty_spring"), HEELS("spring_heels"), RACK("sorting_rack"), ANTENNA("link_antenna"), EXTENDO("extendo_arms"), LAMPS("lamp_belt"), TETHER("ender_tether"), CASING("sturdy_casing"), POUCH("ender_pouch"), THROTTLE("throttle_valve"), WATER_WHEEL("little_water_wheel"), ROD("lightning_rod"), TOOLBOX("crew_toolbox"),
+    SPRING("mainspring"), BOILER("little_boiler"), FURNACE("belly_furnace"), PRECISION_FURNACE("precision_belly_furnace"), PRESS("hand_press"), SCRAP("scrap_hatch"),
     // what makes a specialist. Only the id is saved, so a new one goes to the others of its group
     // guard
     BULWARK("bulwark"), RAM_PLATE("ram_plate"), WHIRLIGIG("whirligig"), LONG_BARREL("long_barrel"), WIDE_BARREL("wide_barrel"), GLUE_POT("glue_pot"),
@@ -66,9 +67,9 @@ public enum Upgrade {
     /** What each of them is made from and does the work of, or null. Specialties know upgrades, so this is only put together once somebody asks. */
     private static final class Bases {
         static final Upgrade[] OF = new Upgrade[VALUES.length];
-        static { for (Specialty s : Specialty.values()) OF[s.item.ordinal()] = s.base; }
+        static { for (Specialty s : Specialty.values()) OF[s.item.ordinal()] = s.base; OF[MAINSPRING.ordinal()] = SPRING; OF[PRECISION_FURNACE.ordinal()] = FURNACE; }
     }
-    /** The plain equipment that this one is made from. */
+    /** The plain equipment that this one is made from, or the simple upgrade that a Precision one is made from. */
     @Nullable public Upgrade base() { return Bases.OF[ordinal()]; }
 
     /** Those for anything, in every Cogling. */
@@ -112,7 +113,7 @@ public enum Upgrade {
     public Upgrade rival() { return plain() == TANK ? BATTERY : plain() == BATTERY ? TANK : null; }
 
     /** What does the same work as it in another way. There is only room for one of each. */
-    private static final List<List<Upgrade>> INSTEAD = List.of(List.of(MAINSPRING, HASTY), List.of(GEARS, FLYWHEEL, HEELS), List.of(FRAME, RACK));
+    private static final List<List<Upgrade>> INSTEAD = List.of(List.of(SPRING, MAINSPRING, HASTY), List.of(FURNACE, PRECISION_FURNACE), List.of(GEARS, FLYWHEEL, HEELS), List.of(FRAME, RACK));
 
     /** Those it can't be together with, because they belong in the same place. */
     public List<Upgrade> others() {
@@ -125,6 +126,8 @@ public enum Upgrade {
         String key = "create_coglings.part." + id;
         return switch (this) {
             case MAINSPRING -> Component.translatable(key, number(CoglingsConfig.get(CoglingsConfig.SPRING_FACTOR)));
+            case SPRING -> Component.translatable(key, number(CoglingsConfig.get(CoglingsConfig.SPRING_PLAIN)));
+            case PRECISION_FURNACE -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.FURNACE_WINDING));
             case FRAME -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.LOAD_FRAME), CoglingsConfig.get(CoglingsConfig.LOAD));
             case SPEEDOMETER -> Component.translatable(key, CoglingsConfig.fastestCrank(true), CoglingsConfig.fastestCrank(false));
             case LENS -> Component.translatable(key, CoglingsConfig.workRange(true), CoglingsConfig.workRange(false));

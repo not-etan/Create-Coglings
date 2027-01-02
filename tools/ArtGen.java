@@ -372,6 +372,20 @@ public class ArtGen {
             "..........&&*&..", "....iiii.&*&....", "....ioni&*&.....", "....inmi*&&&&...", "....imli.&**&...", "....iiii.&*&....", ".....ni.&*&.....", ".....ni.*&......", ".....ni&&.......", ".....ni.........", ".....ni.........", ".....ni.........", "....0000........", "...075430.......", "...065430.......", "...000000......."); g.save("item/lightning_rod");
         g = new Img(16, 16, 106); g.art(0, 0, p,
             "................", "....AAAAAAAA....", "...AHGFFFFEDA...", "...AGAAAAAAEA...", "...AFA....ADA...", "0000000000000000", "076uuuutttttt650", "066uttttttsss540", "0qqqqqAHGAqqqqq0", "0qqqqqAFEAqqqqq0", "05tttsAAAAsssr40", "05ttssssssssrr40", "05tssssssssrrr30", "05ssssssssrrrr30", "0544444444333330", "0000000000000000"); g.save("item/crew_toolbox");
+        // a coil of steel, a copper boiler with a chimney, two fires behind a door, a press with a screw, a hatch with its lid up
+        p.put('!', 0xffd75a); p.put('@', 0xff9a2e); p.put('#', 0xe0561c); p.put('%', 0xfff3b0); p.put('*', 0x2a100c);
+        g = new Img(16, 16, 107); g.art(0, 0, p,
+            "................", ".....AAAAAA.....", "...AAHGGGGFAA...", "..AHGFEEEEFGFA..", "..AGEBBBBBBEGFA.", ".AGFB.AAAA.BEFA.", ".AGEBAHGGFA.BFA.", ".AFEBAFDEEA.BEA.", ".AFEBAEDEDA.BEA.", ".AFEB.ADDDA.BEA.", ".AEEBA.AAA.BEDA.", "..ADEBA...ABEDA.", "..AADEEBBBBDDAA.", "....AADDDDDDAAA.", "......AAAA..AEFA", "..............AA"); g.save("item/mainspring");
+        g = new Img(16, 16, 108); g.art(0, 0, p,
+            "......iiii......", "......inli......", "......inli......", "....iiiiiiii....", "...ionnmmlkji...", "..ionnnmmllkji..", "..000000000000..", "..067766555430..", "..000000000000..", "..ionnmmmllkji..", "..ionnAAAAlkji..", "..ionA@!!@Akji..", "..ionA#@@#Akji..", "..iinAAAAAAjii..", "...AA......AA...", "...AA......AA..."); g.save("item/little_boiler");
+        g = new Img(16, 16, 109); g.art(0, 0, p,
+            "................", ".AAAAAAAAAAAAAA.", ".AHGGGGGFFFFFEA.", ".AGAAAAAAAAAAEA.", ".AGA**A**A**AEA.", ".AGA**A#*A**AEA.", ".AGA*#A@#A#*AEA.", ".AFA#@A!@A@#ADA.", ".AFA@!A%!A!@ADA.", ".AFA@%A%%A%@ADA.", ".AFAAAAAAAAAADA.", ".AFFFFEEEEDDDDA.", ".AAAAAAAAAAAAAA.", "..AHGFFFEEEDCA..", "..AAAAAAAAAAAA..", "................"); g.save("item/belly_furnace");
+        g = new Img(16, 16, 110); g.art(0, 0, p,
+            "................", ".00000000000000.", ".07666655555540.", ".06000000000040.", ".060********040.", ".060!!!!!!@*040.", ".060*****#@*040.", ".050*@!!!!!*030.", ".050*@#*****030.", ".050*!!!!!!!030.", ".05000000000030.", ".05555444433330.", ".00000000000000.", "..076655554430..", "..000000000000..", "................"); g.save("item/precision_belly_furnace");
+        g = new Img(16, 16, 111); g.art(0, 0, p,
+            "...AAAAAAAAAA...", "...AHGGFFEEDA...", "...AAAAAAAAAA...", "......0650......", "......0540......", "......0650......", "..000000000000..", "..076665555430..", "..000000000000..", "....AHGFFEDA....", "....AAAAAAAA....", "....ipnnmlki....", "....iiiiiiii....", ".AAAAAAAAAAAAAA.", ".AHGGGFFFFEEEDA.", ".AAAAAAAAAAAAAA."); g.save("item/hand_press");
+        g = new Img(16, 16, 112); g.art(0, 0, p,
+            "..........0000..", ".......0007650..", "....00076665540.", ".00076666555540.", ".07666655554430.", ".0666555544300..", "..0555443000....", "..05443000......", "..0000..........", ".AAAAAAAAAAAAAA.", ".AHGGGGFFFFFEEA.", ".AG**********EA.", ".AF**********DA.", ".AE**********DA.", ".AEEEEDDDDDCCCA.", ".AAAAAAAAAAAAAA."); g.save("item/scrap_hatch");
     }
 
     /** The letters for drawings of specialties: 0-7 brass, A-H iron, i-p copper, a-h wood. */

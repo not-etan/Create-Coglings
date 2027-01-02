@@ -252,7 +252,7 @@ public class WindingDockBlockEntity extends KineticBlockEntity implements Anchor
         Lang.builder(Coglings.ID).add(source().copy()).forGoggles(tip, 1);
         double gain = turning() ? Math.abs(getSpeed()) * CoglingsConfig.DOCK_PER_RPM.get() : getBlockState().getValue(WindingDockBlock.LIT) ? CoglingsConfig.DOCK_FUEL.get() : 0;
         if (gain > 0) {
-            int takes = (int) Math.min(Math.ceil(CoglingsConfig.spring(false) / gain / 20), 359_999);
+            int takes = (int) Math.min(Math.ceil(CoglingsConfig.spring(0) / gain / 20), 359_999);
             Lang.builder(Coglings.ID).translate("dock.takes", takes / 60 + ":" + (takes % 60 < 10 ? "0" : "") + takes % 60).style(ChatFormatting.GRAY).forGoggles(tip, 1);
             if (turning() && takes > SLOW) Lang.builder(Coglings.ID).translate("dock.slow").style(ChatFormatting.YELLOW).forGoggles(tip, 1);
         }

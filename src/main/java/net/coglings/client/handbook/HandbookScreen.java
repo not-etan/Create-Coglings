@@ -282,7 +282,13 @@ public class HandbookScreen extends Screen {
     private int heading(Component title, int page, int y) {
         int x = px(page);
         pictures.add((g, mx, my, pt) -> {
-            g.drawString(font, title.copy().withStyle(net.minecraft.ChatFormatting.BOLD), x, y, INK, false);
+            Component bold = title.copy().withStyle(net.minecraft.ChatFormatting.BOLD);
+            float fits = Math.min(1, (float) WIDE / font.width(bold)); // a long name gets a little smaller
+            g.pose().pushPose();
+            g.pose().translate(x, y + 4 * (1 - fits), 0);
+            g.pose().scale(fits, fits, 1);
+            g.drawString(font, bold, 0, 0, INK, false);
+            g.pose().popPose();
             g.fill(x, y + 10, x + WIDE, y + 11, RULE);
         });
         return y + 15;

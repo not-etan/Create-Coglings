@@ -16,7 +16,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.util.Mth;
 
-/** What upgrades for anyone show low on the back and above it: a toolbox, a water wheel behind that, a rod that reaches over the head; and a valve on the left arm. */
+/** What upgrades for anyone show low on the back and above it: a toolbox, a water wheel behind that, a rod that reaches over the head; a valve on the left arm and a press on the right; a chimney beside the rod, a little furnace door in front, and a hatch where the toolbox would be. */
 class HarnessLayer extends RenderLayer<Cogling, CoglingModel> {
     private final Map<CoglingModel, Fitted> fitted = new java.util.WeakHashMap<>();
 
@@ -24,7 +24,7 @@ class HarnessLayer extends RenderLayer<Cogling, CoglingModel> {
 
     /** How much room the lanterns at the back take, and the toolbox: as far as they reach out, and down. The turning key has two pixels of air behind the back, and goes round as wide as this. */
     private static final float LANTERN = 1.5F, UNDER = 3.2F, BOX = 1.8F, WHEEL = 2, KEY = 4.75F;
-    private record Fitted(ModelPart box, ModelPart holder, ModelPart wheel, ModelPart rod, ModelPart tip, ModelPart strap, ModelPart valve, boolean low, float down) {}
+    private record Fitted(ModelPart box, ModelPart holder, ModelPart wheel, ModelPart rod, ModelPart tip, ModelPart strap, ModelPart valve, ModelPart chimney, ModelPart[] doors, ModelPart lit, ModelPart unlit, ModelPart glow, ModelPart press, ModelPart hatch, boolean low, float down) {}
 
     private static Fitted fit(CoglingModel m) {
         float y = (m.look() == net.coglings.Look.COILER ? -5.2F : m.waist()) + 0.3F, z = Math.max(WaistLayer.face(m, -1.5F, y, true), Math.max(WaistLayer.face(m, 1.5F, y, true), WaistLayer.face(m, 0, y + 1, true)));
@@ -73,14 +73,55 @@ class HarnessLayer extends RenderLayer<Cogling, CoglingModel> {
         ModelPart valve = Fit.part(Wear.box(Wear.RED, 0.3F, -r, -s, 0.62F, -r + 0.42F, s), Wear.box(Wear.RED, 0.3F, r - 0.42F, -s, 0.62F, r, s), Wear.box(Wear.RED, 0.31F, -s, -r, 0.61F, s, -r + 0.42F), Wear.box(Wear.RED, 0.31F, -s, r - 0.42F, 0.61F, s, r),
             Wear.box(Wear.RED, 0.33F, -r + 0.2F, -0.2F, 0.59F, r - 0.2F, 0.2F), Wear.box(Wear.RED, 0.34F, -0.2F, -r + 0.2F, 0.58F, 0.2F, r - 0.2F), Wear.box(Wear.STEEL, 0.25F, -0.32F, -0.32F, 0.75F, 0.32F, 0.32F));
         valve.setPos(x + 0.15F, at, mid);
-        return new Fitted(box, holder, wheel, rod, tip, strap, valve, m.look().isLow() && m.look() != net.coglings.Look.TRUNDLER, down);
+
+        ModelPart chimney = Fit.part(Wear.box(Wear.COPPER, -1.05F, -0.2F, -0.9F, 1.05F, 2.2F, 0.9F), Wear.box(Wear.BRASS, -1.12F, 0.75F, -0.97F, 1.12F, 1.15F, 0.97F), Wear.box(Wear.COPPER, -0.5F, -4.6F, -0.5F, 0.5F, -0.1F, 0.5F), Wear.box(Wear.BRASS, -0.78F, -5.2F, -0.78F, 0.78F, -4.55F, 0.78F), Wear.box(Wear.COAL, -0.5F, -5.24F, -0.5F, 0.5F, -5.1F, 0.5F));
+        chimney.setPos(rod.x, rod.y, rod.z);
+
+        // the door of a furnace, of iron or brass, with a fire or a glowing wire behind its bars
+        boolean behind = m.look().isLow() && m.look() != net.coglings.Look.TRUNDLER; // as the lanterns do
+        float waist = m.look() == net.coglings.Look.COILER ? -5.2F : m.waist(), belly = waist + 1.3F, front = behind ? -99 : 99; // it hangs under the gauge
+        for (float q : new float[] {-1.5F, 0, 1.5F}) for (float h = -0.3F; h < 2.4F; h += 0.6F) front = behind ? Math.max(front, WaistLayer.face(m, q, waist + h, true)) : Math.min(front, WaistLayer.face(m, q, waist + h, false));
+        if (m.made != null && !behind) front = Math.min(front, m.made.surface(true, 0, 1.9F, belly - 1.5F, belly + 1.5F, front)); // the gauge as well
+        float sits = front; // as deep as the belly lies behind that: the stove stands on it, and nowhere is there air behind
+        for (float q = -1.5F; q < 1.6F; q += 0.75F) for (float h = belly - 1.2F; h < belly + 1.3F; h += 0.6F) {
+            float there = WaistLayer.face(m, q, h, behind);
+            if (m.made != null) there = m.made.surface(!behind, q, 0.3F, h - 0.25F, h + 0.25F, there);
+            sits = behind ? Math.min(sits, there) : Math.max(sits, there);
+        }
+        float deep = Math.clamp(Math.abs(sits - front) + 1.25F, 0.9F, 6);
+        ModelPart[] doors = new ModelPart[2];
+        for (int i = 0; i < 2; i++) {
+            int of = i == 0 ? Wear.IRON : Wear.BRASS;
+            doors[i] = Fit.part(Wear.box(of, -1.9F, -1.5F, -0.5F, 1.9F, -1, 0.2F), Wear.box(of, -1.9F, 1, -0.5F, 1.9F, 1.5F, 0.2F), Wear.box(of, -1.9F, -1.02F, -0.49F, -1.4F, 1.02F, 0.2F), Wear.box(of, 1.4F, -1.02F, -0.49F, 1.9F, 1.02F, 0.2F),
+                Wear.box(of, -0.65F, -1.02F, -0.45F, -0.35F, 1.02F, 0), Wear.box(of, 0.35F, -1.02F, -0.45F, 0.65F, 1.02F, 0), Wear.box(Wear.STEEL, 1.5F, -0.3F, -0.75F, 1.8F, 0.3F, -0.45F), Wear.box(of, -1.75F, -1.35F, 0.19F, 1.75F, 1.35F, deep), Wear.box(Wear.LEATHER, -1.2F, -1.9F, 0.3F, -0.6F, -1.4F, 0.7F), Wear.box(Wear.LEATHER, 0.6F, -1.9F, 0.3F, 1.2F, -1.4F, 0.7F));
+        }
+        ModelPart lit = Fit.part(Wear.box(Wear.LAMP, -1.41F, -1.01F, -0.25F, 1.41F, 1.01F, 0.1F)), unlit = Fit.part(Wear.box(Wear.COAL, -1.41F, -1.01F, -0.2F, 1.41F, 1.01F, 0.1F));
+        ModelPart glow = Fit.part(Wear.box(Wear.RED, -1.41F, -0.65F, -0.3F, 1.41F, -0.35F, 0), Wear.box(Wear.RED, -1.41F, 0.35F, -0.3F, 1.41F, 0.65F, 0));
+        for (ModelPart p : new ModelPart[] {doors[0], doors[1], lit, unlit, glow}) {
+            p.setPos(0, belly, front + (behind ? 0.95F : -0.95F));
+            if (behind) p.yRot = Mth.PI;
+        }
+
+        // the press: a plate on a screw, on the outside of the right arm
+        float[] right = m.bounds(m.arm(true));
+        float pat = right[1] + Math.min(3.1F, (right[4] - right[1]) * 0.45F);
+        float[] ra = m.slice(m.arm(true), pat - 0.5F, pat + 0.5F);
+        float rx = ra[0] - g, rmid = (ra[2] + ra[5]) / 2;
+        ModelPart press = Fit.part(Wear.box(Wear.LEATHER, rx, pat - 0.45F, ra[2] - g, ra[3] + g, pat + 0.45F, ra[5] + g), Wear.box(Wear.IRON, rx - 0.9F, pat - 1.55F, rmid - 0.95F, rx + 0.05F, pat - 1.1F, rmid + 0.95F),
+            Wear.box(Wear.BRASS, rx - 0.65F, pat - 1.1F, rmid - 0.3F, rx - 0.05F, pat + 0.35F, rmid + 0.3F), Wear.box(Wear.STEEL, rx - 0.85F, pat + 0.35F, rmid - 0.8F, rx + 0.04F, pat + 0.75F, rmid + 0.8F), Wear.box(Wear.IRON, rx - 0.9F, pat + 1.15F, rmid - 0.95F, rx + 0.05F, pat + 1.6F, rmid + 0.95F),
+            Wear.box(Wear.IRON, rx - 0.5F, pat - 1.12F, rmid - 0.9F, rx - 0.1F, pat + 1.17F, rmid - 0.62F), Wear.box(Wear.IRON, rx - 0.5F, pat - 1.12F, rmid + 0.62F, rx - 0.1F, pat + 1.17F, rmid + 0.9F));
+
+        ModelPart hatch = Fit.part(Wear.box(Wear.IRON, -1.9F, -1.3F, 0.05F, 1.9F, 1.35F, 0.55F), Wear.box(Wear.BRASS, -1.5F, -0.95F, 0.3F, 1.5F, 1.05F, 0.85F), Wear.box(Wear.STEEL, -1.2F, -1.55F, 0.2F, -0.6F, -1.1F, 0.9F), Wear.box(Wear.STEEL, 0.6F, -1.55F, 0.2F, 1.2F, -1.1F, 0.9F), Wear.box(Wear.STEEL, -0.5F, 0.45F, 0.8F, 0.5F, 0.75F, 1.1F));
+        hatch.setPos(0, y, z);
+        return new Fitted(box, holder, wheel, rod, tip, strap, valve, chimney, doors, lit, unlit, glow, press, hatch, m.look().isLow() && m.look() != net.coglings.Look.TRUNDLER, down);
     }
 
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
         CoglingModel m = getParentModel();
         boolean box = c.has(Upgrade.TOOLBOX), wheel = c.has(Upgrade.WATER_WHEEL), rod = c.has(Upgrade.ROD), valve = c.has(Upgrade.THROTTLE);
-        if (c.isInvisible() || m.covered || !(box || wheel || rod || valve)) return;
+        boolean boiler = c.has(Upgrade.BOILER), furnace = c.has(Upgrade.FURNACE), press = c.has(Upgrade.PRESS), hatch = c.has(Upgrade.SCRAP) && !box;
+        if (c.isInvisible() || m.covered || !(box || wheel || rod || valve || boiler || furnace || press || hatch)) return;
         Fitted f = fitted.computeIfAbsent(m, HarnessLayer::fit);
         VertexConsumer out = buf.getBuffer(RenderType.entityCutoutNoCull(Wear.SHEET));
         int over = LivingEntityRenderer.getOverlayCoords(c, 0);
@@ -95,6 +136,22 @@ class HarnessLayer extends RenderLayer<Cogling, CoglingModel> {
             f.tip.render(ms, out, light, over);
             ms.popPose();
         }
+        if (boiler) {
+            ms.pushPose();
+            float aside = (c.has(Upgrade.ANTENNA) ? 2 : 0) + (rod ? 2 : 0);
+            ms.translate(-Math.signum(f.rod.x) * aside / 16, 0, packed ? -0.9F / 16 : 0);
+            f.chimney.render(ms, out, light, over);
+            ms.popPose();
+        }
+        if (furnace) {
+            boolean fine = c.has(Upgrade.PRECISION_FURNACE), hot = c.isSmelting();
+            ms.pushPose();
+            f.doors[fine ? 1 : 0].render(ms, out, light, over);
+            if (hot && !fine) f.lit.render(ms, out, LightTexture.FULL_BRIGHT, over);
+            else f.unlit.render(ms, out, light, over);
+            if (fine) f.glow.render(ms, out, hot ? LightTexture.FULL_BRIGHT : light, over);
+            ms.popPose();
+        }
         boolean under = f.low && c.has(Upgrade.LAMPS); // the lanterns hang there
         boolean sunk = packed && !f.low;
         if (box) {
@@ -103,13 +160,25 @@ class HarnessLayer extends RenderLayer<Cogling, CoglingModel> {
             f.box.render(ms, out, light, over);
             ms.popPose();
         }
+        if (hatch) {
+            ms.pushPose();
+            if (under || sunk) ms.translate(0, (sunk ? f.down : UNDER) / 16, 0);
+            f.hatch.render(ms, out, light, over);
+            ms.popPose();
+        }
         if (wheel) {
-            if (under || sunk && box) ms.translate(0, 0, (box ? BOX : LANTERN) / 16);
+            if (under || sunk && (box || hatch)) ms.translate(0, 0, (box || hatch ? BOX : LANTERN) / 16);
             f.holder.render(ms, out, light, over);
             f.wheel.xRot = switch (c.level().isClientSide ? Weather.at(c) : Weather.Water.NONE) { case STREAM -> age * 0.3F % Mth.TWO_PI; case RAIN -> age * 0.1F % Mth.TWO_PI; default -> 0.2F; };
             f.wheel.render(ms, out, light, over);
         }
         ms.popPose();
+        if (press) {
+            ms.pushPose();
+            m.toArm(ms, true);
+            f.press.render(ms, out, light, over);
+            ms.popPose();
+        }
         if (!valve) return;
         ms.pushPose();
         m.toArm(ms, false);

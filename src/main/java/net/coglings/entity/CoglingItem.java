@@ -75,7 +75,7 @@ public class CoglingItem extends Item {
         if (d == null) return;
         var t = d.copyTag();
         long upgrades = Upgrade.load(t);
-        int max = CoglingsConfig.spring(Upgrade.MAINSPRING.isIn(upgrades));
+        int max = CoglingsConfig.spring(upgrades);
         tip.add(Component.translatable("create_coglings.cogling.wound", Math.round(100F * t.getInt("Tension") / max)).withStyle(ChatFormatting.GRAY));
         if (t.contains("Card") && ctx.registries() != null)
             ItemStack.parse(ctx.registries(), t.getCompound("Card")).ifPresent(card -> tip.add(net.coglings.card.PunchCardItem.read(card).calling().title().withStyle(ChatFormatting.GOLD)));

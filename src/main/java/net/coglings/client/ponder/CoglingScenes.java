@@ -633,7 +633,7 @@ final class CoglingScenes {
         ElementLink<EntityElement> keeper = spawn(scene, 2.5, 1.5, 90, CoglingStatus.IDLE, 1);
         scene.idle(20);
         scene.overlay().showControls(util.vector().of(1.5, 1.6, 2.5), Pointing.DOWN, 50).withItem(new ItemStack(Items.LEAD));
-        scene.overlay().showText(80).attachKeyFrame().text("Some work needs no card. Lead a Cogling onto a Seat with a Lead, and it stays there").pointAt(util.vector().of(1.5, 1.5, 2.5)).placeNearTarget();
+        scene.overlay().showText(80).attachKeyFrame().text("Some work needs no card. Sneak to tie a Lead to a Cogling, lead it onto a Seat, and it stays there").pointAt(util.vector().of(1.5, 1.5, 2.5)).placeNearTarget();
         scene.idle(30);
         walk(scene, keeper, 2.5, 1.5, 2.1, 2.5);
         sit(scene, keeper, 1.5, 1.41, 2.5);

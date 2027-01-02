@@ -1526,7 +1526,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         Training t = training();
         if (specialty() == null || rank < 2 || rank >= Training.RANKS || rank > t.rank() || t.pick(rank) != 0 || side < 1 || side > 2) return;
         setTraining(t.with(rank, side));
-        award("step/talent");
+        award("step/talent"); // for a quest
         fitBody();
         level().broadcastEntityEvent(this, EVENT_SALUTE);
         AllSoundEvents.WRENCH_ROTATE.playOnServer(level(), blockPosition(), 0.8F, 1.5F);

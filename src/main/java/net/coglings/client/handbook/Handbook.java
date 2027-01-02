@@ -110,6 +110,7 @@ public final class Handbook {
         return switch (s) {
             case UNWOUND, WAITING -> find("run_down");
             case PAUSED, AT_EASE -> find("paused");
+            case OFF_SHIFT -> find("job_board");
             case BLOCKED, UNREACHABLE, GONE, ADRIFT, AWAY -> find("cant_reach");
             case UNFIT, STUCK, NO_ROD, DRY, FORBIDDEN -> find("missing");
             case NOTHING, YIELDING -> find("nothing_to_do");
@@ -190,7 +191,7 @@ public final class Handbook {
         trades(Chapter.SERVE, Trade.STEWARD, Trade.COOK, Trade.MERCHANT, Trade.STOCK_KEEPER);
 
         add(Chapter.UPGRADES, "specialties").icon(Upgrade.BULWARK.item());
-        for (Upgrade u : new Upgrade[] {Upgrade.MAINSPRING, Upgrade.GEARS, Upgrade.LENS, Upgrade.SEALS, Upgrade.PLATING, Upgrade.SOLES, Upgrade.FRAME, Upgrade.SPEEDOMETER, Upgrade.TANK, Upgrade.BATTERY, Upgrade.KIT, Upgrade.ROSTER, Upgrade.WHISTLE, Upgrade.JUKEBOX}) {
+        for (Upgrade u : new Upgrade[] {Upgrade.MAINSPRING, Upgrade.HASTY, Upgrade.GEARS, Upgrade.FLYWHEEL, Upgrade.MAGNET, Upgrade.ARM, Upgrade.LENS, Upgrade.SEALS, Upgrade.PLATING, Upgrade.SOLES, Upgrade.FRAME, Upgrade.SPEEDOMETER, Upgrade.TANK, Upgrade.BATTERY, Upgrade.KIT, Upgrade.ROSTER, Upgrade.WHISTLE, Upgrade.JUKEBOX}) {
             if (!u.isOfUse()) continue;
             add(Chapter.UPGRADES, u.id).icon(u.item()).recipe(u.id).upgrade = u;
         }

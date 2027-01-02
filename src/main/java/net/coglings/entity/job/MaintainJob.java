@@ -188,6 +188,12 @@ public class MaintainJob extends WorkJob {
     }
 
     @Override @Nullable public net.minecraft.world.item.ItemStack checklist() { return rebuild.checklist((ServerLevel) c.level()); }
+    @Override public int loadLimit() { return only == Trade.GARDENER ? garden.loadLimit() : 0; }
+    @Override public void spill() {
+        rebuild.spill();
+        if (only == Trade.GARDENER) garden.spill();
+    }
+
     @Override public void save(net.minecraft.nbt.CompoundTag t) {
         rebuild.save(t);
         smithy.save(t);

@@ -33,7 +33,7 @@ final class Mitt {
         this.c = c;
     }
 
-    private static double range(Cogling c) { return c.knows(Talent.LONG_THROW) ? Math.max(LONG, CoglingsConfig.TOSS.get()) : CoglingsConfig.TOSS.get(); }
+    private static double range(Cogling c) { return c.knows(Talent.FAR_THROW) ? Math.max(LONG, CoglingsConfig.TOSS.get()) : CoglingsConfig.TOSS.get(); }
 
     /** Whether it has just thrown what it carries to somebody. @param goal where that goes */
     boolean pass(@Nullable WorkPoint goal, @Nullable ServerPlayer reader) {

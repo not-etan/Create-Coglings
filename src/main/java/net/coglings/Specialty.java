@@ -22,6 +22,22 @@ public enum Specialty {
     WIDE_BARREL(Upgrade.WIDE_BARREL, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.POINT_BLANK, Talent.QUICK_HANDS, Talent.FULL_LOAD, Talent.SPUD_SAVER, Talent.RESCUE, Talent.TEACHER, Talent.BLAST_BACK),
     GLUE_POT(Upgrade.GLUE_POT, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.GUMMED_UP, Talent.GROUNDED, Talent.THICK_GLUE, Talent.EASY_TARGET, Talent.WATCHFUL, Talent.TEACHER, Talent.SPLASH),
     // farm, build and dig
+    SEED_DRILL(Upgrade.SEED_DRILL, null, List.of(Trade.FARMER, Trade.FORESTER, Trade.REEFKEEPER, Trade.GARDENER), Talent.SPROUTED, Talent.STRAIGHT_ROWS, Talent.WELL_WATERED, Talent.SEED_BAG, Talent.TIDY, Talent.TEACHER, Talent.WIDE_DRILL),
+    COMPOST_DRUM(Upgrade.COMPOST_DRUM, null, List.of(Trade.FARMER, Trade.FORESTER, Trade.GARDENER), Talent.WARM_HEAP, Talent.LEFTOVERS, Talent.WELL_FED, Talent.BONE_BAG, Talent.TIDY, Talent.HELPING_HAND, Talent.GREEN_THUMB),
+    WICKER_BASKET(Upgrade.WICKER_BASKET, null, List.of(Trade.FARMER, Trade.REEFKEEPER, Trade.GARDENER), Talent.SPREADER, Talent.HANDFUL, Talent.LUCKY_FIND, Talent.DEEP_POCKETS, Talent.TEACHER, Talent.ALARM, Talent.BUMPER_BASKET),
+    FEEDING_BOTTLE(Upgrade.FEEDING_BOTTLE, null, List.of(Trade.HERDER), Talent.WELL_RAISED, Talent.MANY_SPOUTS, Talent.SECOND_HELPING, Talent.HOMEBODY, Talent.TEACHER, Talent.HELPING_HAND, Talent.TWINS),
+    HAND_BELL(Upgrade.HAND_BELL, null, List.of(Trade.HERDER, Trade.WRANGLER), Talent.KIND_BELL, Talent.WARNING_BELL, Talent.DINNER_BELL, Talent.LULLABY, Talent.TEACHER, Talent.ALARM, Talent.EVENING_BELL),
+    LASSO(Upgrade.LASSO, null, List.of(Trade.WRANGLER), Talent.SWEET_TALK, Talent.ONE_OF_EACH, Talent.TWO_BY_TWO, Talent.LONG_ROPE, Talent.TEACHER, Talent.ALARM, Talent.DOUBLE_LOOP),
+    FISHING_NET(Upgrade.FISHING_NET, null, List.of(Trade.ANGLER), Talent.CHUM, Talent.ICE_HOLE, Talent.FINE_MESH, Talent.SET_NET, Talent.TEACHER, Talent.ALARM, Talent.FULL_NET),
+    SALVAGE_HOOK(Upgrade.SALVAGE_HOOK, null, List.of(Trade.ANGLER), Talent.TAKE_APART, Talent.GETTING_WARMER, Talent.MAGNET, Talent.SAME_SPOT, Talent.TEACHER, Talent.HELPING_HAND, Talent.SUNKEN_CHEST),
+    LOG_TONGS(Upgrade.LOG_TONGS, null, List.of(Trade.FORESTER), Talent.SHAKE_DOWN, Talent.EASY_LOAD, Talent.NURSERY, Talent.WHOLE_GROVE, Talent.TIDY, Talent.TEACHER, Talent.TIMBER),
+    FOLDING_CRANE(Upgrade.FOLDING_CRANE, null, List.of(Trade.BUILDER, Trade.WRECKER, Trade.PAVER), Talent.HOIST, Talent.IN_THE_SWING, Talent.LONG_JIB, Talent.CRANE_CREW, Talent.TIDY, Talent.TEACHER, Talent.THREE_HOOKS),
+    EARTH_SCOOP(Upgrade.EARTH_SCOOP, null, List.of(Trade.BUILDER, Trade.MINER, Trade.RELIC_HUNTER), Talent.FILL_IN, Talent.SIFTER, Talent.PIT_LAMPS, Talent.PAY_DIRT, Talent.TIDY, Talent.HELPING_HAND, Talent.WIDE_SCOOP),
+    TREASURE_COMPASS(Upgrade.TREASURE_COMPASS, null, List.of(Trade.MINER, Trade.RELIC_HUNTER), Talent.DEEP_NEEDLE, Talent.FULL_VEIN, Talent.PIT_LAMPS, Talent.LUCKY_STRIKE, Talent.TEACHER, Talent.ALARM, Talent.TUNNELS),
+    JACKHAMMER(Upgrade.JACKHAMMER, null, List.of(Trade.MINER), Talent.HARD_BIT, Talent.GRAVEL, Talent.AIR_HOSE, Talent.IN_THE_SWING, Talent.TEACHER, Talent.HELPING_HAND, Talent.FULL_STEAM),
+    WRECKING_BALL(Upgrade.WRECKING_BALL, null, List.of(Trade.WRECKER), Talent.GRAVEL, Talent.CLEAN_BREAK, Talent.STAND_BACK, Talent.IN_THE_SWING, Talent.TIDY, Talent.TEACHER, Talent.BIG_SWING),
+    PRY_BAR(Upgrade.PRY_BAR, null, List.of(Trade.WRECKER), Talent.STRIP_DOWN, Talent.BEHIND_THE_WALL, Talent.FILL_IN, Talent.IN_THE_SWING, Talent.TIDY, Talent.HELPING_HAND, Talent.WHOLE_WALL),
+    MASON_CHISEL(Upgrade.MASON_CHISEL, null, List.of(Trade.BUILDER, Trade.PAVER), Talent.CARPENTER, Talent.WEATHERED, Talent.SECOND_CUT, Talent.DEEP_POCKETS, Talent.TEACHER, Talent.TIDY, Talent.TWO_HANDS),
     // upkeep and machines
     PANTOGRAPH(Upgrade.PANTOGRAPH, null, List.of(Trade.OPERATOR, Trade.ENGINEER), Talent.FILTER_COPY, Talent.LONG_REACH, Talent.LAST_TOUCH, Talent.MIRROR, Talent.TEACHER, Talent.SPEAKS_UP, Talent.ALL_AT_ONCE),
     SIGNAL_BOOK(Upgrade.SIGNAL_BOOK, null, List.of(Trade.OPERATOR, Trade.ENGINEER), Talent.GOOD_MEMORY, Talent.SOFT_CHANGE, Talent.FIRST_TO_LAST, Talent.STEP_BY_STEP, Talent.TEACHER, Talent.ALARM, Talent.LONG_ARM),
@@ -34,7 +50,7 @@ public enum Specialty {
     BLUEPRINT_ROLL(Upgrade.BLUEPRINT_ROLL, Upgrade.KIT, List.of(Trade.CRAFTER), Talent.THINKS_AHEAD, Talent.KEEPS_SOME, Talent.SPARE_TOOL, Talent.PATTERN_BOOK, Talent.TEACHER, Talent.HELPING_HAND, Talent.HAND_DELIVERY),
     FIELD_WINDER(Upgrade.FIELD_WINDER, Upgrade.BATTERY, List.of(Trade.MECHANIC), Talent.QUICK_KEY, Talent.LONG_KEY, Talent.ON_CALL, Talent.GOOD_START, Talent.TEACHER, Talent.SPEAKS_UP, Talent.TWO_KEYS),
     RIVET_GUN(Upgrade.RIVET_GUN, null, List.of(Trade.MECHANIC), Talent.FAR_SHOT, Talent.RICOCHET, Talent.OVERPLATE, Talent.GOLEMS, Talent.TEACHER, Talent.WATCHFUL, Talent.PIN_DOWN),
-    RESCUE_HOOK(Upgrade.RESCUE_HOOK, null, List.of(Trade.MECHANIC, Trade.FIREFIGHTER), Talent.LONG_ROPE, Talent.BANDAGES, Talent.ON_CALL, Talent.WET_BLANKET, Talent.WATCHFUL, Talent.TEACHER, Talent.SAFETY_NET),
+    RESCUE_HOOK(Upgrade.RESCUE_HOOK, null, List.of(Trade.MECHANIC, Trade.FIREFIGHTER), Talent.WINCH, Talent.BANDAGES, Talent.ON_CALL, Talent.WET_BLANKET, Talent.WATCHFUL, Talent.TEACHER, Talent.SAFETY_NET),
     PUMP_HOSE(Upgrade.PUMP_HOSE, null, List.of(Trade.FIREFIGHTER), Talent.LONG_HOSE, Talent.DRENCH, Talent.SHOWER, Talent.WATER_JET, Talent.TEACHER, Talent.HELPING_HAND, Talent.FIRE_WATCH),
     NUGGET_JAR(Upgrade.NUGGET_JAR, null, List.of(Trade.SWEEPER), Talent.DRAWS_IN, Talent.NEAT_BLOCKS, Talent.FOR_YOU, Talent.MENDS_TOOLS, Talent.HELPING_HAND, Talent.TEACHER, Talent.BOTTLES),
     TORCH_QUIVER(Upgrade.TORCH_QUIVER, null, List.of(Trade.LAMPLIGHTER), Talent.DEEP_CAVES, Talent.FLARE, Talent.PROSPECTOR, Talent.LAVA_LID, Talent.SPEAKS_UP, Talent.HELPING_HAND, Talent.OWN_TORCHES),
@@ -46,7 +62,7 @@ public enum Specialty {
     POCKET_ANVIL(Upgrade.POCKET_ANVIL, null, List.of(Trade.QUARTERMASTER), Talent.QUICK_HAMMER, Talent.DENTS, Talent.YOUR_GEAR, Talent.NUGGETS, Talent.HELPING_HAND, Talent.TEACHER, Talent.NEW_FOR_OLD),
     SCRAP_HAMMER(Upgrade.SCRAP_HAMMER, null, List.of(Trade.QUARTERMASTER), Talent.EVERY_SCREW, Talent.HANDLES, Talent.SAVES_BOOKS, Talent.CREW_FIRST, Talent.TEACHER, Talent.SPEAKS_UP, Talent.TWO_INTO_ONE),
     // deliver and serve
-    CATCHERS_MITT(Upgrade.CATCHERS_MITT, null, List.of(Trade.HAULER, Trade.POSTIE, Trade.DECKHAND), Talent.SPRING_STEP, Talent.HIGH_BALL, Talent.LONG_THROW, Talent.IN_STRIDE, Talent.TEACHER, Talent.GOOD_RHYTHM, Talent.FIELD_CATCH),
+    CATCHERS_MITT(Upgrade.CATCHERS_MITT, null, List.of(Trade.HAULER, Trade.POSTIE, Trade.DECKHAND), Talent.SPRING_STEP, Talent.HIGH_BALL, Talent.FAR_THROW, Talent.IN_STRIDE, Talent.TEACHER, Talent.GOOD_RHYTHM, Talent.FIELD_CATCH),
     SORTING_SATCHEL(Upgrade.SORTING_SATCHEL, null, List.of(Trade.HAULER, Trade.POSTIE, Trade.DECKHAND), Talent.DEEP_POCKETS, Talent.LIGHT_WAY_BACK, Talent.TWO_STOPS, Talent.SHORT_WAY, Talent.TEACHER, Talent.TIDY, Talent.PUTS_RIGHT),
     HOSE_REEL(Upgrade.HOSE_REEL, Upgrade.TANK, List.of(Trade.HAULER, Trade.RUNNER, Trade.DECKHAND), Talent.STRONG_PUMP, Talent.LIGHT_WAY_BACK, Talent.BIG_TANK, Talent.WIDE_NOZZLE, Talent.TEACHER, Talent.FIRE_BUCKET, Talent.HOSE),
     PARCEL_TWINE(Upgrade.PARCEL_TWINE, null, List.of(Trade.POSTIE), Talent.QUICK_KNOT, Talent.EXPRESS, Talent.TWO_PARCELS, Talent.ADDRESS_BOOK, Talent.TEACHER, Talent.TIDY, Talent.UNPACKS),
@@ -100,6 +116,9 @@ public enum Specialty {
 
     /** The talent on one side of a rank from 2 to 5, side 1 or 2. On the last there is only one. */
     public Talent talent(int rank, int side) { return talents[rank == Training.RANKS ? 6 : 2 * (rank - 2) + side - 1]; }
+
+    /** Whether it can ever learn that. */
+    public boolean teaches(Talent what) { return List.of(talents).contains(what); }
 
     /** Whether one with this training has that talent. */
     public boolean has(Training t, Talent what) {

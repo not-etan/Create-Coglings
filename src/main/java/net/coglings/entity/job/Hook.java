@@ -38,7 +38,7 @@ public final class Hook {
 
     Hook(Cogling c) { this.c = c; }
 
-    double reach() { return c.knows(Talent.LONG_ROPE) ? LONG : REACH; }
+    double reach() { return c.knows(Talent.WINCH) ? LONG : REACH; }
     boolean isBusy() { return who != null; }
 
     void interrupt() {

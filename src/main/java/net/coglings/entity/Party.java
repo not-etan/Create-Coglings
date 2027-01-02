@@ -115,6 +115,7 @@ public final class Party {
 
     private void join(UUID player) {
         leave();
+        c.offShift().end();
         leader = player;
         c.travel().forget();
         c.getNavigation().stop();
@@ -214,7 +215,7 @@ public final class Party {
     boolean isResting() { return leader != null && (rests || lost); }
 
     /** On top of its own speed, so that it is as fast as set, with Quickstep Gears or without. A mob's real speed goes with the square of this. */
-    private double pace() { return Math.max(1, Math.sqrt(CoglingsConfig.PARTY_PACE.get() / c.haste())); }
+    private double pace() { return Math.max(1, Math.sqrt(CoglingsConfig.PARTY_PACE.get() / c.stride().haste())); }
 
     /** At the heels of its player. */
     CoglingStatus follow() {
@@ -333,7 +334,8 @@ public final class Party {
     /** What the player walks over and has no room for goes into its crate. What they threw away stays away. */
     private void gather(Player p) {
         if (p.isCreative() || p.getInventory().getFreeSlot() >= 0 || p.distanceToSqr(c) > CAMP * CAMP) return;
-        for (ItemEntity e : c.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(1, 0.5, 1), e -> e.isAlive() && !e.hasPickUpDelay() && e.getOwner() != p)) {
+        int reach = c.has(net.coglings.Upgrade.MAGNET) ? CoglingsConfig.MAGNET_RANGE.get() : 1;
+        for (ItemEntity e : c.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(reach, reach > 1 ? 2 : 0.5, reach), e -> e.isAlive() && !e.hasPickUpDelay() && e.getOwner() != p)) {
             ItemStack s = e.getItem().copy();
             int before = s.getCount();
             if (p.getInventory().getSlotWithRemainingSpace(s) >= 0 || !Squire.takes(c, s) || !c.carryFor(s)) continue;

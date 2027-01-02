@@ -714,6 +714,17 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
             body.y -= 0.5F * up * Math.abs(to);
             head.xRot -= 0.12F * up;
         }
+        float tea = Mth.lerp(pt, ch.teaO, ch.tea);
+        if (tea > 0.01F) { // the can goes up, out to the other one, and then to its mouth with the head back
+            float up = Mth.clamp(Math.min(1 - tea, tea) * 7, 0, 1) * free * (1 - carry), out = bump(1 - tea, 0.14F, 0.24F, 0.32F, 0.42F), sip = bump(1 - tea, 0.42F, 0.54F, 0.76F, 0.86F);
+            rightArm.xRot = Mth.lerp(up, rightArm.xRot, -0.95F - 0.5F * out);
+            rightArm.yRot = Mth.lerp(up, rightArm.yRot, -0.1F);
+            rightArm.zRot = Mth.lerp(up, rightArm.zRot, 0);
+            head.xRot += up * (0.06F * out - 0.3F * sip);
+            Vector3f mouth = new Vector3f(-1, eye.y * 0.4F, eye.z - 4.5F).rotate(new Quaternionf().rotationZYX(head.zRot, head.yRot, head.xRot)).add(head.x, head.y, head.z);
+            CrankPose.reach(rightArm, mouth, 0, armLength, 1.3F, up * sip);
+            body.xRot += 0.08F * out * up;
+        }
         if (whirl > 0.01F) { // arms flung out, head back
             rightArm.zRot += 1.25F * whirl * (1 - carry);
             leftArm.zRot -= 1.25F * whirl * (1 - carry);
@@ -749,6 +760,9 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
             leftArm.yRot = Mth.lerp(warm, leftArm.yRot, 0.12F);
         }
     }
+
+    /** Rises from a to b, stays, and falls from c to d. */
+    private static float bump(float t, float a, float b, float c, float d) { return Mth.clamp(Math.min((t - a) / (b - a), (d - t) / (d - c)), 0, 1); }
 
     private float idle(Cogling c, int which) { return Mth.lerp(pt, c.idle.before[which], c.idle.now[which]); }
 
@@ -821,9 +835,14 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         return new Vec3(at.getX() + (box.minX + box.maxX) / 2, at.getY() + Mth.lerp(0.8, box.minY, box.maxY), at.getZ() + (box.minZ + box.maxZ) / 2);
     }
 
+    private static final net.minecraft.world.item.ItemStack JACKHAMMER = net.coglings.ModRegistry.UPGRADES.get(net.coglings.Upgrade.JACKHAMMER).toStack();
+
+    /** Its tool. One with a jackhammer needs no other. */
+    public static net.minecraft.world.item.ItemStack held(Cogling c) { return c.tool().isEmpty() && c.specialty() == net.coglings.Specialty.JACKHAMMER ? JACKHAMMER : c.tool(); }
+
     /** Whether its tool is in its hand. While that hand is busy with something else, the tool hangs at its hip. */
     public boolean holdsTool(Cogling c) {
-        return !c.tool().isEmpty() && climb < 0.4F && Math.max(Math.max(Mth.lerp(pt, c.carryPoseO, c.carryPose), Mth.lerp(pt, c.crankPoseO, c.crankPose)), Math.max(Math.max(pose(c, Cogling.STEER), pose(c, Cogling.PULL)), Math.max(pose(c, Cogling.WATCH), pose(c, Cogling.BRACE)))) < 0.4F;
+        return !held(c).isEmpty() && climb < 0.4F && Math.max(Math.max(Mth.lerp(pt, c.carryPoseO, c.carryPose), Mth.lerp(pt, c.crankPoseO, c.crankPose)), Math.max(Math.max(pose(c, Cogling.STEER), pose(c, Cogling.PULL)), Math.max(pose(c, Cogling.WATCH), pose(c, Cogling.BRACE)))) < 0.4F;
     }
 
     /** How far the spyglass is up. */

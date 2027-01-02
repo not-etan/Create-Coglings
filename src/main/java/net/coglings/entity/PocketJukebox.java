@@ -2,17 +2,13 @@ package net.coglings.entity;
 
 import com.simibubi.create.AllSoundEvents;
 import java.util.Objects;
-import net.coglings.Coglings;
 import net.coglings.CoglingsConfig;
 import net.coglings.ModRegistry;
 import net.coglings.Upgrade;
 import net.coglings.record.Records;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -22,7 +18,6 @@ final class PocketJukebox {
     /** Ticks: how long a break may be, how often it looks around, and how long the beat stays in the legs. */
     private static final int BREAK = 200, LOOK = 40, LINGER = 60;
     private static final int APART = 16, CREW = 3;
-    private static final ResourceLocation STEP = Coglings.id("music");
 
     private final Cogling c;
     private int still, inTimeUntil;
@@ -42,12 +37,12 @@ final class PocketJukebox {
         }
         boolean inTime = c.tickCount < inTimeUntil;
         c.showMusic((plays ? PLAYING : 0) | (inTime ? IN_TIME : 0));
-        if (inTime || c.tickCount % 20 == 0) quicken(inTime);
+        c.stride().setMusic(inTime);
     }
 
     /** No short break, but the end of its work for now. */
     private boolean isOff() {
-        return c.isPaused() || c.isCalledOff() || switch (c.status()) { case UNWOUND, PAUSED, DOCKED, IDLE, AT_EASE, ROLL_CALL, FORBIDDEN, ADRIFT, WAITING, BRACED -> true; default -> false; };
+        return c.isPaused() || c.isCalledOff() || switch (c.status()) { case UNWOUND, PAUSED, DOCKED, IDLE, AT_EASE, OFF_SHIFT, ROLL_CALL, FORBIDDEN, ADRIFT, WAITING, BRACED -> true; default -> false; };
     }
 
     /** One song at a time: whoever plays goes on, and of two that began together the older one does. */
@@ -64,16 +59,6 @@ final class PocketJukebox {
         var crew = from.level().getEntities(ModRegistry.COGLING.get(), from.getBoundingBox().inflate(r), o -> o.isAlive() && isMate(from, o) && o.distanceToSqr(from) <= r * r);
         for (Cogling o : crew) o.jukebox().inTimeUntil = o.tickCount + LINGER;
         return crew.size();
-    }
-
-    private void quicken(boolean on) {
-        var speed = c.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed == null) return;
-        double more = on ? Math.sqrt(CoglingsConfig.MUSIC_SPEED.get()) - 1 : 0; // a mob's real speed goes with the square of this
-        AttributeModifier now = speed.getModifier(STEP);
-        if (more <= 0 ? now == null : now != null && now.amount() == more) return;
-        speed.removeModifier(STEP);
-        if (more > 0) speed.addTransientModifier(new AttributeModifier(STEP, more, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
 
     /** What is left to pay of a cost. */

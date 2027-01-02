@@ -1,5 +1,6 @@
 package net.coglings.entity;
 
+import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
 import net.coglings.Specialty;
 import net.coglings.Talent;
@@ -8,6 +9,8 @@ import net.coglings.card.Job;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
+import net.coglings.card.WorkCard;
+import net.coglings.entity.job.GatherJob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -41,10 +44,8 @@ final class CrewTalents {
             case AIR_RESCUE -> airRescue();
             case WATCHFUL -> watchful();
             case FIRE_BUCKET -> fireBucket();
-            case TIDY -> tidy();
-            case ALARM -> alarm();
             case SPEAKS_UP -> speaksUp();
-            default -> {} // those of fighters are looked at in job/Moves, a teacher's by whoever learns
+            default -> {} // those of fighters are looked at in job/Moves, a teacher's by whoever learns, an alarm is blown by the Whistle, and TIDY is asked when there is nothing else to do
         }
     }
 
@@ -122,11 +123,36 @@ final class CrewTalents {
         }
     }
 
-    /** It takes along what lies around, if its card has a place for that. */
-    private void tidy() {}
+    // ------------------------------------------------------------------------------------------------ TIDY: it takes along what lies around, if its card has a place for that
 
-    /** It calls its owner's guards when a monster comes near. */
-    private void alarm() {}
+    @Nullable private GatherJob gather;
+    @Nullable private WorkCard of;
+    private boolean tidying;
+
+    /** Instead of its work, for as long as it is on its way with something from the ground. Null when it isn't. */
+    @Nullable
+    CoglingStatus tidying() {
+        if (!tidying) return null;
+        if (!c.knows(Talent.TIDY) || c.workCard() != of) {
+            tidying = false;
+            return null;
+        }
+        CoglingStatus s = gather.tick();
+        boolean goes = s == CoglingStatus.WALKING || s == CoglingStatus.WORKING;
+        tidying = goes && gather.isBusy();
+        return goes ? s : null;
+    }
+
+    /** Its work is done for now, so it has a look. */
+    void rest() {
+        if (!c.knows(Talent.TIDY) || c.isCarrying() || c.isPassenger()) return;
+        if (of != c.workCard()) {
+            of = c.workCard();
+            gather = GatherJob.beside(c, of);
+        }
+        gather.tick();
+        tidying = gather.isBusy();
+    }
 
     /** It tells its owner when something has kept it from working for a while. */
     private void speaksUp() {

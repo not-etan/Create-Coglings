@@ -26,9 +26,9 @@ public final class CoglingsConfig {
     /** Under water, mostly. */
     public static final ModConfigSpec.BooleanValue REEF, BRUSH, SPONGES, BREATH, INK;
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
-        WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
-    public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
-    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, GIVE_HANDBOOK, EQUIPMENT_SLOT;
+        WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE, MAGNET_RANGE, ARM_RANGE, ARM_COST;
+    public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, FLYWHEEL_SPEED, HASTY_SPEED, HASTY_SLOW, FASTEST_WALK, SWIM_SPEED, FISH_CHANCE;
+    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, TEA, GIVE_HANDBOOK, EQUIPMENT_SLOT;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
     public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER, BUILD_DAY, UMBRELLAS, CREW_GEAR;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
@@ -95,6 +95,13 @@ public final class CoglingsConfig {
         MUSIC_SPEED = b.comment("Pocket Jukebox: how many times as fast they walk. More than one jukebox doesn't add up.").defineInRange("musicSpeed", 1.1, 1.0, 3.0);
         MUSIC_SAVING = b.comment("Pocket Jukebox: the share of the winding they save, whatever they do. 0.1 = a tenth.").defineInRange("musicSaving", 0.1, 0.0, 0.9);
         WHISTLE_RANGE = b.comment("Signal Whistle: how many blocks around the one who blows it guards and mechanics come to help. 0 = nobody comes. In a player's hand it reaches as far as a Bell.").defineInRange("whistleRange", 32, 0, 96);
+        MAGNET_RANGE = b.comment("Magnet Coil: how many blocks around it a Cogling draws in what lies there.").defineInRange("magnetRange", 4, 1, 8);
+        ARM_RANGE = b.comment("Throwing Arm: how many blocks away a Cogling can be from the place it throws to.").defineInRange("throwingArmRange", 16, 3, 32);
+        ARM_COST = b.comment("Throwing Arm: tension used by each throw of up to 16 items.").defineInRange("throwingArmCost", 40, 0, 100_000);
+        FLYWHEEL_SPEED = b.comment("Flywheel Drive: how many times as fast it walks at most. It gets there by 0.15 each second without a stop. The cost rises with the speed.").defineInRange("flywheelSpeed", 1.8, 1.0, 4.0);
+        HASTY_SPEED = b.comment("Hasty Spring: how many times as fast it walks and guards while more than half wound. The cost of walking rises with the speed.").defineInRange("hastySpeed", 1.3, 1.0, 4.0);
+        HASTY_SLOW = b.comment("Hasty Spring: how many times as fast it walks and guards when half wound or less.").defineInRange("hastySlow", 0.8, 0.1, 1.0);
+        FASTEST_WALK = b.comment("How many times as fast as a plain Cogling one walks at most, whatever makes it faster. Quickstep Gears set to more than this still count in full. A party has a pace of its own.").defineInRange("fastestWalk", 2.1, 1.0, 10.0);
         SWIM_SPEED = b.comment("Sealed Joints: how many times as fast as it walks a Cogling swims.").defineInRange("swimSpeed", 1.0, 0.1, 4.0);
 
         b.pop().comment("What Coglings can carry and take.").push("body");
@@ -198,6 +205,7 @@ public final class CoglingsConfig {
         WELCOME = b.comment("Coglings with nothing to do wave when their owner comes back after a day or more in the game away from them.").define("welcomeBack", true);
         CATCH = b.comment("Two Coglings with nothing to do that stand near each other throw a cog back and forth now and then. Only a picture: no cogwheel is used.").define("gamesOfCatch", true);
         FIRESIDE = b.comment("At night a Cogling with no job sits down at a lit campfire within 6 blocks, and gets up again in the morning or when it is given work.").define("campfires", true);
+        TEA = b.comment("Coglings whose shift at a Job Board has just ended have a tea break together: they clink tiny oil cans. Only a picture.").define("teaBreaks", true);
         GIVE_HANDBOOK = b.comment("Players get a Cogling Handbook together with their first Cogling.").define("giveHandbook", true);
         b.pop();
         SPEC = b.build();

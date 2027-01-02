@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["A  ", "CCC", "  B"], "key": {"A": {"item": "create:andesite_alloy"}, "C": {"item": "minecraft:chain"}, "B": {"item": "minecraft:iron_block"}}, "result": {"id": "create_coglings:wrecking_ball", "count": 1}}

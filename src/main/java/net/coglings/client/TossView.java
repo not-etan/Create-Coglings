@@ -29,7 +29,7 @@ final class TossView {
 
     private static final class Flight {
         private final Toss toss;
-        private final int seed;
+        private final int seed, time;
         private int age;
         /** Where the hands were last, in case the Cogling is gone before the item lands. */
         private Vec3 hands;
@@ -37,6 +37,7 @@ final class TossView {
         private Flight(Toss toss, Vec3 hands) {
             this.toss = toss;
             this.hands = hands;
+            time = Toss.time(Math.sqrt(Ships.centre(Minecraft.getInstance().level, toss.block()).distanceToSqr(hands)));
             seed = toss.who() * 31 + (int) toss.block().asLong();
         }
     }
@@ -52,7 +53,7 @@ final class TossView {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != level) FLIGHTS.clear();
         level = mc.level;
-        if (!FLIGHTS.isEmpty() && !mc.isPaused()) FLIGHTS.removeIf(f -> ++f.age >= Toss.TIME && land(f));
+        if (!FLIGHTS.isEmpty() && !mc.isPaused()) FLIGHTS.removeIf(f -> ++f.age >= f.time && land(f));
     }
 
     private static boolean land(Flight f) {
@@ -79,7 +80,7 @@ final class TossView {
             BlockPos block = f.toss.block();
             if (mc.level.getEntity(f.toss.who()) instanceof Cogling c) f.hands = hands(c, pt);
             Vec3 there = Ships.drawn(mc.level, block, Vec3.atCenterOf(block), pt);
-            float t = Math.min(1, (f.age + pt) / Toss.TIME), way = f.toss.back() ? 1 - t : t;
+            float t = Math.min(1, (f.age + pt) / f.time), way = f.toss.back() ? 1 - t : t;
             double high = 0.35 + 0.18 * f.hands.distanceTo(there);
             Vec3 at = f.hands.lerp(there, way).add(0, 4 * high * way * (1 - way), 0);
             ms.pushPose();

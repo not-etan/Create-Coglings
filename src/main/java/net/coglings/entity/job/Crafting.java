@@ -66,6 +66,8 @@ public final class Crafting {
     private Phase phase = Phase.IDLE;
     private long seen;
     private int rest, timer, left;
+    /** Every bench it could go on at was taken: it is no use asking before one of these is free. */
+    private final List<Bench> waits = new ArrayList<>();
     // the round it is in
     @Nullable private Cookbook.Entry entry;
     @Nullable private WorkPoint bench;
@@ -97,7 +99,7 @@ public final class Crafting {
         List<Crafting> l = new ArrayList<>();
         for (var e : SHOPS.entrySet()) {
             Crafting s = e.getValue();
-            if (!e.getKey().isRemoved() && e.getKey().level().getServer() == level.getServer() && Math.abs(s.c.level().getGameTime() - s.seen) < 600 && s.c.workJob() == s.job && s.packagers.stream().anyMatch(p -> store(s.job, p, network) != null)) l.add(s);
+            if (!e.getKey().isRemoved() && e.getKey().level().getServer() == level.getServer() && Math.abs(s.c.level().getGameTime() - s.seen) < 600 && s.c.keeps(s.job) && s.packagers.stream().anyMatch(p -> store(s.job, p, network) != null)) l.add(s);
         }
         return l;
     }
@@ -229,7 +231,7 @@ public final class Crafting {
     }
 
     static boolean isCooking(UUID id) {
-        for (var e : SHOPS.entrySet()) if (!e.getKey().isRemoved() && e.getKey().workJob() == e.getValue().job) for (Wanted w : e.getValue().orders) if (w.id.equals(id)) return true;
+        for (var e : SHOPS.entrySet()) if (!e.getKey().isRemoved() && e.getKey().keeps(e.getValue().job)) for (Wanted w : e.getValue().orders) if (w.id.equals(id)) return true;
         return false;
     }
 
@@ -240,6 +242,13 @@ public final class Crafting {
 
     /** At work on something that it can't leave lying there. */
     boolean isBusy() { return phase != Phase.IDLE; }
+
+    /** While it fills its spare time with something else: there is an order that it can go on with. */
+    boolean isCalled() {
+        if (phase != Phase.IDLE) return bench == null || job.usable(bench.pos());
+        if (orders.isEmpty() || packagers.stream().noneMatch(p -> store(job, p, orders.peek().network) != null && !job.holdsBox(p))) return false;
+        return waits.isEmpty() || waits.stream().anyMatch(k -> free(k) != null);
+    }
 
     String owner() { return orders.isEmpty() ? "" : orders.peek().network == null ? "" : orders.peek().name; }
 
@@ -261,6 +270,7 @@ public final class Crafting {
     private CoglingStatus begin() {
         Wanted w = orders.peek();
         rest = 20;
+        waits.clear();
         if (w.made[0] >= w.count) {
             if (w.network == null) orders.poll(); // it stands in the pantry, and the steward gets it from there
             else if (LogisticsManager.broadcastPackageRequest(w.network, LogisticallyLinkedBehaviour.RequestType.PLAYER, PackageOrderWithCrafts.simple(List.of(new BigItemStack(w.what, w.count))), null, w.address)) orders.poll();
@@ -279,7 +289,10 @@ public final class Crafting {
             step = s;
             bench = p;
         }
-        if (step == null) return CoglingStatus.BLOCKED;
+        if (step == null) {
+            for (Plan.Step s : plan.steps) waits.add(s.entry().bench());
+            return CoglingStatus.BLOCKED;
+        }
         entry = step.entry();
         cut(step);
         if (times == 0) {

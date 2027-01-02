@@ -486,7 +486,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private boolean spareTime;
     /** For how long there has been nothing to do on the first card, or how long it has been at the second. */
     private int shift;
-    private static final int BORED = 100, SHIFT = 600, FINISH = 200;
+    private static final int BORED = 100, SHIFT = 600, FINISH = 200, DEAF = 200;
+    /** Called back to its first job, and there was nothing it could do there: then it doesn't listen for a while. */
+    private boolean called;
+    private int deaf;
 
     public boolean isInSpareTime() { return spareTime; }
 
@@ -505,21 +508,33 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             } catch (RuntimeException | LinkageError e) {
                 fumble(e);
             }
+            if (!hasNothing(s) && s != CoglingStatus.WALKING) called = false;
             if (!hasNothing(s) || !has(Upgrade.ROSTER)) shift = 0;
             else if (shift >= BORED && job.mayLeave() && job.isAtRest() && !ride.isPut() && CoglingsConfig.allows(PunchCardItem.read(other).job()) && !sharesTank()) changeShift();
             return;
         }
         boolean calls = false;
+        if (deaf > 0) deaf--;
         if (tickCount % 5 == 0) try {
             otherJob.observe();
             calls = otherJob.calls();
         } catch (RuntimeException | LinkageError e) {
             fumble(e);
         }
+        if (deaf > 0) calls = false;
         if (calls && shift < SHIFT) shift = SHIFT;
+        called |= calls;
+        boolean rushes = calls && otherJob instanceof net.coglings.entity.job.MaintainJob; // what it has in its arms is kept for it
         if (shift < SHIFT && has(Upgrade.ROSTER) || !job.isAtRest() || sharesTank()) return;
-        if (!isCarrying() || hasNothing(s) || shift >= SHIFT + FINISH) changeShift(); // what it has in its arms is brought away first, if that is possible
+        if (!isCarrying() || hasNothing(s) || rushes || shift >= SHIFT + FINISH) changeShift(); // what it has in its arms is brought away first, if that is possible
     }
+
+    /** Whether that is what it works on, or its first job while it only fills its spare time with another: then it still takes orders, and comes when it is called. */
+    public boolean keeps(net.coglings.entity.job.WorkJob j) { return j == job || j == otherJob && spareTime && !offDuty && has(Upgrade.ROSTER); }
+
+    /** Its first job, if that is of this kind, or what it works on. */
+    @Nullable
+    private <T extends WorkJob> T onCall(Class<T> kind) { return kind.isInstance(job) ? kind.cast(job) : kind.isInstance(otherJob) && keeps(otherJob) ? kind.cast(otherJob) : null; }
 
     private static boolean hasNothing(CoglingStatus s) {
         return switch (s) { case NOTHING, RESTING, BLOCKED, UNREACHABLE, WATCHING, STANDBY, STUCK, GONE, UNFIT, AWAY, ADRIFT, FORBIDDEN, DRY, NO_ROD -> true; default -> false; };
@@ -576,6 +591,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     private void changeShift() {
+        if (!spareTime) {
+            deaf = called && !(job instanceof net.coglings.entity.job.GuardJob) ? DEAF : 0;
+            called = false;
+        }
         halt();
         swapCards();
         tellCard(false); // where there was no way a moment ago there is none now
@@ -943,11 +962,11 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public boolean canBeIn(BlockPos p) { return Travel.canStand(level(), p) || swims() && level().isLoaded(p) && level().getFluidState(p).is(net.minecraft.tags.FluidTags.WATER) && level().getBlockState(p).getCollisionShape(level(), p).isEmpty(); }
 
     /** A guard fit for a fight, by the card it works on. */
-    boolean fights() { return job instanceof net.coglings.entity.job.GuardJob && has(Upgrade.PLATING) && isWorking(); }
+    boolean fights() { return onCall(net.coglings.entity.job.GuardJob.class) != null && has(Upgrade.PLATING) && isWorking(); }
     /** Another one's whistle: this is the foe. */
-    void help(LivingEntity foe) { if (job instanceof net.coglings.entity.job.GuardJob g) g.help(foe); }
+    void help(LivingEntity foe) { if (onCall(net.coglings.entity.job.GuardJob.class) instanceof net.coglings.entity.job.GuardJob g) g.help(foe); }
     /** Its work, if that is looking after the others. */
-    @Nullable net.coglings.entity.job.MaintainJob isBusyMending() { return job instanceof net.coglings.entity.job.MaintainJob m && isWorking() ? m : null; }
+    @Nullable net.coglings.entity.job.MaintainJob isBusyMending() { return isWorking() && onCall(net.coglings.entity.job.MaintainJob.class) instanceof net.coglings.entity.job.MaintainJob m && m.isMechanic() ? m : null; }
     public Travel travel() { return travel; }
     public Aboard aboard() { return aboard; }
     public Post post() { return post; }

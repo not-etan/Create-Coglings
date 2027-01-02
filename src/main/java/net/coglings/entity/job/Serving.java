@@ -117,6 +117,21 @@ public final class Serving {
 
     boolean holds() { return c.isCarrying() && (to != null || back); }
 
+    /** Somebody at a table still waits for what they ordered. */
+    boolean isAwaited() { return tickets.stream().anyMatch(t -> !t.wants.isEmpty() && guest(t.guest) != null); }
+
+    /** While it fills its spare time with something else: somebody waits, or has just sat down. */
+    boolean isCalled() {
+        if (!isOn()) return false;
+        if (isAwaited()) return true;
+        long now = c.level().getGameTime();
+        for (Player p : c.level().players()) if (isGuest(p)) {
+            if (now - seen.getOrDefault(p.getUUID(), now - AGAIN - 1) > AGAIN) return true;
+            seen.put(p.getUUID(), now); // it has said hello
+        }
+        return false;
+    }
+
     void interrupt() { if (!c.isCarrying()) to = null; }
 
     /** Null when nobody wants anything. */

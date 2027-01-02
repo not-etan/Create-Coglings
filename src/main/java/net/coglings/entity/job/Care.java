@@ -186,7 +186,16 @@ public final class Care {
         return false;
     }
 
+    /** While it fills its spare time with something else: somebody needs it. */
+    boolean calls(ServerLevel level) { return worst(level) != null; }
+
     private void choose(ServerLevel level) {
+        Case best = worst(level);
+        if (best != null && Claims.claim(level, key(best.who), c.getUUID())) now = best;
+    }
+
+    @Nullable
+    private Case worst(ServerLevel level) {
         missed.values().removeIf(t -> t < level.getGameTime());
         Case best = null;
         double least = Double.MAX_VALUE;
@@ -198,7 +207,7 @@ public final class Care {
             least = worse;
             best = new Case(e, x);
         }
-        if (best != null && Claims.claim(level, key(best.who), c.getUUID())) now = best;
+        return best;
     }
 
     private List<LivingEntity> around(ServerLevel level) {

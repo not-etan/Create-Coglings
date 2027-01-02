@@ -636,6 +636,37 @@ public class HaulJob extends WorkJob {
         serving.load(t);
     }
 
+    // ------------------------------------------------------------------------------------------------ in its spare time
+
+    private static final int LISTEN = 4, LOOK_IN = 54;
+    private int listen;
+
+    /** An order from a pad or a table, a guest, a package to bring, or something to be put away. The shop stays open meanwhile. */
+    @Override
+    public boolean calls() {
+        kit.isHere();
+        if (super.calls()) return true;
+        if (!card.sorts() || listen-- > 0) return false; // asked every five ticks
+        listen = LISTEN - 1;
+        return allowed() && (kit.isCalled() || serving.isCalled() || hasPost());
+    }
+
+    /** With a guest waiting it stays, even if there is nothing to do but wait for the cook. */
+    @Override public boolean mayLeave() { return !serving.isAwaited(); }
+
+    private boolean hasPost() {
+        for (WorkPoint p : sources) if (usable(p.pos())) {
+            boolean packs = c.level().getBlockEntity(p.pos()) instanceof PackagerBlockEntity;
+            if (packs && Returns.find(c, p.pos(), r -> Mail.isWithin(c, r, p.pos()) && !c.travel().isAvoided(r.blockPosition())) != null) return true;
+            if (!packs && card.trade() != net.coglings.card.Trade.POSTIE || !(c.port(p) instanceof ItemPort port)) continue;
+            for (int i = 0; i < Math.min(LOOK_IN, port.slots()); i++) {
+                ItemStack box = port.peek(i, 1);
+                if (PackageItem.isPackage(box) && filter.test(c.level(), box) && (reader(box, p) != null || findDeposit(box, p.pos()) != null)) return true;
+            }
+        }
+        return false;
+    }
+
     /** Somebody picks it up, or has other work for it. */
     @Override public void abandon() { kit.abandon(); }
 

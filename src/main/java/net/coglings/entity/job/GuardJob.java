@@ -95,6 +95,7 @@ public class GuardJob extends WorkJob {
     @Override
     public boolean calls() {
         if (!allowed() || !c.has(Upgrade.PLATING)) return false;
+        if (foe != null && isHelping(foe) && isFoe(foe)) return true; // somebody has whistled
         if (look-- > 0) return false; // asked every five ticks
         look = LOOK_EVERY / 5;
         watch();

@@ -179,6 +179,9 @@ final class Rebuild {
 
     // ------------------------------------------------------------------------------------------------ what to do
 
+    /** While it fills its spare time with something else: something burns that it could put out. */
+    boolean burns(ServerLevel level) { return CoglingsConfig.DOUSE.get() && fire(level, places()) != null; }
+
     private void choose(ServerLevel level) {
         List<AABB> places = places();
         Trade only = card.trade() != null && card.trade().isSpecialist() ? card.trade() : null;

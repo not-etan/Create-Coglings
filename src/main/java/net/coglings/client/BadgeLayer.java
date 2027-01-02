@@ -19,7 +19,7 @@ class BadgeLayer extends RenderLayer<Cogling, CoglingModel> {
     /** The sheet: sixteen plates of 5 x 7 side by side, 8 apart. */
     static final int SHEET_W = 128, SHEET_H = 8, PLATE_W = 5, PLATE_H = 7, STEP = 8;
     /** For its first day, as long as it has no plate of its own: a white one with a red L. */
-    private static final ResourceLocation LEARNER = Coglings.id("textures/entity/cogling/learner.png");
+    static final ResourceLocation LEARNER = Coglings.id("textures/entity/cogling/learner.png");
     /** Model pixels per pixel of the plate. */
     private static final float SIZE = 0.4F;
 

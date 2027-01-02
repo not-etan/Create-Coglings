@@ -236,7 +236,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
         for (Look l : Look.values()) sheets.add(RenderType.eyes(OUTFITS.get(l).eyes));
         // every sheet that a Cogling draws from belongs here: one that is missing goes through the buffer that shadows share, and then each Cogling that
         // wears it sends its plate and its shadow to the graphics card on their own
-        for (ResourceLocation worn : List.of(PackLayer.SHEET, CrateLayer.SHEET, HatLayer.SHEET, TradeHat.SHEET, BadgeLayer.SHEET, CharmLayer.SHEET, Wear.SHEET, BoxLayer.BOX, SignView.SHEET))
+        for (ResourceLocation worn : List.of(PackLayer.SHEET, CrateLayer.SHEET, HatLayer.SHEET, TradeHat.SHEET, BadgeLayer.SHEET, BadgeLayer.LEARNER, CharmLayer.SHEET, Wear.SHEET, BoxLayer.BOX, SignView.SHEET))
             sheets.add(RenderType.entityCutoutNoCull(worn));
         sheets.forEach(e::registerRenderBuffer);
         batched = List.copyOf(sheets);

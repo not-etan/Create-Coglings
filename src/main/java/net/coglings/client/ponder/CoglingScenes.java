@@ -740,6 +740,7 @@ final class CoglingScenes {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("builder", "Building from a Schematic");
         scene.configureBasePlate(0, 0, 5);
+        scene.scaleSceneView(.85f); // four rows of wall and a Cogling on top: the whole of it stays in a small window
         scene.showBasePlate();
         scene.idle(10);
         scene.world().showSection(util.select().layer(1), Direction.DOWN);
@@ -752,7 +753,7 @@ final class CoglingScenes {
         scene.overlay().showText(90).attachKeyFrame().text("A Maintenance Cogling builds what a Schematic shows. Put the Schematic in its place first, then hand it over").pointAt(new Vec3(2.5, 1.6, 1.5)).placeNearTarget();
         scene.idle(100);
         scene.overlay().showOutline(PonderPalette.INPUT, "chest", util.select().position(4, 1, 1), 70);
-        scene.overlay().showText(70).text("Material comes from the chests marked on its card, and it builds block by block from the bottom up").colored(PonderPalette.INPUT).pointAt(util.vector().centerOf(4, 1, 1)).placeNearTarget();
+        scene.overlay().showText(70).text("Material comes from the chests marked on its card, and it builds block by block from the bottom up").colored(PonderPalette.INPUT).pointAt(util.vector().centerOf(4, 1, 1));
         scene.idle(20);
         walk(scene, bot, 2.5, 1.5, 3.4, 1.5);
         change(scene, bot, c -> { c.faceYaw(-90); c.handleEntityEvent((byte) 71); });
@@ -805,20 +806,20 @@ final class CoglingScenes {
         scene.world().modifyBlockEntity(a, com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity.class, be -> be.connections.add(b.subtract(a)));
         scene.world().modifyBlockEntity(b, com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity.class, be -> be.connections.add(a.subtract(b)));
         scene.world().showSection(util.select().layersFrom(1), Direction.DOWN);
-        scene.world().setKineticSpeed(util.select().position(a), 64);
-        scene.world().setKineticSpeed(util.select().position(b), 64);
+        scene.world().setKineticSpeed(util.select().position(a), -64);
+        scene.world().setKineticSpeed(util.select().position(b), -64);
         scene.idle(20);
         // the strand of the chain that is nearer to whoever watches
-        double strand = 2.5 - 0.875, chain = 3.375;
+        double strand = 2.5 - 0.72, chain = 3.375;
         ElementLink<EntityElement> bot = spawn(scene, 1.5, 0.6, 180, CoglingStatus.IDLE, 1);
         change(scene, bot, c -> c.showItem(new ItemStack(Items.COPPER_INGOT)));
         scene.idle(10);
-        scene.overlay().showText(70).attachKeyFrame().text("On a long way, a Cogling takes a Chain Conveyor that goes most of it").pointAt(new Vec3(2.5, chain, strand)).placeNearTarget();
+        scene.overlay().showText(70).attachKeyFrame().text("On a long way, a Cogling takes a Chain Conveyor that goes most of it").pointAt(new Vec3(2.5, chain, strand));
         scene.idle(30);
         walk(scene, bot, 1.5, 0.6, 0.5, strand);
         change(scene, bot, c -> { c.faceYaw(-90); c.setStatus(CoglingStatus.ON_CHAIN); c.charm.hang = c.charm.hangO = 1; c.setPos(0.5, chain - 0.05 - c.getBbHeight(), strand); c.setOldPosAndRot(); });
         scene.idle(15);
-        scene.overlay().showText(70).text("It takes hold under the nearest wheel and hangs on at the speed of the chain. That costs its spring nothing").pointAt(new Vec3(2.5, chain, strand)).placeNearTarget();
+        scene.overlay().showText(70).text("It takes hold under the nearest wheel and hangs on at the speed of the chain. That costs its spring nothing").pointAt(new Vec3(2.5, chain, strand));
         for (int i = 1; i <= 40; i++) {
             double x = 0.5 + 4.0 * i / 40;
             change(scene, bot, c -> { c.setOldPosAndRot(); c.setPos(x, chain - 0.05 - c.getBbHeight(), strand); });

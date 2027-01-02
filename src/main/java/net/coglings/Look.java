@@ -43,6 +43,9 @@ public enum Look implements StringRepresentable {
         return 0.053 * switch (this) { case SCUTTLER -> 2.17; case TRUNDLER -> 2; case DIVER -> 1; case PADDLER -> 2.5; case COILER -> 3.6; case CRAWLER -> 5; default -> 0; };
     }
 
+    /** From its middle to where its hands meet the key of someone in front of it, in blocks. */
+    public double frontal() { return switch (this) { case SCUTTLER, PADDLER, COILER, CRAWLER -> 0.72; default -> 0.5; }; }
+
     public MutableComponent title() {
         return Component.translatable("create_coglings.look." + name);
     }

@@ -55,6 +55,10 @@ public final class Ride {
             c.stopRiding();
             return null;
         }
+        if (still > STOPPED / 4 && c.party().wantsOut()) {
+            c.stopRiding();
+            return null;
+        }
         return CoglingStatus.RIDING;
     }
 

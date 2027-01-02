@@ -68,13 +68,13 @@ public final class Bundler {
     /** One that is still being filled. */
     private static boolean isOpen(ItemStack box, String name) { return PackageItem.isPackage(box) && !box.has(AllDataComponents.PACKAGE_ORDER_DATA) && PackageItem.getAddress(box).equals(name); }
 
-    /** Twice what it could carry loose. */
-    private int most() { return 2 * c.loadLimit(); }
+    /** Twice what it could carry loose. What somebody has lost goes in as long as there is a place, for one trip is better than ten then. */
+    private int most(String name) { return name.isEmpty() ? 2 * c.loadLimit() : Integer.MAX_VALUE; }
 
-    private int room(ItemStackHandler in, ItemStack s) {
+    private int room(ItemStackHandler in, ItemStack s, String name) {
         int there = 0;
         for (int i = 0; i < in.getSlots(); i++) there += in.getStackInSlot(i).getCount();
-        int n = Math.min(s.getCount(), most() - there);
+        int n = Math.min(s.getCount(), most(name) - there);
         return n <= 0 ? 0 : n - ItemHandlerHelper.insertItemStacked(in, s.copyWithCount(n), true).getCount();
     }
 
@@ -85,11 +85,11 @@ public final class Bundler {
             free |= s.isEmpty();
             if (isOpen(s, name)) own++;
         }
-        return free && own < (c.knows(Talent.TWO_PARCELS) ? 2 : 1);
+        return free && (!name.isEmpty() || own < (c.knows(Talent.TWO_PARCELS) ? 2 : 1));
     }
 
     boolean hasRoom(ItemStack s, String name) {
-        for (ItemStack box : c.load().getItems()) if (isOpen(box, name) && room(PackageItem.getContents(box), s) > 0) return true;
+        for (ItemStack box : c.load().getItems()) if (isOpen(box, name) && room(PackageItem.getContents(box), s, name) > 0) return true;
         return canStart(name);
     }
 
@@ -99,14 +99,14 @@ public final class Bundler {
             int n = 0;
             ItemStackHandler in = PackageItem.getContents(box);
             for (int i = 0; i < in.getSlots(); i++) n += in.getStackInSlot(i).getCount();
-            if (n < most()) return false;
+            if (n < most("")) return false;
         }
         return true;
     }
 
     /** Returns what doesn't fit. */
     ItemStack pack(ItemStack s, String name) {
-        for (int i = 0; i < c.load().getContainerSize() && !s.isEmpty(); i++) if (isOpen(c.load().getItem(i), name)) s = put(i, s);
+        for (int i = 0; i < c.load().getContainerSize() && !s.isEmpty(); i++) if (isOpen(c.load().getItem(i), name)) s = put(i, s, name);
         while (!s.isEmpty() && canStart(name)) {
             ItemStack box = PackageItem.containing(new ItemStackHandler(PLACES));
             if (!name.isEmpty()) PackageItem.addAddress(box, name);
@@ -115,17 +115,17 @@ public final class Bundler {
             c.load().setItem(slot, box);
             c.spend(COST);
             if (c.level() instanceof ServerLevel l) l.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.8, c.getZ(), 3, 0.15, 0.1, 0.15, 0.02);
-            s = put(slot, s);
+            s = put(slot, s, name);
         }
         c.loadChanged();
         last = c.level().getGameTime();
         return s;
     }
 
-    private ItemStack put(int slot, ItemStack s) {
+    private ItemStack put(int slot, ItemStack s, String name) {
         ItemStack box = c.load().getItem(slot);
         ItemStackHandler in = PackageItem.getContents(box);
-        int n = room(in, s);
+        int n = room(in, s, name);
         if (n <= 0) return s;
         ItemHandlerHelper.insertItemStacked(in, s.copyWithCount(n), false);
         c.load().setItem(slot, filled(box, in));

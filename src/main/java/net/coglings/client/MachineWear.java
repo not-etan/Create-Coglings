@@ -37,7 +37,7 @@ final class MachineWear {
         to.put(Specialty.MASONS_TROWEL, m -> leaning(0.25F, Wear.box(Wear.WOOD, 0.5F, -2, -0.4F, 1.2F, -0.5F, 0.4F), Wear.box(Wear.STEEL, 0.65F, -0.6F, -0.2F, 1.05F, 0.7F, 0.2F), Wear.box(Wear.STEEL, 0.55F, 0.6F, -1.3F, 0.95F, 2, 1.3F), Wear.box(Wear.STEEL, 0.56F, 1.9F, -0.85F, 0.94F, 2.8F, 0.85F), Wear.box(Wear.STEEL, 0.57F, 2.7F, -0.4F, 0.93F, 3.4F, 0.4F)));
         to.put(Specialty.POCKET_ANVIL, m -> Wear.atHip(Fit.part(Wear.box(Wear.LEATHER, 0.05F, -0.9F, -1.6F, 0.5F, -0.4F, 1.6F), Wear.box(Wear.IRON, 0.3F, -0.5F, -1.7F, 1.8F, 0.4F, 1.5F), Wear.box(Wear.IRON, 0.6F, 0.3F, -0.7F, 1.5F, 1.3F, 0.7F), Wear.box(Wear.IRON, 0.35F, 1.2F, -1.2F, 1.75F, 1.9F, 1.2F))));
         to.put(Specialty.SCRAP_HAMMER, m -> leaning(0.3F, Wear.box(Wear.WOOD, 0.6F, -1, -0.3F, 1.2F, 3.3F, 0.3F), Wear.box(Wear.STEEL, 0.35F, -1.9F, -1.3F, 1.5F, -0.7F, 0.9F), Wear.box(Wear.IRON, 0.5F, -1.7F, 0.8F, 1.35F, -0.9F, 1.6F)));
-        to.put(Specialty.FOLDING_BOX, m -> Wear.atHip(Fit.part(Wear.box(Wear.PAPER, 0.2F, -0.9F, -1.6F, 0.7F, 2.3F, 1.6F), Wear.box(Wear.PAPER, 0.8F, -0.6F, -1.5F, 1.25F, 2.2F, 1.5F), Wear.box(Wear.ROPE, 0.15F, 0.5F, -1.65F, 1.32F, 0.8F, 1.65F), Wear.box(Wear.ROPE, 0.14F, -0.95F, -0.2F, 1.33F, 2.35F, 0.2F))));
+        to.put(Specialty.FOLDING_BOX, m -> Wear.atHip(Fit.part(Wear.box(Wear.WICKER, 0.2F, -0.9F, -1.6F, 0.7F, 2.3F, 1.6F), Wear.box(Wear.WICKER, 0.8F, -0.6F, -1.5F, 1.25F, 2.2F, 1.5F), Wear.box(Wear.ROPE, 0.15F, 0.5F, -1.65F, 1.32F, 0.8F, 1.65F), Wear.box(Wear.ROPE, 0.14F, -0.95F, -0.2F, 1.33F, 2.35F, 0.2F))));
         to.put(Specialty.PUMP_HOSE, MachineWear::nozzle);
     }
 

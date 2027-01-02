@@ -23,9 +23,9 @@ public enum Specialty {
     GLUE_POT(Upgrade.GLUE_POT, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.GUMMED_UP, Talent.GROUNDED, Talent.THICK_GLUE, Talent.EASY_TARGET, Talent.WATCHFUL, Talent.TEACHER, Talent.SPLASH),
     // farm, build and dig
     // upkeep and machines
-    PANTOGRAPH(Upgrade.PANTOGRAPH, null, List.of(Trade.OPERATOR), Talent.FILTER_COPY, Talent.LONG_REACH, Talent.LAST_TOUCH, Talent.MIRROR, Talent.TEACHER, Talent.SPEAKS_UP, Talent.ALL_AT_ONCE),
-    SIGNAL_BOOK(Upgrade.SIGNAL_BOOK, null, List.of(Trade.OPERATOR), Talent.GOOD_MEMORY, Talent.SOFT_CHANGE, Talent.FIRST_TO_LAST, Talent.STEP_BY_STEP, Talent.TEACHER, Talent.ALARM, Talent.LONG_ARM),
-    LOAD_GAUGE(Upgrade.LOAD_GAUGE, null, List.of(Trade.OPERATOR, Trade.CRANKER), Talent.FORESIGHT, Talent.QUICK_BACK, Talent.FAIR_TURNS, Talent.EMERGENCY, Talent.SPEAKS_UP, Talent.TEACHER, Talent.JUST_ENOUGH),
+    PANTOGRAPH(Upgrade.PANTOGRAPH, null, List.of(Trade.OPERATOR, Trade.ENGINEER), Talent.FILTER_COPY, Talent.LONG_REACH, Talent.LAST_TOUCH, Talent.MIRROR, Talent.TEACHER, Talent.SPEAKS_UP, Talent.ALL_AT_ONCE),
+    SIGNAL_BOOK(Upgrade.SIGNAL_BOOK, null, List.of(Trade.OPERATOR, Trade.ENGINEER), Talent.GOOD_MEMORY, Talent.SOFT_CHANGE, Talent.FIRST_TO_LAST, Talent.STEP_BY_STEP, Talent.TEACHER, Talent.ALARM, Talent.LONG_ARM),
+    LOAD_GAUGE(Upgrade.LOAD_GAUGE, null, List.of(Trade.OPERATOR, Trade.ENGINEER, Trade.CRANKER), Talent.FORESIGHT, Talent.QUICK_BACK, Talent.FAIR_TURNS, Talent.EMERGENCY, Talent.SPEAKS_UP, Talent.TEACHER, Talent.JUST_ENOUGH),
     RACING_CRANK(Upgrade.RACING_CRANK, Upgrade.SPEEDOMETER, List.of(Trade.CRANKER), Talent.LAST_DROP, Talent.QUICK_SIP, Talent.RUN_UP, Talent.FRESH_START, Talent.TEACHER, Talent.HELPING_HAND, Talent.HAND_OVER),
     FLYWHEEL_HUB(Upgrade.FLYWHEEL_HUB, null, List.of(Trade.CRANKER), Talent.HEAVY_WHEEL, Talent.QUICK_SIP, Talent.PEAK_POWER, Talent.TWO_CRANKS, Talent.HELPING_HAND, Talent.SPEAKS_UP, Talent.LONG_SWING),
     FIRE_TONGS(Upgrade.FIRE_TONGS, null, List.of(Trade.STOKER), Talent.BIG_BATCH, Talent.HOT_HANDS, Talent.SPARKS, Talent.SCRAPS, Talent.TEACHER, Talent.TIDY, Talent.CHARCOAL),

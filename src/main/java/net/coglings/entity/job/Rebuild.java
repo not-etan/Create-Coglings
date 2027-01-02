@@ -217,7 +217,7 @@ final class Rebuild {
     /** The first thing on the list that is neither in its arms nor in one of the inventories. */
     @Nullable
     private Item lacking(Lost l, Map<Item, Boolean> there) {
-        for (ItemStack need : l.cost()) if (supply.held(is(need)) < need.getCount() && !there.computeIfAbsent(need.getItem(), i -> !missing.containsKey(i) && supply.with(is(need)) != null)) return need.getItem();
+        for (ItemStack need : l.cost()) if (supply.held(is(need)) < need.getCount() && !there.computeIfAbsent(need.getItem(), i -> !missing.containsKey(i) && supply.any(is(need)))) return need.getItem();
         return null;
     }
 

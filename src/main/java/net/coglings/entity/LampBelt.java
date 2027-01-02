@@ -75,6 +75,12 @@ public final class LampBelt {
     /** Now and then, in any tick in which it works: from a chest on its card that it comes past. */
     void refill(WorkCard card) {
         if ((c.tickCount + c.getId()) % REFILL != 0 || !c.has(Upgrade.LAMPS) || lights.getCount() > FEW || !travels(card)) return;
+        ItemStack theirs = lights.isEmpty() ? Toolbox.find(c, LampBelt::isLight, 1) : Toolbox.find(c, this::takes, 1);
+        if (!theirs.isEmpty()) {
+            int n = Toolbox.pass(c, theirs, ROOM - lights.getCount());
+            set(theirs.copyWithCount(lights.getCount() + n));
+            return;
+        }
         double r = CoglingsConfig.TOSS.get();
         for (WorkPoint p : card.points()) {
             if (!p.isHere(c.level()) || Ships.centre(c.level(), p.pos()).distanceToSqr(c.position()) > r * r || !(c.port(p) instanceof ItemPort port)) continue;

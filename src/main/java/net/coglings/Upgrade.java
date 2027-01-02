@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
 public enum Upgrade {
     // for anyone
     MAINSPRING("precision_mainspring"), FRAME("cargo_frame"), SPEEDOMETER("crank_speedometer"), LENS("farsight_lens"), GEARS("quickstep_gears"), PLATING("brass_plating"), SOLES("grip_soles"), TANK("tank_pack"), BATTERY("battery_pack"), ROSTER("duty_roster"), JUKEBOX("pocket_jukebox"), WHISTLE("signal_whistle"), SEALS("sealed_joints"), KIT("crafting_kit"),
-    MAGNET("magnet_coil"), ARM("throwing_arm"), FLYWHEEL("flywheel_drive"), HASTY("hasty_spring"), HEELS("spring_heels"), RACK("sorting_rack"), ANTENNA("link_antenna"), EXTENDO("extendo_arms"), LAMPS("lamp_belt"), TETHER("ender_tether"), CASING("sturdy_casing"), POUCH("ender_pouch"),
+    MAGNET("magnet_coil"), ARM("throwing_arm"), FLYWHEEL("flywheel_drive"), HASTY("hasty_spring"), HEELS("spring_heels"), RACK("sorting_rack"), ANTENNA("link_antenna"), EXTENDO("extendo_arms"), LAMPS("lamp_belt"), TETHER("ender_tether"), CASING("sturdy_casing"), POUCH("ender_pouch"), THROTTLE("throttle_valve"), WATER_WHEEL("little_water_wheel"), ROD("lightning_rod"), TOOLBOX("crew_toolbox"),
     // what makes a specialist. Only the id is saved, so a new one goes to the others of its group
     // guard
     BULWARK("bulwark"), RAM_PLATE("ram_plate"), WHIRLIGIG("whirligig"), LONG_BARREL("long_barrel"), WIDE_BARREL("wide_barrel"), GLUE_POT("glue_pot"),
@@ -55,6 +55,9 @@ public enum Upgrade {
 
     /** What some work can't be done without, and what makes a specialist. The others make any work go better. */
     public boolean isEquipment() { return switch (this) { case PLATING, KIT, SEALS, TANK, BATTERY, SOLES -> true; default -> Specialty.of(this) != null; }; }
+
+    /** It belongs to Redstone Links, and has to learn first to which. */
+    public boolean isTuned() { return this == ANTENNA || this == THROTTLE; }
 
     /** What each of them is made from and does the work of, or null. Specialties know upgrades, so this is only put together once somebody asks. */
     private static final class Bases {
@@ -138,6 +141,9 @@ public enum Upgrade {
             case HEELS -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.HEELS_HEIGHT));
             case RACK -> Component.translatable(key, net.coglings.entity.Cogling.RACK_PLACES, CoglingsConfig.get(CoglingsConfig.LOAD_RACK));
             case LAMPS -> Component.translatable(key, net.coglings.entity.LampBelt.ROOM);
+            case THROTTLE -> Component.translatable(key, Math.round(100 - 100 * CoglingsConfig.get(CoglingsConfig.THROTTLE_SLOW)), Math.round(100 * CoglingsConfig.get(CoglingsConfig.THROTTLE_FAST) - 100));
+            case ROD -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.ROD_RANGE), CoglingsConfig.get(CoglingsConfig.ROD_CREW));
+            case TOOLBOX -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.TOOLBOX_RANGE));
             case EXTENDO -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.EXTENDO_RANGE));
             default -> Component.translatable(key);
         };

@@ -54,6 +54,10 @@ public class CrankJob extends WorkJob {
             if (crank != null) interrupt();
             return unreachableOr(CoglingStatus.WATCHING);
         }
+        if (c.throttle().isShut()) {
+            if (crank != null) interrupt();
+            return CoglingStatus.RESTING;
+        }
         Level level = c.level();
         if (crank != null && (!usable(crank) || !PunchCardItem.isCrank(level.getBlockState(crank)) || !Claims.claim(level, crank, c.getUUID()))) interrupt();
         if (crank == null) {
@@ -95,7 +99,7 @@ public class CrankJob extends WorkJob {
         }
         settling = SETTLE_TICKS;
         c.setCrank(crank);
-        int speed = c.crankSpeed(card);
+        int speed = speed();
         if (speed != toldSpeed) { // the same line every tick: written once, and then only handed over again
             toldSpeed = speed;
             told = Component.translatable("create_coglings.goggles.crank_speed", speed);
@@ -121,6 +125,8 @@ public class CrankJob extends WorkJob {
         return c.shuffle(Ships.turned(c.level(), crank, step.scale(Math.min(1, 0.09 / left))));
     }
 
+    private int speed() { return c.throttle().of(c.crankSpeed(card)); }
+
     /**
      * Create destroys a generator that pushes against a network already spinning the other way.
      * When that would happen the Cogling simply turns with the network instead of against it.
@@ -133,7 +139,7 @@ public class CrankJob extends WorkJob {
             float network = be.getTheoreticalSpeed(), mine = KineticBlockEntity.convertToDirection((direction ? -1 : 1) * block.getRotationSpeed(), state.getValue(HandCrankBlock.FACING));
             if (network != 0 && Math.signum(network) != Math.signum(mine)) direction = !direction;
         } else if (be.backwards != direction) return; // still spinning from someone else: wait for it to stop
-        if (be instanceof WorkedCrank strong) strong.coglings$setWorked(c.crankSpeed(card));
+        if (be instanceof WorkedCrank strong) strong.coglings$setWorked(speed());
         be.turn(direction);
     }
 }

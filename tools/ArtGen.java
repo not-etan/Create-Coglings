@@ -358,6 +358,19 @@ public class ArtGen {
         g = new Img(16, 16, 101); g.art(0, 0, p, begun); g.save("item/incomplete_sturdy_casing");
         g = new Img(16, 16, 102); g.art(0, 0, p,
             "................", "......0000......", ".....065540.....", "...%%0%%%%0%%...", "..%((((****&&%..", ".%(**********&%.", ".%(****%%****&%.", ".%***%%/?%%**&%.", ".%%%%*%/><%%%%%.", ".%(**&%%<%&**&%.", ".%(***&%%&***&%.", ".%(**********&%.", ".%***********&%.", ".%&*********&&%.", "..%&&&&&&&&&&%..", "...%%%%%%%%%%..."); g.save("item/ender_pouch");
+        // a red handwheel on a pipe, a wheel of boards over water, a rod with a spark, a red box with a handle
+        p = letters(); int[] red = {0x4a1210, 0x7a1c16, 0xa92b24, 0xcf4534, 0xe8705a}, water = {0x1f4f9c, 0x3b78cf, 0x7db4ee, 0xd6ecff};
+        for (int i = 0; i < red.length; i++) p.put("qrstu".charAt(i), red[i]);
+        for (int i = 0; i < 4; i++) p.put("!@#$".charAt(i), water[i]);
+        g = new Img(16, 16, 103); g.art(0, 0, p,
+            "....qqqqqqqq....", "...qtuuttttsq...", "..qtuqqqqqqtsq..", "..qtqq.qq.qqsq..", "..qtq.qtsq.qsq..", "..qtqqtHGsqqsq..", "..qtuutGFsssrq..", "..qtqqsssrqqrq..", "..qtq.qsrq.qrq..", "..qsqq.qq.qqrq..", "...qssqqqqrrq...", "....qqq65qqq....", "......0640......", "..00..0540..00..", ".06555555554430.", "..00000000000..."); g.save("item/throttle_valve");
+        g = new Img(16, 16, 104); g.art(0, 0, p,
+            "......aaaa......", "..aa..ahga..aa..", ".ahga.agfa.agga.", ".aggfaiiiiafffa.", "..affionnmifea..", "...aionaamnia...", "aaaiona55amniaaa", "ahgimna65amnifea", "aggimma54amnifea", "aaaimmaaaamliaaa", "...aimmaamlia...", "..affimmmliefa..", "!affeaiiiiaeeda!", "@#ea!@aeea!@ea#@", "!@@##$@aa@#$@@@!", ".!!!@@@!!@@@!!!."); g.save("item/little_water_wheel");
+        p.put('*', 0xfff6b8); p.put('&', 0xffd94f);
+        g = new Img(16, 16, 105); g.art(0, 0, p,
+            "..........&&*&..", "....iiii.&*&....", "....ioni&*&.....", "....inmi*&&&&...", "....imli.&**&...", "....iiii.&*&....", ".....ni.&*&.....", ".....ni.*&......", ".....ni&&.......", ".....ni.........", ".....ni.........", ".....ni.........", "....0000........", "...075430.......", "...065430.......", "...000000......."); g.save("item/lightning_rod");
+        g = new Img(16, 16, 106); g.art(0, 0, p,
+            "................", "....AAAAAAAA....", "...AHGFFFFEDA...", "...AGAAAAAAEA...", "...AFA....ADA...", "0000000000000000", "076uuuutttttt650", "066uttttttsss540", "0qqqqqAHGAqqqqq0", "0qqqqqAFEAqqqqq0", "05tttsAAAAsssr40", "05ttssssssssrr40", "05tssssssssrrr30", "05ssssssssrrrr30", "0544444444333330", "0000000000000000"); g.save("item/crew_toolbox");
     }
 
     /** The letters for drawings of specialties: 0-7 brass, A-H iron, i-p copper, a-h wood. */

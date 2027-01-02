@@ -19,7 +19,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
-/** The two items that Redstone Links of one network share. A Link Antenna learns them from the first Link it is held against. */
+/** The two items that Redstone Links of one network share. A Link Antenna and a Throttle Valve learn them from the first Link it is held against. */
 public record Channel(ItemStack first, ItemStack second) {
     public static final Codec<Channel> CODEC = RecordCodecBuilder.create(i -> i.group(ItemStack.OPTIONAL_CODEC.fieldOf("first").forGetter(Channel::first), ItemStack.OPTIONAL_CODEC.fieldOf("second").forGetter(Channel::second)).apply(i, Channel::new));
     public static final StreamCodec<RegistryFriendlyByteBuf, Channel> STREAM_CODEC = StreamCodec.composite(ItemStack.OPTIONAL_STREAM_CODEC, Channel::first, ItemStack.OPTIONAL_STREAM_CODEC, Channel::second, Channel::new);
@@ -36,10 +36,10 @@ public record Channel(ItemStack first, ItemStack second) {
     @Override public boolean equals(Object o) { return o instanceof Channel c && ItemStack.matches(first, c.first) && ItemStack.matches(second, c.second); }
     @Override public int hashCode() { return 31 * ItemStack.hashItemAndComponents(first) + ItemStack.hashItemAndComponents(second); }
 
-    /** Before Create has a look: it would put the antenna itself into the slot of the Link. */
+    /** Before Create has a look: it would put the upgrade itself into the slot of the Link. */
     public static void onClick(PlayerInteractEvent.RightClickBlock e) {
         ItemStack held = e.getItemStack();
-        if (Upgrade.of(held) != Upgrade.ANTENNA || e.getEntity().isSpectator() || !(BlockEntityBehaviour.get(e.getLevel(), e.getPos(), LinkBehaviour.TYPE) instanceof LinkBehaviour link)) return;
+        if (!(Upgrade.of(held) instanceof Upgrade u) || !u.isTuned() || e.getEntity().isSpectator() || !(BlockEntityBehaviour.get(e.getLevel(), e.getPos(), LinkBehaviour.TYPE) instanceof LinkBehaviour link)) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.sidedSuccess(e.getLevel().isClientSide));
         if (e.getLevel().isClientSide) return;

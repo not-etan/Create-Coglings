@@ -56,13 +56,13 @@ public final class Stride {
     /** The same with nothing to drag. */
     private double light() {
         double plain = plain();
-        return c.party().isIn() ? plain : atMost(plain, plain * turns() * spring() * music);
+        return c.party().isIn() ? plain : atMost(plain, plain * turns() * spring() * c.throttle().pace() * music);
     }
 
     /** What a tick on foot costs, as a share of what it costs a plain one. Speed from a wheel or a spring is paid for by the block. */
     public double cost() {
         if (c.party().isIn()) return 1;
-        return (c.has(Upgrade.GEARS) ? CoglingsConfig.GEARS_COST.get() : 1) * extra();
+        return (c.has(Upgrade.GEARS) ? CoglingsConfig.GEARS_COST.get() : 1) * extra() * c.throttle().pace(); // a valve is open or shut: each block costs as much more as it is faster
     }
 
     /** How much of its speed comes from a wheel or a spring. */

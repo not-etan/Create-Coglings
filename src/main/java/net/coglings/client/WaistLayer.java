@@ -36,7 +36,7 @@ class WaistLayer extends RenderLayer<Cogling, CoglingModel> {
     }
 
     /** How far to the front or the back the body goes there. */
-    private static float face(CoglingModel m, float x, float y, boolean back) {
+    static float face(CoglingModel m, float x, float y, boolean back) {
         float z = Float.NaN, all = Float.NaN;
         for (float[] b : m.around(y)) {
             float e = b[back ? 5 : 2];

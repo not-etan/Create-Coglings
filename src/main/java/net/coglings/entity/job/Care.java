@@ -181,7 +181,7 @@ public final class Care {
 
     private boolean stored(ServerLevel level, Cure what, Predicate<ItemStack> is) {
         if (none.getOrDefault(what, 0L) > level.getGameTime()) return false;
-        if (supply.with(is) != null) return true;
+        if (supply.any(is)) return true;
         none.put(what, level.getGameTime() + NONE_FOR);
         return false;
     }

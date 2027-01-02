@@ -42,6 +42,9 @@ final class Supply {
         return null;
     }
 
+    /** Whether there is any to be had: in an inventory, or from a mate with a Crew Toolbox. */
+    boolean any(Predicate<ItemStack> what) { return with(what) != null || net.coglings.entity.Toolbox.has(c, what); }
+
     /** Everything it could get at: in its arms and in the inventories. */
     void count(it.unimi.dsi.fastutil.objects.Object2IntMap<Item> into) {
         for (ItemStack s : c.load().getItems()) if (!s.isEmpty()) into.mergeInt(s.getItem(), s.getCount(), Integer::sum);
@@ -49,6 +52,7 @@ final class Supply {
             ItemStack s = port.peek(k, Integer.MAX_VALUE);
             if (!s.isEmpty()) into.mergeInt(s.getItem(), s.getCount(), Integer::sum);
         }
+        net.coglings.entity.Toolbox.count(c, into);
     }
 
     /** One of the first kind that there are at least two of, all inventories taken together. */
@@ -58,7 +62,7 @@ final class Supply {
             ItemStack s = port.peek(k, 2);
             if (!s.isEmpty() && what.test(s) && (s.getCount() > 1 || !once.add(s.getItem()))) return s.copyWithCount(1);
         }
-        return ItemStack.EMPTY;
+        return net.coglings.entity.Toolbox.find(c, what, 2);
     }
 
     /** Takes what it doesn't need any more back to the first of the inventories that has room for it. Null when that is done, or there is no such place. */
@@ -97,6 +101,13 @@ final class Supply {
         if (has >= least) {
             store = null;
             return null;
+        }
+        if (job.usable(c.blockPosition()) && net.coglings.entity.Toolbox.has(c, what)) { // without going anywhere
+            has += net.coglings.entity.Toolbox.give(c, what, want - has);
+            if (has >= least) {
+                store = null;
+                return null;
+            }
         }
         if (store == null) store = with(what);
         if (store == null || !job.usable(store.pos())) {

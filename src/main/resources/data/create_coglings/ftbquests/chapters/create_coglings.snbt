@@ -516,6 +516,16 @@
 		{
 			dependencies: ["4C06201FD1EB55F4"],
 			hide_until_deps_complete: true,
+			icon: { count: 1, id: "minecraft:writable_book" },
+			id: "4C06380CEA246D70",
+			tasks: [{ id: "4C064017AF5C8C7B", type: "advancement", advancement: "create_coglings:step/talent", criterion: "", icon: { count: 1, id: "minecraft:writable_book" } }],
+			rewards: [{ id: "4C062699D4B41FA3", type: "item", item: { count: 1, id: "minecraft:experience_bottle" }, count: 4 }, { id: "4C062599D4B411EC", type: "xp", xp: 75 }],
+			x: 1.9d,
+			y: 8.75d
+		},
+		{
+			dependencies: ["4C06201FD1EB55F4"],
+			hide_until_deps_complete: true,
 			icon: { count: 1, id: "create_coglings:cogling" },
 			id: "4C06A020455B0975",
 			shape: "hexagon",

@@ -1365,6 +1365,7 @@
   "create_coglings.upgrade_hint.loses" : "Comes off: %s, and %s. Sneak to do it",
   "create_coglings.training.falls" : "rank %s falls to rank %s",
   "create_coglings.training.forgets" : "half of what it has learnt is lost",
+  "create_coglings.training.forgets.some" : "%s%% of what it has learnt is lost",
   "create_coglings.upgrade_hint.talent" : "It can learn a talent: right-click it with a Brush",
   "create_coglings.talent.tinkerer" : "Tinkerer",
   "create_coglings.talent.tinkerer.text" : "Mends itself without andesite alloy, only slower.",

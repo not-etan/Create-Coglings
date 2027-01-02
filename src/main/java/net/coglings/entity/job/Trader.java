@@ -133,6 +133,29 @@ final class Trader {
         return false;
     }
 
+    private final List<net.minecraft.world.item.trading.ItemCost> asked = new java.util.ArrayList<>();
+    private long askedAt = -1;
+
+    /** Whether anyone around gives emeralds for this, now or later. */
+    boolean isAsked(ItemStack s) {
+        long now = c.level().getGameTime();
+        if (askedAt < 0 || now - askedAt >= LOOK_EVERY) {
+            askedAt = now;
+            asked.clear();
+            for (WorkPoint p : deposits) if (job.usable(p.pos())) for (Villager v : c.level().getEntitiesOfClass(Villager.class, new AABB(p.pos()).inflate(AROUND, 4, AROUND), v -> v.isAlive() && !v.isBaby()))
+                for (MerchantOffer o : v.getOffers()) if (o.getResult().is(Items.EMERALD) && o.getCostB().isEmpty()) asked.add(o.getItemCostA());
+        }
+        for (var k : asked) if (k.test(s)) return true;
+        return false;
+    }
+
+    /** How many of this make one trade, as far as it can carry that, or 0. */
+    int lot(ItemStack s) {
+        int least = 0;
+        if (isAsked(s)) for (var k : asked) if (k.test(s) && k.count() <= c.loadLimit() && (least == 0 || k.count() < least)) least = k.count();
+        return least;
+    }
+
     /** Its arms have changed. */
     void lookAgain() { look = 0; }
 

@@ -42,7 +42,7 @@ public final class Pace {
 
     /** Every tick, on the server. */
     void tick() {
-        if (c.tickCount % 20 == 0 && (c.knows(Talent.EXPRESS) && carriesMail() || c.knows(Talent.LIGHT_WAY_BACK) && !c.isCarrying() && c.packs().tank().isEmpty())) quicken(WHILE);
+        if (c.tickCount % 20 == 0 && (c.knows(Talent.EXPRESS) && carriesMail() || c.knows(Talent.HOT_SERVICE) && c.isCarrying() || c.knows(Talent.LIGHT_WAY_BACK) && !c.isCarrying() && c.packs().tank().isEmpty())) quicken(WHILE);
         if (until < 0 || c.level().getGameTime() < until) return;
         until = -1;
         c.fitPace();

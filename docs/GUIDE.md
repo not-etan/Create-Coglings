@@ -192,7 +192,7 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 | Glue Pot | Gummed Up or Grounded | Thick Glue or Easy Target | Watchful or Teacher | Splash |
 | Doctor's Bag | On the Double or Deep Pockets | Roll of Gauze or Antidote | Helping Hand or Watchful | Smelling Salts |
 | Hot Water Bottle | Hot Cocoa or Warm Gears | Warm Room or Deep Rest | Teacher or Helping Hand | Golden Glow |
-| Flask Sling | Bitter Pill or Sweet Aftertaste | Long Throw or Two from One | Teacher or Watchful | Battle Brew |
+| Flask Sling | Bitter Pill or Sweet Aftertaste | Strong Arm or Two from One | Teacher or Watchful | Battle Brew |
 | Diving Bell | Bubble Curtain or Good Fins | Big Bell or Spare Air | Teacher or Watchful | Clear Water |
 | Life Ring | Soft Landing or Fish It Out | Long Line or Warm Towel | Teacher or Helping Hand | Every Soul |
 

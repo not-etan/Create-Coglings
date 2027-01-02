@@ -360,7 +360,7 @@ public final class Care {
         return true;
     }
 
-    private double reach() { return c.knows(Talent.LONG_THROW) ? THROWS_FAR : THROWS; }
+    private double reach() { return c.knows(Talent.STRONG_ARM) ? THROWS_FAR : THROWS; }
     private boolean reaches(LivingEntity e) { return c.distanceToSqr(e) <= reach() * reach() && c.hasLineOfSight(e); }
 
     private void dash(ServerLevel level) {

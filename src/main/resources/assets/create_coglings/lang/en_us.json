@@ -1693,6 +1693,8 @@
   "create_coglings.talent.deep_rest.text" : "Whoever sits or sleeps gets well twice as fast.",
   "create_coglings.talent.golden_glow" : "Golden Glow",
   "create_coglings.talent.golden_glow.text" : "Once you are well, you get two golden hearts on top.",
+  "create_coglings.talent.strong_arm" : "Strong Arm",
+  "create_coglings.talent.strong_arm.text" : "Throws up to 16 blocks far instead of 8.",
   "create_coglings.talent.half_flasks" : "Two from One",
   "create_coglings.talent.half_flasks.text" : "Gets two flasks out of every potion.",
   "create_coglings.talent.battle_brew" : "Battle Brew",

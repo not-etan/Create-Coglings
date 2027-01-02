@@ -29,6 +29,9 @@ public final class Pace {
         c.level().playSound(null, c.blockPosition(), SoundEvents.SLIME_JUMP_SMALL, SoundSource.NEUTRAL, 0.15F, 1.7F);
     }
 
+    /** Somebody has done it good: it is quick for so long. */
+    public void spurt(int ticks) { quicken(ticks); }
+
     private void quicken(int ticks) {
         boolean was = until >= 0;
         until = Math.max(until, c.level().getGameTime() + ticks);

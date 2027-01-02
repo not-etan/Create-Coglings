@@ -35,6 +35,19 @@ public enum Talent {
     LAST_DROP(() -> Items.HONEY_BOTTLE), QUICK_SIP(() -> Items.GLASS_BOTTLE), RUN_UP(() -> Items.RABBIT_FOOT), FRESH_START(() -> Items.SUGAR), HAND_OVER(() -> AllItems.BELT_CONNECTOR.get()), HEAVY_WHEEL(() -> Items.IRON_BLOCK), PEAK_POWER(() -> Items.PISTON), TWO_CRANKS(() -> AllBlocks.LARGE_COGWHEEL.get()), LONG_SWING(() -> AllBlocks.FLYWHEEL.get()),
     BIG_BATCH(() -> Items.RAW_IRON_BLOCK), HOT_HANDS(() -> Items.IRON_INGOT), SPARKS(() -> Items.EXPERIENCE_BOTTLE), SCRAPS(() -> Items.IRON_NUGGET), CHARCOAL(() -> Items.CHARCOAL), ODDS_AND_ENDS(() -> Items.STICK), GOOD_AIM(() -> Items.COAL), ASHES(() -> Items.BONE_MEAL), HOT_SPOT(() -> AllItems.BLAZE_CAKE.get()), STEAM_SENSE(() -> AllBlocks.STEAM_ENGINE.get()),
     ON_THE_DOT(() -> Items.TARGET), KEEPS_SOME(() -> Items.BARREL), BEST_SELLERS(() -> Items.EMERALD), NIGHT_SHIFT(() -> Items.LANTERN), PACKS_BLOCKS(() -> Items.COAL_BLOCK), THINKS_AHEAD(() -> Items.BOOKSHELF), SPARE_TOOL(() -> Items.IRON_PICKAXE), PATTERN_BOOK(() -> Items.BOOK), HAND_DELIVERY(() -> AllBlocks.CARDBOARD_BLOCK.get()),
+    QUICK_KEY(() -> Items.SUGAR), LONG_KEY(() -> Items.TRIPWIRE_HOOK), ON_CALL(() -> Items.BELL), GOOD_START(() -> Items.RABBIT_FOOT), TWO_KEYS(() -> AllBlocks.LARGE_COGWHEEL.get()),
+    FAR_SHOT(() -> Items.SPYGLASS), RICOCHET(() -> Items.SLIME_BALL), OVERPLATE(() -> AllItems.IRON_SHEET.get()), GOLEMS(() -> Items.IRON_BLOCK), PIN_DOWN(() -> Items.ARROW),
+    LONG_ROPE(() -> Items.LEAD), BANDAGES(() -> Items.WHITE_WOOL), WET_BLANKET(() -> Items.BLUE_WOOL), SAFETY_NET(() -> Items.COBWEB),
+    LONG_HOSE(() -> AllBlocks.HOSE_PULLEY.get()), DRENCH(() -> Items.WATER_BUCKET), SHOWER(() -> Items.BUCKET), WATER_JET(() -> Items.HEART_OF_THE_SEA), FIRE_WATCH(() -> Items.LAVA_BUCKET),
+    DRAWS_IN(() -> Items.IRON_NUGGET), NEAT_BLOCKS(() -> AllBlocks.EXPERIENCE_BLOCK.get()), FOR_YOU(() -> Items.EMERALD), MENDS_TOOLS(() -> Items.IRON_PICKAXE), BOTTLES(() -> Items.EXPERIENCE_BOTTLE),
+    DEEP_CAVES(() -> Items.POINTED_DRIPSTONE), FLARE(() -> Items.BLAZE_POWDER), PROSPECTOR(() -> Items.RAW_GOLD), LAVA_LID(() -> Items.COBBLESTONE), OWN_TORCHES(() -> Items.COAL),
+    LONG_CHAIN(() -> Items.CHAIN), TALL_POSTS(() -> Items.OAK_FENCE), CANDLES(() -> Items.CANDLE), FLOWER_BEDS(() -> Items.POPPY), SEARCHLIGHT(() -> Items.SEA_LANTERN),
+    WIDE_PLUGS(() -> Items.OAK_PLANKS), BIG_SPONGE(() -> Items.SPONGE), AIR_LINE(() -> AllItems.COPPER_BACKTANK.get()), DOORMAN(() -> Items.OAK_DOOR), STEAM_DRY(() -> Items.BLAZE_ROD),
+    DEEP_RAKE(() -> Items.KELP), ICE_SAW(() -> Items.ICE), DOLPHINS(() -> Items.COD), MUDLARK(() -> Items.NAUTILUS_SHELL), ICE_ROADS(() -> Items.PACKED_ICE),
+    DRIP(() -> Items.DRIPSTONE_BLOCK), LONG_BRUSH(() -> Items.BRUSH), MOSS(() -> Items.MOSS_BLOCK), PATCHWORK(() -> Items.EXPOSED_COPPER), ONE_STROKE(() -> Items.COPPER_BLOCK),
+    SCRAPINGS(() -> Items.VINE), FILLS_GAPS(() -> Items.BRICKS), MENDS_ANVILS(() -> Items.CHIPPED_ANVIL),
+    QUICK_HAMMER(() -> Items.SUGAR), DENTS(() -> AllItems.ANDESITE_ALLOY.get()), YOUR_GEAR(() -> Items.DIAMOND_CHESTPLATE), NUGGETS(() -> Items.IRON_NUGGET), NEW_FOR_OLD(() -> Items.SMITHING_TABLE),
+    EVERY_SCREW(() -> Items.IRON_INGOT), HANDLES(() -> Items.STICK), SAVES_BOOKS(() -> Items.ENCHANTED_BOOK), CREW_FIRST(() -> Items.CHEST), TWO_INTO_ONE(() -> Items.GRINDSTONE),
     // deliver and serve
     LONG_THROW(() -> Items.SNOWBALL), IN_STRIDE(() -> Items.LEATHER_BOOTS), FIELD_CATCH(() -> Items.HAY_BLOCK), TWO_STOPS(() -> Items.CHEST),
     SHORT_WAY(() -> Items.MAP), PUTS_RIGHT(() -> AllItems.FILTER.get()), BIG_TANK(() -> AllBlocks.FLUID_TANK.get()), WIDE_NOZZLE(() -> AllBlocks.SPOUT.get()),
@@ -51,7 +64,7 @@ public enum Talent {
     // medics
     ON_THE_DOUBLE(() -> Items.GOLDEN_BOOTS), GAUZE(() -> Items.WHITE_WOOL), ANTIDOTE(() -> Items.MILK_BUCKET), SMELLING_SALTS(() -> Items.TOTEM_OF_UNDYING),
     HOT_COCOA(() -> Items.COCOA_BEANS), WARM_GEARS(() -> AllBlocks.COGWHEEL.get()), WARM_ROOM(() -> Items.CAMPFIRE), DEEP_REST(() -> Items.RED_BED), GOLDEN_GLOW(() -> Items.GOLDEN_APPLE),
-    BITTER_PILL(() -> Items.ZOMBIE_HEAD), SWEET_AFTERTASTE(() -> Items.SUGAR), HALF_FLASKS(() -> Items.GLASS_BOTTLE), BATTLE_BREW(() -> Items.BREWING_STAND),
+    BITTER_PILL(() -> Items.ZOMBIE_HEAD), SWEET_AFTERTASTE(() -> Items.SUGAR), STRONG_ARM(() -> Items.BOW), HALF_FLASKS(() -> Items.GLASS_BOTTLE), BATTLE_BREW(() -> Items.BREWING_STAND),
     // tide watchers and deckhands
     BUBBLE_CURTAIN(() -> Items.NAUTILUS_SHELL), GOOD_FINS(() -> Items.TROPICAL_FISH), BIG_BELL(() -> AllBlocks.PECULIAR_BELL.get()), SPARE_AIR(() -> AllItems.COPPER_BACKTANK.get()), CLEAR_WATER(() -> Items.CONDUIT),
     SOFT_LANDING(() -> Items.HAY_BLOCK), FISH_IT_OUT(() -> Items.FISHING_ROD), LONG_LINE(() -> Items.LEAD), WARM_TOWEL(() -> Items.ORANGE_WOOL), EVERY_SOUL(() -> Items.NAME_TAG),

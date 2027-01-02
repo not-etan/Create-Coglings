@@ -43,7 +43,7 @@ final class Breath {
     private final int radius;
     private final Approach approach;
     private final Map<UUID, Long> missed = new HashMap<>();
-    private final Bell bell;
+    private final AirBell bell;
     private final Ring ring;
     @Nullable private LivingEntity who;
     @Nullable private BlockPos tank;
@@ -58,7 +58,7 @@ final class Breath {
         this.work = work;
         this.radius = radius;
         approach = new Approach(c);
-        bell = new Bell(c, this);
+        bell = new AirBell(c, this);
         ring = new Ring(c);
     }
 

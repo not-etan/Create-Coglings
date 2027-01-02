@@ -32,6 +32,19 @@ public enum Specialty {
     THERMOMETER(Upgrade.THERMOMETER, null, List.of(Trade.STOKER), Talent.ODDS_AND_ENDS, Talent.GOOD_AIM, Talent.ASHES, Talent.HOT_SPOT, Talent.SPEAKS_UP, Talent.TEACHER, Talent.STEAM_SENSE),
     TALLY_BOARD(Upgrade.TALLY_BOARD, Upgrade.KIT, List.of(Trade.CRAFTER), Talent.ON_THE_DOT, Talent.KEEPS_SOME, Talent.BEST_SELLERS, Talent.NIGHT_SHIFT, Talent.SPEAKS_UP, Talent.TEACHER, Talent.PACKS_BLOCKS),
     BLUEPRINT_ROLL(Upgrade.BLUEPRINT_ROLL, Upgrade.KIT, List.of(Trade.CRAFTER), Talent.THINKS_AHEAD, Talent.KEEPS_SOME, Talent.SPARE_TOOL, Talent.PATTERN_BOOK, Talent.TEACHER, Talent.HELPING_HAND, Talent.HAND_DELIVERY),
+    FIELD_WINDER(Upgrade.FIELD_WINDER, Upgrade.BATTERY, List.of(Trade.MECHANIC), Talent.QUICK_KEY, Talent.LONG_KEY, Talent.ON_CALL, Talent.GOOD_START, Talent.TEACHER, Talent.SPEAKS_UP, Talent.TWO_KEYS),
+    RIVET_GUN(Upgrade.RIVET_GUN, null, List.of(Trade.MECHANIC), Talent.FAR_SHOT, Talent.RICOCHET, Talent.OVERPLATE, Talent.GOLEMS, Talent.TEACHER, Talent.WATCHFUL, Talent.PIN_DOWN),
+    RESCUE_HOOK(Upgrade.RESCUE_HOOK, null, List.of(Trade.MECHANIC, Trade.FIREFIGHTER), Talent.LONG_ROPE, Talent.BANDAGES, Talent.ON_CALL, Talent.WET_BLANKET, Talent.WATCHFUL, Talent.TEACHER, Talent.SAFETY_NET),
+    PUMP_HOSE(Upgrade.PUMP_HOSE, null, List.of(Trade.FIREFIGHTER), Talent.LONG_HOSE, Talent.DRENCH, Talent.SHOWER, Talent.WATER_JET, Talent.TEACHER, Talent.HELPING_HAND, Talent.FIRE_WATCH),
+    NUGGET_JAR(Upgrade.NUGGET_JAR, null, List.of(Trade.SWEEPER), Talent.DRAWS_IN, Talent.NEAT_BLOCKS, Talent.FOR_YOU, Talent.MENDS_TOOLS, Talent.HELPING_HAND, Talent.TEACHER, Talent.BOTTLES),
+    TORCH_QUIVER(Upgrade.TORCH_QUIVER, null, List.of(Trade.LAMPLIGHTER), Talent.DEEP_CAVES, Talent.FLARE, Talent.PROSPECTOR, Talent.LAVA_LID, Talent.SPEAKS_UP, Talent.HELPING_HAND, Talent.OWN_TORCHES),
+    LANTERN_HOOK(Upgrade.LANTERN_HOOK, null, List.of(Trade.LAMPLIGHTER), Talent.LONG_CHAIN, Talent.TALL_POSTS, Talent.CANDLES, Talent.FLOWER_BEDS, Talent.TEACHER, Talent.HELPING_HAND, Talent.SEARCHLIGHT),
+    BUNG_BAG(Upgrade.BUNG_BAG, Upgrade.SEALS, List.of(Trade.MOPPER), Talent.WIDE_PLUGS, Talent.BIG_SPONGE, Talent.AIR_LINE, Talent.DOORMAN, Talent.SPEAKS_UP, Talent.TEACHER, Talent.STEAM_DRY),
+    CANAL_RAKE(Upgrade.CANAL_RAKE, Upgrade.SEALS, List.of(Trade.MOPPER), Talent.DEEP_RAKE, Talent.ICE_SAW, Talent.DOLPHINS, Talent.MUDLARK, Talent.TEACHER, Talent.HELPING_HAND, Talent.ICE_ROADS),
+    PATINA_FLASK(Upgrade.PATINA_FLASK, null, List.of(Trade.POLISHER), Talent.DRIP, Talent.LONG_BRUSH, Talent.MOSS, Talent.PATCHWORK, Talent.TEACHER, Talent.SPEAKS_UP, Talent.ONE_STROKE),
+    MASONS_TROWEL(Upgrade.MASONS_TROWEL, null, List.of(Trade.POLISHER), Talent.SCRAPINGS, Talent.LONG_BRUSH, Talent.FILLS_GAPS, Talent.MENDS_ANVILS, Talent.TEACHER, Talent.HELPING_HAND, Talent.ONE_STROKE),
+    POCKET_ANVIL(Upgrade.POCKET_ANVIL, null, List.of(Trade.QUARTERMASTER), Talent.QUICK_HAMMER, Talent.DENTS, Talent.YOUR_GEAR, Talent.NUGGETS, Talent.HELPING_HAND, Talent.TEACHER, Talent.NEW_FOR_OLD),
+    SCRAP_HAMMER(Upgrade.SCRAP_HAMMER, null, List.of(Trade.QUARTERMASTER), Talent.EVERY_SCREW, Talent.HANDLES, Talent.SAVES_BOOKS, Talent.CREW_FIRST, Talent.TEACHER, Talent.SPEAKS_UP, Talent.TWO_INTO_ONE),
     // deliver and serve
     CATCHERS_MITT(Upgrade.CATCHERS_MITT, null, List.of(Trade.HAULER, Trade.POSTIE, Trade.DECKHAND), Talent.SPRING_STEP, Talent.HIGH_BALL, Talent.LONG_THROW, Talent.IN_STRIDE, Talent.TEACHER, Talent.GOOD_RHYTHM, Talent.FIELD_CATCH),
     SORTING_SATCHEL(Upgrade.SORTING_SATCHEL, null, List.of(Trade.HAULER, Trade.POSTIE, Trade.DECKHAND), Talent.DEEP_POCKETS, Talent.LIGHT_WAY_BACK, Talent.TWO_STOPS, Talent.SHORT_WAY, Talent.TEACHER, Talent.TIDY, Talent.PUTS_RIGHT),
@@ -45,7 +58,7 @@ public enum Specialty {
     // medics and tide watchers
     DOCTORS_BAG(Upgrade.DOCTORS_BAG, null, List.of(Trade.MEDIC), Talent.ON_THE_DOUBLE, Talent.DEEP_POCKETS, Talent.GAUZE, Talent.ANTIDOTE, Talent.HELPING_HAND, Talent.WATCHFUL, Talent.SMELLING_SALTS),
     HOT_WATER_BOTTLE(Upgrade.HOT_WATER_BOTTLE, null, List.of(Trade.MEDIC), Talent.HOT_COCOA, Talent.WARM_GEARS, Talent.WARM_ROOM, Talent.DEEP_REST, Talent.TEACHER, Talent.HELPING_HAND, Talent.GOLDEN_GLOW),
-    FLASK_SLING(Upgrade.FLASK_SLING, null, List.of(Trade.MEDIC), Talent.BITTER_PILL, Talent.SWEET_AFTERTASTE, Talent.LONG_THROW, Talent.HALF_FLASKS, Talent.TEACHER, Talent.WATCHFUL, Talent.BATTLE_BREW),
+    FLASK_SLING(Upgrade.FLASK_SLING, null, List.of(Trade.MEDIC), Talent.BITTER_PILL, Talent.SWEET_AFTERTASTE, Talent.STRONG_ARM, Talent.HALF_FLASKS, Talent.TEACHER, Talent.WATCHFUL, Talent.BATTLE_BREW),
     DIVING_BELL(Upgrade.DIVING_BELL, Upgrade.SEALS, List.of(Trade.TIDE_WATCHER), Talent.BUBBLE_CURTAIN, Talent.GOOD_FINS, Talent.BIG_BELL, Talent.SPARE_AIR, Talent.TEACHER, Talent.WATCHFUL, Talent.CLEAR_WATER),
     LIFE_RING(Upgrade.LIFE_RING, Upgrade.SEALS, List.of(Trade.TIDE_WATCHER, Trade.DECKHAND), Talent.SOFT_LANDING, Talent.FISH_IT_OUT, Talent.LONG_LINE, Talent.WARM_TOWEL, Talent.TEACHER, Talent.HELPING_HAND, Talent.EVERY_SOUL),
     // transport

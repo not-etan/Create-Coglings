@@ -9,6 +9,7 @@ import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
 import net.coglings.ModRegistry;
 import net.coglings.Specialty;
+import net.coglings.Talent;
 import net.coglings.card.PointMode;
 import net.coglings.card.Trade;
 import net.coglings.card.WorkCard;
@@ -60,6 +61,10 @@ public class MaintainJob extends WorkJob {
     private final Smithy smithy;
     private final Garden garden;
     private final Polish polish;
+    private final Hook hook;
+    private final Rescue rescue;
+    private final PumpHose hose;
+    private final Rivets rivets;
     /** Hull blocks that were cracked when last seen, so that it knows what belongs into a hole. */
     private final Map<BlockPos, Hull> hull = new HashMap<>();
     /** Things that no marked inventory had, and until when it doesn't ask again. */
@@ -96,6 +101,10 @@ public class MaintainJob extends WorkJob {
         smithy = new Smithy(c, this, card);
         garden = new Garden(c, this, card);
         polish = new Polish(c, this, card);
+        hook = new Hook(c);
+        rescue = new Rescue(c, this, card, hook);
+        hose = rebuild.hose = new PumpHose(c, this, card);
+        rivets = new Rivets(c, this, card);
         rebuild.keeps = s -> lamps.needs(s) || sponges.needs(s);
     }
 
@@ -112,6 +121,9 @@ public class MaintainJob extends WorkJob {
         smithy.interrupt();
         garden.interrupt();
         polish.interrupt();
+        rescue.interrupt();
+        hose.interrupt();
+        rivets.interrupt();
     }
 
     /** A player holds something worn out to a quartermaster. */
@@ -134,7 +146,18 @@ public class MaintainJob extends WorkJob {
         task = null;
         store = null;
         swing = given = chase = hold = 0;
+        rope = 0;
+        second = null;
     }
+
+    /** With a Rescue Hook: from how far it tries to get a line to a mate that it can't walk to, or 0. */
+    private double rope;
+    /** With both keys: the other one that is wound. */
+    @Nullable private Cogling second;
+    /** Mates far away that have run down, and when it asks again. */
+    private List<Cogling> calls = List.of();
+    private long callsAt;
+    private static final double ANSWERS = 48, KEY = 5, BESIDE = 3;
 
     private static int gift() { return CoglingsConfig.gift(); }
 
@@ -188,6 +211,13 @@ public class MaintainJob extends WorkJob {
             if (task != null) drop();
             return breath.hurry(level);
         }
+        if (only == Trade.FIREFIGHTER) {
+            CoglingStatus s = rescue.tick(level); // people first
+            if (s != null) return s;
+        } else if (hook.isBusy()) {
+            CoglingStatus s = hook.tick(level);
+            if (s != null) return s;
+        }
         if (task != null && !isStillNeeded(level, task)) drop();
         if (task == null) {
             if (look-- <= 0) {
@@ -196,7 +226,11 @@ public class MaintainJob extends WorkJob {
                 if (task != null) rebuild.interrupt();
             }
             if (task == null) {
-                CoglingStatus s = rebuild.tick();
+                CoglingStatus s = only == null ? rivets.tick(level) : null;
+                if (s != null) return s;
+                s = rebuild.tick();
+                if (s != null) return s;
+                s = c.is(Specialty.PUMP_HOSE) ? hose.idle(level) : null;
                 if (s != null) return s;
                 if (Ring.fish(c)) return CoglingStatus.WORKING;
                 s = does(Trade.TIDE_WATCHER) ? breath.prepare(level) : null;
@@ -214,11 +248,13 @@ public class MaintainJob extends WorkJob {
         }
         if (task.need != Items.AIR && !holds(task.need)) return fetch();
         BlockPos at = task.mate != null ? Ships.blockAt(task.mate) : task.at;
-        if (task.kind == Kind.TOP && hold < HOLD && c.distanceToSqr(task.mate) < NEAR * NEAR) {
+        boolean keys = task.kind == Kind.TOP && c.knows(Talent.LONG_KEY), afar = task.kind == Kind.REPAIR && rivets.hits(task.mate) || keys && c.distanceTo(task.mate) < KEY && c.hasLineOfSight(task.mate);
+        if (rope > 0) return pull(level, at);
+        if (task.kind == Kind.TOP && !keys && hold < HOLD && c.distanceToSqr(task.mate) < NEAR * NEAR) {
             hold++;
             task.mate.holdStill();
         }
-        if (task.mate == null || task.mate != c && c.distanceToSqr(task.mate) > 1.7 * 1.7) switch (c.travel().upTo(at)) {
+        if (!afar && (task.mate == null || task.mate != c && c.distanceToSqr(task.mate) > 1.7 * 1.7)) switch (c.travel().upTo(at)) {
             case MOVING -> {
                 if (task.kind == Kind.TOP && ++chase > CHASE) {
                     missed.put(task.mate.getUUID(), level.getGameTime() + CHASE);
@@ -227,6 +263,11 @@ public class MaintainJob extends WorkJob {
                 return CoglingStatus.WALKING;
             }
             case FAILED -> {
+                if (c.is(Specialty.RESCUE_HOOK) && (task.kind == Kind.WIND || task.kind == Kind.TOP)) {
+                    c.travel().forgive(at);
+                    rope = hook.reach();
+                    return CoglingStatus.WALKING;
+                }
                 if (task.kind == Kind.TOP) missed.put(task.mate.getUUID(), level.getGameTime() + CHASE);
                 drop();
                 return CoglingStatus.UNREACHABLE;
@@ -239,23 +280,25 @@ public class MaintainJob extends WorkJob {
         if (swing % 10 == 5) c.swing(at);
         switch (task.kind) {
             case WIND -> {
-                int turn = gift() / TURNS;
+                int turn = gift() / TURNS * twists();
                 c.pass(turn); // music saves none of a gift, or two mechanics could wind each other for ever
                 given += turn;
                 task.mate.turnKey();
-                if (swing >= TURNS) finished();
+                if (swing >= TURNS / twists()) finished();
             }
             case TOP -> { // from half to full in the same time as above
-                int turn = Math.min(Math.min(c.packs().spare(), task.mate.maxTension() - task.mate.tension()), Math.max(1, task.mate.maxTension() / (2 * TURNS)));
+                int turn = Math.min(Math.min(c.packs().spare(), task.mate.maxTension() - task.mate.tension()), Math.max(1, twists() * task.mate.maxTension() / (2 * TURNS)));
                 c.packs().setCharge(c.packs().charge() - turn);
                 task.mate.rewind(turn);
                 task.mate.turnKey();
+                if (c.knows(Talent.TWO_KEYS)) both(level);
                 if (task.mate.tension() >= task.mate.maxTension() || c.packs().spare() <= 0) finished();
             }
             case REPAIR -> {
                 if (swing < BLOW) break;
                 use(task.need);
-                task.mate.patch(CoglingsConfig.REPAIR.get().floatValue());
+                if (c.is(Specialty.RIVET_GUN)) rivets.patch(task.mate, CoglingsConfig.REPAIR.get().floatValue(), new ItemStack(task.need), mates(level, ship()));
+                else task.mate.patch(CoglingsConfig.REPAIR.get().floatValue());
                 finished();
             }
             case MEND -> {
@@ -277,6 +320,43 @@ public class MaintainJob extends WorkJob {
             }
         }
         return CoglingStatus.WORKING;
+    }
+
+    private int twists() { return c.knows(Talent.QUICK_KEY) ? 3 : 1; }
+
+    /** Whoever stands beside the one it winds gets the other key. */
+    private void both(ServerLevel level) {
+        if (second != null && (!second.isAlive() || second.tension() >= second.maxTension() || second.distanceTo(task.mate) > BESIDE)) second = null;
+        if (second == null && swing % 5 == 1) for (Cogling m : level.getEntitiesOfClass(Cogling.class, task.mate.getBoundingBox().inflate(BESIDE), m -> m != c && m != task.mate && isOurs(m) && (m.needsKey() || m.wantsTopUp(0.9)))) if (second == null || m.tension() < second.tension()) second = m;
+        if (second == null) return;
+        int turn = Math.min(Math.min(c.packs().spare(), second.maxTension() - second.tension()), Math.max(1, twists() * second.maxTension() / (2 * TURNS)));
+        c.packs().setCharge(c.packs().charge() - turn);
+        second.rewind(turn);
+        second.turnKey();
+        if (!c.knows(Talent.LONG_KEY)) second.holdStill();
+        if (c.knows(Talent.GOOD_START)) second.pace().spurt(GOOD);
+    }
+    private static final int GOOD = 400;
+
+    /** To a mate in a pit or on a ledge there is no way. It goes as near as it can, and throws a line. */
+    private CoglingStatus pull(ServerLevel level, BlockPos at) {
+        Cogling m = task.mate;
+        if (hook.throwTo(m)) {
+            rope = 0;
+            swing = 0;
+            return CoglingStatus.WORKING;
+        }
+        switch (c.travel().near(at, rope)) {
+            case MOVING -> { return CoglingStatus.WALKING; }
+            case FAILED -> rope = 0;
+            case ARRIVED -> {
+                rope -= 2;
+                if (rope >= 2) return CoglingStatus.WALKING; // closer, it may see better from there
+            }
+        }
+        missed.put(m.getUUID(), level.getGameTime() + WITHOUT);
+        drop();
+        return CoglingStatus.UNREACHABLE;
     }
 
     /** After a call from afar it goes back to where its own mates are. One with a seat of its own goes there instead. */
@@ -325,13 +405,13 @@ public class MaintainJob extends WorkJob {
         boolean pack = c.packs().spare() >= Math.min(gift(), c.packs().chargeLimit() / 8) && c.packs().spare() > 0;
         for (Cogling mate : mates) {
             boolean key = mate != c && mate.needsKey();
-            if (pack && mate != c && (key || mate.wantsTopUp()) && !missed.containsKey(mate.getUUID())) {
+            if (pack && mate != c && (key || mate.wantsTopUp(c.is(Specialty.FIELD_WINDER) ? 0.75 : 0)) && !missed.containsKey(mate.getUUID())) {
                 Task t = new Task(Kind.TOP, Ships.blockAt(mate).immutable(), mate, Items.AIR);
                 double cost = cost(t, key || net.coglings.route.Yards.isExpected(mate) ? 2500 : 3000 + 1000.0 * mate.tension() / mate.maxTension()); // whoever has least left comes first
                 if (cost < least && possible(t)) { best = t; least = cost; }
                 continue;
             }
-            boolean down = key && c.tension() > gift() + c.maxTension() / 4;
+            boolean down = key && c.tension() > gift() + c.maxTension() / 4 && !missed.containsKey(mate.getUUID());
             if (!down && mate.getHealth() > mate.getMaxHealth() - Math.min(CoglingsConfig.REPAIR.get(), mate.getMaxHealth() / 2)) continue;
             Task t = new Task(down ? Kind.WIND : Kind.REPAIR, Ships.blockAt(mate).immutable(), mate, down ? Items.AIR : AllItems.ANDESITE_ALLOY.get());
             double cost = cost(t, down ? 2500 : 6000);
@@ -356,11 +436,19 @@ public class MaintainJob extends WorkJob {
     private List<Cogling> mates(ServerLevel level, @Nullable UUID ship) {
         if (ship != null) return List.copyOf(level.getEntities(ModRegistry.COGLING.get(), m -> isOurs(m) && ship.equals(Ships.under(m))));
         java.util.Set<Cogling> l = new java.util.LinkedHashSet<>();
-        for (WorkPoint p : work) l.addAll(level.getEntitiesOfClass(Cogling.class, new AABB(p.pos()).inflate(card.radius(), 3, card.radius()), this::isOurs));
+        for (WorkPoint p : work) l.addAll(level.getEntitiesOfClass(Cogling.class, new AABB(p.pos()).inflate(card.radius(), c.is(Specialty.RESCUE_HOOK) ? 12 : 3, card.radius()), this::isOurs));
+        if (c.knows(Talent.ON_CALL)) {
+            if (level.getGameTime() >= callsAt) {
+                callsAt = level.getGameTime() + 100;
+                calls = level.getEntitiesOfClass(Cogling.class, c.getBoundingBox().inflate(ANSWERS, 24, ANSWERS), m -> isOurs(m) && m != c && m.needsKey());
+            }
+            for (Cogling m : calls) if (isOurs(m) && m.needsKey()) l.add(m);
+        }
         return List.copyOf(l);
     }
 
     private void finished() {
+        if (c.knows(Talent.GOOD_START) && task.mate != null && (task.kind == Kind.WIND || task.kind == Kind.TOP)) task.mate.pace().spurt(GOOD);
         c.service().add(net.coglings.card.Job.MAINTAIN, 1);
         finish();
     }

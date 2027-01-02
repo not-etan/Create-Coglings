@@ -1239,7 +1239,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** Whose key it turns, in a winding line; available on both sides. */
     @Nullable public Cogling getAhead() { return entityData.get(AHEAD) != 0 && level().getEntity(entityData.get(AHEAD)) instanceof Cogling c ? c : null; }
     /** Worth a visit from a mechanic with a Winding Pack: still at work, but a good part of its spring is gone, and it isn't on its way to a dock. */
-    public boolean wantsTopUp() { return tension > 0 && !paused && !calledOff && hasJob() && !isAtDock() && tension <= maxTension() * Math.clamp(CoglingsConfig.LOW_TENSION.get() + 0.2, 0.5, 0.9); }
+    public boolean wantsTopUp() { return wantsTopUp(0); }
+    /** @param least of a full spring, for those who come sooner */
+    public boolean wantsTopUp(double least) { return tension > 0 && !paused && !calledOff && hasJob() && !isAtDock() && tension <= maxTension() * Math.max(least, Math.clamp(CoglingsConfig.LOW_TENSION.get() + 0.2, 0.5, 0.9)); }
     public boolean isAtDock() { return dockVisit.isBusy(); }
     private int held;
     /** Someone is right behind it with a hand on its key: it stops walking for a moment. */
@@ -1251,6 +1253,17 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         say(Noise.WIND);
     }
     public void rewind(int amount) { setTension(tension + amount); }
+    private int soaked;
+    /** Wet all over: nothing burns it for so long. */
+    public void soak(int ticks) {
+        clearFire();
+        soaked = tickCount + ticks;
+    }
+    /** An extra plate on top: it takes the next few blows instead of the Cogling itself. */
+    public void overplate(float amount) {
+        fit(Attributes.MAX_ABSORPTION, amount);
+        setAbsorptionAmount(amount);
+    }
     public void patch(float amount) {
         heal(amount);
         playSound(SoundEvents.IRON_GOLEM_REPAIR, 0.6F, 1.5F);
@@ -2486,7 +2499,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     @Override
     public boolean isInvulnerableTo(DamageSource s) {
-        return super.isInvulnerableTo(s) || (isTuckedIn() || lost) && !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || s.is(HARMLESS) || !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && job instanceof net.coglings.entity.job.GuardJob g && g.moves().isCharging() && knows(Talent.HARD_HEAD) || s.getEntity() instanceof Player p && !obeys(p);
+        return super.isInvulnerableTo(s) || tickCount < soaked && s.is(net.minecraft.tags.DamageTypeTags.IS_FIRE) || (isTuckedIn() || lost) && !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || s.is(HARMLESS) || !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && job instanceof net.coglings.entity.job.GuardJob g && g.moves().isCharging() && knows(Talent.HARD_HEAD) || s.getEntity() instanceof Player p && !obeys(p);
     }
 
     /** On a chain it swings right through the edge of each wheel on the way, which must not choke it. */

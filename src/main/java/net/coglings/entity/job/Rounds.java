@@ -6,6 +6,7 @@ import net.coglings.card.PointMode;
 import net.coglings.card.WorkCard;
 import net.coglings.card.WorkPoint;
 import net.coglings.entity.Cogling;
+import net.coglings.machine.Touch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -65,7 +66,7 @@ abstract class Rounds {
 
     /** As if a player had placed it, so land claims have their say. */
     static boolean put(Cogling c, ServerLevel level, BlockPos p, BlockState s) {
-        if (!level.mayInteract(c.hands(), p)) return false;
+        if (!Touch.allowed(level, p, Direction.UP, c.hands())) return false; // not every claim mod listens to what is placed
         BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, p);
         if (!level.setBlock(p, s, Block.UPDATE_ALL)) return false;
         if (!EventHooks.onBlockPlace(c.hands(), before, Direction.UP)) return true;

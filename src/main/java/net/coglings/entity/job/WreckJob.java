@@ -4,8 +4,10 @@ import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.content.schematics.SchematicPrinter;
 import com.simibubi.create.foundation.utility.BlockHelper;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.NavigableMap;
 import java.util.TreeMap;
 import javax.annotation.Nullable;
@@ -15,7 +17,9 @@ import net.coglings.dock.WindingDockBlockEntity;
 import net.coglings.entity.Claims;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
+import net.coglings.machine.Touch;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -24,6 +28,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -39,7 +44,7 @@ import net.neoforged.neoforge.items.IItemHandler;
  * It only touches a block that is the same as in the Schematic, and never one of its chests or a Winding Dock. The blocks come off whole, as with Silk Touch.
  */
 final class WreckJob extends WorkJob {
-    private static final int MOST = 32_000, LOOK_EVERY = 40, PAUSE = 2, MANY = 64;
+    private static final int MOST = 32_000, LOOK_EVERY = 40, PAUSE = 2, MANY = 64, REFUSED = 3, NOT_OURS = 12_000;
     private record Site(BlockPos at, Block block) {}
 
     private final Supply supply;
@@ -51,6 +56,9 @@ final class WreckJob extends WorkJob {
     private boolean broken, delivers, told;
     private long tooHigh;
     @Nullable private Site now;
+    /** Chunks where a land claim said no a few times, and until when it asks no more there. Or it would hammer at every single block of them, over and over. */
+    private final Map<Long, Long> closed = new HashMap<>();
+    private final Map<Long, Integer> refusals = new HashMap<>();
 
     WreckJob(Cogling c, WorkCard card) {
         super(c, card);
@@ -120,6 +128,7 @@ final class WreckJob extends WorkJob {
     /** The highest layer with something in it that can be got at. What is gone already is crossed off on the way. */
     @Nullable
     private Site choose(ServerLevel level) {
+        closed.values().removeIf(t -> t < level.getGameTime());
         for (NavigableMap<Integer, List<Site>> layers : List.of(loose, solid)) for (Iterator<List<Site>> it = layers.descendingMap().values().iterator(); it.hasNext(); ) {
             List<Site> layer = it.next();
             Site best = null;
@@ -133,7 +142,7 @@ final class WreckJob extends WorkJob {
                     continue;
                 }
                 double d = s.at.distToCenterSqr(c.position()) + (s.at.equals(c.blockPosition().below()) ? 1000 : 0); // not the one it stands on, if there is another
-                if (d >= least || !usable(s.at) || !Claims.isFree(level, s.at, c.getUUID()) || !level.mayInteract(c.hands(), s.at)) continue;
+                if (d >= least || closed.containsKey(ChunkPos.asLong(s.at)) || !usable(s.at) || !Claims.isFree(level, s.at, c.getUUID()) || !level.mayInteract(c.hands(), s.at)) continue;
                 least = d;
                 best = s;
             }
@@ -212,6 +221,10 @@ final class WreckJob extends WorkJob {
         }
         if (hands < Mth.clamp((int) (8 + state.getDestroySpeed(level, p) * 4), 8, 100)) return CoglingStatus.WORKING;
         hands = 0;
+        if (level.getBlockEntity(p) != null && !Touch.allowed(level, p, Direction.UP, c.hands())) { // what is in there is not for us, either
+            refused(level, p);
+            return next();
+        }
         if (empties(level, p)) { // what is in it goes first
             delivers = true;
             drop();
@@ -271,14 +284,23 @@ final class WreckJob extends WorkJob {
         return true;
     }
 
+    private void refused(ServerLevel level, BlockPos p) {
+        c.travel().avoid(p);
+        long chunk = ChunkPos.asLong(p);
+        if (refusals.merge(chunk, 1, Integer::sum) < REFUSED) return;
+        refusals.remove(chunk);
+        closed.put(chunk, level.getGameTime() + NOT_OURS);
+    }
+
     private void take(ServerLevel level, BlockPos p, BlockState state) {
         ItemStack tool = tool(level);
         List<ItemStack> got = new ArrayList<>();
         BlockHelper.destroyBlockAs(level, p, c.hands(), tool, 1F, got::add);
         if (level.getBlockState(p) == state) { // a protection mod said no
-            c.travel().avoid(p);
+            refused(level, p);
             return;
         }
+        refusals.remove(ChunkPos.asLong(p));
         // what was still in it, or hung on it, has dropped by now
         for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, new AABB(p).inflate(1.2), e -> e.isAlive() && e.tickCount == 0)) {
             got.add(e.getItem().copy());

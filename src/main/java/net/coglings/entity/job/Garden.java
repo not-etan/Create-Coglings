@@ -15,7 +15,9 @@ import net.coglings.card.WorkCard;
 import net.coglings.entity.Claims;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
+import net.coglings.machine.Touch;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -241,6 +243,7 @@ final class Garden extends Rounds {
                 return true;
             }
             case FEED -> {
+                if (!Touch.allowed(level, p, Direction.UP, c.hands())) return false;
                 ItemStack one = new ItemStack(now.with);
                 BlockState fuller = ComposterBlock.insertItem(c, s, level, one, p);
                 if (!one.isEmpty()) return false;
@@ -249,6 +252,7 @@ final class Garden extends Rounds {
                 return true;
             }
             default -> {
+                if (!Touch.allowed(level, p, Direction.UP, c.hands())) return false;
                 level.setBlock(p, s.setValue(ComposterBlock.LEVEL, 0), Block.UPDATE_ALL);
                 level.playSound(null, p, SoundEvents.COMPOSTER_EMPTY, SoundSource.BLOCKS, 1, 1);
                 ItemStack over = c.pickUp(new ItemStack(Items.BONE_MEAL));

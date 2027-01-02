@@ -144,6 +144,22 @@ public final class Serving {
 
     boolean holds() { return c.isCarrying() && (to != null || back); }
 
+    /** Somebody still waits for what they ordered, or for what its basket is to bring. */
+    boolean isAwaited() { return tickets.stream().anyMatch(t -> !t.wants.isEmpty() && guest(t) != null); }
+
+    /** While it fills its spare time with something else: somebody waits, has just sat down, or gets hungry at work. */
+    boolean isCalled() {
+        if (!isOn()) return false;
+        basket.look();
+        if (isAwaited()) return true;
+        long now = c.level().getGameTime();
+        for (Player p : c.level().players()) if (isGuest(p)) {
+            if (now - seen.getOrDefault(p.getUUID(), now - AGAIN - 1) > AGAIN) return true;
+            seen.put(p.getUUID(), now); // it has said hello
+        }
+        return false;
+    }
+
     void interrupt() {
         more = false;
         if (!c.isCarrying()) to = null;
@@ -185,7 +201,7 @@ public final class Serving {
             List<BigItemStack> ready = t.wants.stream().filter(w -> free(stock, t, w) > 0).toList();
             if (!ready.isEmpty()) return collect(t, ready, stock);
         }
-        basket.look(stock);
+        basket.look();
         if (clears() instanceof CoglingStatus clearing) return clearing;
         long now = c.level().getGameTime();
         for (Player p : c.level().players()) if (isGuest(p)) {

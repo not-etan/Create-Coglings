@@ -136,7 +136,25 @@ public class MaintainJob extends WorkJob {
         return only == Trade.MEDIC && c.is(Specialty.DOCTORS_BAG) ? care.along(p, calm) : null;
     }
 
+    /** Looks after its mates, and not after one thing only. */
+    public boolean isMechanic() { return only == null; }
+
     private boolean does(Trade t) { return only == null || only == t; }
+
+    private static final int LISTEN_EVERY = 4;
+    private int listen;
+
+    /** Somebody is hurt or short of air, something burns, or a mate has whistled for it. Everything else can wait for its next look. */
+    @Override
+    public boolean calls() {
+        if (super.calls()) return true;
+        if (work.isEmpty()) return false;
+        ServerLevel level = (ServerLevel) c.level();
+        if (does(Trade.TIDE_WATCHER) && breath.calls(level)) return true;
+        if (listen-- > 0) return false; // asked every five ticks
+        listen = LISTEN_EVERY - 1;
+        return only == Trade.MEDIC && care.calls(level) || does(Trade.FIREFIGHTER) && rebuild.burns(level) || only == null && caller != null && caller.isAlive() && level.getGameTime() < callUntil;
+    }
 
     private void drop() {
         if (task != null) {

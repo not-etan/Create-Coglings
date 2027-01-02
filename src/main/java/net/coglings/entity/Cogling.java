@@ -196,6 +196,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private final Railway railway = new Railway(this);
     private final PocketJukebox jukebox = new PocketJukebox(this);
     private final Whistle whistle = new Whistle(this);
+    Whistle whistle() { return whistle; }
     private final Chatter chatter = new Chatter(this);
     private final Swim swim = new Swim(this);
     private final Party party = new Party(this);
@@ -546,7 +547,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private boolean spareTime;
     /** For how long there has been nothing to do on the first card, or how long it has been at the second. */
     private int shift;
-    private static final int BORED = 100, SHIFT = 600, FINISH = 200;
+    private static final int BORED = 100, SHIFT = 600, FINISH = 200, DEAF = 200;
+    /** Called back to its first job, and there was nothing it could do there: then it doesn't listen for a while. */
+    private boolean called;
+    private int deaf;
 
     public boolean isInSpareTime() { return spareTime; }
 
@@ -565,21 +569,33 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             } catch (RuntimeException | LinkageError e) {
                 fumble(e);
             }
+            if (!hasNothing(s) && s != CoglingStatus.WALKING) called = false;
             if (!hasNothing(s) || !has(Upgrade.ROSTER)) shift = 0;
             else if (shift >= BORED && job.mayLeave() && job.isAtRest() && !ride.isPut() && CoglingsConfig.allows(PunchCardItem.read(other).job()) && !sharesTank()) changeShift();
             return;
         }
         boolean calls = false;
+        if (deaf > 0) deaf--;
         if (tickCount % 5 == 0) try {
             otherJob.observe();
             calls = otherJob.calls();
         } catch (RuntimeException | LinkageError e) {
             fumble(e);
         }
+        if (deaf > 0) calls = false;
         if ((calls || lentOver) && shift < SHIFT) shift = SHIFT;
+        called |= calls;
+        boolean rushes = calls && otherJob instanceof net.coglings.entity.job.MaintainJob; // what it has in its arms is kept for it
         if (shift < SHIFT && has(Upgrade.ROSTER) || !job.isAtRest() || sharesTank()) return;
-        if (!isCarrying() || hasNothing(s) || shift >= SHIFT + FINISH) changeShift(); // what it has in its arms is brought away first, if that is possible
+        if (!isCarrying() || hasNothing(s) || rushes || shift >= SHIFT + FINISH) changeShift(); // what it has in its arms is brought away first, if that is possible
     }
+
+    /** Whether that is what it works on, or its first job while it only fills its spare time with another: then it still takes orders, and comes when it is called. */
+    public boolean keeps(net.coglings.entity.job.WorkJob j) { return j == job || j == otherJob && spareTime && !offDuty && has(Upgrade.ROSTER); }
+
+    /** Its first job, if that is of this kind, or what it works on. */
+    @Nullable
+    private <T extends WorkJob> T onCall(Class<T> kind) { return kind.isInstance(job) ? kind.cast(job) : kind.isInstance(otherJob) && keeps(otherJob) ? kind.cast(otherJob) : null; }
 
     private static boolean hasNothing(CoglingStatus s) {
         return switch (s) { case NOTHING, RESTING, BLOCKED, UNREACHABLE, WATCHING, STANDBY, STUCK, GONE, UNFIT, AWAY, ADRIFT, FORBIDDEN, DRY, NO_ROD -> true; default -> false; };
@@ -636,6 +652,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     private void changeShift() {
+        if (!spareTime) {
+            deaf = called && !(job instanceof net.coglings.entity.job.GuardJob) ? DEAF : 0;
+            called = false;
+        }
         halt();
         swapCards();
         tellCard(false); // where there was no way a moment ago there is none now
@@ -1047,11 +1067,11 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public boolean canBeIn(BlockPos p) { return Travel.canStand(level(), p) || swims() && level().isLoaded(p) && level().getFluidState(p).is(net.minecraft.tags.FluidTags.WATER) && level().getBlockState(p).getCollisionShape(level(), p).isEmpty(); }
 
     /** A guard fit for a fight, by the card it works on. */
-    boolean fights() { return job instanceof net.coglings.entity.job.GuardJob && has(Upgrade.PLATING) && isWorking(); }
+    boolean fights() { return onCall(net.coglings.entity.job.GuardJob.class) != null && has(Upgrade.PLATING) && (isWorking() || party.isIn() && !paused && tension > 0); }
     /** Another one's whistle: this is the foe. */
-    void help(LivingEntity foe) { if (job instanceof net.coglings.entity.job.GuardJob g) g.help(foe); }
+    void help(LivingEntity foe) { if (onCall(net.coglings.entity.job.GuardJob.class) instanceof net.coglings.entity.job.GuardJob g) g.help(foe); }
     /** Its work, if that is looking after the others. */
-    @Nullable net.coglings.entity.job.MaintainJob isBusyMending() { return job instanceof net.coglings.entity.job.MaintainJob m && isWorking() ? m : null; }
+    @Nullable net.coglings.entity.job.MaintainJob isBusyMending() { return isWorking() && onCall(net.coglings.entity.job.MaintainJob.class) instanceof net.coglings.entity.job.MaintainJob m && m.isMechanic() ? m : null; }
     public Travel travel() { return travel; }
     public Aboard aboard() { return aboard; }
     public Post post() { return post; }
@@ -1843,6 +1863,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     private Radio radio(Upgrade u) { return u == Upgrade.ANTENNA ? antenna : throttle; }
+    /** Under what its channel is saved. */
+    static String channelOf(Upgrade u) { return u == Upgrade.ANTENNA ? "Channel" : "Valve"; }
 
     private ItemStack asItem(Upgrade u, Training old) {
         ItemStack s = Mastery.asItem(u, old.loosened());
@@ -2622,8 +2644,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (ownerSeen != 0) t.putLong("OwnerSeen", ownerSeen);
         if (whirling > 0) t.putInt("Whirling", whirling);
         if (upgrades() != 0) t.put("Upgrades", Upgrade.save(upgrades()));
-        if (antenna.channel() != null) net.coglings.Channel.CODEC.encodeStart(registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), antenna.channel()).ifSuccess(x -> t.put("Channel", x));
-        if (throttle.channel() != null) net.coglings.Channel.CODEC.encodeStart(registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), throttle.channel()).ifSuccess(x -> t.put("Valve", x));
+        if (antenna.channel() != null) net.coglings.Channel.CODEC.encodeStart(registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), antenna.channel()).ifSuccess(x -> t.put(channelOf(Upgrade.ANTENNA), x));
+        if (throttle.channel() != null) net.coglings.Channel.CODEC.encodeStart(registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), throttle.channel()).ifSuccess(x -> t.put(channelOf(Upgrade.THROTTLE), x));
         toolbox.save(t);
         if (!belt.lights().isEmpty()) t.put("Lights", belt.lights().save(registryAccess()));
         if (tether.home() != null) t.put("Home", tether.home().save());
@@ -2644,8 +2666,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         scaffolds.clear();
         for (long l : t.getLongArray("Scaffolds")) scaffolds.add(BlockPos.of(l));
         setTraining(Training.load(t));
-        antenna.tune(t.contains("Channel") ? net.coglings.Channel.CODEC.parse(registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), t.get("Channel")).result().orElse(null) : null);
-        throttle.tune(t.contains("Valve") ? net.coglings.Channel.CODEC.parse(registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), t.get("Valve")).result().orElse(null) : null);
+        antenna.tune(t.contains(channelOf(Upgrade.ANTENNA)) ? net.coglings.Channel.CODEC.parse(registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), t.get(channelOf(Upgrade.ANTENNA))).result().orElse(null) : null);
+        throttle.tune(t.contains(channelOf(Upgrade.THROTTLE)) ? net.coglings.Channel.CODEC.parse(registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), t.get(channelOf(Upgrade.THROTTLE))).result().orElse(null) : null);
         toolbox.load(t);
         setUpgrades(Upgrade.load(t));
         belt.set(ItemStack.parseOptional(registryAccess(), t.getCompound("Lights")));

@@ -206,6 +206,9 @@ public final class Party {
         alarmed = c.tension() > 0 && !c.isPaused() && c.workJob() instanceof GuardJob g && g.watchOver(p, mates);
     }
 
+    /** Both came along with the same player. */
+    boolean isWith(Cogling o) { return leader != null && leader.equals(o.party().leader); }
+
     /** Two at a door at once would wedge each other in it for good, so they slip past each other. Once they stand, they make room. */
     boolean isHurryingWith(Cogling o) { return leader != null && leader.equals(o.party().leader) && (c.status() == CoglingStatus.WALKING || o.status() == CoglingStatus.WALKING); }
 

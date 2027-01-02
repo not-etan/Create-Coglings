@@ -181,6 +181,9 @@ final class Rebuild {
 
     // ------------------------------------------------------------------------------------------------ what to do
 
+    /** While it fills its spare time with something else: something burns that it could put out. */
+    boolean burns(ServerLevel level) { return CoglingsConfig.DOUSE.get() && fire(level, places()) != null; }
+
     private void choose(ServerLevel level) {
         List<AABB> places = places();
         Trade only = card.trade() != null && card.trade().isSpecialist() ? card.trade() : null;
@@ -223,7 +226,7 @@ final class Rebuild {
                 shared = true;
                 continue;
             }
-            double cost = 100 * p.getY() + Math.sqrt(p.distToCenterSqr(c.travel().seenFrom(p))) + (SchematicPrinter.shouldDeferBlock(l.state()) ? 100_000 : 0);
+            double cost = 100 * p.getY() - (isCarried(l) ? AT_HAND : 0) + Math.sqrt(p.distToCenterSqr(c.travel().seenFrom(p))) + (SchematicPrinter.shouldDeferBlock(l.state()) ? 100_000 : 0);
             if (cost >= least || !job.usable(p) || !fits(level, l, false)) continue;
             Item no = lacking(l, there);
             Lost simple = no == null ? null : l.simpler();
@@ -246,6 +249,15 @@ final class Rebuild {
             : lacks != null ? Component.translatable("create_coglings.goggles.rebuild_needs", new ItemStack(lacks).getHoverName(), left)
             : tooHigh > now ? Component.translatable("create_coglings.goggles.needs_scaffolding", left)
             : shared ? Component.empty() : Component.translatable("create_coglings.goggles.rebuild_waits", left));
+    }
+
+    /** What it has in its arms goes first, one layer further up at most: that saves many a way to the chest. */
+    private static final int AT_HAND = 150;
+
+    private boolean isCarried(Lost l) {
+        if (!c.isCarrying() || l.cost().isEmpty()) return false;
+        for (ItemStack need : l.cost()) if (supply.held(is(need)) < need.getCount()) return false;
+        return true;
     }
 
     /** The first thing on the list that is neither in its arms nor in one of the inventories. */

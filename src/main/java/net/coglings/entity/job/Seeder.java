@@ -42,7 +42,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  * It never tills, and what it plants next to something is of the same kind, so a field stays one field.
  */
 final class Seeder {
-    private static final TagKey<Item> NOT_SOWN = TagKey.create(Registries.ITEM, Coglings.id("not_sown")), IN_FOURS = TagKey.create(Registries.ITEM, Coglings.id("planted_in_fours")), BIG = TagKey.create(Registries.ITEM, Coglings.id("grows_big_in_fours"));
+    static final TagKey<Item> NOT_SOWN = TagKey.create(Registries.ITEM, Coglings.id("not_sown")), IN_FOURS = TagKey.create(Registries.ITEM, Coglings.id("planted_in_fours")), BIG = TagKey.create(Registries.ITEM, Coglings.id("grows_big_in_fours"));
     private static final int MOST = 96, ARMFUL = 16, BAG = 64, PAUSE = 6, APART = 3, ASK_AGAIN = 200;
     private final HarvestJob job;
     private final Cogling c;

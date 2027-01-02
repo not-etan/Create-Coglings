@@ -163,9 +163,10 @@ public class FishJob extends WorkJob {
     }
 
     /** A bucketful in a hole is no fishing water. */
-    private static boolean hasRoom(ServerLevel level, BlockPos p) {
+    private boolean hasRoom(ServerLevel level, BlockPos p) {
+        boolean ice = c.knows(Talent.ICE_HOLE); // the lake goes on under it
         int n = 0;
-        for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 0, 1))) if (level.getFluidState(q).is(FluidTags.WATER)) n++;
+        for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 0, 1))) if (level.getFluidState(q).is(FluidTags.WATER) || ice && level.getBlockState(q).is(Blocks.ICE)) n++;
         return n >= 12;
     }
 

@@ -14,12 +14,27 @@ import net.minecraft.network.chat.MutableComponent;
  * Whoever works as one gets better at it, rank by rank ({@link Training}), and picks a talent on the way.
  */
 public enum Specialty {
+    // guard
     BULWARK(Upgrade.BULWARK, Upgrade.PLATING, List.of(Trade.GUARD), Talent.TOUGH, Talent.TINKERER, Talent.SPIKED_RIM, Talent.WIDE_RIM, Talent.TEACHER, Talent.RESCUE, Talent.SHIELD_SLAM),
     RAM_PLATE(Upgrade.RAM_PLATE, Upgrade.PLATING, List.of(Trade.GUARD), Talent.BRISK, Talent.TOUGH, Talent.LONG_RUN, Talent.SECOND_WIND, Talent.RESCUE, Talent.WATCHFUL, Talent.STRIKE),
     WHIRLIGIG(Upgrade.WHIRLIGIG, Upgrade.PLATING, List.of(Trade.GUARD), Talent.THRIFTY, Talent.TOUGH, Talent.LONG_FINS, Talent.STEADY_TOP, Talent.TEACHER, Talent.RESCUE, Talent.ARROW_BOUNCER),
     LONG_BARREL(Upgrade.LONG_BARREL, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.THRIFTY, Talent.TINKERER, Talent.LONG_SCOPE, Talent.SPUD_SAVER, Talent.WATCHFUL, Talent.TEACHER, Talent.SKEWER),
     WIDE_BARREL(Upgrade.WIDE_BARREL, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.TOUGH, Talent.BRISK, Talent.FULL_LOAD, Talent.SPUD_SAVER, Talent.RESCUE, Talent.TEACHER, Talent.BLAST_BACK),
-    GLUE_POT(Upgrade.GLUE_POT, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.THRIFTY, Talent.BRISK, Talent.THICK_GLUE, Talent.EASY_TARGET, Talent.WATCHFUL, Talent.TEACHER, Talent.SPLASH);
+    GLUE_POT(Upgrade.GLUE_POT, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.THRIFTY, Talent.BRISK, Talent.THICK_GLUE, Talent.EASY_TARGET, Talent.WATCHFUL, Talent.TEACHER, Talent.SPLASH),
+    // farm, build and dig
+    SEED_DRILL(Upgrade.SEED_DRILL, null, List.of(Trade.FARMER, Trade.FORESTER, Trade.REEFKEEPER, Trade.GARDENER), Talent.BRISK, Talent.THRIFTY, Talent.SEED_BAG, Talent.EVEN_HAND, Talent.TIDY, Talent.TEACHER, Talent.WIDE_DRILL),
+    COMPOST_DRUM(Upgrade.COMPOST_DRUM, null, List.of(Trade.FARMER, Trade.FORESTER, Trade.GARDENER), Talent.DEEP_POCKETS, Talent.BRISK, Talent.FINE_GRIND, Talent.LEFTOVERS, Talent.TIDY, Talent.HELPING_HAND, Talent.GREEN_THUMB),
+    WICKER_BASKET(Upgrade.WICKER_BASKET, null, List.of(Trade.FARMER, Trade.REEFKEEPER, Trade.GARDENER), Talent.BRISK, Talent.DEEP_POCKETS, Talent.SPREADER, Talent.HANDFUL, Talent.TEACHER, Talent.ALARM, Talent.BUMPER_BASKET),
+    FEEDING_BOTTLE(Upgrade.FEEDING_BOTTLE, null, List.of(Trade.HERDER), Talent.THRIFTY, Talent.DEEP_POCKETS, Talent.RICH_MILK, Talent.SMALL_SIPS, Talent.TEACHER, Talent.HELPING_HAND, Talent.TWINS),
+    HAND_BELL(Upgrade.HAND_BELL, null, List.of(Trade.HERDER, Trade.WRANGLER), Talent.BRISK, Talent.THRIFTY, Talent.LOUD_BELL, Talent.KIND_BELL, Talent.TEACHER, Talent.ALARM, Talent.EVENING_BELL),
+    LASSO(Upgrade.LASSO, null, List.of(Trade.WRANGLER), Talent.BRISK, Talent.THRIFTY, Talent.LONG_ROPE, Talent.ONE_OF_EACH, Talent.TEACHER, Talent.ALARM, Talent.DOUBLE_LOOP),
+    FISHING_NET(Upgrade.FISHING_NET, null, List.of(Trade.ANGLER), Talent.THRIFTY, Talent.DEEP_POCKETS, Talent.STRONG_MESH, Talent.ICE_HOLE, Talent.TEACHER, Talent.ALARM, Talent.FULL_NET),
+    SALVAGE_HOOK(Upgrade.SALVAGE_HOOK, null, List.of(Trade.ANGLER), Talent.THRIFTY, Talent.DEEP_POCKETS, Talent.TAKE_APART, Talent.MAGNET, Talent.TEACHER, Talent.HELPING_HAND, Talent.SUNKEN_CHEST),
+    LOG_TONGS(Upgrade.LOG_TONGS, null, List.of(Trade.FORESTER), Talent.BRISK, Talent.THRIFTY, Talent.SHARP_AXE, Talent.EASY_LOAD, Talent.TIDY, Talent.TEACHER, Talent.TIMBER),
+    // upkeep and machines
+    // deliver and serve
+    // transport
+    ;
 
     private static final Map<Upgrade, Specialty> BY_ITEM = new EnumMap<>(Upgrade.class);
     static { for (Specialty s : values()) BY_ITEM.put(s.item, s); }

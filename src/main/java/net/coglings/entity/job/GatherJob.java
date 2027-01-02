@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.coglings.card.PointMode;
 import net.coglings.card.WorkCard;
 import net.coglings.card.WorkPoint;
 import net.coglings.entity.Cogling;
@@ -26,8 +27,11 @@ public class GatherJob extends WorkJob {
     private boolean delivering;
     private int rest, fails;
 
-    public GatherJob(Cogling c, WorkCard card) {
-        super(c, card);
+    public GatherJob(Cogling c, WorkCard card) { this(c, card, PointMode.DEPOSIT); }
+
+    /** With another kind of mark for where it puts things. */
+    public GatherJob(Cogling c, WorkCard card, PointMode to) {
+        super(c, card, to);
         filter = CardFilter.of(card);
     }
 
@@ -38,6 +42,8 @@ public class GatherJob extends WorkJob {
     }
 
     boolean isDelivering() { return delivering; }
+    /** Whether it has picked something up, or is about to. */
+    public boolean isBusy() { return item != null || c.isCarrying(); }
 
     @Override
     public CoglingStatus tick() {

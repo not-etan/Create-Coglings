@@ -76,8 +76,6 @@ public class HarvestJob extends WorkJob {
     private final Seeder seeder;
     private final Drum drum;
     private final Basket basket;
-    /** For those that take along what lies around. */
-    private final GatherJob tidy;
     private int byHand;
 
     public HarvestJob(Cogling c, WorkCard card) {
@@ -89,7 +87,6 @@ public class HarvestJob extends WorkJob {
         seeder = new Seeder(this);
         drum = new Drum(c, this, new Supply(c, this, deposits));
         basket = new Basket(c);
-        tidy = new GatherJob(c, card);
     }
 
     @Override
@@ -103,7 +100,6 @@ public class HarvestJob extends WorkJob {
         forester.interrupt();
         seeder.interrupt();
         drum.interrupt();
-        tidy.interrupt();
         byHand = 0;
     }
 
@@ -170,10 +166,6 @@ public class HarvestJob extends WorkJob {
             if (s != null) return s;
         }
         if (crop == null) {
-            if (rest > 0 && c.knows(net.coglings.Talent.TIDY) && !deposits.isEmpty()) {
-                CoglingStatus s = tidy.tick();
-                if (s != CoglingStatus.NOTHING && s != CoglingStatus.UNREACHABLE) return s;
-            }
             if (rest-- > 0) return unreachableOr(CoglingStatus.NOTHING);
             if (!search(level)) return c.status().isStationed() ? CoglingStatus.NOTHING : c.status();
         }

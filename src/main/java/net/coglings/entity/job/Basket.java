@@ -15,8 +15,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** The Wicker Basket: for what grows wild. It only takes some where enough of the same kind stands around, so the patch is never picked bare. */
 final class Basket {
@@ -34,7 +36,10 @@ final class Basket {
 
     static boolean isPlenty(Level level, BlockPos pos, BlockState s) {
         int n = 0;
-        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-FAR, -2, -FAR), pos.offset(FAR, 2, FAR))) if (level.getBlockState(p).is(s.getBlock()) && !p.equals(pos) && ++n >= LEAVES) return true;
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-FAR, -2, -FAR), pos.offset(FAR, 2, FAR))) {
+            BlockState o = level.getBlockState(p);
+            if (o.is(s.getBlock()) && !p.equals(pos) && !(o.hasProperty(DoublePlantBlock.HALF) && o.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER) && ++n >= LEAVES) return true;
+        }
         return false;
     }
 
@@ -48,6 +53,7 @@ final class Basket {
         Item kind = was.getBlock().asItem();
         BlockPos to = c.load().countItem(kind) == 0 ? null : free(level, from, was);
         if (to == null || !Rounds.put(c, level, to, was)) return;
+        if (was.getBlock() instanceof DoublePlantBlock) level.setBlock(to.above(), was.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
         c.load().removeItemType(kind, 1);
         c.loadChanged();
         c.toss(to, new ItemStack(kind), false);
@@ -59,7 +65,7 @@ final class Basket {
         for (int i = 0; i < 24; i++) {
             BlockPos p = at.offset(c.getRandom().nextInt(2 * FAR + 1) - FAR, c.getRandom().nextInt(3) - 1, c.getRandom().nextInt(2 * FAR + 1) - FAR);
             BlockState there = level.getBlockState(p);
-            if (!p.equals(at) && (wet ? there.is(Blocks.WATER) && there.getFluidState().isSource() && level.getBlockState(p.below()).is(BlockTags.CORAL_BLOCKS) : there.isAir()) && s.canSurvive(level, p) && level.mayInteract(c.hands(), p)) return p;
+            if (!p.equals(at) && (wet ? there.is(Blocks.WATER) && there.getFluidState().isSource() && level.getBlockState(p.below()).is(BlockTags.CORAL_BLOCKS) : there.isAir() && (!(s.getBlock() instanceof DoublePlantBlock) || level.getBlockState(p.above()).isAir())) && s.canSurvive(level, p) && level.mayInteract(c.hands(), p)) return p;
         }
         return null;
     }

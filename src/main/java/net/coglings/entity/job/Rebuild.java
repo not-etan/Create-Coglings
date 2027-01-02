@@ -10,6 +10,7 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
 import net.coglings.card.PointMode;
+import net.coglings.card.Trade;
 import net.coglings.card.WorkCard;
 import net.coglings.card.WorkPoint;
 import net.coglings.entity.Claims;
@@ -156,8 +157,9 @@ final class Rebuild {
 
     private void choose(ServerLevel level) {
         List<AABB> places = places();
-        fire = CoglingsConfig.DOUSE.get() ? fire(level, places) : null;
-        if (fire != null) return;
+        Trade only = card.trade() != null && card.trade().isSpecialist() ? card.trade() : null;
+        fire = CoglingsConfig.DOUSE.get() && (only == null || only == Trade.FIREFIGHTER) ? fire(level, places) : null;
+        if (fire != null || only != null) return;
         List<Lost> all = card.rebuilds() ? Wreckage.in(level, places) : List.of();
         int wrecked = all.size();
         List<Lost> planned = plan.pending(level);

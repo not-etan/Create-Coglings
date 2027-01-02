@@ -70,7 +70,7 @@ final class Sponges {
     /** Null when there is nothing to dry, or nothing to dry it with. */
     @Nullable
     CoglingStatus tick(ServerLevel level) {
-        if (!CoglingsConfig.SPONGES.get() || !c.swims() || !c.onHead().is(Items.SPONGE)) {
+        if (!CoglingsConfig.SPONGES.get() || !c.swims() || !(card.trade() == net.coglings.card.Trade.MOPPER || c.onHead().is(Items.SPONGE))) {
             tell(false);
             return null;
         }

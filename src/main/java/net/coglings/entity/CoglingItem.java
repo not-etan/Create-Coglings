@@ -71,9 +71,9 @@ public class CoglingItem extends Item {
         int upgrades = Upgrade.load(t), max = CoglingsConfig.spring(Upgrade.MAINSPRING.isIn(upgrades));
         tip.add(Component.translatable("create_coglings.cogling.wound", Math.round(100F * t.getInt("Tension") / max)).withStyle(ChatFormatting.GRAY));
         if (t.contains("Card") && ctx.registries() != null)
-            ItemStack.parse(ctx.registries(), t.getCompound("Card")).ifPresent(card -> tip.add(net.coglings.card.PunchCardItem.read(card).job().title().withStyle(ChatFormatting.GOLD)));
+            ItemStack.parse(ctx.registries(), t.getCompound("Card")).ifPresent(card -> tip.add(net.coglings.card.PunchCardItem.read(card).calling().title().withStyle(ChatFormatting.GOLD)));
         if (t.contains("Spare") && ctx.registries() != null)
-            ItemStack.parse(ctx.registries(), t.getCompound("Spare")).ifPresent(card -> tip.add(Component.translatable("create_coglings.cogling.spare_job", net.coglings.card.PunchCardItem.read(card).job().title()).withStyle(ChatFormatting.GRAY)));
+            ItemStack.parse(ctx.registries(), t.getCompound("Spare")).ifPresent(card -> tip.add(Component.translatable("create_coglings.cogling.spare_job", net.coglings.card.PunchCardItem.read(card).calling().title()).withStyle(ChatFormatting.GRAY)));
         CompoundTag done = t.getCompound("Service");
         for (net.coglings.card.Job j : net.coglings.card.Job.values()) if (Service.grade(j, done.getLong(j.getSerializedName())) > 0) tip.add(Service.pin(j, Service.grade(j, done.getLong(j.getSerializedName()))));
         if (t.contains("Record") && ctx.registries() != null)

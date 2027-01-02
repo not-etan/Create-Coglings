@@ -169,11 +169,11 @@ public final class Handbook {
 
         trades(Chapter.DELIVER, Trade.HAULER, Trade.RUNNER, Trade.PORTER, Trade.POSTIE);
         add(Chapter.DELIVER, "order_pad").icon(ModRegistry.ORDER_PAD.get()).recipe("order_pad");
-        trades(Chapter.FARM, Trade.FARMER, Trade.HERDER, Trade.ANGLER, Trade.FORESTER, Trade.REEFKEEPER);
+        trades(Chapter.FARM, Trade.FARMER, Trade.HERDER, Trade.WRANGLER, Trade.ANGLER, Trade.FORESTER, Trade.REEFKEEPER);
         trades(Chapter.MACHINES, Trade.CRANKER, Trade.STOKER, Trade.OPERATOR, Trade.CRAFTER);
         add(Chapter.MACHINES, "lookout").icon(Items.LEVER).needs(card).ponder("lookout");
         trades(Chapter.UPKEEP, Trade.MECHANIC, Trade.SWEEPER, Trade.LAMPLIGHTER, Trade.FIREFIGHTER, Trade.MOPPER);
-        trades(Chapter.GUARD, Trade.GUARD, Trade.SPUDSLINGER, Trade.TIDE_WATCHER);
+        trades(Chapter.GUARD, Trade.GUARD, Trade.SPUDSLINGER, Trade.MEDIC, Trade.TIDE_WATCHER);
         trades(Chapter.BUILD, Trade.BUILDER, Trade.MINER, Trade.RELIC_HUNTER);
         trades(Chapter.TRANSPORT, Trade.ROWER, Trade.CONDUCTOR);
         with("automobility", Chapter.TRANSPORT, Trade.DRIVER);

@@ -42,8 +42,16 @@ public final class Helm {
     private boolean waiting, asHighAsItGets;
     private double lagFor, upTo;
 
+    /** Towards what the ship lay at, a quay say, and no more than a direction. Going back the way it came it turns away from that, or its bow would run into it. 0: turns as it likes; 1 or -1: must go on that way round. */
+    private Vec3 quay = Vec3.ZERO;
+    private boolean leaves;
+    private int round;
+
     /** From a stop to the next one. */
-    public void depart(Track t) {
+    public void depart(Track t, Vec3 quay) {
+        this.quay = quay;
+        leaves = true;
+        round = 0;
         goal = -1;
         resume(t);
     }
@@ -126,8 +134,15 @@ public final class Helm {
         double slip = -v.x * uz + v.z * ux, k = Math.max(gs, 4);
         double wx = ux * k + uz * slip * 0.8, wz = uz * k - ux * slip * 0.8;
         double error = Mth.wrapDegrees(Math.toDegrees(Math.atan2(wz, wx)) - 90 - yaw), soon = Mth.wrapDegrees(error - Math.clamp(r * coastTurn, -90, 90));
+        if (leaves) {
+            double side = -quay.x * Math.cos(Math.toRadians(yaw)) - quay.z * Math.sin(Math.toRadians(yaw)); // more than 0: to the right
+            if (Math.abs(error) > 110 && Math.abs(side) > 0.3) round = side > 0 ? -1 : 1;
+            leaves = false;
+        }
+        if (round != 0 && (Math.abs(error) < 90 || stuck > 0)) round = 0;
         int now = turn;
-        if (now == 0) { if (Math.abs(soon) > ON) now = soon > 0 ? 1 : -1; }
+        if (round != 0) now = round;
+        else if (now == 0) { if (Math.abs(soon) > ON) now = soon > 0 ? 1 : -1; }
         else if (soon * now < OFF) now = 0;
         // a stop within its turning circle: it would go round it for good, so it first gets away from it
         if (rudder && now != 0 && ends <= ahead && dist > length / 3 && dist < 2 * Math.toDegrees(1 / bend) * Math.sin(Math.toRadians(Math.min(90, Math.abs(error))))) now = 0;
@@ -192,7 +207,7 @@ public final class Helm {
             }
             if (back > 0) {
                 go = astern = true;
-                now = error > 0 ? -1 : 1;
+                now = round != 0 ? -round : error > 0 ? -1 : 1;
                 stuckFor = 0;
             }
         }

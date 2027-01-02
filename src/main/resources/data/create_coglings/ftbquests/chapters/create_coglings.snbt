@@ -74,7 +74,7 @@
 			id: "4C0667D09E1D8AB2",
 			tasks: [{ id: "4C06EAC4CC99FA24", type: "item", item: { count: 1, id: "create_coglings:cargo_frame" }, count: 1L }],
 			rewards: [{ id: "4C06A76B1A63B7CA", type: "xp", xp: 75 }],
-			x: -9.5d,
+			x: -9.0d,
 			y: 3.0d
 		},
 		{
@@ -84,7 +84,7 @@
 			id: "4C0606D110A48B29",
 			tasks: [{ id: "4C06F52B0195D38A", type: "advancement", advancement: "create_coglings:porter", criterion: "" }],
 			rewards: [{ id: "4C06C037835675D1", type: "xp", xp: 75 }],
-			x: -10.75d,
+			x: -10.25d,
 			y: 3.0d
 		},
 		{
@@ -95,7 +95,7 @@
 			optional: true,
 			tasks: [{ id: "4C06B6AC2B67CF27", type: "checkmark" }],
 			rewards: [{ id: "4C06D560C6C2C134", type: "xp", xp: 25 }],
-			x: -10.5d,
+			x: -10.0d,
 			y: 4.5d
 		},
 		{
@@ -104,7 +104,7 @@
 			id: "4C0634D886504B3D",
 			tasks: [{ id: "4C064E87A790F5D1", type: "item", item: { count: 1, id: "create_coglings:tank_pack" }, count: 1L }],
 			rewards: [{ id: "4C06B0033A42FE59", type: "xp", xp: 75 }],
-			x: -9.5d,
+			x: -9.0d,
 			y: 4.5d
 		},
 		{
@@ -115,7 +115,7 @@
 			optional: true,
 			tasks: [{ id: "4C06498AC57CED74", type: "checkmark" }],
 			rewards: [{ id: "4C067785B9FED8D4", type: "xp", xp: 25 }],
-			x: -8.5d,
+			x: -8.0d,
 			y: 4.5d
 		},
 		{
@@ -124,7 +124,7 @@
 			id: "4C06721FDA38DC2E",
 			tasks: [{ id: "4C06D565FC6F979B", type: "item", item: { count: 1, id: "create_coglings:order_pad" }, count: 1L }],
 			rewards: [{ id: "4C067D1C9DF2484D", type: "xp", xp: 75 }],
-			x: -8.5d,
+			x: -8.0d,
 			y: 6.0d
 		},
 		{
@@ -134,7 +134,7 @@
 			id: "4C06D88B06820D6C",
 			tasks: [{ id: "4C06B68D6B03DF29", type: "advancement", advancement: "create_coglings:postman", criterion: "" }],
 			rewards: [{ id: "4C06DDDAF009E6BD", type: "xp", xp: 100 }],
-			x: -8.5d,
+			x: -8.0d,
 			y: 7.5d
 		},
 		{
@@ -142,9 +142,9 @@
 			hide_until_deps_complete: true,
 			icon: { count: 1, id: "create_coglings:crafting_kit" },
 			id: "4C0656B6E04A3633",
-			tasks: [{ id: "4C06F27A21A6D852", type: "advancement", advancement: "create_coglings:job/craft", criterion: "" }],
+			tasks: [{ id: "4C06F27A21A6D852", type: "advancement", advancement: "create_coglings:job/craft", criterion: "", icon: { count: 1, id: "create_coglings:crafting_kit" } }],
 			rewards: [{ id: "4C063E18F5E35FDE", type: "xp", xp: 100 }],
-			x: -8.5d,
+			x: -8.0d,
 			y: 9.0d
 		},
 		{
@@ -152,9 +152,9 @@
 			hide_until_deps_complete: true,
 			icon: { count: 1, id: "minecraft:wheat" },
 			id: "4C062FF07435BFEE",
-			tasks: [{ id: "4C062567A68DA778", type: "advancement", advancement: "create_coglings:job/harvest", criterion: "" }],
+			tasks: [{ id: "4C062567A68DA778", type: "advancement", advancement: "create_coglings:job/harvest", criterion: "", icon: { count: 1, id: "minecraft:wheat" } }],
 			rewards: [{ id: "4C061F983C7E6BFA", type: "item", item: { count: 1, id: "minecraft:bone_meal" }, count: 16 }, { id: "4C0620983C7E69A9", type: "xp", xp: 50 }],
-			x: -6.25d,
+			x: -5.9d,
 			y: 3.0d
 		},
 		{
@@ -165,7 +165,7 @@
 			optional: true,
 			tasks: [{ id: "4C06EAC492E6B037", type: "checkmark" }],
 			rewards: [{ id: "4C0672D46B4F1A39", type: "xp", xp: 25 }],
-			x: -7.5d,
+			x: -7.1d,
 			y: 3.0d
 		},
 		{
@@ -175,7 +175,7 @@
 			id: "4C0606E6578BDD75",
 			tasks: [{ id: "4C064CE2F764167B", type: "advancement", advancement: "create_coglings:forester", criterion: "" }],
 			rewards: [{ id: "4C067C0D152EB16B", type: "item", item: { count: 1, id: "minecraft:oak_sapling" }, count: 4 }, { id: "4C067B0D152EB0DC", type: "xp", xp: 75 }],
-			x: -7.25d,
+			x: -6.9d,
 			y: 4.5d
 		},
 		{
@@ -184,7 +184,7 @@
 			id: "4C06EFCB53702B4C",
 			tasks: [{ id: "4C06B6D8FBF05494", type: "item", item: { count: 1, id: "create_coglings:farsight_lens" }, count: 1L }],
 			rewards: [{ id: "4C06F8F59695A921", type: "xp", xp: 75 }],
-			x: -7.25d,
+			x: -6.9d,
 			y: 6.0d
 		},
 		{
@@ -194,7 +194,7 @@
 			id: "4C0600CC5F625C36",
 			tasks: [{ id: "4C06033DF2375AAA", type: "advancement", advancement: "create_coglings:herder", criterion: "" }],
 			rewards: [{ id: "4C060BEC756BBACC", type: "item", item: { count: 1, id: "minecraft:wheat" }, count: 16 }, { id: "4C060CEC756BBC83", type: "xp", xp: 75 }],
-			x: -6.25d,
+			x: -5.9d,
 			y: 4.5d
 		},
 		{
@@ -204,7 +204,7 @@
 			id: "4C065EB59D9734BD",
 			tasks: [{ id: "4C06E4936251F70E", type: "advancement", advancement: "create_coglings:beekeeper", criterion: "" }],
 			rewards: [{ id: "4C067C229CEB9DF7", type: "item", item: { count: 1, id: "minecraft:glass_bottle" }, count: 8 }, { id: "4C067B229CEB9A44", type: "xp", xp: 75 }],
-			x: -6.25d,
+			x: -5.9d,
 			y: 6.0d
 		},
 		{
@@ -214,7 +214,7 @@
 			id: "4C061678EFE298D8",
 			tasks: [{ id: "4C06AAAE68F24EE0", type: "advancement", advancement: "create_coglings:fisher", criterion: "" }],
 			rewards: [{ id: "4C062423D63A4A4D", type: "xp", xp: 75 }],
-			x: -5.25d,
+			x: -4.9d,
 			y: 4.5d
 		},
 		{
@@ -224,7 +224,7 @@
 			id: "4C06114884251CA1",
 			tasks: [{ id: "4C067F9A14C64FEA", type: "advancement", advancement: "create_coglings:swim", criterion: "" }],
 			rewards: [{ id: "4C068D1FD84FDC90", type: "item", item: { count: 1, id: "minecraft:dried_kelp" }, count: 16 }, { id: "4C068C1FD84FDE27", type: "xp", xp: 75 }],
-			x: -5.25d,
+			x: -4.9d,
 			y: 6.0d
 		},
 		{
@@ -234,7 +234,7 @@
 			id: "4C06611FBFE834D8",
 			tasks: [{ id: "4C06AEFF9FB6355D", type: "advancement", advancement: "create_coglings:reef", criterion: "" }],
 			rewards: [{ id: "4C0674919986B412", type: "item", item: { count: 1, id: "minecraft:bone_meal" }, count: 16 }, { id: "4C0673919986B5DD", type: "xp", xp: 75 }],
-			x: -6.75d,
+			x: -6.4d,
 			y: 7.5d
 		},
 		{
@@ -242,9 +242,9 @@
 			hide_until_deps_complete: true,
 			icon: { count: 1, id: "minecraft:ink_sac" },
 			id: "4C06AB95D6561767",
-			tasks: [{ id: "4C06488E3DE580BB", type: "advancement", advancement: "create_coglings:job/tickle", criterion: "" }],
+			tasks: [{ id: "4C06488E3DE580BB", type: "advancement", advancement: "create_coglings:job/tickle", criterion: "", icon: { count: 1, id: "minecraft:ink_sac" } }],
 			rewards: [{ id: "4C06A0C145293557", type: "xp", xp: 75 }],
-			x: -5.75d,
+			x: -5.4d,
 			y: 7.5d
 		},
 		{
@@ -252,9 +252,9 @@
 			hide_until_deps_complete: true,
 			icon: { count: 1, id: "create:copper_backtank" },
 			id: "4C06BB1905286336",
-			tasks: [{ id: "4C0680990DA90B6D", type: "advancement", advancement: "create_coglings:job/air", criterion: "" }],
+			tasks: [{ id: "4C0680990DA90B6D", type: "advancement", advancement: "create_coglings:job/air", criterion: "", icon: { count: 1, id: "create:copper_backtank" } }],
 			rewards: [{ id: "4C06667FB85BE3FA", type: "xp", xp: 75 }],
-			x: -4.75d,
+			x: -4.4d,
 			y: 7.5d
 		},
 		{
@@ -262,9 +262,9 @@
 			hide_until_deps_complete: true,
 			icon: { count: 1, id: "minecraft:sponge" },
 			id: "4C063118F426C36D",
-			tasks: [{ id: "4C06A0657012F358", type: "advancement", advancement: "create_coglings:job/dry", criterion: "" }],
+			tasks: [{ id: "4C06A0657012F358", type: "advancement", advancement: "create_coglings:job/dry", criterion: "", icon: { count: 1, id: "minecraft:sponge" } }],
 			rewards: [{ id: "4C06999BF37C6765", type: "xp", xp: 75 }],
-			x: -3.75d,
+			x: -3.4d,
 			y: 7.5d
 		},
 		{
@@ -272,7 +272,7 @@
 			hide_until_deps_complete: true,
 			icon: { count: 1, id: "create:hand_crank" },
 			id: "4C06F89EC4224E37",
-			tasks: [{ id: "4C06A14F4AC7885F", type: "advancement", advancement: "create_coglings:job/crank", criterion: "" }],
+			tasks: [{ id: "4C06A14F4AC7885F", type: "advancement", advancement: "create_coglings:job/crank", criterion: "", icon: { count: 1, id: "create:hand_crank" } }],
 			rewards: [{ id: "4C06B8A079E72628", type: "item", item: { count: 1, id: "create:cogwheel" }, count: 4 }, { id: "4C06B9A079E7249F", type: "xp", xp: 50 }],
 			x: -3.0d,
 			y: 3.0d
@@ -332,7 +332,7 @@
 			hide_until_deps_complete: true,
 			icon: { count: 1, id: "minecraft:hopper" },
 			id: "4C06ECA8D9ACC087",
-			tasks: [{ id: "4C06966D1B8FFAF4", type: "advancement", advancement: "create_coglings:job/gather", criterion: "" }],
+			tasks: [{ id: "4C06966D1B8FFAF4", type: "advancement", advancement: "create_coglings:job/gather", criterion: "", icon: { count: 1, id: "minecraft:hopper" } }],
 			rewards: [{ id: "4C060AC11B409817", type: "xp", xp: 75 }],
 			x: 0.0d,
 			y: 3.0d
@@ -351,7 +351,7 @@
 			hide_until_deps_complete: true,
 			icon: { count: 1, id: "create:wrench" },
 			id: "4C06E186C2EECFFB",
-			tasks: [{ id: "4C06CBF4A0DD89AB", type: "advancement", advancement: "create_coglings:job/maintain", criterion: "" }],
+			tasks: [{ id: "4C06CBF4A0DD89AB", type: "advancement", advancement: "create_coglings:job/maintain", criterion: "", icon: { count: 1, id: "create:wrench" } }],
 			rewards: [{ id: "4C06855DD3BC0718", type: "item", item: { count: 1, id: "create:andesite_alloy" }, count: 8 }, { id: "4C06865DD3BC04CF", type: "xp", xp: 75 }],
 			x: 0.0d,
 			y: 4.5d
@@ -430,7 +430,7 @@
 			id: "4C0694A994110E7D",
 			tasks: [{ id: "4C06C548AC9265C4", type: "advancement", advancement: "create_coglings:digger", criterion: "" }],
 			rewards: [{ id: "4C06D5E03CC2C0BD", type: "xp", xp: 75 }],
-			x: 5.25d,
+			x: 5.1d,
 			y: 3.0d
 		},
 		{
@@ -440,7 +440,7 @@
 			id: "4C06FCC79EB4BA13",
 			tasks: [{ id: "4C06FA51FAE47E7C", type: "advancement", advancement: "create_coglings:architect", criterion: "" }],
 			rewards: [{ id: "4C066D333172896A", type: "item", item: { count: 1, id: "minecraft:scaffolding" }, count: 16 }, { id: "4C066E33317288BD", type: "xp", xp: 100 }],
-			x: 4.75d,
+			x: 4.6d,
 			y: 4.5d
 		},
 		{
@@ -450,7 +450,7 @@
 			id: "4C0667F33B4038D9",
 			tasks: [{ id: "4C068B5DD0C1209C", type: "advancement", advancement: "create_coglings:relic", criterion: "" }],
 			rewards: [{ id: "4C063601E3D0DDD5", type: "xp", xp: 75 }],
-			x: 5.75d,
+			x: 5.5d,
 			y: 4.5d
 		},
 		{
@@ -460,7 +460,7 @@
 			id: "4C06FB469F19DAF9",
 			tasks: [{ id: "4C065CF24A20ED6F", type: "advancement", advancement: "create_coglings:route", criterion: "" }],
 			rewards: [{ id: "4C061890C3D221F8", type: "xp", xp: 100 }],
-			x: 7.75d,
+			x: 7.4d,
 			y: 3.0d
 		},
 		{
@@ -470,7 +470,7 @@
 			id: "4C0624DFF4DC7E69",
 			tasks: [{ id: "4C0635B454A8B523", type: "advancement", advancement: "create_coglings:ferry", criterion: "" }],
 			rewards: [{ id: "4C0607B649C974D5", type: "xp", xp: 75 }],
-			x: 6.75d,
+			x: 6.4d,
 			y: 4.5d
 		},
 		{
@@ -479,7 +479,7 @@
 			id: "4C062AA5127832C3",
 			tasks: [{ id: "4C06C461606276DF", type: "item", item: { count: 1, id: "create_coglings:brass_pole" }, count: 1L }],
 			rewards: [{ id: "4C06EE49B39AC95A", type: "xp", xp: 75 }],
-			x: 7.75d,
+			x: 7.4d,
 			y: 4.5d
 		},
 		{
@@ -488,9 +488,9 @@
 			icon: { count: 1, id: "create:chain_conveyor" },
 			id: "4C0690764C1A9715",
 			optional: true,
-			tasks: [{ id: "4C06506653E9761D", type: "advancement", advancement: "create_coglings:step/ride", criterion: "" }],
+			tasks: [{ id: "4C06506653E9761D", type: "advancement", advancement: "create_coglings:step/ride", criterion: "", icon: { count: 1, id: "create:chain_conveyor" } }],
 			rewards: [{ id: "4C063254BF5AE2AD", type: "xp", xp: 75 }],
-			x: 8.75d,
+			x: 8.4d,
 			y: 4.5d
 		},
 		{
@@ -503,7 +503,7 @@
 			size: 1.5d,
 			tasks: [{ id: "4C06428DC5F86211", type: "advancement", advancement: "create_coglings:crew", criterion: "" }],
 			rewards: [{ id: "4C06FD648B6F51D2", type: "xp", xp: 150 }],
-			x: 6.75d,
+			x: 6.4d,
 			y: 6.25d
 		},
 		{
@@ -513,7 +513,7 @@
 			id: "4C06CD6ECC6035B7",
 			tasks: [{ id: "4C0624047D6BB1BB", type: "item", item: { count: 1, id: "create_coglings:grip_soles" }, count: 1L }],
 			rewards: [{ id: "4C06940BCD6AFD4D", type: "xp", xp: 75 }],
-			x: 6.75d,
+			x: 6.4d,
 			y: 8.0d
 		},
 		{
@@ -521,9 +521,9 @@
 			hide_until_deps_complete: true,
 			icon: { count: 1, id: "minecraft:cooked_chicken" },
 			id: "4C060F815FC5828F",
-			tasks: [{ id: "4C060BF069BB5C2A", type: "advancement", advancement: "create_coglings:job/serve", criterion: "" }],
+			tasks: [{ id: "4C060BF069BB5C2A", type: "advancement", advancement: "create_coglings:job/serve", criterion: "", icon: { count: 1, id: "minecraft:cooked_chicken" } }],
 			rewards: [{ id: "4C065572C9997A5C", type: "item", item: { count: 1, id: "minecraft:cookie" }, count: 8 }, { id: "4C065472C9997403", type: "xp", xp: 75 }],
-			x: 10.25d,
+			x: 9.75d,
 			y: 3.0d
 		},
 		{
@@ -531,9 +531,9 @@
 			hide_until_deps_complete: true,
 			icon: { count: 1, id: "minecraft:smoker" },
 			id: "4C060D911959AD8F",
-			tasks: [{ id: "4C069C21AD0F5126", type: "advancement", advancement: "create_coglings:job/cook", criterion: "" }],
+			tasks: [{ id: "4C069C21AD0F5126", type: "advancement", advancement: "create_coglings:job/cook", criterion: "", icon: { count: 1, id: "minecraft:smoker" } }],
 			rewards: [{ id: "4C06791BDBA8655B", type: "xp", xp: 100 }],
-			x: 9.75d,
+			x: 9.3d,
 			y: 4.5d
 		},
 		{
@@ -543,7 +543,7 @@
 			id: "4C0666B0DB67B329",
 			tasks: [{ id: "4C06CF98AC1E6B8F", type: "advancement", advancement: "create_coglings:merchant", criterion: "" }],
 			rewards: [{ id: "4C066B992D2DC487", type: "xp", xp: 100 }],
-			x: 10.75d,
+			x: 10.25d,
 			y: 4.5d
 		},
 		{

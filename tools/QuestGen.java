@@ -47,7 +47,7 @@ public class QuestGen {
         private String task(String type) { return "{ id: " + q(id(key + "/task" + tasks.size())) + ", type: " + q(type); }
         private void name(String title) { words.put("task." + id(key + "/task" + tasks.size()) + ".title", title); }
         Quest have(String item) { if (item.startsWith("create_coglings:")) exists("assets/create_coglings/models/item/" + item.substring(16) + ".json"); tasks.add(task("item") + ", item: " + item(item) + ", count: 1L }"); return this; }
-        Quest deed(String advancement, String title) { exists("data/create_coglings/advancement/" + advancement + ".json"); name(title); tasks.add(task("advancement") + ", advancement: " + q("create_coglings:" + advancement) + ", criterion: \"\" }"); return this; }
+        Quest deed(String advancement, String title) { exists("data/create_coglings/advancement/" + advancement + ".json"); name(title); tasks.add(task("advancement") + ", advancement: " + q("create_coglings:" + advancement) + ", criterion: \"\"" + (advancement.contains("/") ? ", icon: " + item(icon) : "") + " }"); return this; } // a hidden one has no picture of its own
         Quest tick(String title) { name(title); tasks.add(task("checkmark") + " }"); return this; }
         Quest xp(int n) { rewards.add("{ id: " + q(id(key + "/reward" + rewards.size())) + ", type: \"xp\", xp: " + n + " }"); return this; }
         Quest gift(String item, int n) { rewards.add("{ id: " + q(id(key + "/reward" + rewards.size())) + ", type: \"item\", item: " + item(item) + ", count: " + n + " }"); return this; }
@@ -98,69 +98,69 @@ public class QuestGen {
             .after("haul").shown().shape("square", 1.25).have("create_coglings:winding_dock").gift("minecraft:coal", 16).gift("create_coglings:punch_card", 2).xp(50).add();
 
         // ---- deliver
-        quest("cargo_frame", -9.5, 3, "Deliver: Heavy Lifting", "64 items per trip instead of 16.",
+        quest("cargo_frame", -9, 3, "Deliver: Heavy Lifting", "64 items per trip instead of 16.",
             "A Cargo Frame is an upgrade for your Hauler. Right-click a Cogling with an upgrade to build it in. There is room for three, and Shears take the last one off again.")
             .after("winding_dock").have("create_coglings:cargo_frame").xp(75).add();
-        quest("porter", -10.75, 3, "Carry That for You?", "The Porter comes along with you.",
+        quest("porter", -10.25, 3, "Carry That for You?", "The Porter comes along with you.",
             "Hold a Lead out to a Cogling that has a Cargo Frame and no job, and it follows you. Hand it things with a right-click, and sneak-click it with an empty hand to get them back.",
             "", "Hold out the Lead once more to send it off duty.")
             .after("cargo_frame").icon("minecraft:lead").deed("porter", "Have a Cogling carry your things").xp(75).add();
-        quest("amounts", -10.5, 4.5, "Just Enough", "How much to bring, how much to leave.",
+        quest("amounts", -10, 4.5, "Just Enough", "How much to bring, how much to leave.",
             "Hold a Haul card, sneak and turn the mouse wheel over a mark. On an orange mark, the number is how many of each item to keep there. On a blue one, it is how many to leave behind.")
             .after("cargo_frame").optional().icon("minecraft:bundle").tick("Set an amount on a Haul card").xp(25).add();
-        quest("tank_pack", -9.5, 4.5, "Liquid Assets", "Hauling fluids.",
+        quest("tank_pack", -9, 4.5, "Liquid Assets", "Hauling fluids.",
             "With a Tank Pack, a Cogling carries up to 12 buckets of one fluid at a time. Mark tanks on the card just like chests.")
             .after("cargo_frame").have("create_coglings:tank_pack").xp(75).add();
-        quest("sorting", -8.5, 4.5, "Everything in Its Place", "Let them sort your chests.",
+        quest("sorting", -8, 4.5, "Everything in Its Place", "Let them sort your chests.",
             "Press the small drawer button on a Haul card. Each item then goes to the marked chest that already has some of it, and a new kind of item gets an empty chest.")
             .after("cargo_frame").optional().icon("minecraft:barrel").tick("Have a Cogling sort your things").xp(25).add();
-        quest("order_pad", -8.5, 6, "One of Those, Please", "Your storage in your pocket.",
+        quest("order_pad", -8, 6, "One of Those, Please", "Your storage in your pocket.",
             "Right-click a Stock Link or Stock Ticker with an Order Pad to link the two. After that, a right-click in the air shows what is in stock, wherever you are, and you can order from it.")
             .after("sorting").have("create_coglings:order_pad").xp(75).add();
-        quest("postman", -8.5, 7.5, "Special Delivery", "The Postie brings your order.",
+        quest("postman", -8, 7.5, "Special Delivery", "The Postie brings your order.",
             "Give a Cogling a Haul card with sorting on, and mark the Packager of your storage in blue. It brings each package to the player whose name is on it, if they are within 48 blocks.")
             .after("order_pad").icon("create:cardboard_package_12x12").deed("postman", "Have a Cogling bring a package").xp(100).add();
-        quest("crafting_kit", -8.5, 9, "Made to Order", "Order what isn't there yet.",
+        quest("crafting_kit", -8, 9, "Made to Order", "Order what isn't there yet.",
             "Build a Crafting Kit into a Cogling. On its sorting card, mark the Packager and then a crafting table, a furnace or a press with a Depot below it. The Craft tab of your Order Pad shows what it can make from your stock.")
             .after("postman").icon("create_coglings:crafting_kit").deed("job/craft", "Have a Cogling make something you ordered").xp(100).add();
 
         // ---- farm
-        quest("harvest", -6.25, 3, "Farm: Green Brass Thumb", "The Farmer, with a Harvest card.",
+        quest("harvest", -5.9, 3, "Farm: Green Brass Thumb", "The Farmer, with a Harvest card.",
             "Mark a spot in your field and a chest. The Farmer cuts what is ripe around the mark, plants it again and brings the harvest to the chest.")
             .after("winding_dock").icon("minecraft:wheat").deed("job/harvest", "Have a Cogling harvest a plant").gift("minecraft:bone_meal", 16).xp(50).add();
-        quest("corners", -7.5, 3, "From Corner to Corner", "An area that fits.",
+        quest("corners", -7.1, 3, "From Corner to Corner", "An area that fits.",
             "Press the small square button on a Harvest, Gather or Herd card, then mark two opposite corners. The Cogling works on exactly what lies between them, however long and narrow.")
             .after("harvest").optional().icon("minecraft:oak_fence").tick("Mark an area by its corners").xp(25).add();
-        quest("forester", -7.25, 4.5, "Timber!", "The Forester fells trees.",
+        quest("forester", -6.9, 4.5, "Timber!", "The Forester fells trees.",
             "Hand a Cogling with a Harvest card an axe, and it fells whole trees around its mark, brings the wood to its chest and plants a sapling where each tree stood.")
             .after("harvest").icon("minecraft:iron_axe").deed("forester", "Have a Cogling fell a tree").gift("minecraft:oak_sapling", 4).xp(75).add();
-        quest("farsight_lens", -7.25, 6, "Long Sighted", "Work up to 96 blocks away.",
+        quest("farsight_lens", -6.9, 6, "Long Sighted", "Work up to 96 blocks away.",
             "The Farsight Lens doubles the range for work, and for finding a dock. Made for large farms.")
             .after("forester").have("create_coglings:farsight_lens").xp(75).add();
-        quest("herd", -6.25, 4.5, "Clockwork Shepherd", "The Herder, with a Herd card.",
+        quest("herd", -5.9, 4.5, "Clockwork Shepherd", "The Herder, with a Herd card.",
             "Mark the pen, a chest with feed in blue and a chest for wool in orange. The Herder breeds your animals up to the number on the card. Hand it Shears and it shears as well.")
             .after("harvest").icon("minecraft:shears").deed("herder", "Have a Cogling breed two animals").gift("minecraft:wheat", 16).xp(75).add();
-        quest("beekeeper", -6.25, 6, "Bee Kind", "Honey without stings.",
+        quest("beekeeper", -5.9, 6, "Bee Kind", "Honey without stings.",
             "A Herder looks after full hives around its mark as well. It bottles the honey if there are glass bottles in a blue chest, or cuts the combs with its Shears. The bees stay calm, even without a campfire.")
             .after("herd").icon("minecraft:honeycomb").deed("beekeeper", "Have a Cogling empty a full hive").gift("minecraft:glass_bottle", 8).xp(75).add();
-        quest("fish", -5.25, 4.5, "Gone Fishing", "The Angler, with a Fish card.",
+        quest("fish", -4.9, 4.5, "Gone Fishing", "The Angler, with a Fish card.",
             "Hand a Cogling a fishing rod, mark a block by open water and a chest for the catch. It lands about one bite in three, and never gets bored.")
             .after("harvest").icon("minecraft:fishing_rod").deed("fisher", "Have a Cogling land a fish").xp(75).add();
 
         // ---- under water, for whoever comes that far
-        quest("sealed_joints", -5.25, 6, "Clockwork Duck", "Coglings that can swim.",
+        quest("sealed_joints", -4.9, 6, "Clockwork Duck", "Coglings that can swim.",
             "Without Sealed Joints a Cogling sinks and walks along the bottom. With them it swims as fast as it walks, and can take on work under water.")
             .after("fish").icon("create_coglings:sealed_joints").deed("swim", "Watch a Cogling go for a swim").gift("minecraft:dried_kelp", 16).xp(75).add();
-        quest("reef", -6.75, 7.5, "Coral Fixation", "The Reefkeeper tends coral.",
+        quest("reef", -6.4, 7.5, "Coral Fixation", "The Reefkeeper tends coral.",
             "Hand a swimmer with a Harvest card an axe or a pickaxe with Silk Touch, and mark a reef. It only cuts where enough coral stands. With bone meal in its chest it grows new coral in a warm ocean.")
             .after("sealed_joints").icon("minecraft:tube_coral").deed("reef", "Have a Cogling tend a reef").gift("minecraft:bone_meal", 16).xp(75).add();
-        quest("squid", -5.75, 7.5, "Tickled Ink", "Ink without harm.",
+        quest("squid", -5.4, 7.5, "Tickled Ink", "Ink without harm.",
             "A Herder that can swim tickles the squid around its mark. Each lets go of an ink sac and swims off unhurt. Give it a chest in orange to put the ink in.")
             .after("sealed_joints").icon("minecraft:ink_sac").deed("job/tickle", "Have a Cogling tickle a squid").xp(75).add();
-        quest("air", -4.75, 7.5, "A Breath of Fresh Air", "Air for divers.",
+        quest("air", -4.4, 7.5, "A Breath of Fresh Air", "Air for divers.",
             "Stand a Backtank in the area of a Mechanic that can swim. It brings air to players who are running out of breath, and tops up the Backtank on your back.")
             .after("sealed_joints").icon("create:copper_backtank").deed("job/air", "Have a Cogling bring a diver air").xp(75).add();
-        quest("dry", -3.75, 7.5, "Mop-Up Crew", "The Mopper dries flooded rooms.",
+        quest("dry", -3.4, 7.5, "Mop-Up Crew", "The Mopper dries flooded rooms.",
             "Hand a Mechanic that can swim a Sponge, which it wears on its head. Mark the floor of a flooded room with no way out for the water, and it soaks the room dry.")
             .after("sealed_joints").icon("minecraft:sponge").deed("job/dry", "Have a Cogling soak up water").xp(75).add();
 
@@ -222,47 +222,47 @@ public class QuestGen {
             .after("guard").icon("create_coglings:signal_whistle").deed("whistle", "Have a Cogling call for help").xp(100).add();
 
         // ---- build and dig
-        quest("digger", 5.25, 3, "Build and Dig: It Grows Back", "The Miner, with a Harvest card.",
+        quest("digger", 5.1, 3, "Build and Dig: It Grows Back", "The Miner, with a Harvest card.",
             "Hand a Cogling with a Harvest card a pickaxe, and mark the block that a cobblestone or basalt generator makes. Each time it is there again, the Miner digs it out and brings it in.",
             "", "It works for ice, obsidian and budding amethyst, too.")
             .after("winding_dock").icon("minecraft:iron_pickaxe").deed("digger", "Have a Cogling dig out a marked block").xp(75).add();
-        quest("architect", 4.75, 4.5, "To the Letter", "The Builder follows your Schematic.",
+        quest("architect", 4.6, 4.5, "To the Letter", "The Builder follows your Schematic.",
             "Give a Cogling a Maintenance card with a blue chest full of material. Put a Schematic in its place, then hand it over with a right-click. Hold out a Clipboard, and the Builder writes down what is still missing.",
             "", "Put Scaffolding in the chest for tall buildings. It climbs up on it and takes it down again.")
             .after("digger").icon("create:schematic").deed("architect", "Have a Cogling finish a building").gift("minecraft:scaffolding", 16).xp(100).add();
-        quest("relic", 5.75, 4.5, "Brush With History", "The Relic Hunter finds old things.",
+        quest("relic", 5.5, 4.5, "Brush With History", "The Relic Hunter finds old things.",
             "Mark suspicious sand or gravel on a Harvest card, and put a brush into the orange chest. With empty hands, the Cogling brushes out what is hidden. With Sealed Joints it searches ocean ruins, too.")
             .after("digger").icon("minecraft:brush").deed("relic", "Have a Cogling brush out a find").xp(75).add();
 
         // ---- transport
-        quest("route", 7.75, 3, "Transport: Next Stop", "The Runner, with a Route card.",
+        quest("route", 7.4, 3, "Transport: Next Stop", "The Runner, with a Route card.",
             "Press record on the card, walk the way once and add stops. Mark chests by the stops: blue to load there, orange to unload. The Runner then walks its round with the cargo in its arms.",
             "", "With Automobility it can also drive a car, and on ships of Create: Aeronautics it takes the controls.")
             .after("winding_dock").icon("minecraft:compass").deed("route", "Have a Cogling reach the next stop on its route").xp(100).add();
-        quest("ferry", 6.75, 4.5, "Row, Row, Row Your Bot", "The Rower takes the boat.",
+        quest("ferry", 6.4, 4.5, "Row, Row, Row Your Bot", "The Rower takes the boat.",
             "Record a way in a boat, put a boat on the water near its start, and give the card to a Cogling beside it. With a Boat with Chest, the Rower loads and unloads at the stops.")
             .after("route").icon("minecraft:oak_chest_boat").deed("ferry", "Have a Cogling row to the next stop").xp(75).add();
-        quest("brass_pole", 7.75, 4.5, "Going Down", "Ladders, scaffolding and the Brass Pole.",
+        quest("brass_pole", 7.4, 4.5, "Going Down", "Ladders, scaffolding and the Brass Pole.",
             "Coglings climb wherever their way leads over a ladder or scaffolding. A Brass Pole stands free through a hole in the floor, and they slide down it faster. Let it reach one block above the upper floor.")
             .after("route").have("create_coglings:brass_pole").xp(75).add();
-        quest("chain", 8.75, 4.5, "Hang On!", "Chains and elevators.",
+        quest("chain", 8.4, 4.5, "Hang On!", "Chains and elevators.",
             "On a long way, a Cogling takes hold of a Chain Conveyor and rides along. The chain has to turn at 32 RPM or more, with a floor two to five blocks below its wheels. Where there are no stairs, Coglings call a Create elevator.")
             .after("route").optional().icon("create:chain_conveyor").deed("step/ride", "Have a Cogling ride a Chain Conveyor").xp(75).add();
-        quest("crew", 6.75, 6.25, "All Hands on Deck", "A crew for your ship.",
+        quest("crew", 6.4, 6.25, "All Hands on Deck", "A crew for your ship.",
             "All jobs work aboard moving ships. Keep a Winding Dock on board: the marks on the cards are tied to it and move along with the ship.")
             .after("ferry").needs("sable").shape("hexagon", 1.5).icon("minecraft:bell").deed("crew", "Have three Coglings at work on the same ship").xp(150).add();
-        quest("grip_soles", 6.75, 8, "Sea Legs", "Hold on to a tilted deck.",
+        quest("grip_soles", 6.4, 8, "Sea Legs", "Hold on to a tilted deck.",
             "Without Grip Soles a Cogling starts to slide when the deck tilts by about 37 degrees. With them it holds on up to 70.")
             .after("crew").needs("sable").have("create_coglings:grip_soles").xp(75).add();
 
         // ---- serve
-        quest("steward", 10.25, 3, "Serve: Table for One", "The Steward waits on your guests.",
+        quest("steward", 9.75, 3, "Serve: Table for One", "The Steward waits on your guests.",
             "Turn on sorting on a Haul card, with the small drawer button. Mark a chest with food in blue, then a table: any block that holds nothing, such as a slab. Stand by the table, and right-click the Steward when it comes to see the menu.")
             .after("winding_dock").icon("minecraft:cooked_chicken").deed("job/serve", "Have a Cogling serve a meal").gift("minecraft:cookie", 8).xp(75).add();
-        quest("cook", 9.75, 4.5, "Compliments to the Chef", "The Cook makes what is ordered.",
+        quest("cook", 9.3, 4.5, "Compliments to the Chef", "The Cook makes what is ordered.",
             "Build a Crafting Kit into a second Cogling. On its sorting card, mark the same food chest in blue and then a crafting table or smoker. Now the Steward's menu also shows what the Cook can make from what is there.")
             .after("steward").icon("minecraft:smoker").deed("job/cook", "Have a Cogling make a dish for a guest").xp(100).add();
-        quest("merchant", 10.75, 4.5, "Hrmm. Deal", "The Merchant sells to villagers.",
+        quest("merchant", 10.25, 4.5, "Hrmm. Deal", "The Merchant sells to villagers.",
             "Hand a Cogling with a Haul card an emerald. It sells what it carries to villagers within 8 blocks of the orange chest, and puts the emeralds in there.")
             .after("steward").icon("minecraft:emerald").deed("merchant", "Have a Cogling sell something to a villager").xp(100).add();
 

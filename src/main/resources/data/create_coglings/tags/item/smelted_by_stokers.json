@@ -1,0 +1,11 @@
+{
+  "values" : [
+    { "id" : "#c:raw_materials", "required" : false },
+    { "id" : "#c:ores", "required" : false },
+    { "id" : "#create:crushed_raw_materials", "required" : false },
+    { "id" : "#c:foods/raw_meat", "required" : false },
+    { "id" : "#c:foods/raw_fish", "required" : false },
+    "minecraft:potato",
+    "minecraft:kelp"
+  ]
+}

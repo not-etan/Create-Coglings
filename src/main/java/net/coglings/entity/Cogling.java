@@ -234,7 +234,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     /** How many times as fast as a plain one it walks. */
-    double haste() { return (has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1) * pace.on(knows(Talent.BRISK) ? 1.15 : 1); }
+    double haste() { return (has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1) * pace.on(knows(Talent.BRISK) ? 1.15 : 1) * (is(Specialty.RACING_CRANK) && !party.isIn() ? 1.5 : 1); }
     void fitPace() { fit(Attributes.MOVEMENT_SPEED, CoglingsConfig.SPEED.get() * Math.sqrt(haste())); }
     public Pace pace() { return pace; }
     CrewTalents crewTalents() { return crewTalents; }
@@ -1531,7 +1531,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         Training t = training();
         if (specialty() == null || rank < 2 || rank >= Training.RANKS || rank > t.rank() || t.pick(rank) != 0 || side < 1 || side > 2) return;
         setTraining(t.with(rank, side));
-        award("step/talent");
+        award("step/talent"); // for a quest
         fitBody();
         level().broadcastEntityEvent(this, EVENT_SALUTE);
         AllSoundEvents.WRENCH_ROTATE.playOnServer(level(), blockPosition(), 0.8F, 1.5F);

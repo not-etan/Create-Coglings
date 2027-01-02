@@ -11,6 +11,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import net.coglings.CoglingsConfig;
+import net.coglings.Specialty;
+import net.coglings.Talent;
 import net.coglings.Upgrade;
 import net.coglings.card.PointMode;
 import net.coglings.card.WorkCard;
@@ -30,6 +32,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import javax.annotation.Nullable;
 
 /** Moves items from the "take" blocks to the "deposit" blocks, one kind of item per trip. */
@@ -52,8 +55,12 @@ public class HaulJob extends WorkJob {
     private final Glider glider;
     private final Buyer buyer;
     private final Satchel satchel;
+    /** A smelter's furnaces. */
+    private final Furnaces tongs;
     /** A merchant with too little in its arms for a trade. */
     private boolean saving;
+    /** With a Thermometer: what it carries isn't needed anywhere any more. */
+    private boolean tooHot;
 
     public HaulJob(Cogling c, WorkCard card) {
         super(c, card);
@@ -69,6 +76,7 @@ public class HaulJob extends WorkJob {
         glider = new Glider(this, c);
         buyer = new Buyer(this, c, sources, deposits);
         satchel = new Satchel(this, c, sources, deposits);
+        tongs = new Furnaces(this, c, sources, deposits);
     }
 
     @Override
@@ -88,6 +96,7 @@ public class HaulJob extends WorkJob {
         glider.interrupt();
         buyer.interrupt();
         satchel.interrupt();
+        tongs.interrupt();
     }
 
     @Override
@@ -97,6 +106,7 @@ public class HaulJob extends WorkJob {
             return CoglingStatus.WORKING;
         }
         if (buyer.isOn()) return buyer.tick();
+        if (c.is(Specialty.FIRE_TONGS) && source == null && tongs.tick(allowed()) instanceof CoglingStatus s) return s;
         kit.isHere();
         if (serving.holds()) return serving.tick();
         if (c.isCarrying() && sender != null) return putAway();
@@ -114,6 +124,17 @@ public class HaulJob extends WorkJob {
         if (c.isCarrying()) {
             if (carriesMail()) return bringMail();
             if (mitt.pass(heading(), null)) return CoglingStatus.WORKING;
+            if (c.is(Specialty.THERMOMETER) && (tooHot || c.tickCount % 10 == 0)) { // fuel that no fire needs goes back, or the wrong kind would be in its arms when one does
+                int slot = -1;
+                for (int i = 0; i < c.load().getContainerSize(); i++) if (!c.load().getItem(i).isEmpty()) {
+                    slot = i;
+                    if (findDeposit(c.load().getItem(i), null) == null) continue;
+                    slot = -1;
+                    break;
+                }
+                tooHot = slot >= 0;
+                if (tooHot) return bringBack(slot, c.load().getItem(slot));
+            }
             if (lacksPurse()) return CoglingStatus.UNFIT;
             CoglingStatus sold = trader.tick((net.minecraft.server.level.ServerLevel) c.level()); // with an emerald in its hand, villagers come before chests
             saving = trader.isSavingUp() && !c.isFull(); // too little for a trade: the goods stay in its arms and it goes back for more
@@ -197,7 +218,7 @@ public class HaulJob extends WorkJob {
 
     // ------------------------------------------------------------------------------------------------ over the rail
 
-    private static final int GAP_KNOWN = 20 * 60;
+    private static final int GAP_KNOWN = 20 * 60, AIM = 8, ASH = 8;
     /** Marks with no way to them, but within a throw, and until when that is taken for granted. */
     private final Map<BlockPos, Long> gaps = new HashMap<>();
     /** The marks are on more than one side: ship and shore, or two ships. */
@@ -213,6 +234,7 @@ public class HaulJob extends WorkJob {
     @Override
     protected Travel.Result reach(WorkPoint p) {
         int range = CoglingsConfig.TOSS.get();
+        if (c.knows(Talent.GOOD_AIM) && p.mode() == PointMode.DEPOSIT && c.isCarrying() && c.travel().canToss(p.pos(), AIM)) return Travel.Result.ARRIVED;
         if (isAcross(p)) return c.travel().across(p.pos(), range);
         long now = c.level().getGameTime();
         if (gaps.getOrDefault(p.pos(), 0L) < now) {
@@ -360,13 +382,36 @@ public class HaulJob extends WorkJob {
                 continue;
             }
             source = p;
-            wanted = seen.copy();
+            wanted = c.knows(Talent.LEFTOVERS) ? poorest(p, port, seen) : seen.copy();
             refused.clear();
             nextPoint();
             sincePoint = 0;
             return true;
         }
         return false;
+    }
+
+    private int ash;
+
+    /** What is left of a fire grows plants. The poorer the fuel, the more there is of it. */
+    @Override
+    protected void given(WorkPoint at, ItemStack fed, int n) {
+        if (n <= 0 || !c.knows(Talent.ASHES) || fed.getBurnTime(null) <= 0 || !fed.getCraftingRemainingItem().isEmpty()) return;
+        ash += n;
+        if (ash < ASH) return;
+        ItemStack over = c.pickUp(new ItemStack(Items.BONE_MEAL, ash / ASH));
+        if (!over.isEmpty()) c.spawnAtLocation(over);
+        ash %= ASH;
+    }
+
+    /** Of all that would burn there, what is of least use for it. */
+    private ItemStack poorest(WorkPoint p, ItemPort port, ItemStack first) {
+        ItemStack best = first;
+        if (first.getBurnTime(null) > 0) for (int i = 0; i < port.slots(); i++) {
+            ItemStack s = port.peek(i, c.loadLimit());
+            if (!s.isEmpty() && s.getBurnTime(null) > 0 && s.getBurnTime(null) < best.getBurnTime(null) && filter.test(c.level(), s) && findDeposit(s, p.pos()) != null) best = s;
+        }
+        return best.copy();
     }
 
     /** At the end of a round: there would be something to bring, and it is only that everything is full. */
@@ -381,7 +426,20 @@ public class HaulJob extends WorkJob {
 
     /** It doesn't go for every single piece that is used up, only when a quarter is gone. */
     @Override
-    protected boolean wants(WorkPoint p, ItemPort port, ItemStack stack) { return p.amount() == 0 || 4 * (long) missing(p, port, stack) >= p.amount(); }
+    protected boolean wants(WorkPoint p, ItemPort port, ItemStack stack) {
+        if (tongs.keeps(p) || c.is(Specialty.THERMOMETER) && !Heat.wants(c, deposits, p, stack)) return false;
+        return isMissing(p, port, stack);
+    }
+
+    /** A stoker that knows which burner needs it goes there and nowhere else. */
+    @Nullable
+    @Override
+    protected WorkPoint choose(ItemStack stack, boolean counts) {
+        if (c.is(Specialty.FIRE_TONGS) && tongs.isOn() || c.is(Specialty.THERMOMETER)) return findDeposit(stack, null);
+        return super.choose(stack, counts);
+    }
+
+    private static boolean isMissing(WorkPoint p, ItemPort port, ItemStack stack) { return p.amount() == 0 || 4 * (long) missing(p, port, stack) >= p.amount(); }
 
     /** How many it may take with it: what the place can do without, and no more than is missing where it goes. */
     int spare(WorkPoint from, ItemPort port, ItemStack what) {
@@ -389,8 +447,14 @@ public class HaulJob extends WorkJob {
         if (there > 0) most = Math.min(most, count(port, what, there + most) - there);
         if (reader(what, from) != null) return most;
         long room = 0;
+        boolean exact = c.is(Specialty.THERMOMETER);
         for (WorkPoint p : deposits) {
             if (!usable(p.pos()) || !(c.port(p) instanceof ItemPort to) || !accepts(to, what)) continue;
+            if (exact && !wants(p, to, what)) continue;
+            if (exact && Heat.isBurner(c.level(), p.pos())) { // takes one at a time
+                room++;
+                continue;
+            }
             if (p.amount() == 0) return most;
             room += missing(p, to, what);
         }
@@ -631,6 +695,7 @@ public class HaulJob extends WorkJob {
         if (from != null) t.putInt("From", card.points().indexOf(from)); // not where it is: that may be on a ship
         kit.save(t);
         serving.save(t);
+        if (ash > 0) t.putInt("Ash", ash);
     }
 
     @Override
@@ -640,6 +705,7 @@ public class HaulJob extends WorkJob {
         from = i >= 0 && i < card.points().size() ? card.points().get(i) : null;
         kit.load(t);
         serving.load(t);
+        ash = Math.clamp(t.getInt("Ash"), 0, ASH);
     }
 
     /** Somebody picks it up, or has other work for it. */

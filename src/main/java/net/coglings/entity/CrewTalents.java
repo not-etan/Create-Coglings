@@ -4,9 +4,13 @@ import net.coglings.CoglingsConfig;
 import net.coglings.Specialty;
 import net.coglings.Talent;
 import net.coglings.Training;
+import net.coglings.card.Job;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
@@ -29,7 +33,9 @@ final class CrewTalents {
     void look() {
         Specialty s = c.specialist();
         Training t = c.training();
-        if (s == null || t.pick(4) == 0) return;
+        if (s == null) return;
+        if (c.knows(Talent.TINKERER) && c.workCard().job() != Job.GUARD && c.getHealth() < c.getMaxHealth() && c.tickCount - c.getLastHurtByMobTimestamp() > 100) c.heal(0.25F); // fighters see to that in their own time
+        if (t.pick(4) == 0) return;
         switch (s.talent(4, t.pick(4))) {
             case HELPING_HAND -> helpingHand();
             case AIR_RESCUE -> airRescue();
@@ -123,5 +129,19 @@ final class CrewTalents {
     private void alarm() {}
 
     /** It tells its owner when something has kept it from working for a while. */
-    private void speaksUp() {}
+    private void speaksUp() {
+        boolean stands = switch (c.status()) { case BLOCKED, UNREACHABLE, STUCK, GONE, UNFIT, DRY, NO_ROD, WAITING, FORBIDDEN -> true; case NOTHING -> !c.at().getString().isEmpty(); default -> false; }; // nothing to do, and for a reason: the chest it fills is full, say
+        idle = stands ? idle + 1 : 0;
+        long now = c.level().getGameTime();
+        if (idle < PATIENCE || now < quiet || c.getOwnerUUID() == null || c.level().getServer() == null || !(c.level().getServer().getPlayerList().getPlayer(c.getOwnerUUID()) instanceof ServerPlayer p)) return;
+        quiet = now + SILENCE;
+        MutableComponent why = c.status().text();
+        if (!c.at().getString().isEmpty()) why = Component.translatable("create_coglings.speaks_up.about", why, c.at());
+        p.sendSystemMessage(Component.translatable("create_coglings.speaks_up", c.getDisplayName(), c.calling(), why, c.blockPosition().getX(), c.blockPosition().getY(), c.blockPosition().getZ()));
+        c.say(Noise.WORK);
+    }
+
+    private static final int PATIENCE = 60, SILENCE = 20 * 600;
+    private int idle;
+    private long quiet;
 }

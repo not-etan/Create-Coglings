@@ -304,6 +304,9 @@ public abstract class WorkJob {
     /** What stays in its arms when the rest is delivered: a merchant's goods while it saves up for a trade. */
     protected java.util.function.Predicate<ItemStack> holdBack = s -> false;
 
+    /** So many of this went in there. */
+    protected void given(WorkPoint at, ItemStack what, int n) {}
+
     protected CoglingStatus deliver() {
         if (!(this instanceof HaulJob) && Mitt.passOn(this)) return CoglingStatus.WORKING;
         if (dropOff == null || !usable(dropOff.pos())) {
@@ -369,6 +372,7 @@ public abstract class WorkJob {
         c.loadChanged();
         if (moved) handle(dropOff, gave, false);
         if (card.job() == net.coglings.card.Job.HAUL) c.service().add(card.job(), before - c.carried());
+        if (moved) given(dropOff, gave, before - c.carried());
         nextDeposit = (deposits.indexOf(dropOff) + 1) % deposits.size();
         dropOff = sent = null;
         return CoglingStatus.WORKING;

@@ -18,9 +18,8 @@ class SpecialtyLayer extends RenderLayer<Cogling, CoglingModel> {
     private static final Map<Specialty, Function<CoglingModel, Wear>> ALL = new EnumMap<>(Specialty.class);
     static {
         GuardWear.add(ALL);
-        // farm, build and dig
-        // upkeep and machines
         DeliverWear.add(ALL);
+        MachineWear.add(ALL);
         // transport
     }
     private final Map<CoglingModel, Map<Specialty, Wear>> fitted = new java.util.WeakHashMap<>();

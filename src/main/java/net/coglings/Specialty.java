@@ -23,6 +23,15 @@ public enum Specialty {
     GLUE_POT(Upgrade.GLUE_POT, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.THRIFTY, Talent.BRISK, Talent.THICK_GLUE, Talent.EASY_TARGET, Talent.WATCHFUL, Talent.TEACHER, Talent.SPLASH),
     // farm, build and dig
     // upkeep and machines
+    PANTOGRAPH(Upgrade.PANTOGRAPH, null, List.of(Trade.OPERATOR), Talent.FILTER_COPY, Talent.LONG_REACH, Talent.LAST_TOUCH, Talent.MIRROR, Talent.TEACHER, Talent.SPEAKS_UP, Talent.ALL_AT_ONCE),
+    SIGNAL_BOOK(Upgrade.SIGNAL_BOOK, null, List.of(Trade.OPERATOR), Talent.GOOD_MEMORY, Talent.SOFT_CHANGE, Talent.FIRST_TO_LAST, Talent.STEP_BY_STEP, Talent.TEACHER, Talent.ALARM, Talent.LONG_ARM),
+    LOAD_GAUGE(Upgrade.LOAD_GAUGE, null, List.of(Trade.OPERATOR, Trade.CRANKER), Talent.FORESIGHT, Talent.QUICK_BACK, Talent.FAIR_TURNS, Talent.EMERGENCY, Talent.SPEAKS_UP, Talent.TEACHER, Talent.JUST_ENOUGH),
+    RACING_CRANK(Upgrade.RACING_CRANK, Upgrade.SPEEDOMETER, List.of(Trade.CRANKER), Talent.LAST_DROP, Talent.QUICK_SIP, Talent.RUN_UP, Talent.FRESH_START, Talent.TEACHER, Talent.HELPING_HAND, Talent.HAND_OVER),
+    FLYWHEEL_HUB(Upgrade.FLYWHEEL_HUB, null, List.of(Trade.CRANKER), Talent.HEAVY_WHEEL, Talent.QUICK_SIP, Talent.PEAK_POWER, Talent.TWO_CRANKS, Talent.HELPING_HAND, Talent.SPEAKS_UP, Talent.LONG_SWING),
+    FIRE_TONGS(Upgrade.FIRE_TONGS, null, List.of(Trade.STOKER), Talent.BIG_BATCH, Talent.HOT_HANDS, Talent.SPARKS, Talent.SCRAPS, Talent.TEACHER, Talent.TIDY, Talent.CHARCOAL),
+    THERMOMETER(Upgrade.THERMOMETER, null, List.of(Trade.STOKER), Talent.LEFTOVERS, Talent.GOOD_AIM, Talent.ASHES, Talent.HOT_SPOT, Talent.SPEAKS_UP, Talent.TEACHER, Talent.STEAM_SENSE),
+    TALLY_BOARD(Upgrade.TALLY_BOARD, Upgrade.KIT, List.of(Trade.CRAFTER), Talent.ON_THE_DOT, Talent.KEEPS_SOME, Talent.BEST_SELLERS, Talent.NIGHT_SHIFT, Talent.SPEAKS_UP, Talent.TEACHER, Talent.PACKS_BLOCKS),
+    BLUEPRINT_ROLL(Upgrade.BLUEPRINT_ROLL, Upgrade.KIT, List.of(Trade.CRAFTER), Talent.THINKS_AHEAD, Talent.KEEPS_SOME, Talent.SPARE_TOOL, Talent.PATTERN_BOOK, Talent.TEACHER, Talent.HELPING_HAND, Talent.HAND_DELIVERY),
     // deliver and serve
     CATCHERS_MITT(Upgrade.CATCHERS_MITT, null, List.of(Trade.HAULER, Trade.POSTIE, Trade.DECKHAND), Talent.SPRING_STEP, Talent.HIGH_BALL, Talent.LONG_THROW, Talent.IN_STRIDE, Talent.TEACHER, Talent.GOOD_RHYTHM, Talent.FIELD_CATCH),
     SORTING_SATCHEL(Upgrade.SORTING_SATCHEL, null, List.of(Trade.HAULER, Trade.POSTIE, Trade.DECKHAND, Trade.STEWARD, Trade.MERCHANT), Talent.DEEP_POCKETS, Talent.LIGHT_WAY_BACK, Talent.TWO_STOPS, Talent.SHORT_WAY, Talent.TEACHER, Talent.TIDY, Talent.PUTS_RIGHT),

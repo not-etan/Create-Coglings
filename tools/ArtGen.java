@@ -349,6 +349,34 @@ public class ArtGen {
 
     /** what makes a specialist in upkeep and at machines */
     static void machineSpecialties() throws IOException {
+        Map<Character, Integer> p = letters();
+        p.put('!', 0xa92b24); p.put('@', 0xd5503f); p.put('#', 0x6e1916); p.put('$', 0xf0eee9); p.put('%', 0xd9d5cc); p.put('&', 0xb2ada3); p.put('*', 0x1f2024); p.put('+', 0x34363d); p.put('(', 0x25427a); p.put(')', 0x3d6cb8); p.put('[', 0x6a9ddf); p.put(']', 0xb0d1f4); p.put('<', 0xffc45a); p.put('>', 0xe89023); p.put('~', 0xdff3f2); p.put('^', 0x8fb6bb); p.put('"', 0x4f8837); p.put(':', 0x77603a); p.put(';', 0xbb9f68);
+        Img g = new Img(16, 16, 81); // pantograph: folding arms with a brass pin where they cross
+        int[][] beams = {{1, 4, 8, 11}, {1, 11, 8, 4}, {7, 4, 14, 11}, {7, 11, 14, 4}};
+        for (int k : new int[] {0, 2, 1, 3}) for (int t = 0; t <= 40; t++) { int[] b = beams[k]; double x = b[0] + (b[2] - b[0]) * t / 40.0, y = b[1] + (b[3] - b[1]) * t / 40.0; int i = (int) Math.round(x), j = (int) Math.round(y); g.px(i, j - 1, IRON[6]); g.px(i, j, IRON[4]); g.px(i, j + 1, IRON[1]); }
+        for (int[] q : new int[][] {{4, 7}, {11, 7}, {7, 4}, {7, 11}, {1, 4}, {1, 11}, {14, 4}, {14, 11}}) { g.px(q[0], q[1], BRASS[6]); g.px(q[0] + 1 > 15 ? q[0] : q[0] + 1, q[1], BRASS[3]); g.px(q[0], q[1] + 1, BRASS[2]); }
+        g.art(13, 12, p, "ed", "+.", "*."); g.save("item/pantograph");
+        g = new Img(16, 16, 82); g.art(0, 0, p, // signal book: red, with a lamp of redstone on it
+            "................", "..##########....", ".#@@@@@@@@@@#...", ".#@!!!!!!!!!#&..", ".#@!!7665!!!#$..", ".#@!7@@!!4!!#$..", ".#@!6@<@!3!!#$..", ".#@!6@@!!3!!#$..", ".#@!5!!!!2!!#$..", ".#@!!4332!!!#$..", ".#@!!!!!!!!!#$..", ".#@!$$%$%$!!#$..", ".#@!!!!!!!!!#$..", ".##########%$&..", "..&$$%$$$%$$&...", "...##########..."); g.save("item/signal_book");
+        g = new Img(16, 16, 83); // load gauge: a dial with a green and a red end, on a strap
+        for (int y = 5; y < 11; y++) { for (int x : new int[] {0, 1, 14, 15}) g.px(x, y, LEATHER[y == 5 ? 3 : y == 10 ? 1 : 2]); }
+        disc(g, 8, 8, 0, 7, BRASS, 5, 0); disc(g, 8, 8, 0, 5.4, new int[] {0x9a958c, 0xb2ada3, 0xc8c3b9, 0xd9d5cc, 0xe7e4dd, 0xf0eee9, 0xf8f7f4, 0xffffff}, 5, 0);
+        g.art(3, 3, p, "..\"\"\"!!..", ".\"......!.", "\".......*!", "\"......*.!", "......*...", "....++....", "....++...."); g.save("item/load_gauge");
+        g = new Img(16, 16, 84); g.art(0, 0, p, // racing crank: a handle with a red grip, and a dial where it is fixed
+            "..........##....", ".........#@!#...", ".........#@!#...", ".........#@!#...", ".........#@!#...", ".......AAGFEA...", "......AGFFEEA...", ".....AGFEEAA....", "..000AFEEA......", ".0766EEA0.......", "07$$%%E30.......", "06$*$%%20.......", "06%$*%&20.......", "05%%%&&10.......", ".053221 0.......".replace(" ", ""), "..00000........."); g.save("item/racing_crank");
+        g = new Img(16, 16, 85); // flywheel hub: a heavy rim, four spokes, a steel shaft
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { double dx = x + .5 - 8, dy = y + .5 - 8, d = Math.hypot(dx, dy); if (d > 5.1 || d < 2 || Math.abs(Math.abs(dx) - Math.abs(dy)) > 1.1) continue; g.px(x, y, dx * dy < 0 ? BRASS[dy < 0 ? 5 : 3] : BRASS[dx < 0 ? 6 : 2]); }
+        disc(g, 8, 8, 4.9, 7.7, BRASS, 4, 0); disc(g, 8, 8, 0, 2.6, IRON, 5, 0); g.px(7, 7, 0xffffff); g.save("item/flywheel_hub");
+        g = new Img(16, 16, 86); // fire tongs: two legs that cross at a pin, leather round the handles, and a live coal between the jaws
+        double[][][] legs = {{{1.5, 9}, {5, 9.5}, {11, 2}, {13, 3}}, {{7, 14.5}, {6.5, 11}, {13.5, 5}, {13, 3}}};
+        for (double[][] l : legs) for (int part = 0; part < 2; part++) for (int t = 0; t <= 30; t++) { double x = l[part][0] + (l[part + 1][0] - l[part][0]) * t / 30, y = l[part][1] + (l[part + 1][1] - l[part][1]) * t / 30; int a = (int) Math.round(x), b = (int) Math.round(y); int[] m = part == 0 ? LEATHER : IRON; g.px(a, b, m[part == 0 ? 3 : 6]); g.px(a, b + 1, m[part == 0 ? 1 : 3]); g.px(a + 1, b + 1, m[part == 0 ? 0 : 1]); }
+        g.art(11, 1, p, ".><.", ">@<>", "!@@>", ".!!."); g.px(6, 9, BRASS[7]); g.px(7, 9, BRASS[5]); g.px(6, 10, BRASS[4]); g.px(7, 10, BRASS[2]); g.save("item/fire_tongs");
+        g = new Img(16, 16, 87); g.art(0, 0, p, // thermometer: a glass tube on a copper plate
+            "......jjj.......", ".....jpokj......", "....jo^~^kj.....", "....jn~*~kj.....", "....jn~.~kj.....".replace(".~k", "^~k"), "....jn~@~kj.....", "....jn~@~kj.....", "....jn~@~kj.....", "....jn~@~kj.....", "....jn~@~kj.....", "....jn~@~kj.....", "...jn^@@@^kj....", "...jn@$@!!kj....", "...jn@@!!#kj....", "....jl!!#kj.....", ".....jjjjj......"); g.save("item/thermometer");
+        g = new Img(16, 16, 88); g.art(0, 0, p, // tally board: slate in a wooden frame, with four strokes and one across
+            ".....00000......", ".bbbb07650bbbbb.", "bfedd04430dedec.", "be++++000++++dc.", "be+**********db.", "be*$*$*$*$***dc.", "be*$*$*$%%***db.", "be*$*$%%*$***dc.", "be*%%%*$*$***dc.", "be%$*$*$*$***db.", "be***********dc.", "be*$*$*******db.", "be*$*$****@**dc.", "be***********dc.", "bdcdcccdccdccbb.", ".bbbbbbbbbbbbb.."); g.save("item/tally_board");
+        g = new Img(16, 16, 89); g.art(0, 0, p, // blueprint roll: one corner unrolled, tied in the middle
+            "...........(((..", ".........(([)((.", "........([)()($(", ".......([))(($$(", "......([)))()((.", ".....(;:)))(((..", "....([);:)()(...", "...([)));:((....", "..([))))(;(.....", ".([)])))((......", "([)])]))(.......", "([])])(((.......", "()])](((........", "(())((..........", ".((((...........", "................"); g.save("item/blueprint_roll");
     }
 
     /** what makes a specialist of those who deliver and serve */

@@ -13,6 +13,8 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.coglings.Coglings;
 import net.coglings.CoglingsConfig;
+import net.coglings.Specialty;
+import net.coglings.Talent;
 import net.coglings.Upgrade;
 import net.coglings.card.PointMode;
 import net.coglings.card.WorkCard;
@@ -66,7 +68,7 @@ public class HerdJob extends WorkJob {
     public static final TagKey<EntityType<?>> SPARED = tag("herd_never"), NOT_SHORN = tag("herd_not_shorn"), UNTAMED = tag("herd_untamed"), MILKED = tag("herd_milked");
     private static TagKey<EntityType<?>> tag(String name) { return TagKey.create(Registries.ENTITY_TYPE, Coglings.id(name)); }
 
-    private enum Kind { FEED, SHEAR, MILK, CULL }
+    private enum Kind { FEED, SHEAR, MILK, CULL, NURSE }
     private record Task(Kind kind, Animal animal, @Nullable Animal mate) {}
 
     private static final int LOOK_EVERY = 60, UP = 3, HAND = 12, SWING = 20, PATIENCE = 600, IN_LOVE = 600, GROWN_APART = 5000, IN_VAIN = 12_000, HUNGRY = 200, AWAY = 24_000, CLUTCH = 3;
@@ -83,6 +85,13 @@ public class HerdJob extends WorkJob {
     /** When it last saw each of them in its area. Those that have gone for a walk since still count, or a big pasture would fill up. */
     private final Map<UUID, Long> ours = new HashMap<>();
     private boolean asked;
+    private final Bell bell;
+    /** With a Feeding Bottle: how many bites each young one has had, and when the last was. */
+    private final Map<UUID, int[]> bites = new HashMap<>();
+    private static final int BITES = 10, BITE_EVERY = 200, LEFT = 2;
+    /** Who will have twins, and with whom. */
+    private final Map<UUID, UUID> twins = new HashMap<>();
+    private boolean roomForTwins;
     /** Kinds of animals for which there was no feed, and until when it doesn't ask again: looking through all inventories takes a while. */
     private final Map<EntityType<?>, Long> hungry = new HashMap<>();
     @Nullable private Task task;
@@ -94,12 +103,13 @@ public class HerdJob extends WorkJob {
         super(c, card);
         supply = new Supply(c, this, card.points(PointMode.TAKE));
         approach = new Approach(c);
+        bell = new Bell(c);
         gather = new GatherJob(c, card);
         hives = new Hives(c, this, areas, supply);
         squids = new Squids(c, this, areas);
         milk = new Pouring(this, c, List.of(), deposits, CardFilter.of(card));
         look = c.getId() % LOOK_EVERY;
-        roundup = card.trade() == net.coglings.card.Trade.WRANGLER ? new Roundup(c, this, areas, this::herd) : null;
+        roundup = card.trade() == net.coglings.card.Trade.WRANGLER ? new Roundup(c, this, areas, this::herd, bell) : null;
     }
 
     @Override
@@ -143,6 +153,7 @@ public class HerdJob extends WorkJob {
     public CoglingStatus tick() {
         if (work.isEmpty()) return CoglingStatus.NOTHING;
         if (roundup != null) return allowed() || roundup.led() != null ? roundup.tick((ServerLevel) c.level()) : unreachableOr(CoglingStatus.WATCHING);
+        bell.tick((ServerLevel) c.level());
         if (task != null) return doIt();
         if (milk.isBusy()) return milk.tick();
         if (!moreMilk && c.tickCount % 20 == 0) {
@@ -223,12 +234,21 @@ public class HerdJob extends WorkJob {
             ours.put(a.getUUID(), now);
         }
         Map<EntityType<?>, Integer> strays = new HashMap<>();
+        List<Animal> out = new ArrayList<>();
         for (Iterator<Map.Entry<UUID, Long>> i = ours.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry<UUID, Long> e = i.next();
             if (e.getValue() == now) continue;
             if (now - e.getValue() > AWAY) i.remove();
-            else if (level.getEntity(e.getKey()) instanceof Animal a && a.isAlive() && a.distanceToSqr(c) < 64 * 64) strays.merge(a.getType(), 1, Integer::sum);
+            else if (level.getEntity(e.getKey()) instanceof Animal a && a.isAlive() && a.distanceToSqr(c) < 64 * 64) {
+                strays.merge(a.getType(), 1, Integer::sum);
+                out.add(a);
+            }
         }
+        if (allowed() && !out.isEmpty()) bell.call(level, areas, out);
+        if (!out.isEmpty()) bell.homebodies(level, areas, out);
+        if (allowed()) bell.mind(level, areas, herd);
+        bites.keySet().removeIf(id -> !ours.containsKey(id));
+        twins.keySet().removeIf(id -> !ours.containsKey(id));
         ItemStack held = c.tool();
         boolean shears = isShears(held);
         Boolean stored = null;
@@ -243,12 +263,17 @@ public class HerdJob extends WorkJob {
                 boolean others = !Claims.isFree(level, key(a), c.getUUID());
                 if (others) taken++;
                 if (others || a.isInLove()) coming++;
-                if (a.getAge() > 0) fed.remove(a.getUUID()); // it has had young, however soon it may again
+                if (a.getAge() > 0) { // it has had young, however soon it may again
+                    fed.remove(a.getUUID());
+                    if (twins.remove(a.getUUID()) instanceof UUID with && level.getEntity(with) instanceof Animal mate) second(level, a, mate);
+                }
             }
             // young ones have to come after those that are slaughtered, so there may be more of a herd that is culled, as long as they are small
             int most = card.herd() + (card.culls() ? card.herd() / 2 : 0);
             int soon = l.size() + strays.getOrDefault(e.getKey(), 0) + (coming + 1) / 2;
-            Task t = soon < most && soon + eggs(level, l) < most ? pair(level, l) : null;
+            int laid = soon < most ? eggs(level, l) : 0;
+            Task t = soon < most && soon + laid < most ? pair(level, l) : null;
+            boolean two = t != null && soon + laid + 1 < most && c.knows(Talent.TWINS);
             int grown = (int) l.stream().filter(a -> !a.isBaby()).count() - taken;
             for (Animal a : l) {
                 if (t != null || !isFree(a)) continue;
@@ -261,14 +286,94 @@ public class HerdJob extends WorkJob {
                     t = new Task(Kind.MILK, a, null);
                 } else if (card.culls() && grown > card.herd() && mayCull(a)) t = new Task(Kind.CULL, a, null);
             }
+            if (t == null && c.is(Specialty.FEEDING_BOTTLE)) t = young(level, l);
             if (t == null) continue;
             double d = c.distanceToSqr(t.animal) + 1000 * t.kind.ordinal();
-            if (d < least) { best = t; least = d; }
+            if (d < least) { best = t; least = d; roomForTwins = two; }
         }
         if (best == null) return;
         if (!Claims.claim(level, key(best.animal), c.getUUID()) || best.mate != null && !Claims.claim(level, key(best.mate), c.getUUID())) return;
         task = best;
-        if (task.kind != Kind.FEED) feed = ItemStack.EMPTY;
+        if (task.kind != Kind.FEED && task.kind != Kind.NURSE) feed = ItemStack.EMPTY;
+        if (task.kind == Kind.NURSE) feed = meal;
+    }
+
+    /** What the young one that was chosen gets to eat. */
+    private ItemStack meal = ItemStack.EMPTY;
+
+    /** Somebody small who could do with a bite. The next pair's feed is never touched. */
+    @Nullable
+    private Task young(ServerLevel level, List<Animal> l) {
+        long now = level.getGameTime();
+        for (Animal a : l) {
+            if (!(a.isBaby() ? isDue(a, now) : c.knows(Talent.SECOND_HELPING) && Tended.canRest(a) && a.canFallInLove()) || !isFree(a)) continue;
+            if (hungryYoung.getOrDefault(a.getType(), 0L) > now) return null;
+            it.unimi.dsi.fastutil.objects.Object2IntMap<net.minecraft.world.item.Item> all = new it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap<>();
+            supply.count(all);
+            for (var e : all.object2IntEntrySet()) if (e.getIntValue() > LEFT && !(e.getKey() instanceof MobBucketItem) && a.isFood(e.getKey().getDefaultInstance())) {
+                meal = e.getKey().getDefaultInstance();
+                return new Task(Kind.NURSE, a, null);
+            }
+            hungryYoung.put(a.getType(), now + HUNGRY);
+            return null;
+        }
+        return null;
+    }
+
+    private final Map<EntityType<?>, Long> hungryYoung = new HashMap<>();
+
+    /** As from a player's hand: a tenth off the time that it still takes. */
+    private void nurse(ServerLevel level, Animal a) {
+        supply.use(this::isFeed, 1);
+        if (!a.isBaby()) {
+            Tended.rested(a);
+            served(level, a);
+            return;
+        }
+        sip(level, a);
+        if (c.knows(Talent.MANY_SPOUTS)) {
+            int more = 0;
+            for (Animal b : level.getEntitiesOfClass(Animal.class, a.getBoundingBox().inflate(4, 2, 4), b -> b != a && b.getType() == a.getType() && b.isBaby() && isFree(b) && b.isFood(feed) && isDue(b, level.getGameTime()))) {
+                if (++more > SPOUTS) break;
+                sip(level, b);
+            }
+        }
+        served(level, a);
+    }
+
+    private static final int SPOUTS = 3, RAISED_AFTER = 5;
+
+    private boolean isDue(Animal a, long now) {
+        int[] had = bites.get(a.getUUID());
+        return ours.containsKey(a.getUUID()) && !(a instanceof OwnableEntity o && o.getOwnerUUID() != null) && (had == null || had[0] < BITES && now - had[1] >= BITE_EVERY);
+    }
+
+    private void sip(ServerLevel level, Animal a) {
+        a.ageUp(net.minecraft.world.entity.AgeableMob.getSpeedUpSecondsWhenFeeding(-a.getAge()), true);
+        int[] had = bites.computeIfAbsent(a.getUUID(), k -> new int[2]);
+        had[0]++;
+        had[1] = (int) level.getGameTime();
+        if (had[0] >= RAISED_AFTER && c.knows(Talent.WELL_RAISED)) a.addTag(Tended.RAISED);
+        if (had[0] >= RAISED_AFTER && c.knows(Talent.HOMEBODY)) a.addTag(Tended.HOMEBODY);
+        level.playSound(null, a.blockPosition(), SoundEvents.GENERIC_DRINK, SoundSource.NEUTRAL, 0.5F, 1.3F);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, a.getX(), a.getY() + a.getBbHeight(), a.getZ(), 4, 0.25, 0.2, 0.25, 0);
+    }
+
+    private void served(ServerLevel level, Animal a) {
+        c.act(Ships.blockAt(a));
+        c.service().add(net.coglings.card.Job.HERD, 1);
+        c.award("step/nanny");
+        drop();
+        look = 10;
+    }
+
+    /** The other one of the twins. */
+    private void second(ServerLevel level, Animal a, Animal mate) {
+        if (!(a.getBreedOffspring(level, mate) instanceof net.minecraft.world.entity.AgeableMob b)) return;
+        b.setBaby(true);
+        b.moveTo(a.getX(), a.getY(), a.getZ(), a.getYRot(), 0);
+        level.addFreshEntityWithPassengers(b);
+        level.broadcastEntityEvent(a, (byte) 18); // hearts
     }
 
     /** Frogs and turtles lay first, and it takes long until that is an animal. */
@@ -379,7 +484,8 @@ public class HerdJob extends WorkJob {
         }
         if (task.mate != null) Claims.claim(level, key(task.mate), c.getUUID());
         CoglingStatus s = switch (task.kind) {
-            case FEED -> supply.fetch(this::isFeed, task.mate == null ? 1 : 2);
+            case FEED -> supply.fetch(this::isFeed, this::isFeed, task.mate == null ? 1 : 2, task.mate != null && roomForTwins ? 4 : 2);
+            case NURSE -> supply.fetch(this::isFeed, this::isFeed, 1, 4);
             case SHEAR -> isShears(c.tool()) ? null : takeShears();
             default -> null;
         };
@@ -405,6 +511,7 @@ public class HerdJob extends WorkJob {
             case FEED -> feed(level, a);
             case SHEAR -> shear(level, a);
             case MILK -> milk(level, a);
+            case NURSE -> nurse(level, a);
             case CULL -> {
                 pause = SWING;
                 c.strike(a);
@@ -426,6 +533,7 @@ public class HerdJob extends WorkJob {
             case SHEAR -> canShear(level, a, c.tool());
             case MILK -> givesMilk(a);
             case CULL -> mayCull(a);
+            case NURSE -> (a.isBaby() || Tended.canRest(a)) && a.isFood(feed);
         };
     }
 
@@ -457,6 +565,12 @@ public class HerdJob extends WorkJob {
         c.service().add(net.coglings.card.Job.HERD, 1);
         Animal mate = task.mate;
         Claims.release(level, key(a), c.getUUID());
+        if (mate == null && roomForTwins && first != null && supply.held(this::isFeed) >= 2 && !(a instanceof Turtle) && !(a instanceof Frog)) { // a second helping for both
+            supply.use(this::isFeed, 2);
+            twins.put(a.getUUID(), first);
+        }
+        first = mate == null ? null : a.getUUID();
+        if (mate == null) roomForTwins = false;
         if (mate == null || !mate.isAlive() || !mayBreed(mate)) { drop(); return; }
         task = new Task(Kind.FEED, mate, null);
         approach.stop();
@@ -466,11 +580,18 @@ public class HerdJob extends WorkJob {
     }
 
     private int herdAward;
+    /** The one of a pair that was fed first. */
+    @Nullable private UUID first;
 
     private void shear(ServerLevel level, Animal a) {
         BlockPos at = a.blockPosition();
         IShearable s = (IShearable) a;
-        for (ItemStack drop : s.onSheared(c.hands(), c.tool(), level, at)) s.spawnShearedDrop(level, at, drop);
+        boolean more = a.getTags().contains(Tended.RAISED);
+        for (ItemStack drop : s.onSheared(c.hands(), c.tool(), level, at)) {
+            if (more && drop.getCount() < drop.getMaxStackSize()) drop.grow(1);
+            more = false;
+            s.spawnShearedDrop(level, at, drop);
+        }
         c.tool().hurtAndBreak(1, c, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
         c.act(Ships.blockAt(a));
         c.service().add(net.coglings.card.Job.HERD, 1);
@@ -480,7 +601,7 @@ public class HerdJob extends WorkJob {
 
     /** Milks as a player with a bucket does, and pours that bucket into the tank. Whatever comes out of an animal that way is fine, as long as it is a fluid. */
     private void milk(ServerLevel level, Animal a) {
-        milked.put(a.getUUID(), level.getGameTime() + CoglingsConfig.MILK_EVERY.get() * 20L);
+        milked.put(a.getUUID(), level.getGameTime() + CoglingsConfig.MILK_EVERY.get() * (a.getTags().contains(Tended.RAISED) ? 10L : 20L));
         var hands = c.hands();
         ItemStack got;
         try {

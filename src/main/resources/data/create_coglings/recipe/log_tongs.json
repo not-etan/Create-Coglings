@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["I I", " A ", "C C"], "key": {"I": {"item": "minecraft:iron_ingot"}, "A": {"item": "create:andesite_alloy"}, "C": {"item": "minecraft:chain"}}, "result": {"id": "create_coglings:log_tongs", "count": 1}}

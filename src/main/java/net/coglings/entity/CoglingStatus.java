@@ -62,7 +62,9 @@ public enum CoglingStatus {
     AT_LIFT("at_lift", ChatFormatting.GOLD),
     IN_LIFT("in_lift", ChatFormatting.GREEN),
     /** In a party that is being wound: its hands are on the key of the one in front. */
-    WINDING_LINE("winding_line", ChatFormatting.AQUA);
+    WINDING_LINE("winding_line", ChatFormatting.AQUA),
+    /** Between two shifts of a Job Board, near it. */
+    OFF_SHIFT("off_shift", ChatFormatting.GRAY);
 
     private static final CoglingStatus[] VALUES = values();
     private final String name;

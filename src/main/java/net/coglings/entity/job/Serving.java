@@ -59,7 +59,7 @@ public final class Serving {
     private final HaulJob job;
     private final Cogling c;
     private final List<WorkPoint> tables, pantry;
-    private final Basket basket;
+    private final Picnic basket;
     private final List<Ticket> tickets = new ArrayList<>();
     /** When each guest was last seen at a table. */
     private final Map<UUID, Long> seen = new HashMap<>();
@@ -80,7 +80,7 @@ public final class Serving {
         pantry = job.card.points(PointMode.TAKE);
         tables = job.card.sorts() ? job.card.points(PointMode.WORK) : List.of();
         whose = new UUID[c.load().getContainerSize()];
-        basket = new Basket(job, c, this);
+        basket = new Picnic(job, c, this);
     }
 
     public boolean isOn() { return !pantry.isEmpty() && tables.stream().anyMatch(this::isTable); }

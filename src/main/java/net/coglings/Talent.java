@@ -28,6 +28,15 @@ public enum Talent {
     FULL_LOAD(() -> Items.BAKED_POTATO), BLAST_BACK(() -> Items.GUNPOWDER),
     THICK_GLUE(() -> Items.HONEY_BOTTLE), EASY_TARGET(() -> Items.TARGET), SPLASH(() -> Items.SLIME_BLOCK),
     // farm, build and dig
+    SPROUTED(() -> Items.WHEAT_SEEDS), STRAIGHT_ROWS(() -> Items.BEETROOT_SEEDS), WELL_WATERED(() -> Items.WATER_BUCKET), SEED_BAG(() -> Items.MELON_SEEDS), WIDE_DRILL(() -> AllBlocks.MECHANICAL_PLOUGH.get()),
+    WARM_HEAP(() -> Items.CAMPFIRE), LEFTOVERS(() -> Items.COMPOSTER), WELL_FED(() -> Items.GOLDEN_CARROT), BONE_BAG(() -> Items.BONE), GREEN_THUMB(() -> Items.BONE_MEAL),
+    SPREADER(() -> Items.RED_MUSHROOM), HANDFUL(() -> Items.SWEET_BERRIES), LUCKY_FIND(() -> Items.CORNFLOWER), BUMPER_BASKET(() -> Items.PUMPKIN),
+    WELL_RAISED(() -> Items.MILK_BUCKET), MANY_SPOUTS(() -> Items.GLASS_BOTTLE), SECOND_HELPING(() -> Items.WHEAT), HOMEBODY(() -> Items.OAK_FENCE_GATE), TWINS(() -> Items.EGG),
+    KIND_BELL(() -> Items.GLISTERING_MELON_SLICE), WARNING_BELL(() -> Items.SPECTRAL_ARROW), DINNER_BELL(() -> Items.HAY_BLOCK), LULLABY(() -> Items.NOTE_BLOCK), EVENING_BELL(() -> Items.CLOCK),
+    SWEET_TALK(() -> Items.POPPY), ONE_OF_EACH(() -> Items.ORANGE_WOOL), TWO_BY_TWO(() -> Items.OAK_BOAT), LONG_ROPE(() -> Items.LEAD), DOUBLE_LOOP(() -> Items.NAME_TAG),
+    CHUM(() -> Items.BREAD), ICE_HOLE(() -> Items.ICE), FINE_MESH(() -> Items.STRING), SET_NET(() -> Items.LILY_PAD), FULL_NET(() -> Items.COD),
+    TAKE_APART(() -> Items.LEATHER_BOOTS), GETTING_WARMER(() -> Items.BLAZE_POWDER), MAGNET(() -> Items.IRON_NUGGET), SAME_SPOT(() -> Items.NAUTILUS_SHELL), SUNKEN_CHEST(() -> Items.CHEST),
+    SHAKE_DOWN(() -> Items.APPLE), EASY_LOAD(() -> Items.CHAIN), NURSERY(() -> Items.OAK_SAPLING), WHOLE_GROVE(() -> Items.IRON_AXE), TIMBER(() -> AllBlocks.MECHANICAL_SAW.get()),
     // upkeep and machines
     FILTER_COPY(() -> AllItems.FILTER.get()), LONG_REACH(() -> Items.FISHING_ROD), MIRROR(() -> Items.GLASS_PANE), LAST_TOUCH(() -> Items.LEVER), ALL_AT_ONCE(() -> AllBlocks.ROTATION_SPEED_CONTROLLER.get()),
     FIRST_TO_LAST(() -> Items.COMPARATOR), GOOD_MEMORY(() -> Items.REDSTONE_TORCH), SOFT_CHANGE(() -> AllBlocks.CLUTCH.get()), STEP_BY_STEP(() -> Items.REPEATER), LONG_ARM(() -> AllItems.EXTENDO_GRIP.get()),
@@ -36,7 +45,7 @@ public enum Talent {
     BIG_BATCH(() -> Items.RAW_IRON_BLOCK), HOT_HANDS(() -> Items.IRON_INGOT), SPARKS(() -> Items.EXPERIENCE_BOTTLE), SCRAPS(() -> Items.IRON_NUGGET), CHARCOAL(() -> Items.CHARCOAL), LEFTOVERS(() -> Items.STICK), GOOD_AIM(() -> Items.COAL), ASHES(() -> Items.BONE_MEAL), HOT_SPOT(() -> AllItems.BLAZE_CAKE.get()), STEAM_SENSE(() -> AllBlocks.STEAM_ENGINE.get()),
     ON_THE_DOT(() -> Items.TARGET), KEEPS_SOME(() -> Items.BARREL), BEST_SELLERS(() -> Items.EMERALD), NIGHT_SHIFT(() -> Items.LANTERN), PACKS_BLOCKS(() -> Items.COAL_BLOCK), THINKS_AHEAD(() -> Items.BOOKSHELF), SPARE_TOOL(() -> Items.IRON_PICKAXE), PATTERN_BOOK(() -> Items.BOOK), HAND_DELIVERY(() -> AllBlocks.CARDBOARD_BLOCK.get()),
     // deliver and serve
-    LONG_THROW(() -> Items.SNOWBALL), IN_STRIDE(() -> Items.LEATHER_BOOTS), FIELD_CATCH(() -> Items.HAY_BLOCK), TWO_STOPS(() -> Items.CHEST),
+    FAR_THROW(() -> Items.SNOWBALL), IN_STRIDE(() -> Items.LEATHER_BOOTS), FIELD_CATCH(() -> Items.HAY_BLOCK), TWO_STOPS(() -> Items.CHEST),
     SHORT_WAY(() -> Items.MAP), PUTS_RIGHT(() -> AllItems.FILTER.get()), BIG_TANK(() -> AllBlocks.FLUID_TANK.get()), WIDE_NOZZLE(() -> AllBlocks.SPOUT.get()),
     FIRE_BUCKET(() -> Items.WATER_BUCKET), HOSE(() -> AllBlocks.HOSE_PULLEY.get()), TWO_PARCELS(() -> AllBlocks.PACKAGER.get()), ADDRESS_BOOK(() -> Items.OAK_SIGN),
     UNPACKS(() -> AllItems.CARDBOARD.get()), MAIL_DROP(() -> Items.BARREL), CLEAR_VIEW(() -> Items.GLASS_PANE), LONG_FLIGHT(() -> Items.PHANTOM_MEMBRANE),

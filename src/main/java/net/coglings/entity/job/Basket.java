@@ -1,123 +1,81 @@
 package net.coglings.entity.job;
 
-import com.simibubi.create.content.logistics.BigItemStack;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import javax.annotation.Nullable;
+import net.coglings.Coglings;
 import net.coglings.Specialty;
 import net.coglings.Talent;
-import net.coglings.card.PointMode;
-import net.coglings.card.WorkPoint;
+import net.coglings.card.Trade;
 import net.coglings.entity.Cogling;
-import net.coglings.order.Dishes;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
-/** A Picnic Basket: a steward who also looks after those at work. Whoever gets hungry within its range is brought something, and what they ordered last is what they like best. */
+/** The Wicker Basket: for what grows wild. It only takes some where enough of the same kind stands around, so the patch is never picked bare. */
 final class Basket {
-    private static final int LOOK_EVERY = 100, HUNGRY = 14, MOST = 4, REST = 20 * 120, KNOWN = 8, LUNCH = 16;
-    /** Until when somebody has enough, whichever steward it was. */
-    private static final Map<UUID, Long> FED = new HashMap<>();
-    private final HaulJob job;
+    private static final TagKey<Block> GATHERED = TagKey.create(Registries.BLOCK, Coglings.id("gathered"));
+    private static final int LEAVES = 3, FAR = 4, EVERY = 4, LUCK = 12;
+    private static final TagKey<Item> FINDS = TagKey.create(Registries.ITEM, Coglings.id("lucky_finds")), FINDS_IN_WATER = TagKey.create(Registries.ITEM, Coglings.id("lucky_finds_in_water"));
     private final Cogling c;
-    private final Serving serving;
-    private final List<WorkPoint> pantry;
-    private final Map<UUID, ItemStack> likes = new LinkedHashMap<>();
+    private int picked;
 
-    Basket(HaulJob job, Cogling c, Serving serving) {
-        this.job = job;
-        this.c = c;
-        this.serving = serving;
-        pantry = job.card.points(PointMode.TAKE);
-    }
+    Basket(Cogling c) { this.c = c; }
 
-    /** Somewhere in its range, seen from the pantry. */
-    @Nullable
-    ServerPlayer near(UUID id) {
-        ServerPlayer p = c.level().getServer() == null ? null : c.level().getServer().getPlayerList().getPlayer(id);
-        return p != null && p.level() == c.level() && isNear(p) ? p : null;
-    }
+    boolean isOn() { return c.is(Specialty.WICKER_BASKET); }
 
-    private boolean isNear(Player p) { return p instanceof ServerPlayer s && p.isAlive() && !p.isSpectator() && !pantry.isEmpty() && Mail.isWithin(c, s, pantry.get(0).pos()); }
+    /** Something wild with enough of its kind around it. */
+    boolean finds(Level level, BlockPos pos, BlockState s) { return isOn() && s.is(GATHERED) && isPlenty(level, pos, s); }
 
-    void likes(Player p, ItemStack what) {
-        likes.remove(p.getUUID());
-        likes.put(p.getUUID(), what.copyWithCount(1));
-        if (likes.size() > KNOWN) likes.remove(likes.keySet().iterator().next());
-    }
-
-    void served(Player p) { FED.put(p.getUUID(), c.level().getGameTime() + (c.knows(Talent.SECOND_PLATE) ? REST / 2 : REST)); }
-
-    /** Who is hungry out there? */
-    void look(List<BigItemStack> known) {
-        if (!c.is(Specialty.PICNIC_BASKET) || c.tickCount % LOOK_EVERY >= 10) return; // it is asked every ten ticks
-        long now = c.level().getGameTime();
-        List<BigItemStack> stock = null;
-        for (Player q : c.level().players()) {
-            if (!(q instanceof ServerPlayer p) || !isNear(p) || p.hasInfiniteMaterials() || serving.isGuest(p) || serving.hasTicket(p) || !Cogling.isFriend(c.level(), c.getOwnerUUID(), p) || p.getInventory().getFreeSlot() < 0) continue;
-            long fed = FED.getOrDefault(p.getUUID(), 0L);
-            if (now < fed && fed - now <= REST) continue; // a clock that was set back doesn't count
-            ItemStack best = likes.getOrDefault(p.getUUID(), ItemStack.EMPTY);
-            boolean hungry = p.getFoodData().getFoodLevel() <= HUNGRY, lunch = !best.isEmpty() && c.knows(Talent.FAVOURITES) && p.getInventory().countItem(best.getItem()) < LUNCH / 2;
-            if (!hungry && !lunch) continue;
-            if (stock == null) stock = Crafting.stock(job, null);
-            boolean there = !best.isEmpty() && count(stock, best) > 0;
-            if (!there && !hungry) continue;
-            if (!there && (best.isEmpty() || Crafting.fresh(job).stream().noneMatch(f -> ItemStack.isSameItemSameComponents(f, likes.get(p.getUUID()))))) best = filling(stock, 20 - p.getFoodData().getFoodLevel());
-            if (best.isEmpty()) continue;
-            var food = best.get(DataComponents.FOOD);
-            int n = food == null || food.nutrition() <= 0 ? 1 : Math.clamp(Math.ceilDiv(20 - p.getFoodData().getFoodLevel(), food.nutrition()), 1, MOST);
-            if (c.knows(Talent.SECOND_PLATE)) n *= 2;
-            if (lunch && there) n = Math.max(n, LUNCH - p.getInventory().countItem(best.getItem()));
-            if (there) n = Math.min(n, count(stock, best));
-            served(p); // nobody else needs to come, and if this comes to nothing it asks again in a while
-            serving.bring(p, best, n);
-            return;
+    static boolean isPlenty(Level level, BlockPos pos, BlockState s) {
+        int n = 0;
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-FAR, -2, -FAR), pos.offset(FAR, 2, FAR))) {
+            BlockState o = level.getBlockState(p);
+            if (o.is(s.getBlock()) && !p.equals(pos) && !(o.hasProperty(DoublePlantBlock.HALF) && o.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER) && ++n >= LEAVES) return true;
         }
+        return false;
     }
 
-    private static int count(List<BigItemStack> stock, ItemStack what) {
-        for (BigItemStack b : stock) if (ItemStack.isSameItemSameComponents(b.stack, what)) return b.count;
-        return 0;
-    }
+    /** One that it has picked comes twice. */
+    int times() { return c.knows(Talent.BUMPER_BASKET) && picked % 2 == 1 ? 2 : 1; }
 
-    /** What fills best without waste. No potions: those are for whoever asks for them. */
-    private static ItemStack filling(List<BigItemStack> stock, int missing) {
-        ItemStack best = ItemStack.EMPTY;
-        int most = Integer.MIN_VALUE;
-        for (BigItemStack b : stock) {
-            var food = b.stack.get(DataComponents.FOOD);
-            if (food == null || !Dishes.is(b.stack) || b.stack.has(DataComponents.POTION_CONTENTS) || food.canAlwaysEat()) continue; // golden apples are not for every day
-            int is = food.nutrition() <= missing ? food.nutrition() : missing - food.nutrition();
-            if (is <= most) continue;
-            most = is;
-            best = b.stack;
-        }
-        return best;
-    }
-
-    void save(CompoundTag t) {
-        if (likes.isEmpty()) return;
-        ListTag l = new ListTag();
-        likes.forEach((id, s) -> {
-            CompoundTag one = new CompoundTag();
-            one.putUUID("Who", id);
-            one.put("What", s.save(c.registryAccess()));
-            l.add(one);
+    /** One is in the basket. Every fourth goes back into the ground, for those that know how. */
+    void picked(ServerLevel level, BlockPos from, BlockState was) {
+        picked++;
+        if (picked % LUCK == 0 && c.knows(Talent.LUCKY_FIND)) net.minecraft.core.registries.BuiltInRegistries.ITEM.getTag(c.trade() == Trade.REEFKEEPER ? FINDS_IN_WATER : FINDS).flatMap(t -> t.getRandomElement(c.getRandom())).ifPresent(i -> {
+            ItemStack find = new ItemStack(i), over = c.pickUp(find.copy());
+            if (!over.isEmpty()) c.spawnAtLocation(over);
+            c.toss(from, find, true);
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, from.getX() + 0.5, from.getY() + 0.5, from.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0);
         });
-        t.put("Likes", l);
+        if (picked % EVERY != 0 || !c.knows(Talent.SPREADER)) return;
+        Item kind = was.getBlock().asItem();
+        BlockPos to = c.load().countItem(kind) == 0 ? null : free(level, from, was);
+        if (to == null || !Rounds.put(c, level, to, was)) return;
+        if (was.getBlock() instanceof DoublePlantBlock) level.setBlock(to.above(), was.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+        c.load().removeItemType(kind, 1);
+        c.loadChanged();
+        c.toss(to, new ItemStack(kind), false);
     }
 
-    void load(CompoundTag t) {
-        likes.clear();
-        for (Tag e : t.getList("Likes", Tag.TAG_COMPOUND)) if (e instanceof CompoundTag one && one.hasUUID("Who")) ItemStack.parse(c.registryAccess(), one.getCompound("What")).ifPresent(s -> likes.put(one.getUUID("Who"), s));
+    @Nullable
+    private BlockPos free(ServerLevel level, BlockPos at, BlockState s) {
+        boolean wet = s.hasProperty(BlockStateProperties.WATERLOGGED) && s.getValue(BlockStateProperties.WATERLOGGED);
+        for (int i = 0; i < 24; i++) {
+            BlockPos p = at.offset(c.getRandom().nextInt(2 * FAR + 1) - FAR, c.getRandom().nextInt(3) - 1, c.getRandom().nextInt(2 * FAR + 1) - FAR);
+            BlockState there = level.getBlockState(p);
+            if (!p.equals(at) && (wet ? there.is(Blocks.WATER) && there.getFluidState().isSource() && level.getBlockState(p.below()).is(BlockTags.CORAL_BLOCKS) : there.isAir() && (!(s.getBlock() instanceof DoublePlantBlock) || level.getBlockState(p.above()).isAir())) && s.canSurvive(level, p) && level.mayInteract(c.hands(), p)) return p;
+        }
+        return null;
     }
 }

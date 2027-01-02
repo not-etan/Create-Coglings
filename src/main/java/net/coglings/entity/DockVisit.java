@@ -172,7 +172,7 @@ final class DockVisit {
         if (c.isPassenger() && (!c.post().isSeated() || c.aboard().isSteep() && share() > 0.04)) return false; // not the moment to leave a seat
         if (c.wantsFull()) return share() < 0.94;
         return switch (c.status()) {
-            case IDLE, NOTHING, RESTING, STANDBY, AT_EASE, FORBIDDEN, AWAY -> share() < 0.7; // nothing better to do
+            case IDLE, NOTHING, RESTING, STANDBY, AT_EASE, FORBIDDEN, AWAY, OFF_SHIFT -> share() < 0.7; // nothing better to do
             case FOLLOWING, LEFT_BEHIND -> share() < 0.7; // only asked while its player rests, or is gone
             default -> share() < (c.knows(Talent.LAST_DROP) ? Math.min(0.05, CoglingsConfig.LOW_TENSION.get()) : CoglingsConfig.LOW_TENSION.get());
         };

@@ -3,6 +3,8 @@ package net.coglings.entity.job;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
+import net.coglings.Specialty;
+import net.coglings.Talent;
 import net.coglings.card.Job;
 import net.coglings.card.WorkCard;
 import net.coglings.card.WorkPoint;
@@ -24,8 +26,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -114,6 +118,7 @@ public class FishJob extends WorkJob {
             tries += TRIES;
             if (tries < MOST_TRIES && !c.isAfloat()) return CoglingStatus.WORKING;
             tries = 0;
+            if (!c.isPassenger() && !c.isAfloat() && c.knows(Talent.ICE_HOLE) && cutIce(level)) return CoglingStatus.WORKING;
             dry = true;
             mark++;
             rest = 100;
@@ -190,6 +195,7 @@ public class FishJob extends WorkJob {
         double time = 20 * CoglingsConfig.FISH_SECONDS.get() * (0.5 + level.random.nextDouble());
         time = Math.max(time / 2, time - 20 * EnchantmentHelper.getFishingTimeReduction(level, c.tool(), c.hands())); // Lure is made for shorter waits than these
         if (level.isRainingAt(water.above())) time *= 0.8;
+        if (hasNet()) time *= NET_WAIT;
         wait = Math.max(60, (int) time);
     }
 
@@ -224,7 +230,7 @@ public class FishJob extends WorkJob {
         c.fling();
         c.spend(CoglingsConfig.ACTION_COST.get());
         level.playSound(null, c.blockPosition(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.NEUTRAL, 0.5F, 0.4F / (level.random.nextFloat() * 0.4F + 0.8F));
-        if (level.random.nextDouble() < CoglingsConfig.FISH_CHANCE.get()) land(level, from, at);
+        if (hasNet() || level.random.nextDouble() < CoglingsConfig.FISH_CHANCE.get()) land(level, from, at);
         else level.sendParticles(ParticleTypes.SPLASH, at.x, at.y + 0.1, at.z, 5, 0.2, 0, 0.2, 0);
         reel();
         rest = 20 + level.random.nextInt(20);
@@ -245,15 +251,74 @@ public class FishJob extends WorkJob {
         @Override public boolean isOpenWaterFishing() { return open; }
     }
 
+    // ------------------------------------------------------------------------------------------------ with something else on its line
+
+    private static final double NET_WAIT = 1.5, TREASURE = 0.15, TREASURE_MAGNET = 0.22;
+    private static final int CHEST_ONE_IN = 100;
+    private int hauls;
+
+    private boolean hasNet() { return c.is(Specialty.FISHING_NET); }
+    private boolean hasHook() { return c.is(Specialty.SALVAGE_HOOK); }
+
+    /** Worn-out boots and rods are only good for what they were made from. */
+    private static List<ItemStack> apart(List<ItemStack> got) {
+        List<ItemStack> l = new java.util.ArrayList<>();
+        for (ItemStack s : got) {
+            if (s.isEnchanted() || !s.is(Items.LEATHER_BOOTS) && !isRod(s)) { l.add(s); continue; }
+            if (s.is(Items.LEATHER_BOOTS)) l.add(new ItemStack(Items.LEATHER));
+            else {
+                l.add(new ItemStack(Items.STICK, 2));
+                l.add(new ItemStack(Items.STRING));
+            }
+        }
+        return l;
+    }
+
+    /** Ice over water that is deep enough, near its mark. */
+    @Nullable
+    private BlockPos ice(ServerLevel level) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 2 * TRIES; i++) {
+            p.set(c.getBlockX() + c.getRandom().nextInt(9) - 4, c.getBlockY() + 1, c.getBlockZ() + c.getRandom().nextInt(9) - 4);
+            for (int down = 0; down < 5 && level.getBlockState(p).isAir(); down++) p.move(0, -1, 0);
+            if (p.distManhattan(c.blockPosition()) < 3 || !level.getBlockState(p).is(Blocks.ICE) || !ticking(p) || !level.getFluidState(p.below()).isSource() || !level.getFluidState(p.below(2)).is(FluidTags.WATER) || !level.mayInteract(c.hands(), p)) continue;
+            return p.immutable();
+        }
+        return null;
+    }
+
+    /** One block of it, and there is its fishing hole. */
+    private boolean cutIce(ServerLevel level) {
+        BlockPos p = ice(level);
+        if (p == null) return false;
+        com.simibubi.create.foundation.utility.BlockHelper.destroyBlockAs(level, p, c.hands(), ItemStack.EMPTY, 1F, s -> { });
+        if (level.getBlockState(p).is(Blocks.ICE)) return false; // a protection mod said no
+        level.setBlockAndUpdate(p, Blocks.WATER.defaultBlockState());
+        c.act(p);
+        return true;
+    }
+
     private void land(ServerLevel level, BlockPos from, Vec3 at) {
         ItemStack rod = c.tool();
         FakePlayer hands = c.hands();
         int luck = EnchantmentHelper.getFishingLuckBonus(level, rod, hands), wear = 1;
-        List<ItemStack> got = Tide.fish(level, hands, rod, at, luck);
-        Hook hook = new Hook(level, hands, at, isOpen(level, from));
+        List<ItemStack> got = hasNet() || hasHook() ? null : Tide.fish(level, hands, rod, at, luck);
+        boolean open = isOpen(level, from), chest = false;
+        Hook hook = new Hook(level, hands, at, open);
         try {
-            if (got == null) got = level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING).getRandomItems(new LootParams.Builder(level)
-                .withParameter(LootContextParams.ORIGIN, at).withParameter(LootContextParams.TOOL, rod).withParameter(LootContextParams.THIS_ENTITY, hook).withLuck(luck).create(LootContextParamSets.FISHING));
+            if (got == null) {
+                LootParams with = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, at).withParameter(LootContextParams.TOOL, rod).withParameter(LootContextParams.THIS_ENTITY, hook).withLuck(luck).create(LootContextParamSets.FISHING);
+                var table = BuiltInLootTables.FISHING;
+                if (hasNet()) table = BuiltInLootTables.FISHING_FISH;
+                else if (hasHook()) table = open && level.random.nextDouble() < (c.knows(Talent.MAGNET) ? TREASURE_MAGNET : TREASURE) + 0.02 * luck ? BuiltInLootTables.FISHING_TREASURE : BuiltInLootTables.FISHING_JUNK;
+                got = new java.util.ArrayList<>(level.getServer().reloadableRegistries().getLootTable(table).getRandomItems(with));
+                if (hasNet() && c.knows(Talent.FULL_NET) && hauls++ % 2 == 0) got.addAll(level.getServer().reloadableRegistries().getLootTable(table).getRandomItems(with));
+                if (hasHook() && open && c.knows(Talent.SUNKEN_CHEST) && level.random.nextInt(CHEST_ONE_IN) == 0) {
+                    chest = true;
+                    got = new java.util.ArrayList<>(level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.SHIPWRECK_SUPPLY).getRandomItems(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, at).create(LootContextParamSets.CHEST)));
+                }
+                if (hasHook() && c.knows(Talent.TAKE_APART)) got = apart(got);
+            }
             ItemFishedEvent e = new ItemFishedEvent(got, 1, hook);
             NeoForge.EVENT_BUS.post(e);
             wear = e.getRodDamage();
@@ -273,8 +338,13 @@ public class FishJob extends WorkJob {
             ItemStack left = deposits.isEmpty() ? s : c.pickUp(s.copy());
             if (!left.isEmpty()) c.spawnAtLocation(left);
         }
-        rod.hurtAndBreak(wear, c, EquipmentSlot.MAINHAND);
+        if (!c.knows(Talent.STRONG_MESH) || casts % 2 == 0) rod.hurtAndBreak(wear, c, EquipmentSlot.MAINHAND);
         if (!any) return;
+        if (hasNet()) c.award("net");
+        if (hasHook()) {
+            level.playSound(null, c.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.NEUTRAL, 0.6F, 1.1F);
+            c.award(chest ? "sunken_chest" : "salvage");
+        }
         c.service().add(Job.FISH, 1);
         c.award("fisher");
         if (deposits.isEmpty() || !c.isCarrying()) return;

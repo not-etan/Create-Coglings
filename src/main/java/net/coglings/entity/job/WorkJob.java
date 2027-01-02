@@ -93,6 +93,9 @@ public abstract class WorkJob {
     /** Whether someone with nothing to do may see to a spare-time job. */
     public boolean mayLeave() { return true; }
 
+    /** How much it can carry for what it is doing just now, if that is more than usual. */
+    public int loadLimit() { return 0; }
+
     /** True in a tick in which it drives. */
     public boolean steers() { return false; }
 

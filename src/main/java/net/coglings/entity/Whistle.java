@@ -7,6 +7,7 @@ import java.util.Objects;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
 import net.coglings.ModRegistry;
+import net.coglings.Talent;
 import net.coglings.Upgrade;
 import net.coglings.entity.job.GuardJob;
 import net.coglings.entity.job.MaintainJob;
@@ -25,7 +26,7 @@ import net.minecraft.world.level.entity.EntityTypeTest;
  * Those who come are its owner's, and on the same ship or the same ground. A guard only calls when it can't manage alone.
  */
 final class Whistle {
-    private static final int LOOK = 20, ALARM_AGAIN = 200, CALL_AGAIN = 600, SEES = 10, MOST_GUARDS = 3, CROWD = 3;
+    private static final int LOOK = 20, ALARM_AGAIN = 200, CALL_AGAIN = 600, SEES = 10, SHOUT = 24, MOST_GUARDS = 3, CROWD = 3;
     private final Cogling c;
     private long nextAlarm, nextCall;
 
@@ -33,7 +34,8 @@ final class Whistle {
 
     /** Every tick, also when it has run down: there is always some steam left for this. */
     void tick() {
-        if (!c.has(Upgrade.WHISTLE) || (c.tickCount + c.getId()) % LOOK != 0 || c.isPaused() || !c.hasJob() || CoglingsConfig.WHISTLE_RANGE.get() == 0) return;
+        boolean whistles = c.has(Upgrade.WHISTLE) && CoglingsConfig.WHISTLE_RANGE.get() > 0;
+        if (!whistles && !c.knows(Talent.ALARM) || (c.tickCount + c.getId()) % LOOK != 0 || c.isPaused() || !c.hasJob()) return;
         long now = c.level().getGameTime();
         if (now >= nextAlarm) {
             LivingEntity foe = foe();
@@ -43,7 +45,7 @@ final class Whistle {
                 return;
             }
         }
-        if (now >= nextCall && (c.needsKey() || c.getHealth() < 0.5F * c.getMaxHealth())) {
+        if (whistles && now >= nextCall && (c.needsKey() || c.getHealth() < 0.5F * c.getMaxHealth())) {
             nextCall = now + CALL_AGAIN;
             call();
         }
@@ -75,7 +77,7 @@ final class Whistle {
 
     /** Its owner's other Coglings in earshot that can come, the nearest first. */
     private List<? extends Cogling> crew(java.util.function.Predicate<Cogling> who) {
-        int r = CoglingsConfig.WHISTLE_RANGE.get();
+        int r = Math.max(c.has(Upgrade.WHISTLE) ? CoglingsConfig.WHISTLE_RANGE.get() : 0, c.knows(Talent.ALARM) ? SHOUT : 0);
         var ship = Ships.under(c);
         return c.level().getEntities(ModRegistry.COGLING.get(), c.getBoundingBox().inflate(r), o -> o != c && o.isAlive() && o.tension() > 0 && !o.isPaused() && !o.isCalledOff() && Objects.equals(o.getOwnerUUID(), c.getOwnerUUID())
             && o.distanceToSqr(c) <= r * r && Objects.equals(Ships.under(o), ship) && who.test(o)).stream().sorted(Comparator.comparingDouble(o -> o.distanceToSqr(c))).toList();
@@ -89,6 +91,6 @@ final class Whistle {
     private void blow(boolean alarm) {
         AllSoundEvents.WHISTLE_HIGH.playFrom(c, 0.7F, alarm ? 1.5F : 1.1F);
         if (c.level() instanceof ServerLevel s) s.sendParticles(ParticleTypes.CLOUD, c.getX(), c.getY() + 0.95, c.getZ(), 4, 0.06, 0.1, 0.06, 0.02);
-        c.award("whistle");
+        if (c.has(Upgrade.WHISTLE)) c.award("whistle");
     }
 }

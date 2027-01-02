@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
+import net.coglings.Specialty;
+import net.coglings.Talent;
 import net.coglings.card.Job;
 import net.coglings.card.WorkPoint;
 import net.coglings.entity.Cogling;
@@ -41,7 +43,7 @@ import net.minecraft.world.phys.AABB;
  * Where a tree stood, a sapling of its kind goes back: one of those that fell out of it, or one from where the wood is brought. What doesn't fit into its arms lies at the foot of the tree until it is back.
  */
 final class Forester {
-    private static final int MOST_STUMPS = 32, FIRST = 30, PER_LOG = 3, LONGEST = 140, BLOW_EVERY = 9;
+    private static final int MOST_STUMPS = 32, FIRST = 30, PER_LOG = 3, LONGEST = 140, BLOW_EVERY = 9, TOWED = 256;
     private final HarvestJob job;
     private final Cogling c;
 
@@ -60,6 +62,20 @@ final class Forester {
         c = job.who();
     }
 
+    /** Behind it on a chain: all that fell from a tree, and for that it walks slowly. */
+    private boolean drags;
+    boolean drags() { return drags; }
+    int loadLimit() { return drags ? TOWED : 0; }
+
+    private void drag(boolean b) {
+        if (drags == b) return;
+        drags = b;
+        c.refit();
+    }
+
+    /** Whether there is still something behind it. */
+    void letGo() { if (drags && !c.isCarrying()) drag(false); }
+
     void interrupt() {
         planting = null;
         blows = 0;
@@ -67,6 +83,7 @@ final class Forester {
 
     void save(CompoundTag t) {
         if (broke) t.putBoolean("Broke", true);
+        if (drags) t.putBoolean("Drags", true);
         if (pile != null) t.putLong("Pile", pile.asLong());
         if (bare.isEmpty()) return;
         ListTag l = new ListTag();
@@ -81,6 +98,7 @@ final class Forester {
 
     void load(CompoundTag t) {
         broke = t.getBoolean("Broke");
+        drags = t.getBoolean("Drags");
         pile = t.contains("Pile") ? BlockPos.of(t.getLong("Pile")) : null;
         bare.clear();
         for (Tag x : t.getList("Bare", Tag.TAG_COMPOUND)) if (x instanceof CompoundTag s && bare.size() < MOST_STUMPS) {
@@ -196,21 +214,35 @@ final class Forester {
             c.swing(pos);
             level.levelEvent(2001, pos, Block.getId(state)); // chips fly
         }
-        if (++blows < Math.min(LONGEST, FIRST + PER_LOG * logs)) return false;
+        int takes = isTimber(level, pos) ? LONGEST : Math.min(LONGEST, FIRST + PER_LOG * logs);
+        if (++blows < (c.knows(Talent.SHARP_AXE) ? takes / 2 : takes)) return false;
         blows = 0;
         if (isFoot(level, pos, state)) fell(level, pos, state, logs); // somebody else may have been faster
         return true;
     }
 
+    /** One who can take a trunk of four in one go stands in front of such a one. */
+    private boolean isTimber(ServerLevel level, BlockPos pos) { return c.knows(Talent.TIMBER) && !feet(level, pos).isEmpty(); }
+
+    /** The other feet of the same trunk. */
+    private static List<BlockPos> feet(ServerLevel level, BlockPos pos) {
+        List<BlockPos> l = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) if (!p.equals(pos) && level.getBlockState(p).is(level.getBlockState(pos).getBlock()) && standsOnSoil(level, p, level.getBlockState(p))) l.add(p.immutable());
+        return l;
+    }
+
     private void fell(ServerLevel level, BlockPos pos, BlockState state, int logs) {
         ItemStack axe = c.tool(), swung = axe.copy(); // Create wears a tool on the leaves as well. Here only the wood counts
         List<ItemStack> fallen = new ArrayList<>();
+        List<BlockPos> feet = isTimber(level, pos) ? feet(level, pos) : List.of();
+        for (BlockPos p : feet) BlockHelper.destroyBlockAs(level, p, c.hands(), swung, 1F, fallen::add);
         BlockHelper.destroyBlockAs(level, pos, c.hands(), swung, 1F, fallen::add);
         if (level.getBlockState(pos) == state) { // a protection mod said no
             c.travel().avoid(pos);
             return;
         }
         TreeCutter.findTree(level, pos, state).destroyBlocks(level, swung, c.hands(), (p, drop) -> fallen.add(drop));
+        if (!feet.isEmpty()) logs = Math.max(0, fallen.stream().filter(s -> s.is(ItemTags.LOGS)).mapToInt(ItemStack::getCount).sum() - 1); // counted from one foot there are none
         axe.hurtAndBreak(logs + 1, c, EquipmentSlot.MAINHAND);
         broke = c.tool().isEmpty();
         c.act(pos);
@@ -218,7 +250,10 @@ final class Forester {
         c.service().add(Job.HARVEST, 1);
         c.award("forester");
         sapling(level, pos, state, fallen);
+        for (BlockPos p : feet) if (level.getBlockState(p).isAir()) sapling(level, p, state, fallen);
+        fallen.sort(java.util.Comparator.comparing(s -> !s.is(ItemTags.LOGS))); // its arms hold four kinds
         boolean over = false;
+        if (c.is(Specialty.LOG_TONGS) && job.brings() && c.carried() + fallen.stream().mapToInt(ItemStack::getCount).sum() > c.loadLimit()) drag(true);
         for (ItemStack drop : fallen) {
             if (drop.isEmpty()) continue;
             over |= job.brings() && c.roomFor(drop) < drop.getCount();

@@ -158,6 +158,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
     public CoglingRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new CoglingModel(Look.ORIGINAL, ctx.bakeLayer(CoglingModel.layer(Look.ORIGINAL))), 0.32F);
         latest = this;
+        CoglingModel.of = c -> model(c.look(), c.build());
         paint = read(ctx.getResourceManager(), OUTFITS.get(Look.MIXED).paint);
         eyes = read(ctx.getResourceManager(), OUTFITS.get(Look.MIXED).eyes);
         for (Look l : Look.values()) {

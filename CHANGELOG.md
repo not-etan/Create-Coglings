@@ -57,10 +57,12 @@
 - A Deployer with a Punch Card no longer resets a Cogling that has that job already, so it can brief whoever walks past
 - New settings: `steamWhistleCalls`, `dockAlarm`
 - Merchant: a Haul Cogling with an emerald in its hand sells what it carries to the villagers around its delivery chests and delivers the emeralds. With too little left for one more trade it keeps that and goes back for more
-- Porter: a Cogling with a Cargo Frame and no job comes along with whoever holds a Lead out to it, and carries four stacks for them
+- The party: up to four Coglings without a job come along with whoever holds a Lead out to them. They run to keep up for no more than walking costs, wind themselves at docks when you rest, tell you where they are when they lose you, and remember you when they are picked up and put down. To tie the rope on, sneak
+- Turning the key of one in a party winds them all: they line up, each with its hands on the key of the next. Four take less than twice as long as one
+- Porter: the one in the party with a Cargo Frame carries four stacks for you, and picks up what you have no room for
 - Fixed: a Punch Card turned Hand Cranks and Valve Handles instead of marking them
 - Fixed: a mechanic whose mark is higher above the ground than its area is wide said "Can't reach its work" once it had nothing to do
-- New settings: `tradeWithVillagers`, `porters`
+- New settings: `tradeWithVillagers`, `porters`, `partySize`, `partyPace`, `partyWindRange`, `partyWindMore`
 - Ferry: a Cogling with a Route recorded in a boat rows a boat along it, and loads and unloads a Boat with Chest at its stops. The Route job now has two ways to be useful with only Create: on foot and by boat
 - New setting: `rowBoats`
 - Fixed: a builder with its arms full of blocks found no room for Scaffolding and stopped below high spots

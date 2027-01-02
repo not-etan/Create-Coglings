@@ -48,7 +48,7 @@ public final class Plight {
     static float softer(LivingEntity e, boolean clear) { return Math.min(MOST, (has(e, SOFT) ? SOFTER : 1) * (clear && isMarked(e) ? CLEAR : 1)); }
 
     /** Thrown off its feet: for a moment it can't strike, and hardly walk. */
-    static void stun(LivingEntity e) {
+    public static void stun(LivingEntity e) {
         if (!(e.level() instanceof ServerLevel s) || !e.isAlive()) return;
         e.getPersistentData().putLong(STUNNED, s.getGameTime() + STUN);
         e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, STUN, 3, false, false));

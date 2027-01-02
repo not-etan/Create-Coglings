@@ -383,9 +383,8 @@ public class FishJob extends WorkJob {
         c.service().add(Job.FISH, 1);
         c.award("fisher");
         if (deposits.isEmpty() || !c.isCarrying()) return;
-        boolean room = false; // most catches don't go on one pile
-        for (ItemStack s : c.load().getItems()) room |= s.isEmpty();
-        delivering = !room || c.isFull() || ++caught >= ENOUGH;
+        delivering = c.isFull() // most catches don't go on one pile
+            || ++caught >= ENOUGH;
         if (delivering) caught = 0;
         if (delivering && c.knows(Talent.SET_NET)) left = level.getGameTime();
     }

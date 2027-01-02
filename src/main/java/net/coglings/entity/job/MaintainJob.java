@@ -356,7 +356,7 @@ public class MaintainJob extends WorkJob {
 
     /** The most urgent first, so the order of these questions matters less than that the cheap ones come first. */
     private boolean possible(Task t) {
-        return usable(t.at) && Claims.isFree(c.level(), key(t), c.getUUID()) && (t.need == Items.AIR || holds(t.need) || missing.getOrDefault(t.need, 0L) <= c.level().getGameTime() && storeWith(t.need) != null);
+        return usable(t.at) && Claims.isFree(c.level(), key(t), c.getUUID()) && (t.need == Items.AIR || holds(t.need) || missing.getOrDefault(t.need, 0L) <= c.level().getGameTime() && (storeWith(t.need) != null || net.coglings.entity.Toolbox.has(c, s -> s.is(t.need))));
     }
 
     private List<Cogling> mates(ServerLevel level, @Nullable UUID ship) {
@@ -400,6 +400,7 @@ public class MaintainJob extends WorkJob {
     }
 
     private CoglingStatus fetch() {
+        if (net.coglings.entity.Toolbox.give(c, s -> s.is(task.need), 4) > 0) return CoglingStatus.WORKING;
         if (store == null) store = storeWith(task.need);
         if (store == null || !makeRoom()) {
             missing.put(task.need, c.level().getGameTime() + WITHOUT);

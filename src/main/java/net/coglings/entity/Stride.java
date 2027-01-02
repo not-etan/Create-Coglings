@@ -4,8 +4,10 @@ import net.coglings.CoglingsConfig;
 import net.coglings.Specialty;
 import net.coglings.Talent;
 import net.coglings.Upgrade;
+import net.coglings.record.Mood;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import javax.annotation.Nullable;
 
 /**
  * How fast it walks, and what that takes out of its spring. Everything that makes it quicker meets here, so that together it never gets faster than the config allows.
@@ -41,9 +43,8 @@ public final class Stride {
     /** Whatever it does with its hands stops the wheel. */
     void brake() { way = still = 0; }
 
-    void setMusic(boolean on) {
-        music = on ? CoglingsConfig.MUSIC_SPEED.get() : 1;
-    }
+    /** Only lively music makes them quicker. */
+    void setMusic(@Nullable Mood mood) { music = mood == Mood.LIVELY ? CoglingsConfig.LIVELY_SPEED.get() : 1; }
 
     private double turns() { return turns(way); }
     private static double turns(int way) { return Math.min(CoglingsConfig.FLYWHEEL_SPEED.get(), 1 + EACH * (way / STEP)); }
@@ -59,17 +60,17 @@ public final class Stride {
     /** The same with nothing to drag. */
     private double light() {
         double plain = plain();
-        return c.party().isIn() ? plain : atMost(plain, plain * turns() * spring() * music);
+        return c.party().isIn() ? plain : atMost(plain, plain * turns() * spring() * c.throttle().pace() * music);
     }
 
-    /** What a tick on foot costs, as a share of what it costs a plain one. Speed from a wheel or a spring is paid for by the block. */
+    /** What a tick on foot costs, as a share of what it costs a plain one. Speed from a wheel, a spring or lively music is paid for by the block. */
     public double cost() {
         if (c.party().isIn()) return 1;
-        return (c.has(Upgrade.GEARS) ? CoglingsConfig.GEARS_COST.get() : 1) * extra();
+        return (c.has(Upgrade.GEARS) ? CoglingsConfig.GEARS_COST.get() : 1) * extra() * c.throttle().pace(); // a valve is open or shut: each block costs as much more as it is faster
     }
 
-    /** How much of its speed comes from a wheel or a spring. */
-    public double extra() { return c.party().isIn() ? 1 : light() / atMost(plain(), plain() * music); }
+    /** How much of its speed comes from a wheel, a spring, a valve or lively music. */
+    public double extra() { return c.party().isIn() ? 1 : light() / plain(); }
 
     /** What the gears alone do has always counted in full, however they are set. */
     private static double atMost(double plain, double all) { return Math.min(Math.max(plain, CoglingsConfig.FASTEST_WALK.get()), all); }

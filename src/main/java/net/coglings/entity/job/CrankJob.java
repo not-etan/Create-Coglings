@@ -144,6 +144,10 @@ public class CrankJob extends WorkJob {
             if (crank != null) interrupt();
             return unreachableOr(CoglingStatus.WATCHING);
         }
+        if (c.throttle().isShut()) {
+            if (crank != null) interrupt();
+            return CoglingStatus.RESTING;
+        }
         Level level = c.level();
         if (crank != null && (!usable(crank) || !PunchCardItem.isCrank(level.getBlockState(crank)) || !Claims.claim(level, crank, c.getUUID()))) interrupt();
         if (crank == null) {
@@ -182,7 +186,7 @@ public class CrankJob extends WorkJob {
         }
         settling = SETTLE_TICKS;
         if (push && c.knows(Talent.TWO_CRANKS) && toldSpeed > 0 && swing >= 0.95 * swingRoom(CoglingsConfig.crankCost(toldSpeed)) && other()) return CoglingStatus.WALKING;
-        int speed = c.crankSpeed(card);
+        int speed = c.throttle().of(c.crankSpeed(card));
         if (c.is(Specialty.LOAD_GAUGE) && level.getBlockEntity(crank) instanceof HandCrankBlockEntity be) {
             speed = reserve.speed(be, speed);
             if (speed == 0) {

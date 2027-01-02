@@ -51,10 +51,17 @@ public final class Yards {
         /** On its way out, and off the berths: another one may follow. */
         private boolean off;
         private long since, seen, moved;
+        /** When the yardmaster last turned the key of whoever drives. */
+        private long wound = -1000;
 
         private Berth(BlockPos at) { this.at = at; }
         public State state() { return state; }
         public Component who() { return name; }
+        /** Lies there, and may be looked after. */
+        public boolean isIn() { return state == State.DOCKED || state == State.DONE; }
+        @Nullable public UUID pilot() { return pilot; }
+        /** It waits until this is done. */
+        public void winds(long now) { wound = now; }
 
         private void set(State s, long now) {
             state = s;
@@ -72,10 +79,19 @@ public final class Yards {
         final List<Berth> berths = new ArrayList<>();
         /** Those that found no berth, in the order in which they came, and when they last asked. */
         final Map<UUID, Long> queue = new java.util.LinkedHashMap<>();
+        /** Its yardmaster has a Starting Handle and can spare some winding. Those with passengers come first, and who they are. */
+        boolean winds, firstClass;
+        final java.util.Set<UUID> passengers = new java.util.HashSet<>();
+
+        /** Whether the first of these two goes before the other one. */
+        boolean isBefore(Berth a, Berth b) {
+            boolean x = firstClass && passengers.contains(a.vehicle), y = firstClass && passengers.contains(b.vehicle);
+            return x != y ? x : a.since < b.since;
+        }
     }
 
     /** Whoever wants in. @param blocked for a berth that is this far from the usual one: whether it can't be used. None for the usual one */
-    public record Guest(UUID id, Cogling pilot, boolean ship, Predicate<Vec3> blocked) {}
+    public record Guest(UUID id, Cogling pilot, boolean ship, Predicate<Vec3> blocked, boolean passengers) {}
     /** @param shift from where the vehicle usually stops to where it stops this time */
     public record Answer(boolean go, Vec3 shift) {}
 
@@ -84,7 +100,10 @@ public final class Yards {
 
     private Yards() {}
 
-    public static void closes(ServerStoppingEvent e) { YARDS.clear(); }
+    public static void closes(ServerStoppingEvent e) {
+        YARDS.clear();
+        FLAGGED.clear();
+    }
 
     // ------------------------------------------------------------------------------------------------ for the yardmaster
 
@@ -99,6 +118,33 @@ public final class Yards {
         for (WorkPoint p : marks) if (y.berths.stream().noneMatch(b -> b.at.equals(p.pos())) && isNobodys(level, p.pos())) y.berths.add(new Berth(p.pos()));
         for (Berth b : y.berths) if (b.state != State.FREE && (now - b.seen > GONE || now < b.seen)) b.set(State.FREE, now);
         y.queue.values().removeIf(t -> now - t > STALE || now < t);
+        y.winds = master.is(net.coglings.Specialty.STARTING_HANDLE) && master.tension() > LEAST * master.maxTension();
+        y.firstClass = master.knows(net.coglings.Talent.FIRST_CLASS);
+        if (now % 200 == 0) y.passengers.removeIf(id -> !y.queue.containsKey(id) && y.berths.stream().noneMatch(b -> id.equals(b.vehicle)));
+    }
+
+    /** A yardmaster that winds others keeps this much for itself. */
+    public static final double LEAST = 0.25;
+    /** Whoever drives this doesn't have to get out for a dock: the yardmaster comes to it. */
+    public static boolean isWound(@Nullable UUID vehicle) {
+        if (vehicle == null) return false;
+        for (Yard y : YARDS.values()) if (y.winds) for (Berth b : y.berths) if (vehicle.equals(b.vehicle) && b.isIn()) return true;
+        return false;
+    }
+
+    /** Who was waved off by a master, and until when that carries them. */
+    private static final Map<UUID, Long> FLAGGED = new HashMap<>();
+    private static final int CARRIES = 1200;
+    public static void flag(ServerLevel level, UUID pilot) { FLAGGED.put(pilot, level.getGameTime() + CARRIES); }
+    /** Goes along without any winding for now. */
+    public static boolean isFlagged(Cogling c) {
+        if (FLAGGED.isEmpty()) return false;
+        Long until = FLAGGED.get(c.getUUID());
+        if (until == null) return false;
+        long left = until - c.level().getGameTime();
+        if (left > 0 && left <= CARRIES) return true;
+        FLAGGED.remove(c.getUUID());
+        return false;
     }
 
     /** One berth, one yardmaster: a second one with the same card stands by. */
@@ -138,7 +184,7 @@ public final class Yards {
             if (!o.ship || o == b) continue;
             boolean moves = o.state == State.LEAVING && !(o.off && b.state == State.DONE) || o.state == State.COMING && (o.left > NEARLY || b.state != State.ASKS);
             if (moves && now - o.since < CROSSING) return false;
-            if (b.state == State.ASKS && (o.state == State.DONE || o.state == State.ASKS && o.since < b.since)) return false;
+            if (b.state == State.ASKS && (o.state == State.DONE || o.state == State.ASKS && y.isBefore(o, b))) return false;
         }
         return true;
     }
@@ -172,6 +218,8 @@ public final class Yards {
         Yard y = home.getKey();
         Berth usual = home.getValue();
         long now = level.getGameTime();
+        if (g.passengers) y.passengers.add(g.id);
+        else y.passengers.remove(g.id);
         for (Berth b : y.berths) if (g.id.equals(b.vehicle) && b.state != State.LEAVING) {
             b.seen = now;
             b.left = left;
@@ -183,6 +231,7 @@ public final class Yards {
         free.sort(java.util.Comparator.comparingDouble(b -> b.at.distSqr(usual.at)));
         for (UUID first : y.queue.keySet()) { // whoever came first gets the first one that becomes free
             if (first.equals(g.id) || free.isEmpty()) break;
+            if (y.firstClass && g.passengers && !y.passengers.contains(first)) continue;
             free.removeFirst();
         }
         for (Berth b : free) {
@@ -248,6 +297,7 @@ public final class Yards {
         Yard yard = YARDS.values().stream().filter(y -> isOpen(level, y) && y.berths.contains(b)).findFirst().orElse(null);
         if (yard == null) return false;
         if (b.state == State.DOCKED && (!b.ship || now - b.moved > QUIET || now - b.since > 20L * CoglingsConfig.YARD_HOLD.get())) b.set(State.DONE, now);
+        if (b.state == State.DONE && now - b.wound < 20 && now >= b.wound) return true;
         if (b.state == State.DONE && (isClear(yard, b, now) || now - b.since > UNHEARD)) b.set(State.LEAVING, now);
         return b.state != State.LEAVING;
     }

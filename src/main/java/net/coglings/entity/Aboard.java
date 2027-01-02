@@ -4,6 +4,7 @@ import com.simibubi.create.AllSoundEvents;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
+import net.coglings.Specialty;
 import net.coglings.Upgrade;
 import net.coglings.card.WorkPoint;
 import net.coglings.ships.Ships;
@@ -69,6 +70,7 @@ public final class Aboard {
             return;
         }
         dive.ends();
+        waiting = true; // until it stands there: the water it came from may still cling to it for a tick, and that is not a way ashore
         c.spend(CoglingsConfig.ACTION_COST.get());
         c.playSound(SoundEvents.CHAIN_PLACE, 0.7F, 1.1F);
     }
@@ -88,7 +90,7 @@ public final class Aboard {
 
     /** Grip Soles: on a steep deck it stays where it stands until that levels out, and works what it reaches from there. */
     private void grip() {
-        if (!c.has(Upgrade.SOLES) || c.isPassenger() || !isSteep() || Ships.tilt(c.level(), ship) > CoglingsConfig.SOLES_HOLD.get()) {
+        if (!grips() || c.isPassenger() || !isSteep() || !isFast() && Ships.tilt(c.level(), ship) > CoglingsConfig.SOLES_HOLD.get()) {
             hold = null;
             return;
         }
@@ -101,6 +103,13 @@ public final class Aboard {
         c.setOnGround(true); // the slope itself doesn't count as one
         berth = hold;
     }
+
+    /** Until when one of the crew with Storm Boots holds on to it as well. */
+    private long held;
+    void heldBy(long until) { held = until; }
+    /** However the deck lies, also upside down. */
+    private boolean isFast() { return c.is(Specialty.STORM_BOOTS) || held > c.level().getGameTime(); }
+    private boolean grips() { return c.has(Upgrade.SOLES) || held > c.level().getGameTime(); }
 
     /** Standing fast on a steep deck: it can work from here, but not go anywhere. */
     public boolean isHeld() { return hold != null; }
@@ -118,7 +127,7 @@ public final class Aboard {
         if (ship != null) dive.watch(ship);
         if (left && !waiting && ship != null && berth != null && CoglingsConfig.CLIMB_BACK.get() && Ships.ashore(c.level(), ship, berth) instanceof Vec3 was && was.distanceToSqr(c.position()) > 1.5 * 1.5) climbBack(was); // the ship went on without it
         UUID under = Ships.under(c);
-        if (under == null && hold != null && c.has(Upgrade.SOLES) && !c.isPassenger() && Ships.ashore(c.level(), ship, hold) != null) under = ship; // hanging on by its feet counts as aboard
+        if (under == null && hold != null && grips() && !c.isPassenger() && Ships.ashore(c.level(), ship, hold) != null) under = ship; // hanging on by its feet counts as aboard
         if (under != null && isAstray(under)) {
             hold = null;
             waiting = false;

@@ -38,6 +38,7 @@ public final class Party {
     @Nullable private UUID leader;
     private boolean running, told, rests, lost, alarmed;
     private final Tending tending;
+    private final Footsteps steps;
     private List<Cogling> mates = List.of();
     /** Where the player stood still last, and since when. */
     private Vec3 spot = Vec3.ZERO;
@@ -54,6 +55,7 @@ public final class Party {
     Party(Cogling c) {
         this.c = c;
         tending = new Tending(c);
+        steps = new Footsteps(c);
     }
 
     public boolean isIn() { return leader != null; }
@@ -114,6 +116,7 @@ public final class Party {
         camp = null;
         running = told = rests = lost = alarmed = false;
         tending.stop();
+        steps.forget();
         failures = gone = 0;
         endLine();
     }
@@ -164,6 +167,7 @@ public final class Party {
             return;
         }
         gone = 0;
+        steps.watch(p);
         long now = c.level().getGameTime();
         if (camp == null || camp.distanceToSqr(p.position()) > CAMP * CAMP) {
             camp = p.position();
@@ -211,6 +215,7 @@ public final class Party {
             aim = null;
             return g.defend();
         }
+        if (!steps.isWith(p)) return changeSides(p);
         if (c.isMechanic() && !c.isPassenger() && c.level().getGameTime() - stood >= 20 && p.distanceToSqr(c) < CAMP * CAMP && mates.stream().noneMatch(o -> o.party().alarmed)) {
             CoglingStatus s = tending.tick(mates);
             if (s != null) {
@@ -237,10 +242,37 @@ public final class Party {
         if (now < again) return CoglingStatus.LEFT_BEHIND;
         BlockPos at = Ships.blockAt(p);
         if (aim == null || !c.travel().lift().isBusy() && (p.onGround() || p.isInWater() || p.isPassenger()) && aim.distSqr(at) > Math.max(2, far * far / 16)) { // where a jump ends is where it goes, and far away a few steps make no difference
-            if (!Objects.equals(Ships.under(p), c.travel().side())) return CoglingStatus.LEFT_BEHIND; // there is no walking between ship and shore
+            if (!Objects.equals(Ships.under(p), c.travel().side())) return CoglingStatus.WALKING; // just stepping over
             aim = at;
         }
-        switch (c.travel().near(aim, Math.min(heel, 3) - 0.5)) {
+        return walk(Math.min(heel, 3) - 0.5, far);
+    }
+
+    /** Aboard a ship its player has left, or the other way round. */
+    private CoglingStatus changeSides(Player p) {
+        tending.stop();
+        long now = c.level().getGameTime();
+        if (c.isPassenger() && (p.isPassenger() || !Ride.isSeat(c.getVehicle()))) return CoglingStatus.FOLLOWING;
+        BlockPos edge = steps.edge();
+        boolean stuck = edge == null || now < again;
+        if ((c.tickCount + c.getId() * 3) % 10 == 0 && !c.travel().lift().isBusy() && steps.cross(p, stuck)) { // one after the other, not all in the same moment
+            aim = null;
+            failures = 0;
+            again = 0;
+            return CoglingStatus.WALKING;
+        }
+        if (stuck) {
+            c.travel().stop();
+            return CoglingStatus.LEFT_BEHIND;
+        }
+        if (c.isPassenger()) c.stopRiding();
+        aim = edge;
+        return walk(1.5, Math.sqrt(p.distanceToSqr(c)));
+    }
+
+    private CoglingStatus walk(double range, double far) {
+        long now = c.level().getGameTime();
+        switch (c.travel().near(aim, range)) {
             case FAILED -> {
                 aim = null;
                 again = now + Math.min(200, 20L << Math.min(4, failures++));

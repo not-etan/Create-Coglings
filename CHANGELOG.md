@@ -54,6 +54,7 @@
 - Merchant: a Haul Cogling with an emerald in its hand sells what it carries to the villagers around its delivery chests and delivers the emeralds. With too little left for one more trade it keeps that and goes back for more
 - The party: up to four Coglings come along with whoever holds a Lead out to them. They run to keep up for no more than walking costs, wind themselves at docks when you rest, tell you where they are when they lose you, and remember you when they are picked up and put down. To tie the rope on, sneak
 - Jobs wait while a Cogling travels with you. A Guard with Brass Plating is your bodyguard, and a mechanic winds the party from its Winding Pack and mends it with andesite alloy whenever you stand still
+- The party comes aboard ships with you, and ashore again
 - Turning the key of one in a party winds them all: they line up, each with its hands on the key of the next. Four take less than twice as long as one
 - Porter: the one in the party with a Cargo Frame carries four stacks for you, and picks up what you have no room for
 - Fixed: a Punch Card turned Hand Cranks and Valve Handles instead of marking them

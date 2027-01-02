@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["IMI"], "key": {"I": {"tag": "c:plates/iron"}, "M": {"item": "create:mechanical_plough"}}, "result": {"id": "create_coglings:plow", "count": 1}}

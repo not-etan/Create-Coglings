@@ -77,6 +77,18 @@ public final class Helm {
         left = ends;
     }
 
+    /** Straight on past the stop it was going to, to the one after it. */
+    public void passes(Track t) {
+        double more = t.toNextStop(goal, dir);
+        goal = t.wrap(goal + dir * more);
+        ends += more;
+        left = ends;
+        closing = false;
+        approaches = 0;
+        bestLeft = Double.MAX_VALUE;
+        stuckFor = 0;
+    }
+
     /** The next stop, how far it is to there along the track, and how often it has come close. */
     private double goal = -1, ends;
     private int approaches;

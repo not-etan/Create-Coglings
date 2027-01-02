@@ -161,6 +161,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private final Mastery mastery = new Mastery(this);
     private final CrewTalents crewTalents = new CrewTalents(this);
     private final SafetyLine safetyLine = new SafetyLine(this);
+    private final Storm storm = new Storm(this);
+    private final Railway railway = new Railway(this);
     private final Pace pace = new Pace(this);
     private final PocketJukebox jukebox = new PocketJukebox(this);
     private final Whistle whistle = new Whistle(this);
@@ -410,8 +412,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         pace.tick();
         if (tickCount == 1) tellTrade(); // a hat that came late would be seen popping up
         safetyLine.tick();
+        railway.tick();
         if (tickCount % 20 == 0) {
             crewTalents.look();
+            storm.look();
             if (onGround() && Ships.under(this) == null) lastGround = blockPosition();
             followMarks();
             lookAround();
@@ -1246,7 +1250,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** Run down, or keeping its last bit of spring for a dock it can't get to. */
     public boolean needsKey() { return hasRunDown() || status() == CoglingStatus.WAITING; }
     /** Its key turns, and nothing is heard of it. */
-    void showTurn() { level().broadcastEntityEvent(this, EVENT_KEY); }
+    public void showTurn() { level().broadcastEntityEvent(this, EVENT_KEY); }
     void cheer() { level().broadcastEntityEvent(this, EVENT_SALUTE); }
     void setAhead(@Nullable Cogling c) { entityData.set(AHEAD, c == null ? 0 : c.getId()); }
     /** Whose key it turns, in a winding line; available on both sides. */

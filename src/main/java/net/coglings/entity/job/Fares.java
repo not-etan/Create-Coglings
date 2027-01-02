@@ -68,8 +68,13 @@ public final class Fares {
         settled = 0;
         AllSoundEvents.CONTROLLER_CLICK.playOnServer(level, e.blockPosition(), 1, 1.4F);
         level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.PAPER)), e.getX(), e.getY() + 1, e.getZ(), 5, 0.2, 0.2, 0.2, 0.03);
-        c.swingHand();
+        c.swing(e.blockPosition());
     }
+
+    /** How near to a stop somebody has to be for it to come. */
+    double reach() { return reach(c); }
+    /** The same, and nothing for one that doesn't go by its passengers. */
+    public static double reach(Cogling c) { return !c.is(Specialty.TICKET_PUNCH) ? 0 : c.knows(Talent.LAST_CALL) ? RUNS : AT; }
 
     boolean hasPassengers() { return passengers; }
 
@@ -91,23 +96,24 @@ public final class Fares {
     }
 
     /** Every tick at a stop, once there is nothing else to do. @param here since when it is there */
-    boolean waits(ServerLevel level, Track track, double s, Vec3 at, int here, boolean ship) {
+    boolean waits(ServerLevel level, Track track, double s, Vec3 at, int here, boolean ship, boolean room) {
         if (!passengers) {
-            horn = -1;
+            if (target < 0) horn = -1;
             if (here % 20 == 0) {
-                double to = isWaited(level, track, s) ? -1 : called(level, track, s);
+                double to = isWaited(level, track, s) ? -1 : called(level, track, s, reach());
                 stood = to >= 0 && to == seen ? stood + 1 : 0;
                 seen = to;
                 target = stood >= STANDS ? to : -1;
             }
-            return target < 0;
+            if (target < 0) return true;
+        } else {
+            target = -1;
+            if (here < OUT || settled < (ship ? IN_SHIP : IN)) {
+                horn = -1;
+                return true;
+            }
         }
-        target = -1;
-        if (here < OUT || settled < (ship ? IN_SHIP : IN)) {
-            horn = -1;
-            return true;
-        }
-        if (!c.knows(Talent.LAST_CALL)) return false;
+        if (!c.knows(Talent.LAST_CALL) || !room) return false;
         if (horn < 0) {
             horn = here;
             (ship ? AllSoundEvents.WHISTLE_TRAIN_LOW : AllSoundEvents.WHISTLE_HIGH).playOnServer(level, c.blockPosition(), 0.7F, 1);
@@ -128,6 +134,8 @@ public final class Fares {
         return !isWaited(level, track, stop);
     }
 
+    public static void jumps(net.neoforged.neoforge.event.entity.living.LivingEvent.LivingJumpEvent e) { PilotJob.jumps(e); }
+
     private static boolean isWaited(ServerLevel level, Track track, double stop) {
         Vec3 at = track.at(stop);
         for (Player p : level.players()) if (Passengers.isOnFoot(p) && p.distanceToSqr(at) < AT * AT) return true;
@@ -135,14 +143,15 @@ public final class Fares {
     }
 
     /** The stop at which somebody waits, or -1: the nearest one. Also for a vehicle that is only a note. */
-    public static double called(ServerLevel level, Track track, double but) {
+    public static double called(ServerLevel level, Track track, double but, double within) {
         double best = Double.MAX_VALUE, which = -1;
         for (Player p : level.players()) {
             if (!Passengers.isOnFoot(p)) continue;
+            double here = p.distanceToSqr(track.at(but));
             for (double stop : track.stops()) {
                 double d = Math.abs(stop - but);
                 if (track.isRound()) d = Math.min(d, track.length() - d);
-                if (d < 0.5 || d >= best || p.distanceToSqr(track.at(stop)) > AT * AT) continue;
+                if (d < 0.5 || d >= best || p.distanceToSqr(track.at(stop)) > Math.min(here, within * within)) continue;
                 best = d;
                 which = stop;
             }

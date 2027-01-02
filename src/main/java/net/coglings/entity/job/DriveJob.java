@@ -6,9 +6,11 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
 import net.coglings.card.Job;
+import net.coglings.Talent;
 import net.coglings.card.WorkCard;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
+import net.coglings.entity.Passengers;
 import net.coglings.route.Cars;
 import net.coglings.route.Fleet;
 import net.coglings.route.Track;
@@ -31,16 +33,22 @@ import net.minecraft.world.phys.Vec3;
 final class DriveJob extends RouteJob implements Fleet.Driver {
     private static final int FIND = 24, LOOK = 4, TOSS_EVERY = 10, OUT = 50, LONGEST = 6000;
     private static final double GENTLE = 0.04, CREEP = 0.12;
+    /** From how far off a passenger is pulled aboard, and how far before a stop it is clear that it goes past it. Who hears its bell. */
+    private static final double PULLS = 6, PASS = 16, HEARD = 24;
+    /** With a Loading List: after so long it goes with what it has; so long it stays after the last thing is out; and so long if something wouldn't fit. How long the others hurry after its bell. */
+    private static final int LONG_ENOUGH = 12000, DONE = 40, PATIENT = 600, RUSH = 400;
 
     @Nullable private UUID car;
     private double s, left, usual = 0.45;
     private int dir = 1;
     private boolean under, placed;
     private final Freight freight;
+    private final Plow plow;
 
     DriveJob(Cogling c, WorkCard card) {
         super(c, card, false);
         freight = new Freight(c, card);
+        plow = new Plow(c);
     }
 
     // ------------------------------------------------------------------------------------------------ what the fleet asks
@@ -141,6 +149,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         if (!v.getUUID().equals(car) || !placed || lost && c.tickCount % 20 == 0) locate(v);
         if (lost) return offRoute(v);
         Fleet.drives(level(), v, this);
+        if (fares.on()) passengers(v);
         return under ? drive(v) : stop(v);
     }
 
@@ -254,6 +263,61 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
 
     private boolean wound, tired;
 
+    @Override protected Vec3 at() { return c.getVehicle() == null ? c.position() : c.getVehicle().position(); }
+
+    /** With a Ticket Punch: who is in the car, and who wants to be. */
+    private void passengers(Entity v) {
+        for (Entity e : v.getPassengers()) if (e instanceof LivingEntity p && Passengers.jumps(p)) fares.ring(level());
+        if (c.tickCount % Fares.EVERY != 0) return;
+        List<LivingEntity> riders = new java.util.ArrayList<>();
+        for (Entity e : v.getPassengers()) if (e != c && e instanceof LivingEntity p) riders.add(p);
+        fares.look(level(), riders, !under);
+        if (!under || !c.knows(Talent.CATCH_A_RIDE)) return;
+        for (Player p : level().players()) if (Passengers.beckons(p, v.position().add(0, 0.5, 0), PULLS) && p.startRiding(v)) {
+            Passengers.catches(level(), p);
+            net.coglings.entity.Toss.show(c, p.blockPosition(), net.minecraft.world.item.Items.LEAD.getDefaultInstance(), true);
+            return;
+        }
+    }
+
+    @Override
+    protected boolean hasPassengers() {
+        Entity v = c.getVehicle();
+        if (v != null) for (Entity e : v.getPassengers()) if (e instanceof LivingEntity && !(e instanceof Cogling)) return true;
+        return false;
+    }
+
+    @Override protected boolean hasRoom() { return Passengers.fits(c.getVehicle(), c); }
+
+    @Override
+    protected boolean waitsForCargo() {
+        if (freight.loadsAt(at())) return !freight.isFull() && !(here > LONG_ENOUGH && !isEmpty(c.getVehicle()));
+        return idle < (freight.hasLeftovers() ? PATIENT : DONE);
+    }
+
+    private boolean isEmpty(@Nullable Entity v) {
+        if (c.isCarrying()) return false;
+        var hold = v == null ? null : Cars.hold(v);
+        if (hold != null) for (int i = 0; i < hold.getSlots(); i++) if (!hold.getStackInSlot(i).isEmpty()) return false;
+        return true;
+    }
+
+    /** How many stops get something of this load, from here on until there is more, or until the way turns back. */
+    private int sharers() {
+        int n = 1, d = track.turn(s, dir);
+        if (d != dir) return 1;
+        double at = s;
+        for (int i = 1; i < track.stopCount(); i++) {
+            double on = track.toNextStop(at, d);
+            if (on < 0.01) break;
+            at = track.wrap(at + on * d);
+            if (freight.loadsAt(track.at(at))) break;
+            if (freight.unloadsAt(track.at(at))) n++;
+            if (track.turn(at, d) != d) break;
+        }
+        return n;
+    }
+
     private CoglingStatus stop(Entity v) {
         Cars.park(v);
         boolean busy = false;
@@ -262,7 +326,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         if (freight.pauses()) busy = true;
         else if (!tired && track.stopAt(s) >= 0 && Cars.speed(v) < 0.05 && (idle < 20 || here % 20 == 0)) busy = freight.move(v, Cars.hold(v)); // then once a second will do
         if (hold == Hold.WINDING && here % 200 == 0) wound = false;
-        if (!busy && !wound && (c.tension() < 0.7 * c.maxTension() || hold == Hold.WINDING) && here % 40 == 20 && c.knowsDock()) {
+        if (!busy && !wound && (c.tension() < 0.7 * c.maxTension() || hold == Hold.WINDING) && here % 40 == 20 && c.knowsDock() && !net.coglings.route.Yards.isWound(v.getUUID())) {
             wound = true;
             aboard = false;
             out = OUT;
@@ -273,10 +337,10 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         }
         stays(v.getUUID(), false, busy);
         double next = track.toNextStop(s, track.turn(s, dir));
-        hold = reason(busy, v.getUUID(), false, next / usual, CoglingsConfig.DRIVE_COST.get());
+        hold = reason(busy, v.getUUID(), false, next / usual, plow.cost());
         if (hold == null) {
-            dir = track.turn(s, dir);
-            left = stage = next;
+            dir = fares.on() ? fares.heading(track, s, track.turn(s, dir)) : track.turn(s, dir);
+            left = stage = track.toNextStop(s, dir);
             under = left > 0.01;
             go();
             freight.loading = wound = false;
@@ -286,7 +350,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         if (here % 20 == 1) tellStop(hold);
         return switch (hold) {
             case BUSY -> CoglingStatus.WORKING;
-            case SIGNAL -> CoglingStatus.WATCHING;
+            case SIGNAL, PASSENGER -> CoglingStatus.WATCHING;
             default -> CoglingStatus.RESTING;
         };
     }
@@ -350,7 +414,9 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         }
         if (c.tickCount % 10 == 0) {
             net.coglings.route.Yards.sails(level(), v.getUUID(), stage - left > 8, true);
-            hail(v.getUUID(), false, s + left * dir, left, ASK);
+            boolean past = fares.on() && fares.passes(level(), track, s + left * dir, freight.points(), freight.reach());
+            if (past && left < PASS) passes();
+            if (!past) hail(v.getUUID(), false, s + left * dir, left, ASK);
         }
         if (queues && left < LINE) { // outside, until there is a berth for it
             Cars.park(v);
@@ -360,7 +426,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
             return CoglingStatus.WATCHING;
         }
         if (left < 0.6 || left < 2 && Math.abs(h) < 0.05 && slow > 10) return arrive(v);
-        c.spend(CoglingsConfig.DRIVE_COST.get().doubleValue());
+        spend(plow.cost());
         usual += 0.002 * (Math.clamp(Math.abs(h), 0.05, 2) - usual);
 
         // where to
@@ -373,6 +439,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         if ((c.tickCount + c.getId()) % LOOK == 0) {
             cap = Math.min(bends(), Math.sqrt(2 * GENTLE * Math.max(0, left - 0.5)) + 0.06);
             look(v, h, along);
+            plow.sweeps(level(), v, track, s, dir, h, freight, Cars.hold(v));
         }
         double most = cap;
         slow = Math.abs(h) < 0.06 ? slow + 1 : 0;
@@ -397,6 +464,15 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         return CoglingStatus.DRIVING;
     }
 
+    /** Nobody gets in or out at the next stop, and there is winding enough for one more. */
+    private void passes() {
+        double more = track.toNextStop(track.wrap(s + left * dir), dir);
+        if (more < 1 || c.tension() + c.packs().turns() < 1.15 * (left + more) / usual * plow.cost()) return;
+        left += more;
+        stage += more;
+        was = best = left;
+    }
+
     private CoglingStatus arrive(Entity v) {
         s = track.wrap(s + left * dir);
         left = 0;
@@ -406,12 +482,21 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         fails = 0;
         hold = null;
         freight.reset();
+        if (c.knows(Talent.FAIR_SHARES)) freight.shareAmong(sharers());
+        fares.arrives();
+        if (c.knows(Talent.RINGS_IN)) rings();
         Cars.park(v);
         AllSoundEvents.CONFIRM.playFrom(c, 0.25F, 1.2F);
         c.award("route");
         if (Cars.isBoat(v)) c.award("ferry");
         c.service().add(net.coglings.card.Job.ROUTE, 1);
         return CoglingStatus.RESTING;
+    }
+
+    /** Everybody who works around here hurries up. */
+    private void rings() {
+        AllSoundEvents.DESK_BELL_USE.playOnServer(level(), c.blockPosition(), 1, 1);
+        for (Cogling o : level().getEntitiesOfClass(Cogling.class, c.getBoundingBox().inflate(HEARD), o -> o != c && o.isAwake() && java.util.Objects.equals(o.getOwnerUUID(), c.getOwnerUUID()))) o.pace().spring(RUSH);
     }
 
     /** How fast the next bends can be taken. A car turns by about 2 degrees a tick, and by 4 more at full speed. */
@@ -438,6 +523,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
             Vec3 at = d < 3 ? p.add(nose.scale(d)) : track.at(s + d * dir).add(new Vec3(-along.z, 0, along.x).scale(lane));
             AABB box = AABB.ofSize(new Vec3(at.x, p.y + (at.y - p.y) * Math.min(1, d / 4) + 0.8, at.z), 1.7, 1.8, 1.7);
             for (Entity e : level().getEntities(v, box, e -> (e instanceof LivingEntity || Cars.isCar(e)) && e.isAlive() && !e.isSpectator() && e.getRootVehicle() != v && e != c)) {
+                if (e.getRootVehicle() == e && e.position().subtract(p).dot(nose) > 0 && plow.clears(level(), v, e, along, h)) continue;
                 if (d < near && (e.getRootVehicle().position().subtract(p)).dot(nose) > 0) {
                     near = d;
                     ahead = e.getRootVehicle();

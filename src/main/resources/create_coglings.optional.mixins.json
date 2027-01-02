@@ -3,7 +3,7 @@
   "minVersion": "0.8.5",
   "package": "net.coglings.mixin.optional",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["SeatBlockMixin", "FireBlockMixin", "CropBlockMixin", "RavagerMixin", "EndermanTakeBlockGoalMixin", "CarriageAccess", "CarriageBogeyAccess", "TreeAccess", "BoatEngineBlockEntityMixin", "QuestFileMixin", "QuestServerMixin", "QuestWordsMixin", "QuestTableMixin", "WhistleBlockMixin", "ItemUseOverridesMixin"],
+  "mixins": ["SeatBlockMixin", "FireBlockMixin", "CropBlockMixin", "RavagerMixin", "EndermanTakeBlockGoalMixin", "CarriageAccess", "CarriageBogeyAccess", "TreeAccess", "JumpAccess", "SeatsAccess", "BoatEngineBlockEntityMixin", "QuestFileMixin", "QuestServerMixin", "QuestWordsMixin", "QuestTableMixin", "WhistleBlockMixin", "ItemUseOverridesMixin"],
   "client": ["SteeringWheelBlockMixin", "EngineThrottleHandlerMixin", "SoundEngineMixin"],
   "injectors": {"defaultRequire": 0}
 }

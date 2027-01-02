@@ -23,11 +23,16 @@ public final class Pace {
     double on(double own) { return until >= 0 ? Math.max(own, QUICK) : own; }
 
     /** After a throw, or a catch. */
-    public void spring() {
-        quicken(SPRING);
+    public void spring() { spring(SPRING); }
+    /** After somebody has called it to hurry. */
+    public void spring(int ticks) {
+        quicken(ticks);
         ((ServerLevel) c.level()).sendParticles(ParticleTypes.CLOUD, c.getX(), c.getY() + 0.1, c.getZ(), 3, 0.15, 0, 0.15, 0.01);
         c.level().playSound(null, c.blockPosition(), SoundEvents.SLIME_JUMP_SMALL, SoundSource.NEUTRAL, 0.15F, 1.7F);
     }
+
+    /** For as long as the reason lasts, asked once a second. */
+    public void keep() { quicken(WHILE); }
 
     private void quicken(int ticks) {
         boolean was = until >= 0;

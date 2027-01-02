@@ -78,7 +78,7 @@ final class DockVisit {
         }
         Direction out = be.getBlockState().getValue(WindingDockBlock.HORIZONTAL_FACING);
         Vec3 here = c.travel().seenFrom(dock); // on a ship, everything from here on happens in the ship's own coordinates
-        double off = 0.5 + DISTANCE + c.look().tail() + (c.look().carriesOnTop() ? 0 : c.wearsCrate() ? CRATE : c.wearsPack() ? FURTHER : 0) + (c.look() == Look.UNICOG && (c.wearsPack() || c.hasFrame()) ? 0.03 : 0); // clear of its wheel
+        double off = 0.5 + DISTANCE + c.tail() + (c.look().carriesOnTop() ? 0 : c.wearsCrate() ? CRATE : c.wearsPack() ? FURTHER : 0) + (c.look() == Look.UNICOG && (c.wearsPack() || c.hasFrame()) ? 0.03 : 0); // clear of its wheel
         Vec3 spot = Vec3.atBottomCenterOf(dock).add(out.getStepX() * off, here.y - dock.getY(), out.getStepZ() * off);
         if (here.distanceToSqr(spot) > 1.5 * 1.5 || c.isPassenger()) { // knocked away
             docked = false;

@@ -63,6 +63,7 @@
     {"predicate": {"create_coglings:look": 9}, "model": "create_coglings:item/cogling_diver"},
     {"predicate": {"create_coglings:look": 10}, "model": "create_coglings:item/cogling_paddler"},
     {"predicate": {"create_coglings:look": 11}, "model": "create_coglings:item/cogling_coiler"},
-    {"predicate": {"create_coglings:look": 12}, "model": "create_coglings:item/cogling_crawler"}
+    {"predicate": {"create_coglings:look": 12}, "model": "create_coglings:item/cogling_crawler"},
+    {"predicate": {"create_coglings:look": 13}, "model": "create_coglings:item/cogling_made"}
   ]
 }

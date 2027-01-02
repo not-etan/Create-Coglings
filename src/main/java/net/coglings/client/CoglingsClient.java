@@ -35,11 +35,12 @@ public class CoglingsClient {
 
     public CoglingsClient(IEventBus bus, ModContainer container) {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
-        bus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> { for (Look l : Look.values()) e.registerLayerDefinition(CoglingModel.layer(l), () -> CoglingGeometry.create(l)); });
+        bus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> { for (Look l : Look.values()) if (!l.isMade()) e.registerLayerDefinition(CoglingModel.layer(l), () -> CoglingGeometry.create(l)); });
         bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(ModRegistry.COGLING.get(), CoglingRenderer::new);
             e.registerBlockEntityRenderer(ModRegistry.WINDING_DOCK_BE.get(), WindingDockRenderer::new);
         });
+        bus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> e.registerItem(MadeItem.extension(), ModRegistry.COGLING_ITEM.get()));
         bus.addListener((RegisterMenuScreensEvent e) -> {
             e.register(ModRegistry.PUNCH_CARD_MENU.get(), PunchCardScreen::new);
             e.register(ModRegistry.LOOK_MENU.get(), LookScreen::new);

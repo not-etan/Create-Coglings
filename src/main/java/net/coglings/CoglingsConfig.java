@@ -61,7 +61,7 @@ public final class CoglingsConfig {
         b.pop().comment("The spring that Coglings run on. Its energy is counted in tension: walking for one tick uses 1. Set all costs to 0 and they never need winding again.").push("spring");
         MAX_TENSION = b.comment("Tension held by a fully wound Cogling. 1200 = one minute of walking.").defineInRange("maxTension", 24000, 200, 10_000_000);
         LOW_TENSION = b.comment("Below this share of its tension a Cogling looks for a Winding Dock.").defineInRange("lowTension", 0.2, 0.0, 0.9);
-        HAND_WIND = b.comment("Tension added by each turn of the key by hand. 0 = only docks can wind them.").defineInRange("handWind", 120, 0, 1_000_000);
+        HAND_WIND = b.comment("Tension added by each turn of the key by hand. 0 = only docks can wind them.").defineInRange("handWind", 240, 0, 1_000_000);
         HAND_EXHAUSTION = b.comment("How hungry each turn of the key by hand makes a player. Create's Hand Crank costs 0.32.").defineInRange("handWindExhaustion", 0.3, 0.0, 40.0);
         WALK_COST = b.comment("Tension used per tick while walking.").defineInRange("walkCost", 1, 0, 100_000);
         DRIVE_COST = b.comment("Tension used per tick while driving a vehicle or pumping a handcar.").defineInRange("driveCost", 2, 0, 100_000);

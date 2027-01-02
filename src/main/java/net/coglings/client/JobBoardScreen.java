@@ -68,7 +68,7 @@ public class JobBoardScreen extends AbstractContainerScreen<JobBoardMenu> {
                 continue;
             }
             int have = menu.taken(i), want = menu.wanted(i);
-            g.drawString(font, PunchCardItem.read(card).job().title(), x + 30, ry + 1, CREAM, false);
+            g.drawString(font, PunchCardItem.shortLabel(card), x + 30, ry + 1, CREAM, false);
             g.drawString(font, Component.translatable("create_coglings.board.hands", have, want), x + 30, ry + 10, have >= want ? 0x8FD16A : 0xFFB347, false);
             knob(g, x + LESS, ry + 3, "-", want > 1, mx, my);
             String n = Integer.toString(want);

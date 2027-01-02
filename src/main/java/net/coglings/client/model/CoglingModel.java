@@ -291,6 +291,8 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     /** Something that is no hat but sits there all the same, and the time of year if that shows. */
     public net.minecraft.world.item.ItemStack onHead = net.minecraft.world.item.ItemStack.EMPTY;
     public net.coglings.client.Season festive = net.coglings.client.Season.NONE;
+    /** How far its hat is lifted to somebody, 0 to 1. */
+    public float hatTip;
 
     /** The renderer's own partial tick: the game timer stands still while a Ponder scene is open. */
     @Override
@@ -344,7 +346,10 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         onHead = capped || !net.coglings.CoglingsConfig.WORN_ITEMS.get() ? net.minecraft.world.item.ItemStack.EMPTY : c.onHead();
         hat = capped || !onHead.isEmpty() ? Hat.NONE : c.shownHat();
         // a few days a year those without a hat of their own turn up in season
-        festive = capped || !onHead.isEmpty() || c.hat() != Hat.NONE && c.hat() != Hat.AUTO || !net.coglings.CoglingsConfig.HOLIDAY_HATS.get() ? net.coglings.client.Season.NONE : net.coglings.client.Season.now();
+        festive = capped || !onHead.isEmpty() || c.hat() != Hat.NONE && c.hat() != Hat.AUTO ? net.coglings.client.Season.NONE
+            : net.coglings.CoglingsConfig.BUILD_DAY.get() && net.coglings.client.Season.isToday(c.buildDay()) ? net.coglings.client.Season.PARTY // its own day comes first
+            : net.coglings.CoglingsConfig.HOLIDAY_HATS.get() ? net.coglings.client.Season.now() : net.coglings.client.Season.NONE;
+        if (festive == net.coglings.client.Season.PARTY && !net.coglings.CoglingsConfig.BUILD_DAY.get()) festive = net.coglings.client.Season.NONE;
         if (festive != net.coglings.client.Season.NONE) hat = Hat.NONE;
         cap.visible = HatLayer.keepsCap(this);
         key.zRot = fineKey.zRot = turn;
@@ -440,6 +445,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
             }
         } else c.grip = null;
         crew(c, 1 - crank, step * amount);
+        charm(c, 1 - crank, carry);
         float fish = pose(c, Cogling.FISH) * (1 - crank);
         if (fish > 0.01F) fish(c, age, fish);
         float pull = pose(c, Cogling.PULL);
@@ -634,6 +640,71 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         }
     }
 
+    /** For the fun of it: a wiggle when patted, a lifted hat, a wave, the whirl of an overwound spring and the dizziness after, and hands held out to a fire. */
+    private void charm(Cogling c, float free, float carry) {
+        net.coglings.entity.Charm ch = c.charm;
+        float t = c.tickCount + pt, pat = Mth.lerp(pt, ch.patO, ch.pat) * free, wave = Mth.lerp(pt, ch.waveO, ch.wave), whirl = Mth.lerp(pt, ch.whirlO, ch.whirl), dizzy = Mth.lerp(pt, ch.dizzyO, ch.dizzy), warm = Mth.lerp(pt, ch.warmO, ch.warm) * free * (1 - carry);
+        hatTip = ch.lift(pt) * free;
+        if (pat > 0.01F) {
+            float wag = Mth.sin(t * 1.5F) * pat;
+            body.zRot += 0.16F * wag;
+            head.zRot -= 0.12F * wag;
+            head.xRot += 0.18F * pat;
+            body.y -= 0.7F * Math.abs(wag);
+            rightArm.zRot += 0.45F * pat * (1 - carry);
+            leftArm.zRot -= 0.45F * pat * (1 - carry);
+        }
+        if (hatTip > 0.01F) {
+            cap.y -= 1.5F * hatTip;
+            head.xRot += 0.22F * hatTip;
+            Vector3f brim = new Vector3f(eye.x - 2, eye.y * 2.4F, eye.z).rotate(new Quaternionf().rotationZYX(head.zRot, head.yRot, head.xRot)).add(head.x, head.y, head.z);
+            CrankPose.reach(rightArm, brim, 0, armLength, 1.6F, hatTip * (1 - carry));
+        }
+        if (wave > 0.01F) {
+            float up = Mth.clamp(Math.min(1 - wave, wave) * 6, 0, 1) * free * (1 - carry), to = Mth.sin(t * 0.6F);
+            rightArm.xRot = Mth.lerp(up, rightArm.xRot, -2.9F);
+            rightArm.yRot = Mth.lerp(up, rightArm.yRot, 0);
+            rightArm.zRot = Mth.lerp(up, rightArm.zRot, -0.45F + 0.4F * to);
+            body.zRot += 0.05F * to * up;
+            body.y -= 0.5F * up * Math.abs(to);
+            head.xRot -= 0.12F * up;
+        }
+        if (whirl > 0.01F) { // arms flung out, head back
+            rightArm.zRot += 1.25F * whirl * (1 - carry);
+            leftArm.zRot -= 1.25F * whirl * (1 - carry);
+            head.xRot -= 0.3F * whirl;
+            body.xRot += 0.18F * whirl * droop;
+        }
+        if (dizzy > 0.01F) { // its head goes round after the stars
+            head.zRot += 0.3F * dizzy * Mth.sin(t * 0.42F);
+            head.xRot += 0.22F * dizzy * Mth.cos(t * 0.42F);
+            body.zRot += 0.07F * dizzy * Mth.sin(t * 0.42F - 0.6F);
+        }
+        float hang = Mth.lerp(pt, ch.hangO, ch.hang);
+        if (hang > 0.01F) { // by both hands from a chain, legs dangling
+            float sway = Mth.sin(t * 0.18F);
+            rightArm.xRot = Mth.lerp(hang, rightArm.xRot, -3.05F);
+            leftArm.xRot = Mth.lerp(hang, leftArm.xRot, -3.05F);
+            rightArm.yRot = Mth.lerp(hang, rightArm.yRot, 0);
+            leftArm.yRot = Mth.lerp(hang, leftArm.yRot, 0);
+            rightArm.zRot = Mth.lerp(hang, rightArm.zRot, 0.12F);
+            leftArm.zRot = Mth.lerp(hang, leftArm.zRot, -0.12F);
+            body.xRot += 0.1F * sway * hang;
+            head.xRot -= 0.15F * hang;
+            if (rightLeg != null && leftLeg != null) for (ModelPart leg : new ModelPart[] {rightLeg, leftLeg}) {
+                leg.xRot = Mth.lerp(hang, leg.xRot, 0.25F * sway + (leg == rightLeg ? 0.12F : -0.12F));
+                leg.yRot = Mth.lerp(hang, leg.yRot, 0);
+            }
+        }
+        if (warm > 0.01F) {
+            float rub = 0.05F * Mth.sin(t * 0.09F);
+            rightArm.xRot = Mth.lerp(warm, rightArm.xRot, -1.3F + rub);
+            leftArm.xRot = Mth.lerp(warm, leftArm.xRot, -1.3F - rub);
+            rightArm.yRot = Mth.lerp(warm, rightArm.yRot, -0.12F);
+            leftArm.yRot = Mth.lerp(warm, leftArm.yRot, 0.12F);
+        }
+    }
+
     private float idle(Cogling c, int which) { return Mth.lerp(pt, c.idle.before[which], c.idle.now[which]); }
 
     /** Nothing to do: it sits down, looks round, polishes its key, stretches, nods off, or dances to a jukebox. */
@@ -779,6 +850,12 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     public void toBody(PoseStack ms) {
         root.translateAndRotate(ms);
         body.translateAndRotate(ms);
+    }
+
+    /** The middle of the gauge on its chest, on the chest plate itself: x and y of the needle, z of the body's front. */
+    public void toGauge(PoseStack ms) {
+        toBody(ms);
+        ms.translate(needle.x / 16F, needle.y / 16F, bounds(body)[2] / 16F);
     }
 
     public void toHead(PoseStack ms) {

@@ -21,6 +21,26 @@
 - Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
 - `/coglings crew` prints the crew list into the chat
+- Card Rack: a wall rack for eight Punch Cards that shows what each is called. Cards named on an anvil show their name on the Job Board too
+- Chain Conveyor rides: on a long way a Cogling hangs on to a turning chain from wheel to wheel, which costs its spring nothing. Setting `rideChains`
+- Chores for pack makers: a `hand_fed` entry can say when a block wants its item (`property`, `when`), and such a chore is clicked the way a player clicks
+- Ponder scenes for the Job Board and Card Rack, the Cubby, building from a Schematic and riding the chain
+- Other mods: Coglings have map icons in Xaero's Minimap and JourneyMap, one for each look
+- Haulers put down what a machine hands back in exchange when no drop-off takes it, such as the empty ammo container of a Create Big Cannons autocannon, and load a big cannon with a Quick-Firing Breech one shell at a time
+- Other mods: with CC: Tweaked a Winding Dock is a peripheral that lists its crew; with Open Parties and Claims the members of your party count as friends under `ownerOnly`
+- Elevator rides: to a floor that no stairs lead to, a Cogling calls a Create elevator, rides it and steps out. Setting `rideElevators`
+- For the fun of it, each with its own switch: a paper hat on a Cogling's build day, an umbrella when it stands in the rain, a wiggle and a puff of cogs for a pat on the head, running in circles and sitting down dizzy when it is overwound, hat tips between two that meet, a wave when its owner comes back after a day away, games of catch with a cog, and a seat at a campfire at night
+- Cubby: a home block where a Cogling with no job tucks in and sleeps until there is work. Asleep it costs the server next to nothing. Setting `cubbies`
+- Number plates: a small plate with a number or a sign on a Cogling's chest, chosen on the look screen
+- Paint is the team: a dye rubbed onto a Job Board, a Bell or a Steam Whistle makes it speak only to Coglings painted that colour; a dye in the other hand does it for one call of a Signal Whistle. Setting `paintTeams`
+- Coglings off the line: a second recipe by Sequenced Assembly (brass sheet; Deployers with cogwheel, andesite alloy, golden sheet and electron tube; a press) at about half the cost of crafting one by hand
+- Potato guard: a guard with Create's Potato Cannon shoots what its marked chests hold for it. Setting `potatoCannonGuards`
+- A Steam Whistle on a heated boiler calls the crew off duty and back, as a Bell does
+- The roll call is written onto a Clipboard held in the hand, instead of into the chat
+- A lamp or Nixie Tube on top of a Winding Dock is lit while one of the Coglings around it needs its owner
+- A Display Link on a Winding Dock names the crew's best worker when it has a row to spare
+- A Deployer with a Punch Card no longer resets a Cogling that has that job already, so it can brief whoever walks past
+- New settings: `steamWhistleCalls`, `dockAlarm`
 - Merchant: a Haul Cogling with an emerald in its hand sells what it carries to the villagers around its delivery chests and delivers the emeralds. With too little left for one more trade it keeps that and goes back for more
 - Porter: a Cogling with a Cargo Frame and no job comes along with whoever holds a Lead out to it, and carries four stacks for them
 - Fixed: a mechanic whose mark is higher above the ground than its area is wide said "Can't reach its work" once it had nothing to do

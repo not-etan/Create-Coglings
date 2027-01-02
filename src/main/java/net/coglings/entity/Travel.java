@@ -42,10 +42,20 @@ public final class Travel {
     private BlockPos target;
     private int ticks, still, retries;
     private Vec3 last = Vec3.ZERO;
+    private final ChainRide chain;
+    private final LiftRide lift;
 
     Travel(Cogling c) {
         this.c = c;
+        chain = new ChainRide(c);
+        lift = new LiftRide(c);
     }
+
+    /** In a Create elevator to another floor. */
+    public LiftRide lift() { return lift; }
+
+    /** Hanging on a Chain Conveyor for part of the way. */
+    public ChainRide chain() { return chain; }
 
     public boolean isAvoided(BlockPos pos) {
         Long until = avoided.get(pos);
@@ -97,6 +107,8 @@ public final class Travel {
     public void stop() {
         if (target != null) c.getNavigation().stop();
         target = null;
+        chain.letGo();
+        lift.leave();
     }
 
     /** Like to, for work with a tool overhead: a deck of ordinary height can be reached all over. */
@@ -318,12 +330,30 @@ public final class Travel {
             c.getNavigation().stop();
             return Result.MOVING;
         }
+        if (chain.isOn()) { // part of the way on a Chain Conveyor: from where it lets go, it looks for the rest of the way afresh
+            if (chain.ride()) return Result.MOVING;
+            ticks = still = retries = 0;
+        }
         boolean fresh = !pos.equals(target);
         Vec3 here = seenFrom(pos);
         if (fresh) {
+            lift.leave();
             target = pos.immutable();
             ticks = still = retries = queued = 0;
             last = here;
+            chain.plan(pos);
+            if (lift.knows(pos)) lift.plan(pos); // it took the elevator there before: no looking for stairs again
+        }
+        if (lift.isBusy()) { // to another floor in an elevator: from where it steps out, it looks for the rest of the way afresh
+            Result ride = lift.tick();
+            if (ride == Result.MOVING) return ride;
+            ticks = still = retries = 0;
+            c.getNavigation().stop();
+            if (ride == Result.FAILED) return fail(pos);
+        }
+        if (chain.grab()) {
+            ticks = still = retries = 0;
+            return Result.MOVING;
         }
         ticks++;
         if (ticks % 20 == 0) {
@@ -353,7 +383,7 @@ public final class Travel {
             queued = 0;
             if (!first && ++retries > 6) return fail(pos);
             if (still >= 2) still = 0;
-            Set<BlockPos> spots = only != null ? only : standingSpots(pos);
+            Set<BlockPos> spots = chain.boarding() != null ? Set.of(chain.boarding()) : only != null ? only : standingSpots(pos);
             boolean adrift = !c.isSteady() && !c.isInWater() && !Climb.isOn(c); // on a ladder it knows where it is
             Path path = null;
             if (!spots.isEmpty() && !adrift) {
@@ -362,8 +392,13 @@ public final class Travel {
                 turn.nanos += System.nanoTime() - began;
                 turn.again |= again;
             }
+            if (chain.boarding() != null && (path == null || !path.canReach())) { // no way under the wheel: on foot then
+                chain.forget();
+                return Result.MOVING;
+            }
             if (path == null || !path.canReach() && !endsWithin(path, pos)) {
                 if (adrift) return Result.MOVING; // falling: try again after landing
+                if (lift.plan(pos)) return Result.MOVING; // no stairs, but an elevator
                 return fail(pos);
             }
             c.getNavigation().moveTo(path, 1.0);

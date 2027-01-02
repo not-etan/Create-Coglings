@@ -28,9 +28,9 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
         WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
-    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE;
+    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
-    public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER;
+    public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER, BUILD_DAY, UMBRELLAS;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
     public enum Away { NEVER, CARD, ALWAYS }
     public static final ModConfigSpec.EnumValue<Away> AWAY;
@@ -131,6 +131,11 @@ public final class CoglingsConfig {
         REBUILD_DAYS = b.comment("After this many days in the game, damage nobody has repaired is forgotten.").defineInRange("rebuildDays", 7, 1, 10_000);
         PLANS = b.comment("A Cogling with the Maintenance job that is handed a Schematic which has been put in its place builds it, block by block, from the inventories marked on its card.").define("buildSchematics", true);
         SCAFFOLDS = b.comment("Where a Cogling can't reach a spot it is building at, it puts up scaffolding from the marked inventories beside it and takes it down again when all the work is done.").define("buildScaffolds", true);
+        POTATO = b.comment("A guard with Create's Potato Cannon shoots what its marked inventories hold for it. Slower than a player, and weaker than a blade.").define("potatoCannonGuards", true);
+        WHISTLE_BELL = b.comment("A Steam Whistle on a heated boiler calls the Coglings of whoever placed it off their work when it starts to blow, and back with the next blast, as a Bell does. The range is bellRange.").define("steamWhistleCalls", true);
+        TEAMS = b.comment("A dye rubbed onto a Bell, a Steam Whistle or a Job Board makes it speak only to the Coglings painted that colour. A dye in the other hand does the same for a Signal Whistle or a bell rung by hand.").define("paintTeams", true);
+        CUBBIES = b.comment("A Cogling with no job walks to a free Cubby of its owner's within 16 blocks and sleeps in it until it gets work. Asleep it costs the server next to nothing.").define("cubbies", true);
+        ALARM = b.comment("A Winding Dock powers a Redstone Lamp or a Nixie Tube on top of it while a Cogling within 24 blocks is stuck, blocked, run down or otherwise needs its owner.").define("dockAlarm", true);
         FERRY = b.comment("A Cogling with a Route that was recorded in a boat rows a boat along it, and loads and unloads a boat with a chest at its stops. Needs driveVehicles.").define("rowBoats", true);
         PORTER = b.comment("A Cogling with a Cargo Frame and no job comes along with whoever holds a Lead out to it, and carries what it is handed.").define("porters", true);
         TRADE = b.comment("A Cogling with the Haul job and an emerald in its hand sells what it carries to the villagers around the place it delivers to, and delivers the emeralds.").define("tradeWithVillagers", true);
@@ -158,8 +163,16 @@ public final class CoglingsConfig {
         OPEN_GATES = b.comment("Coglings open doors and fence gates in their way, and close them again.").define("openGates", true);
         DRIVE = b.comment("Coglings can drive vehicles of other mods that let mobs drive them, and pump handcars.").define("driveVehicles", true);
         CLIMB_BACK = b.comment("Coglings that fall off a moving ship climb back aboard.").define("climbBackAboard", true);
-        OWNER_ONLY = b.comment("Only the player who placed a Cogling, and whoever is on the same scoreboard team, can give it work, change it, pick it up or hurt it. Operators always can.").define("ownerOnly", false);
+        OWNER_ONLY = b.comment("Only the player who placed a Cogling, and whoever is on the same scoreboard team or in the same party of Open Parties and Claims, can give it work, change it, pick it up or hurt it. Operators always can.").define("ownerOnly", false);
         MOST_EACH = b.comment("How many Coglings each player can have in the loaded part of the world. 0 = no limit. Those that are there already stay.").defineInRange("mostPerPlayer", 0, 0, 10_000);
+        CHAINS = b.comment("On a way of 24 blocks or more, a Cogling takes hold of a Chain Conveyor that turns at 32 RPM or more and goes most of it, where it can get on and off: at wheels with a floor two to five blocks below. Hanging on the chain costs its spring nothing.").define("rideChains", true);
+        LIFTS = b.comment("Where no stairs lead to the floor a Cogling has to get to, it takes a Create elevator within 24 blocks that stops at both floors: it calls the cabin, steps in, sends it on and steps out.").define("rideElevators", true);
+        PATS = b.comment("An empty hand on a fully wound Cogling pats it on the head: it wiggles and a few little cogs fly up. Changes nothing about its work.").define("pats", true);
+        OVERWIND = b.comment("Whoever goes on winding a full Cogling, ten times in a row, overwinds it: it runs in circles for three seconds and sits down dizzy for three more. It loses nothing by it.").define("overwinding", true);
+        HAT_TIPS = b.comment("Two Coglings that pass each other on their way tip their hats.").define("hatTips", true);
+        WELCOME = b.comment("Coglings with nothing to do wave when their owner comes back after a day or more in the game away from them.").define("welcomeBack", true);
+        CATCH = b.comment("Two Coglings with nothing to do that stand near each other throw a cog back and forth now and then. Only a picture: no cogwheel is used.").define("gamesOfCatch", true);
+        FIRESIDE = b.comment("At night a Cogling with no job sits down at a lit campfire within 6 blocks, and gets up again in the morning or when it is given work.").define("campfires", true);
         b.pop();
         SPEC = b.build();
 
@@ -176,6 +189,8 @@ public final class CoglingsConfig {
         WORN_ITEMS = b.comment("Show the flower, pumpkin or flower pot that a Cogling was handed to wear on its head.").define("wornItems", true);
         HOLIDAY_HATS = b.comment("On a few days of the year Coglings without a hat of their own turn up in season: red caps from 24 to 26 December, pumpkins from 29 to 31 October. It goes by the date of your computer.").define("holidayHats", true);
         DUCK_AND_COVER = b.comment("A Cogling that is no guard pulls a cardboard box over itself while a creeper is close. Only a picture: it goes on working underneath, and the box protects it from nothing.").define("duckAndCover", true);
+        BUILD_DAY = b.comment("Every Cogling remembers the day it was made. On that day of the year it wears a party hat, unless it has a hat of its own. It goes by the date of your computer.").define("buildDayHats", true);
+        UMBRELLAS = b.comment("A Cogling with nothing to do puts up a little umbrella while it stands in the rain. Only a picture.").define("umbrellas", true);
         CLIENT = b.build();
     }
 

@@ -140,6 +140,19 @@ public class ArtGen {
     }
 
     /** The Job Board: cork in a wooden frame on two legs, and the six cards that can hang on it. */
+    /** the cubby: a small wooden house with a round-topped door, a cushion inside, and two eyes in the dark when somebody is in */
+    static void cubby() throws IOException {
+        { Img g = new Img(16, 16, 51); g.planks(0, 0, 16, 16, 4); g.frame(0, 0, 16, 16, WOOD, 6, 1); g.save("block/cubby_side"); }
+        { Img g = new Img(16, 16, 52); g.planks(0, 0, 16, 16, 5); g.frame(0, 0, 16, 16, WOOD, 7, 2); for (int[] c : new int[][]{{0, 0}, {15, 0}, {0, 15}, {15, 15}}) g.px(c[0], c[1], BRASS[5]); g.frame(2, 2, 12, 12, WOOD, 3, 5); g.save("block/cubby_top"); }
+        for (int k = 0; k < 2; k++) { Img g = new Img(16, 16, 53); g.planks(0, 0, 16, 16, 4); g.frame(0, 0, 16, 16, WOOD, 6, 1);
+            g.rect(6, 1, 4, 2, BRASS[3]); g.rect(6, 1, 4, 1, BRASS[5]); g.px(9, 2, BRASS[2]);                       // the name plate
+            for (int y = 4; y < 15; y++) for (int x = 3; x < 13; x++) { boolean corner = y == 4 && (x == 3 || x == 12); if (!corner) g.px(x, y, y < 7 ? 0x120b06 : y < 11 ? 0x1a100a : 0x24160d); }
+            for (int y = 4; y < 15; y++) { g.px(2, y, WOOD[1]); g.px(13, y, WOOD[6]); } for (int x = 3; x < 13; x++) g.px(x, 3, WOOD[1]); g.px(3, 4, WOOD[1]); g.px(12, 4, WOOD[2]);
+            g.rect(3, 13, 10, 2, 0x9a3b30); for (int x = 3; x < 13; x++) g.px(x, 13, 0xb8503f); g.px(3, 14, 0x7c2d25); g.px(12, 14, 0x7c2d25); // the cushion
+            if (k == 1) { g.rect(5, 8, 2, 2, 0xffd84a); g.rect(9, 8, 2, 2, 0xffd84a); g.px(5, 8, 0xfff3a8); g.px(9, 8, 0xfff3a8); g.px(6, 9, 0xe0a92c); g.px(10, 9, 0xe0a92c);  // two eyes
+                for (int x = 4; x < 12; x++) g.px(x, 11, 0x5a2e22); for (int x = 4; x < 12; x++) g.px(x, 12, 0x6f3a28); g.px(7, 11, BRASS[3]); g.px(8, 11, BRASS[3]); }  // and the top of a copper chest
+            g.save(k == 0 ? "block/cubby_front" : "block/cubby_front_occupied"); }
+    }
     static void board() throws IOException {
         int[] cork = {0x7a5a36, 0x8a6840, 0x9a764a, 0xa88454, 0xb6925f, 0xc29f6c, 0xcfad7b, 0xdabb8b};
         { Img g = new Img(16, 16, 31); g.planks(0, 0, 16, 16, 4);
@@ -331,6 +344,31 @@ public class ArtGen {
     }
 
     /** Six hats on one sheet. Each box is as large as in client/HatLayer.java. */
+    /** sixteen enamel number plates, 5 x 7 each: 1 to 9, 0, and six signs */
+    static void badges() throws IOException {
+        String[][] glyph = {{"010", "110", "010", "010", "111"}, {"111", "001", "111", "100", "111"}, {"111", "001", "111", "001", "111"}, {"101", "101", "111", "001", "001"}, {"111", "100", "111", "001", "111"},
+            {"111", "100", "111", "101", "111"}, {"111", "001", "001", "010", "010"}, {"111", "101", "111", "101", "111"}, {"111", "101", "111", "001", "111"}, {"111", "101", "101", "101", "111"},
+            {"000", "010", "111", "010", "000"}, {"101", "111", "111", "010", "000"}, {"010", "111", "111", "010", "010"}, {"000", "111", "101", "111", "000"}, {"101", "101", "010", "101", "101"}, {"111", "000", "111", "000", "111"}};
+        Img g = new Img(128, 8, 41);
+        for (int k = 0; k < 16; k++) { int x = k * 8; g.rect(x, 0, 5, 7, 0x2a2420); for (int i = 0; i < 5; i++) { g.px(x + i, 0, 0x3a322c); g.px(x + i, 6, 0x1c1815); }
+            for (int r = 0; r < 5; r++) for (int q = 0; q < 3; q++) if (glyph[k][r].charAt(q) == '1') g.px(x + 1 + q, 1 + r, r < 2 ? 0xf4e6c2 : 0xe3cf9f); }
+        g.save("entity/cogling/badges");
+    }
+    /** The umbrella of a Cogling in the rain: a brass stick with its tip, and the cloth in three rings, white so that it takes the paint. */
+    static void umbrella() throws IOException {
+        Img g = new Img(64, 32, 43);
+        box(g, 48, 0, 1, 6, 1, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) i.px(x, y + j, BRASS[s.equals("front") || s.equals("right") ? 5 : 3]); });
+        box(g, 52, 0, 1, 1, 1, (i, s, x, y, w, h) -> i.px(x, y, BRASS[s.equals("top") ? 7 : 5]));
+        int[] cloth = {0x9a9a9a, 0xb4b4b4, 0xcccccc, 0xe2e2e2, 0xf6f6f6};
+        Painter panels = (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) {
+            boolean top = s.equals("top"), under = s.equals("bottom");
+            int rib = top || under ? (k == j || k == w - 1 - j || k == w / 2 - (w % 2 == 0 && j >= h / 2 ? 1 : 0) || j == h / 2 - (h % 2 == 0 && k >= w / 2 ? 1 : 0) ? 1 : 0) : (k % 3 == 0 ? 1 : 0);
+            i.px(x + k, y + j, cloth[under ? 1 - rib : top ? 4 - rib : 3 - rib]); } };
+        box(g, 0, 0, 12, 1, 12, panels);
+        box(g, 0, 13, 8, 1, 8, panels);
+        box(g, 32, 13, 4, 1, 4, panels);
+        g.save("entity/cogling/umbrella");
+    }
     static void hats() throws IOException {
         Img g = new Img(128, 64, 51);
         int[] pail = {0x4a4d50, 0x62666a, 0x7c8084, 0x989ca0, 0xb2b6b9, 0xc8cbcd, 0xdcdedf, 0xf0f1f1};
@@ -362,6 +400,13 @@ public class ArtGen {
         box(g, 84, 46, 6, 3, 6, (i, s, x, y, w, h) -> i.plate(x, y, w, h, red, s.equals("top") ? 5 : 4));
         box(g, 108, 46, 3, 2, 3, (i, s, x, y, w, h) -> i.plate(x, y, w, h, red, 4));
         box(g, 108, 52, 2, 2, 2, (i, s, x, y, w, h) -> i.plate(x, y, w, h, cloth, 6));
+        // a paper cone for its build day, in stripes, with a bobble on top. Nobody chooses it either
+        int[] teal = {0x1d6f78, 0x2a8f96, 0x3fb0b2}, sun = {0xd9a92c, 0xf0c948, 0xfae27c};
+        Painter paper = (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) { int[] m = (k + j + (s.equals("left") || s.equals("back") ? 1 : 0)) % 2 == 0 ? teal : sun; i.px(x + k, y + j, m[s.equals("bottom") ? 0 : s.equals("top") ? 2 : 1]); } };
+        box(g, 56, 56, 6, 2, 6, paper);
+        box(g, 80, 56, 4, 2, 4, paper);
+        box(g, 96, 56, 2, 2, 2, paper);
+        box(g, 104, 56, 1, 1, 1, (i, s, x, y, w, h) -> i.px(x, y, s.equals("bottom") ? 0xa52424 : 0xda5a54));
         // a bucket, upside down: rim, pail and handle
         box(g, 64, 37, 8, 1, 8, (i, s, x, y, w, h) -> i.plate(x, y, w, h, pail, s.equals("bottom") ? 1 : 5));
         box(g, 0, 23, 7, 4, 7, (i, s, x, y, w, h) -> { i.plate(x, y, w, h, pail, s.equals("bottom") ? 2 : 4); if (s.equals("top")) i.frame(x, y, w, h, pail, 6, 2); else if (h == 4) { i.rect(x + 1, y + 1, 1, 2, pail[7]); i.rect(x, y + 3, w, 1, pail[2]); if (s.equals("left") || s.equals("right")) i.px(x + 3, y + 2, pail[0]); } });
@@ -480,9 +525,11 @@ public class ArtGen {
 
     /** block-model version of the standing pose, so the item shows the real figure without any custom item renderer */
     private static double tall = 1;
+    /** When set, only these parts are in the item: a Cogling still on the assembly line. */
+    static Set<String> only;
     static void itemModel(String file, String sheet, String overrides, int texH) throws IOException {
         tall = texH / 64.0; StringBuilder e = new StringBuilder(); double k = 0.8;
-        for (Part p : PARTS.values()) { if (p.name.equals("fine_key") || p.name.equals("needle")) continue;
+        for (Part p : PARTS.values()) { if (p.name.equals("fine_key") || p.name.equals("needle") || only != null && !only.contains(p.name)) continue;
             double ox = 0, oy = 0, oz = 0; for (Part q = p; q != null; q = q.parent == null ? null : PARTS.get(q.parent)) { ox += q.px; oy += q.py; oz += q.pz; }
             for (Cube c : p.cubes) { if (p.ry > 90) { /* 135 degrees = a 90 degree bar turned by 45 */ }
                 double x0 = c.x - c.grow, x1 = c.x + c.w + c.grow, y0 = c.y - c.grow, y1 = c.y + c.h + c.grow, z0 = c.z - c.grow, z1 = c.z + c.d + c.grow; int w = c.w, d = c.d, h = c.h, u = c.u, v = c.v;
@@ -512,7 +559,7 @@ public class ArtGen {
 
     public static void main(String[] a) throws Exception {
         String root = a.length > 0 ? a[0] : "."; RES = root + "/src/main/resources/assets/create_coglings/"; JAVA = root + "/src/main/java/net/coglings/";
-        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); cardboard(); board(); pole(); gui(); picker(); json(root + "/build/cogling-shape.json");
+        shape(); block(); items(); upgrades(); packItems(); gadgets(); hats(); umbrella(); badges(); cardboard(); board(); cubby(); pole(); gui(); picker(); json(root + "/build/cogling-shape.json");
         System.out.println("art written to " + RES);
     }
 }

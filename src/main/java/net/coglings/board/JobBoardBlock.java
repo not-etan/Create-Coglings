@@ -69,6 +69,21 @@ public class JobBoardBlock extends HorizontalDirectionalBlock implements IBE<Job
     /** A card in the hand is pinned up at once. */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof net.minecraft.world.item.DyeItem dye && !player.isShiftKeyDown() && net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.TEAMS)) { // a board for one colour
+            JobBoardBlockEntity board = getBlockEntity(level, pos);
+            if (board == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            if (level.isClientSide) return ItemInteractionResult.SUCCESS;
+            board.adopt(player);
+            if (!board.mayUse(player)) {
+                AllSoundEvents.DENY.playOnServer(level, pos, 0.6F, 1F);
+                player.displayClientMessage(Component.translatable("create_coglings.cogling.board_not_yours").withStyle(ChatFormatting.RED), true);
+                return ItemInteractionResult.CONSUME;
+            }
+            boolean same = dye.getDyeColor() == board.team();
+            board.setTeam(same ? null : dye.getDyeColor());
+            player.displayClientMessage(same ? Component.translatable("create_coglings.team.board_everyone") : Component.translatable("create_coglings.team.board_only", net.coglings.entity.CrewBell.name(dye.getDyeColor())), true);
+            return ItemInteractionResult.CONSUME;
+        }
         if (!(stack.getItem() instanceof PunchCardItem) || player.isShiftKeyDown()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         JobBoardBlockEntity be = getBlockEntity(level, pos);
         if (be == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -84,7 +99,7 @@ public class JobBoardBlock extends HorizontalDirectionalBlock implements IBE<Job
         }
         if (!player.hasInfiniteMaterials()) stack.shrink(1);
         level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.8F, 1F);
-        player.displayClientMessage(Component.translatable("create_coglings.board.pinned", PunchCardItem.read(be.card(slot)).job().title()).withStyle(ChatFormatting.GREEN), true);
+        player.displayClientMessage(Component.translatable("create_coglings.board.pinned", PunchCardItem.shortLabel(be.card(slot))).withStyle(ChatFormatting.GREEN), true);
         return ItemInteractionResult.CONSUME;
     }
 

@@ -1,0 +1,84 @@
+package net.coglings.entity;
+
+import net.coglings.CoglingsConfig;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.Mth;
+
+/** Client only: the small things a Cogling does for the fun of it, and how it hangs on a chain. Only pictures: none of it changes its work. */
+public final class Charm {
+    static final byte PAT = 75, TIP = 76, WAVE = 77, TOSS = 78;
+
+    /** How far it is into each of them, 0 to 1, now and a tick ago. */
+    public float pat, patO, tip, tipO, wave, waveO, brolly, brollyO, whirl, whirlO, dizzy, dizzyO, warm, warmO, hang, hangO;
+    private boolean wet;
+
+    /** What the client draws beside the Cogling itself. */
+    public interface Show {
+        /** A few little cogs fly up from its head. */
+        void puff(Cogling c);
+        /** It throws a cog to whoever stands in front of it. */
+        void toss(Cogling from);
+    }
+
+    public static Show show = new Show() {
+        @Override public void puff(Cogling c) {}
+        @Override public void toss(Cogling from) {}
+    };
+
+    void tick(Cogling c) {
+        CoglingStatus s = c.status();
+        patO = pat;
+        tipO = tip;
+        waveO = wave;
+        brollyO = brolly;
+        whirlO = whirl;
+        dizzyO = dizzy;
+        warmO = warm;
+        hangO = hang;
+        pat = Math.max(0, pat - 0.06F);
+        tip = Math.max(0, tip - 0.05F);
+        wave = Math.max(0, wave - 0.022F);
+        if (!c.isAddedToLevel()) return; // in screens and Ponder scenes it only shows what it was told to
+        if ((c.tickCount + c.getId()) % 10 == 0) wet = CoglingsConfig.CLIENT.isLoaded() && CoglingsConfig.UMBRELLAS.get() && c.isLoitering() && s != CoglingStatus.PAUSED && !c.isPassenger()
+            && c.level().isRainingAt(BlockPos.containing(c.getX(), c.getBoundingBox().maxY, c.getZ()));
+        brolly = ease(brolly, wet, 0.2F);
+        whirl = ease(whirl, s == CoglingStatus.OVERWOUND, 0.3F);
+        dizzy = ease(dizzy, s == CoglingStatus.DIZZY, 0.15F);
+        warm = ease(warm, s == CoglingStatus.BY_THE_FIRE, 0.1F);
+        hang = ease(hang, s == CoglingStatus.ON_CHAIN, 0.3F);
+        if (s == CoglingStatus.DIZZY && c.tickCount % 2 == 0) { // stars go round its head
+            double turn = c.tickCount * 0.42, high = c.getBbHeight() * 0.8 + 0.3;
+            for (int i = 0; i < 2; i++) c.level().addParticle(ParticleTypes.ELECTRIC_SPARK, c.getX() + 0.38 * Math.cos(turn + i * Math.PI), c.getY() + high + 0.04 * Math.sin(turn * 0.7 + i), c.getZ() + 0.38 * Math.sin(turn + i * Math.PI), 0, 0, 0);
+        }
+    }
+
+    private static float ease(float now, boolean on, float speed) {
+        float next = now + ((on ? 1F : 0F) - now) * speed;
+        return next < 0.002F ? 0 : next;
+    }
+
+    boolean handle(Cogling c, byte id) {
+        switch (id) {
+            case PAT -> {
+                pat = 1F;
+                show.puff(c);
+            }
+            case TIP -> tip = 1F;
+            case WAVE -> wave = 1F;
+            case TOSS -> {
+                c.act = 1F;
+                c.idle.skipTo(0); // on its feet for a game
+                show.toss(c);
+            }
+            default -> { return false; }
+        }
+        return true;
+    }
+
+    /** How far up its hat or cap is lifted, 0 to 1. */
+    public float lift(float pt) {
+        float t = Mth.lerp(pt, tipO, tip);
+        return Mth.clamp(Math.min(1 - t, t) * 4, 0, 1);
+    }
+}

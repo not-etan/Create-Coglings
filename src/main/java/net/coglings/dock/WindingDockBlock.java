@@ -63,6 +63,8 @@ public class WindingDockBlock extends HorizontalKineticBlock implements IBE<Wind
     @Override protected boolean hasAnalogOutputSignal(BlockState s) { return true; }
     /** How full its spring is, so that a generator can start when it runs low. */
     @Override protected int getAnalogOutputSignal(BlockState s, Level level, BlockPos pos) { return getBlockEntityOptional(level, pos).map(WindingDockBlockEntity::signal).orElse(0); }
+    /** Upwards only, for a lamp or a Nixie Tube on top: while someone of its crew needs their owner. It is no signal source otherwise, so dust doesn't turn to it and a clutch beside it is left alone. */
+    @Override protected int getSignal(BlockState s, BlockGetter level, BlockPos pos, Direction side) { return side == Direction.DOWN && level.getBlockEntity(pos) instanceof WindingDockBlockEntity dock && dock.alarm() ? 15 : 0; }
     @Override protected boolean isPathfindable(BlockState s, PathComputationType t) { return false; }
 
     @Override

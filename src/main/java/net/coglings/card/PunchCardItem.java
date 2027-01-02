@@ -66,6 +66,19 @@ public class PunchCardItem extends Item {
         if (!now.points().equals(old.points()) && selected && holder instanceof Player p) p.displayClientMessage(Component.translatable("create_coglings.card.moved").withStyle(ChatFormatting.GRAY), true);
     }
 
+    /** What a card is called where cards are listed: the name it got on an anvil, with its job behind it, or just the job. */
+    public static net.minecraft.network.chat.MutableComponent label(ItemStack card) {
+        net.minecraft.network.chat.MutableComponent job = read(card).job().title();
+        Component name = card.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+        return name == null ? job : Component.empty().append(name).append(Component.literal(" (").append(job).append(")").withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
+
+    /** The short form, for where there is room for one word. */
+    public static Component shortLabel(ItemStack card) {
+        Component name = card.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+        return name == null ? read(card).job().title() : name;
+    }
+
     public static WorkCard read(ItemStack stack) {
         return stack.getOrDefault(ModRegistry.WORK_CARD.get(), WorkCard.BLANK);
     }
@@ -94,7 +107,10 @@ public class PunchCardItem extends Item {
         Level level = ctx.getLevel();
         if (player == null || !player.mayBuild()) return InteractionResult.PASS;
         // a Job Board is not marked but pinned to, and that is the board's business. Sneaking still marks it, as a signal like any block
-        if (!player.isShiftKeyDown() && level.getBlockState(ctx.getClickedPos()).getBlock() instanceof net.coglings.board.JobBoardBlock) return InteractionResult.PASS;
+        // the same for a Card Rack, and for the front of a Deployer, which takes what is held out to it
+        net.minecraft.world.level.block.state.BlockState clicked = level.getBlockState(ctx.getClickedPos());
+        if (!player.isShiftKeyDown() && (clicked.getBlock() instanceof net.coglings.board.JobBoardBlock || clicked.getBlock() instanceof net.coglings.rack.CardRackBlock
+            || com.simibubi.create.AllBlocks.DEPLOYER.has(clicked) && clicked.getValue(com.simibubi.create.content.kinetics.deployer.DeployerBlock.FACING) == ctx.getClickedFace())) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (HighSeas.tillerOf(player) instanceof BlockPos tiller) mark(stack, level, tiller, Direction.UP, null, player, ctx.getHand()); // whatever they are looking at
         else mark(stack, level, ctx.getClickedPos(), ctx.getClickedFace(), ctx.getClickLocation(), player, ctx.getHand());

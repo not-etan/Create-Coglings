@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "facing=north,occupied=false": {
+   "model": "create_coglings:block/cubby"
+  },
+  "facing=north,occupied=true": {
+   "model": "create_coglings:block/cubby_occupied"
+  },
+  "facing=east,occupied=false": {
+   "model": "create_coglings:block/cubby",
+   "y": 90
+  },
+  "facing=east,occupied=true": {
+   "model": "create_coglings:block/cubby_occupied",
+   "y": 90
+  },
+  "facing=south,occupied=false": {
+   "model": "create_coglings:block/cubby",
+   "y": 180
+  },
+  "facing=south,occupied=true": {
+   "model": "create_coglings:block/cubby_occupied",
+   "y": 180
+  },
+  "facing=west,occupied=false": {
+   "model": "create_coglings:block/cubby",
+   "y": 270
+  },
+  "facing=west,occupied=true": {
+   "model": "create_coglings:block/cubby_occupied",
+   "y": 270
+  }
+ }
+}

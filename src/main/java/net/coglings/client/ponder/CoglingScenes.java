@@ -665,6 +665,178 @@ final class CoglingScenes {
         scene.markAsFinished();
     }
 
+    static void board(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("board", "Handing out work with a Job Board");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        BlockPos board = util.grid().at(2, 1, 4), rack = util.grid().at(3, 2, 1);
+        Vec3 front = new Vec3(2.5, 1.6, 4), pockets = new Vec3(3.8, 2.5, 1.5);
+        scene.world().showSection(util.select().position(board), Direction.DOWN);
+        scene.idle(15);
+        ItemStack card = new ItemStack(ModRegistry.PUNCH_CARD.get());
+        scene.overlay().showText(60).attachKeyFrame().text("A Job Board holds Punch Cards for whoever is free").pointAt(front).placeNearTarget();
+        scene.idle(70);
+        scene.overlay().showControls(front, Pointing.RIGHT, 40).rightClick().withItem(card);
+        scene.idle(8);
+        scene.world().modifyBlock(board, s -> s.setValue(net.coglings.board.JobBoardBlock.CARDS, 1), false);
+        scene.overlay().showText(60).text("Right-click it with a card to pin the card to it").pointAt(front).placeNearTarget();
+        scene.idle(70);
+        ElementLink<EntityElement> bot = spawn(scene, 1.5, 1.5, 180, CoglingStatus.IDLE, 1);
+        scene.idle(15);
+        scene.overlay().showText(70).attachKeyFrame().text("Any Cogling of yours nearby that has no job takes a card by itself and goes to work").pointAt(new Vec3(1.5, 1.6, 1.5)).placeNearTarget();
+        scene.idle(20);
+        walk(scene, bot, 1.5, 1.5, 2.5, 3.4);
+        change(scene, bot, c -> { c.faceYaw(0); c.handleEntityEvent((byte) 71); });
+        scene.idle(25);
+        walk(scene, bot, 2.5, 3.4, 0.7, 2.5);
+        change(scene, bot, c -> { c.faceYaw(180); c.setStatus(CoglingStatus.WORKING); });
+        scene.idle(20);
+        scene.overlay().showText(80).text("The card stays on the board. Pick that Cogling up or hand it another card, and the next free one takes over").pointAt(front).placeNearTarget();
+        scene.idle(90);
+        scene.world().showSection(util.select().fromTo(3, 1, 1, 4, 2, 1), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showControls(pockets, Pointing.RIGHT, 40).rightClick().withItem(card);
+        scene.idle(8);
+        scene.world().modifyBlock(rack, s -> s.setValue(net.coglings.rack.CardRackBlock.CARD[0], true).setValue(net.coglings.rack.CardRackBlock.CARD[1], true), false);
+        scene.overlay().showText(90).attachKeyFrame().text("A Card Rack on the wall keeps the cards that are not in use, one to a pocket, and a look at it shows what each is called").pointAt(pockets).placeNearTarget();
+        scene.idle(100);
+        scene.markAsFinished();
+    }
+
+    static void cubby(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("cubby", "A Cubby for Coglings with nothing to do");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        BlockPos home = util.grid().at(2, 1, 4);
+        Vec3 door = new Vec3(2.5, 1.5, 4);
+        scene.world().showSection(util.select().layer(1), Direction.DOWN);
+        scene.idle(15);
+        ElementLink<EntityElement> bot = spawn(scene, 1.5, 1.5, 180, CoglingStatus.IDLE, 0.8F);
+        scene.idle(15);
+        scene.overlay().showText(70).attachKeyFrame().text("A Cogling of yours that has no job walks up to a free Cubby nearby and tucks in").pointAt(door).placeNearTarget();
+        scene.idle(30);
+        walk(scene, bot, 1.5, 1.5, 2.5, 3.5);
+        scene.world().modifyEntity(bot, Entity::discard);
+        scene.world().modifyBlock(home, s -> s.setValue(net.coglings.cubby.CubbyBlock.OCCUPIED, true), false);
+        scene.idle(40);
+        scene.overlay().showText(60).text("Asleep it is out of the way and keeps its winding").pointAt(door).placeNearTarget();
+        scene.idle(70);
+        scene.overlay().showControls(door, Pointing.RIGHT, 40).rightClick();
+        scene.overlay().showText(80).attachKeyFrame().text("A card on a Job Board or a roll call brings it out again, and so does a knock on the Cubby").pointAt(door).placeNearTarget();
+        scene.idle(25);
+        scene.world().modifyBlock(home, s -> s.setValue(net.coglings.cubby.CubbyBlock.OCCUPIED, false), false);
+        ElementLink<EntityElement> out = spawn(scene, 2.5, 3.5, 180, CoglingStatus.IDLE, 0.8F);
+        scene.idle(10);
+        walk(scene, out, 2.5, 3.5, 2.5, 2);
+        scene.idle(60);
+        scene.markAsFinished();
+    }
+
+    static void builder(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("builder", "Building from a Schematic");
+        scene.configureBasePlate(0, 0, 5);
+        scene.scaleSceneView(.85f); // four rows of wall and a Cogling on top: the whole of it stays in a small window
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().layer(1), Direction.DOWN);
+        scene.idle(15);
+        ElementLink<EntityElement> bot = spawn(scene, 2.5, 1.5, 180, CoglingStatus.IDLE, 1);
+        scene.idle(10);
+        ItemStack plan = AllItems.SCHEMATIC.asStack();
+        scene.overlay().showOutline(PonderPalette.BLUE, "plan", util.select().fromTo(1, 1, 4, 3, 4, 4), 110);
+        scene.overlay().showControls(new Vec3(2.5, 2.1, 1.5), Pointing.DOWN, 50).rightClick().withItem(plan);
+        scene.overlay().showText(90).attachKeyFrame().text("A Maintenance Cogling builds what a Schematic shows. Put the Schematic in its place first, then hand it over").pointAt(new Vec3(2.5, 1.6, 1.5)).placeNearTarget();
+        scene.idle(100);
+        scene.overlay().showOutline(PonderPalette.INPUT, "chest", util.select().position(4, 1, 1), 70);
+        scene.overlay().showText(70).text("Material comes from the chests marked on its card, and it builds block by block from the bottom up").colored(PonderPalette.INPUT).pointAt(util.vector().centerOf(4, 1, 1));
+        scene.idle(20);
+        walk(scene, bot, 2.5, 1.5, 3.4, 1.5);
+        change(scene, bot, c -> { c.faceYaw(-90); c.handleEntityEvent((byte) 71); });
+        scene.idle(12);
+        walk(scene, bot, 3.4, 1.5, 2.5, 2.5);
+        net.minecraft.world.level.block.state.BlockState bricks = net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState(), glass = net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState();
+        change(scene, bot, c -> c.faceYaw(0));
+        for (int y = 1; y <= 2; y++) for (int x = 1; x <= 3; x++) {
+            change(scene, bot, c -> c.handleEntityEvent((byte) 71));
+            scene.world().setBlock(util.grid().at(x, y, 4), y == 2 && x == 2 ? glass : bricks, false);
+            if (y > 1) scene.world().showSection(util.select().position(x, y, 4), Direction.DOWN);
+            scene.idle(9);
+        }
+        scene.idle(10);
+        scene.overlay().showText(80).attachKeyFrame().text("Where the work is too high to reach, it puts up Scaffolding from the same chests and climbs it").pointAt(new Vec3(2.5, 2.5, 3.5)).placeNearTarget();
+        scene.idle(20);
+        net.minecraft.world.level.block.state.BlockState scaffold = net.minecraft.world.level.block.Blocks.SCAFFOLDING.defaultBlockState();
+        for (int y = 1; y <= 2; y++) {
+            scene.world().setBlock(util.grid().at(2, y, 3), scaffold, false);
+            if (y > 1) scene.world().showSection(util.select().position(2, y, 3), Direction.DOWN);
+            scene.idle(8);
+        }
+        change(scene, bot, c -> { c.setPos(2.5, 3, 3.5); c.setOldPosAndRot(); });
+        scene.idle(10);
+        for (int y = 3; y <= 4; y++) for (int x = 1; x <= 3; x++) {
+            change(scene, bot, c -> c.handleEntityEvent((byte) 71));
+            scene.world().setBlock(util.grid().at(x, y, 4), bricks, false);
+            scene.world().showSection(util.select().position(x, y, 4), Direction.DOWN);
+            scene.idle(9);
+        }
+        scene.idle(30);
+        change(scene, bot, c -> { c.setPos(2.5, 1, 2.5); c.setOldPosAndRot(); });
+        scene.world().setBlock(util.grid().at(2, 2, 3), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), false);
+        scene.world().setBlock(util.grid().at(2, 1, 3), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), false);
+        scene.overlay().showText(70).attachKeyFrame().text("When everything is done it takes the Scaffolding down again and carries it back").pointAt(new Vec3(2.5, 1.6, 2.5)).placeNearTarget();
+        scene.idle(25);
+        walk(scene, bot, 2.5, 2.5, 3.4, 1.5);
+        change(scene, bot, c -> { c.faceYaw(-90); c.handleEntityEvent((byte) 71); });
+        scene.idle(60);
+        scene.markAsFinished();
+    }
+
+    static void rides(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("rides", "Riding the chain");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        BlockPos a = util.grid().at(0, 3, 2), b = util.grid().at(4, 3, 2);
+        scene.world().modifyBlockEntity(a, com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity.class, be -> be.connections.add(b.subtract(a)));
+        scene.world().modifyBlockEntity(b, com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity.class, be -> be.connections.add(a.subtract(b)));
+        scene.world().showSection(util.select().layersFrom(1), Direction.DOWN);
+        scene.world().setKineticSpeed(util.select().position(a), -64);
+        scene.world().setKineticSpeed(util.select().position(b), -64);
+        scene.idle(20);
+        // the strand of the chain that is nearer to whoever watches
+        double strand = 2.5 - 0.72, chain = 3.375;
+        ElementLink<EntityElement> bot = spawn(scene, 1.5, 0.6, 180, CoglingStatus.IDLE, 1);
+        change(scene, bot, c -> c.showItem(new ItemStack(Items.COPPER_INGOT)));
+        scene.idle(10);
+        scene.overlay().showText(70).attachKeyFrame().text("On a long way, a Cogling takes a Chain Conveyor that goes most of it").pointAt(new Vec3(2.5, chain, strand));
+        scene.idle(30);
+        walk(scene, bot, 1.5, 0.6, 0.5, strand);
+        change(scene, bot, c -> { c.faceYaw(-90); c.setStatus(CoglingStatus.ON_CHAIN); c.charm.hang = c.charm.hangO = 1; c.setPos(0.5, chain - 0.05 - c.getBbHeight(), strand); c.setOldPosAndRot(); });
+        scene.idle(15);
+        scene.overlay().showText(70).text("It takes hold under the nearest wheel and hangs on at the speed of the chain. That costs its spring nothing").pointAt(new Vec3(2.5, chain, strand));
+        for (int i = 1; i <= 40; i++) {
+            double x = 0.5 + 4.0 * i / 40;
+            change(scene, bot, c -> { c.setOldPosAndRot(); c.setPos(x, chain - 0.05 - c.getBbHeight(), strand); });
+            scene.idle(2);
+        }
+        scene.idle(5);
+        change(scene, bot, c -> { c.charm.hang = c.charm.hangO = 0; c.setStatus(CoglingStatus.IDLE); c.setPos(4.5, 1, strand); c.setOldPosAndRot(); });
+        scene.overlay().showText(70).attachKeyFrame().text("Over the wheel closest to where it is going it lets go, and the drop doesn't hurt").pointAt(new Vec3(4.5, 1.6, strand)).placeNearTarget();
+        scene.idle(30);
+        walk(scene, bot, 4.5, strand, 4.5, 3.4);
+        change(scene, bot, c -> { c.faceYaw(0); c.handleEntityEvent((byte) 71); c.showItem(ItemStack.EMPTY); });
+        scene.idle(40);
+        scene.overlay().showText(110).attachKeyFrame().text("The chain has to turn at 32 RPM or more, with a floor two to five blocks below the wheels. Create's elevators are taken the same way where there are no stairs").pointAt(new Vec3(2.5, chain, 2.5)).placeNearTarget();
+        scene.idle(120);
+        scene.markAsFinished();
+    }
+
     private static void sit(CreateSceneBuilder scene, ElementLink<EntityElement> bot, double x, double y, double z) {
         change(scene, bot, c -> { c.setPos(x, y, z); c.setOldPosAndRot(); c.showSeated(true); c.faceYaw(180); });
     }

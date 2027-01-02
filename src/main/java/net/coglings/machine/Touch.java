@@ -98,16 +98,19 @@ public final class Touch {
      * Uses an item on a block, through the block's own reaction to it and never the item's, so nothing is placed or poured into the world.
      * The question whether it is allowed goes out with empty hands, or other mods would act on the item already.
      */
-    public static Used use(ServerLevel level, BlockPos pos, Direction side, ItemStack item, FakePlayer hands) {
+    /** @param itemToo whether the item gets its say when the block has none, as flint and steel does at a candle. Only where it is known to be right: a bucket's own idea is to pour itself out. */
+    public static Used use(ServerLevel level, BlockPos pos, Direction side, ItemStack item, FakePlayer hands, boolean itemToo) {
         if (item.isEmpty() || !allowed(level, pos, side, hands)) return new Used(false, item);
         ItemStack before = item.copy();
         BlockState was = level.getBlockState(pos);
         hands.setItemInHand(InteractionHand.MAIN_HAND, item);
         try {
             ItemInteractionResult r = was.useItemOn(item, level, hands, InteractionHand.MAIN_HAND, hit(pos, side));
+            boolean done = r.consumesAction();
+            if (!done && itemToo && r == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) done = item.useOn(new net.minecraft.world.item.context.UseOnContext(hands, InteractionHand.MAIN_HAND, hit(pos, side))).consumesAction();
             ItemStack left = hands.getItemInHand(InteractionHand.MAIN_HAND);
             boolean moved = !ItemStack.matches(before, left) || level.getBlockState(pos) != was; // many blocks say yes without doing anything
-            return new Used(r.consumesAction() && moved, left.copy());
+            return new Used(done && moved, left.copy());
         } catch (RuntimeException | LinkageError e) {
             broken(was, e);
             return new Used(false, before.copyWithCount(Math.min(before.getCount(), hands.getItemInHand(InteractionHand.MAIN_HAND).getCount())));

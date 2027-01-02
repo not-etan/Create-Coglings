@@ -21,6 +21,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
@@ -120,8 +121,36 @@ final class RollCall {
         if (troubles.size() > LISTED) text.append("\n").append(Component.translatable("create_coglings.roll_call.more", troubles.size() - LISTED).withStyle(ChatFormatting.GRAY));
         if (!stayed.getSiblings().isEmpty()) text.append("\n").append(Component.translatable("create_coglings.roll_call.stayed", stayed).withStyle(ChatFormatting.GRAY));
         if (!low.getSiblings().isEmpty()) text.append("\n").append(Component.translatable("create_coglings.roll_call.low", low).withStyle(ChatFormatting.GRAY));
-        ringer.sendSystemMessage(text);
+        if (!write(fine)) ringer.sendSystemMessage(text);
         if (members.stream().filter(m -> m.done && m.isIn()).count() >= 3) Awards.give(level, ringer.getUUID(), "roll_call");
+    }
+
+    private static final int PER_PAGE = 7;
+
+    /** With a Clipboard in the ringer's hand the report goes there, as a list to tick off, on new pages behind what is written on it already. */
+    private boolean write(int fine) {
+        ItemStack board = com.simibubi.create.AllBlocks.CLIPBOARD.isIn(ringer.getMainHandItem()) ? ringer.getMainHandItem() : com.simibubi.create.AllBlocks.CLIPBOARD.isIn(ringer.getOffhandItem()) ? ringer.getOffhandItem() : ItemStack.EMPTY;
+        if (board.isEmpty() || !ringer.isAlive() || ringer.level() != level) return false;
+        List<com.simibubi.create.content.equipment.clipboard.ClipboardEntry> lines = new ArrayList<>();
+        lines.add(entry(Component.translatable(fine == crew ? "create_coglings.roll_call.all_fine" : "create_coglings.roll_call.some_fine", fine, crew), true));
+        for (Component t : troubles) lines.add(entry(t, false));
+        if (!stayed.getSiblings().isEmpty()) lines.add(entry(Component.translatable("create_coglings.roll_call.stayed", stayed), false));
+        if (!low.getSiblings().isEmpty()) lines.add(entry(Component.translatable("create_coglings.roll_call.low", low), false));
+        List<List<com.simibubi.create.content.equipment.clipboard.ClipboardEntry>> pages = new ArrayList<>();
+        for (List<com.simibubi.create.content.equipment.clipboard.ClipboardEntry> page : com.simibubi.create.content.equipment.clipboard.ClipboardEntry.readAll(board)) if (!page.isEmpty()) pages.add(new ArrayList<>(page));
+        int first = pages.size();
+        for (int i = 0; i < lines.size(); i += PER_PAGE) pages.add(new ArrayList<>(lines.subList(i, Math.min(lines.size(), i + PER_PAGE))));
+        var content = board.getOrDefault(com.simibubi.create.AllDataComponents.CLIPBOARD_CONTENT, com.simibubi.create.content.equipment.clipboard.ClipboardContent.EMPTY);
+        board.set(com.simibubi.create.AllDataComponents.CLIPBOARD_CONTENT, content.setPages(pages).setType(com.simibubi.create.content.equipment.clipboard.ClipboardOverrides.ClipboardType.WRITTEN).setPreviouslyOpenedPage(first));
+        ringer.inventoryMenu.broadcastChanges();
+        level.playSound(null, ringer.blockPosition(), net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.1F);
+        ringer.displayClientMessage(Component.translatable("create_coglings.roll_call.written").withStyle(ChatFormatting.GREEN), true);
+        return true;
+    }
+
+    /** Plain ink: the colours of the chat don't show on paper. */
+    private static com.simibubi.create.content.equipment.clipboard.ClipboardEntry entry(Component text, boolean ticked) {
+        return new com.simibubi.create.content.equipment.clipboard.ClipboardEntry(ticked, Component.literal(text.getString()));
     }
 
     // ------------------------------------------------------------------------------------------------ where they stand

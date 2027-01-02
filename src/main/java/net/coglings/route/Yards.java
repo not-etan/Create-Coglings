@@ -48,6 +48,8 @@ public final class Yards {
         private boolean wave;
         /** How far it still has to come. */
         private double left;
+        /** On its way out, and off the berths: another one may follow. */
+        private boolean off;
         private long since, seen, moved;
 
         private Berth(BlockPos at) { this.at = at; }
@@ -57,6 +59,7 @@ public final class Yards {
         private void set(State s, long now) {
             state = s;
             since = now;
+            off = false;
             wave = s == State.COMING || s == State.LEAVING || wave && s == State.DOCKED;
             if (s == State.FREE) vehicle = pilot = null;
         }
@@ -133,7 +136,7 @@ public final class Yards {
         if (!b.ship) return true;
         for (Berth o : y.berths) {
             if (!o.ship || o == b) continue;
-            boolean moves = o.state == State.LEAVING || o.state == State.COMING && (o.left > NEARLY || b.state != State.ASKS);
+            boolean moves = o.state == State.LEAVING && !(o.off && b.state == State.DONE) || o.state == State.COMING && (o.left > NEARLY || b.state != State.ASKS);
             if (moves && now - o.since < CROSSING) return false;
             if (b.state == State.ASKS && (o.state == State.DONE || o.state == State.ASKS && o.since < b.since)) return false;
         }
@@ -277,13 +280,14 @@ public final class Yards {
         return false;
     }
 
-    /** On its way. @param clear it is well away from its berth */
-    public static void sails(ServerLevel level, UUID vehicle, boolean clear) {
+    /** On its way. @param off it has left its berth behind. @param clear nobody who wants in has to wait for it any more */
+    public static void sails(ServerLevel level, UUID vehicle, boolean off, boolean clear) {
         if (YARDS.isEmpty()) return;
         long now = level.getGameTime();
         for (Yard y : YARDS.values()) for (Berth b : y.berths) if (vehicle.equals(b.vehicle)) {
             b.seen = now;
-            if (clear && b.state != State.ASKS && b.state != State.COMING) b.set(State.FREE, now);
+            b.off = off;
+            if (off && clear && b.state != State.ASKS && b.state != State.COMING) b.set(State.FREE, now);
         }
     }
 
@@ -293,6 +297,24 @@ public final class Yards {
     public static boolean isQueued(UUID vehicle) {
         for (Yard y : YARDS.values()) if (y.queue.containsKey(vehicle)) return true;
         return !YARDS.isEmpty() && of(vehicle) instanceof Berth b && b.state == State.ASKS;
+    }
+
+    /** A yardmaster gives a hand: what takes this many ticks elsewhere takes less at a berth. */
+    public static int quick(int ticks) { return Math.max(1, Math.round(ticks * 100F / (100 + CoglingsConfig.YARD_SPEED.get()))); }
+
+    private static final net.minecraft.resources.ResourceLocation HASTE = net.coglings.Coglings.id("berth");
+
+    /** Those who carry things to or from a vehicle at a berth walk faster. A mob's real speed goes with the square of this. */
+    public static void hurries(Cogling c, boolean now) {
+        var speed = c.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (speed == null || speed.hasModifier(HASTE) == now) return;
+        if (!now) speed.removeModifier(HASTE);
+        else speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(HASTE, Math.sqrt(1 + CoglingsConfig.YARD_SPEED.get() / 100.0) - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+
+    /** At a berth, or about to be: its cargo is handled faster there. */
+    public static boolean isServed(@Nullable UUID vehicle) {
+        return vehicle != null && !YARDS.isEmpty() && of(vehicle) instanceof Berth b && (b.state == State.DOCKED || b.state == State.DONE || b.state == State.COMING && b.left < NEARLY);
     }
 
     /** Lies at a berth and is being looked after: whatever is to be done for it comes first. */

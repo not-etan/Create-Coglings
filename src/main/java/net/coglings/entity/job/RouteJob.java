@@ -68,8 +68,8 @@ abstract class RouteJob extends WorkJob {
             if (!ship && vehicle != null && here % 20 == 0) Fleet.keep(level(), c.chunkPosition(), 4); // with nobody around, only the places next to it work, and the dock may be a bit further off
             return Hold.WINDING;
         }
-        if (vehicle != null && Yards.holds(level(), vehicle)) return Hold.YARD;
         if (vehicle != null && !Fleet.mayGo(level(), c.getOwnerUUID(), vehicle, ship, card.runsAway())) return Hold.OWNER; // on foot it is one of the crew: it works where the world runs, whoever is there
+        if (vehicle != null && Yards.holds(level(), vehicle)) return Hold.YARD;
         told = false;
         return null;
     }

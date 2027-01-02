@@ -140,7 +140,7 @@ final class CrewPages {
             g.drawString(font, fit(font, l.name().getString(), JOB - NAME - 3), left + NAME, y + 2, ink, false);
             g.drawString(font, fit(font, called(l).getString(), WIDE - JOB), left + JOB, y + 2, ink, false);
             String spring = Math.round(100 * l.wound()) + "%";
-            g.drawString(font, fit(font, l.state().text().getString(), SPRING - 26), right, y + 2, l.needsHelp() ? 0xB03A1E : ink, false);
+            g.drawString(font, fit(font, brief(l.state()), SPRING - 26), right, y + 2, l.needsHelp() ? 0xB03A1E : ink, false);
             g.drawString(font, spring, right + SPRING - font.width(spring), y + 2, l.wound() > 0.5F ? 0x4E7F2C : l.wound() > 0.2F ? 0xB06A12 : 0xB03A1E, false);
             g.drawString(font, fit(font, place(l), place), right + PLACE, y + 2, ink, false);
             if (over) book.setTooltipForNextRenderPass(about(l).stream().map(Component::getVisualOrderText).toList());
@@ -161,6 +161,12 @@ final class CrewPages {
     private void head(GuiGraphics g, Font font, String key, int x) { g.drawString(font, Component.translatable("create_coglings.ledger." + key), x, top + 14, Words.FAINT, false); }
 
     private static Component called(Roster.Line l) { return l.called() == null ? Component.translatable("create_coglings.crew.no_job") : l.called(); }
+
+    /** In a word or two, where the whole text is too long for the column. */
+    private static String brief(CoglingStatus s) {
+        String key = Handbook.KEY + "crew.brief." + s.name().toLowerCase(Locale.ROOT);
+        return net.minecraft.locale.Language.getInstance().has(key) ? Component.translatable(key).getString() : s.text().getString();
+    }
 
     private static String fit(Font font, String s, int room) { return font.width(s) <= room ? s : font.plainSubstrByWidth(s, room - font.width("..")) + ".."; }
 

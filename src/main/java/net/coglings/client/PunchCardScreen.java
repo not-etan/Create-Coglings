@@ -178,7 +178,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         WorkCard c = menu.card();
         g.drawString(font, title, titleLabelX, titleLabelY, 0xF4E6C2, false);
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x2C2E33, false);
-        g.drawString(font, c.job().title(), 185 - font.width(c.job().title()), titleLabelY, 0xFFD27F, false);
+        g.drawString(font, c.job().title(), 175 - font.width(c.job().title()), titleLabelY, 0xFFD27F, false);
         int y = 43;
         boolean second = hasSecondLine(c);
         if (c.job() == Job.CRANK) renderSpeed(g);

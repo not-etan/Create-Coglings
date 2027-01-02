@@ -170,6 +170,10 @@ public class HandbookScreen extends Screen {
             back();
             return true;
         }
+        if (typing && key == 257) for (var w : children()) if (w instanceof Row r) { // enter: the first one found
+            r.onPress();
+            return true;
+        }
         if (key == 266 || key == 267) { // page up, page down
             leaf(key == 266 ? -1 : 1);
             return true;
@@ -456,34 +460,34 @@ public class HandbookScreen extends Screen {
 
     private int extra(Entry e) { return font == null ? 0 : (columns(e).size() + 1) / 2; }
 
-    /** The long texts, cut into pages. */
+    /** The long texts, whole paragraphs only. Where they fit on two pages, both get about the same. */
     private List<List<FormattedCharSequence>> columns(Entry e) {
-        int room = (BOTTOM - TOP - 15) / LINE;
-        List<List<FormattedCharSequence>> all = new ArrayList<>();
+        int room = (BOTTOM - TOP - 15) / LINE, all = 0;
+        List<List<FormattedCharSequence>> texts = e.all("more").stream().map(s -> font.split(Words.of(s), WIDE)).toList(), pages = new ArrayList<>();
+        for (var t : texts) all += t.size() + 1;
+        int enough = all > 2 * room ? room : all / 2;
         List<FormattedCharSequence> now = new ArrayList<>();
-        for (String s : e.all("more")) {
-            List<FormattedCharSequence> lines = font.split(Words.of(s), WIDE);
-            if (!now.isEmpty() && now.size() + 1 + Math.min(lines.size(), 3) > room) {
-                all.add(now);
+        for (var t : texts) {
+            if (!now.isEmpty() && (now.size() + 1 + t.size() > room || pages.isEmpty() && now.size() + t.size() / 2 >= enough)) {
+                pages.add(now);
                 now = new ArrayList<>();
             }
             if (!now.isEmpty()) now.add(FormattedCharSequence.EMPTY);
-            for (FormattedCharSequence l : lines) {
-                if (now.size() >= room) {
-                    all.add(now);
-                    now = new ArrayList<>();
-                }
-                now.add(l);
-            }
+            now.addAll(t);
         }
-        if (!now.isEmpty()) all.add(now);
-        return all;
+        if (!now.isEmpty()) pages.add(now);
+        return pages;
     }
 
     private void more(Entry e, int part) {
         List<List<FormattedCharSequence>> all = columns(e);
         int y = heading(e.title(), 0, top + TOP);
-        for (int p = 0; p < 2; p++) if ((part - 1) * 2 + p < all.size()) write(all.get((part - 1) * 2 + p), px(p), y);
+        for (int p = 0; p < 2; p++) {
+            int n = (part - 1) * 2 + p;
+            if (n < all.size()) write(all.get(n), px(p), y);
+            else if (e.scene != null) picture(e.scene, px(p), y);
+            if (n < all.size() && y + all.get(n).size() * LINE > top + BOTTOM + 4) Coglings.LOG.debug("Handbook: more about {} is too long", e.id);
+        }
     }
 
     // ------------------------------------------------------------------------------------------------ drawing

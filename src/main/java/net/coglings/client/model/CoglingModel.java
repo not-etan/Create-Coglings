@@ -448,6 +448,9 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         packed = c.wearsPack();
         if (low > 0 || box > 0) duck(over(ceiling, low, lid), Math.max(pose(c, Cogling.SIT), idle(c, Idle.DOWN)));
         if (swim > 0.01F) swim(age, swim, way, c.swimRise(pt), 1 - Math.max(pose(c, Cogling.STEER), pose(c, Cogling.PULL)));
+        float lounge = c.lounge(pt), ball = Mth.lerp(pt, c.charm.ballO, c.charm.ball);
+        if (lounge > 0.01F) lounge(c, age, lounge);
+        if (ball > 0.01F) ball(1 - ball);
 
         float ready = pose(c, Cogling.READY) * (1 - climb);
         if (holdsTool(c)) rightArm.xRot -= 0.4F; // a blade doesn't drag along the ground
@@ -543,6 +546,44 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         leftArm.xRot = Mth.lerp(arms, leftArm.xRot, pull);
         rightArm.zRot = Mth.lerp(arms, rightArm.zRot, wide * flip);
         leftArm.zRot = Mth.lerp(arms, leftArm.zRot, -wide * flip);
+    }
+
+    /** Where the water is, in the space of the model: the ring lies there. */
+    public float waterline(Cogling c) { return 24 - c.waterline() * 16 / (CoglingRenderer.SCALE * c.getScale()); }
+
+    /** On its back across its ring, arms wide and toes up, rocking a little. The low ones lie on it as they are. */
+    private void lounge(Cogling c, float age, float lounge) {
+        float[] torso = bounds(body);
+        boolean low = look.isLow();
+        float ring = waterline(c) - 1.2F, middle = low ? 19 : 15, lean = low ? 0 : -1.28F * lounge, deep = low ? body.y + torso[4] - middle : torso[5];
+        root.xRot = Mth.lerp(lounge, root.xRot, lean + 0.04F * Mth.sin(age * 0.06F));
+        root.y = Mth.lerp(lounge, root.y, ring - deep + 1) + middle * (1 - Mth.cos(root.xRot)) - middle * lounge;
+        root.z -= middle * Mth.sin(root.xRot);
+        root.zRot += 0.05F * lounge * Mth.sin(age * 0.045F);
+        if (low) return;
+        head.xRot += 0.35F * lounge;
+        float paddle = Mth.sin(age * 0.07F);
+        rightArm.xRot = Mth.lerp(lounge, rightArm.xRot, 0);
+        leftArm.xRot = Mth.lerp(lounge, leftArm.xRot, 0);
+        rightArm.zRot = Mth.lerp(lounge, rightArm.zRot, 1.35F + 0.12F * paddle);
+        leftArm.zRot = Mth.lerp(lounge, leftArm.zRot, -1.35F - 0.12F * paddle);
+        if (rightLeg == null || leftLeg == null) return;
+        rightLeg.xRot = Mth.lerp(lounge, rightLeg.xRot, -0.3F + 0.18F * Mth.sin(age * 0.11F));
+        leftLeg.xRot = Mth.lerp(lounge, leftLeg.xRot, -0.3F - 0.18F * Mth.sin(age * 0.11F));
+    }
+
+    /** All rolled up, and once over in the air. */
+    private void ball(float t) {
+        float tuck = Mth.clamp(Math.min(t, 1 - t) * 6, 0, 1), turn = Mth.clamp(t * 1.25F, 0, 1) * Mth.TWO_PI, middle = look.isLow() ? 19 : 15;
+        root.xRot = turn;
+        root.y += middle * (1 - Mth.cos(turn));
+        root.z -= middle * Mth.sin(turn);
+        head.xRot += 0.35F * tuck;
+        rightArm.xRot = Mth.lerp(tuck, rightArm.xRot, -1.1F);
+        leftArm.xRot = Mth.lerp(tuck, leftArm.xRot, -1.1F);
+        if (rightLeg == null || leftLeg == null) return;
+        rightLeg.xRot = Mth.lerp(tuck, rightLeg.xRot, -1.7F);
+        leftLeg.xRot = Mth.lerp(tuck, leftLeg.xRot, -1.7F);
     }
 
     /** A tyre takes the place of the teeth. That of a Unicog is a little smaller than they are. */

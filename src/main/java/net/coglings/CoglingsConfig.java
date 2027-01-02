@@ -28,7 +28,7 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
         WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
-    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, TEA, FIRST_DAY, WORK_PALS, PRESENTS, GIVE_HANDBOOK, EQUIPMENT_SLOT;
+    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, TEA, FIRST_DAY, WORK_PALS, PRESENTS, POOL_DAY, GIVE_HANDBOOK, EQUIPMENT_SLOT;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
     public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER, BUILD_DAY, UMBRELLAS, CREW_GEAR;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
@@ -202,6 +202,7 @@ public final class CoglingsConfig {
         FIRST_DAY = b.comment("A Cogling that is put down for the very first time wears an L plate for a day in the game and salutes everybody it meets.").define("firstDay", true);
         WORK_PALS = b.comment("Two Coglings that have worked side by side for forty minutes become pals: now and then they give each other a high five after a delivery, and they sit together off shift.").define("workPals", true);
         PRESENTS = b.comment("Every two to four days in the game a Cogling with time to spare hands its owner a flower, a shiny pebble or a postcard from its route.").define("littlePresents", true);
+        POOL_DAY = b.comment("By day a Cogling with Sealed Joints and no work now and then jumps into water nearby, floats there for a minute or two and comes back. Work ends it at once.").define("poolDay", true);
         GIVE_HANDBOOK = b.comment("Players get a Cogling Handbook together with their first Cogling.").define("giveHandbook", true);
         b.pop();
         SPEC = b.build();

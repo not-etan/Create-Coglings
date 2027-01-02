@@ -33,6 +33,7 @@
 - First day: a new Cogling wears an "L" plate for a day and salutes everyone it meets. Setting: `firstDay`
 - Work pals: two that have worked side by side for long become pals. They high five after a delivery and sit together after their shift. Setting: `workPals`
 - Little presents: once in a few days a Cogling with nothing to do hands you a flower, a Shiny Pebble or a Postcard from its route. Setting: `littlePresents`
+- Pool day: a Cogling with Sealed Joints and no work cannonballs off a bank or dock nearby, floats on its back in a rubber ring, spouts water and comes back. Setting: `poolDay`
 - Gardener, a new trade: sweeps snow off paths, mends trampled fields, replants flower beds and feeds a Composter
 - Polisher, a new trade: scrapes copper clean, or down to the age you like, and waxes it
 - Wrecker, a new trade: takes down what a Schematic shows and sorts the blocks into chests

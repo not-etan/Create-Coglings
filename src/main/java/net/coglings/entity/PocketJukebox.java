@@ -47,7 +47,7 @@ final class PocketJukebox {
 
     /** No short break, but the end of its work for now. */
     private boolean isOff() {
-        return c.isPaused() || c.isCalledOff() || switch (c.status()) { case UNWOUND, PAUSED, DOCKED, IDLE, AT_EASE, OFF_SHIFT, ROLL_CALL, FORBIDDEN, ADRIFT, WAITING, BRACED -> true; default -> false; };
+        return c.isPaused() || c.isCalledOff() || switch (c.status()) { case UNWOUND, PAUSED, DOCKED, IDLE, AT_EASE, OFF_SHIFT, AT_THE_POOL, ROLL_CALL, FORBIDDEN, ADRIFT, WAITING, BRACED -> true; default -> false; };
     }
 
     /** One song at a time: whoever plays goes on, and of two that began together the older one does. */

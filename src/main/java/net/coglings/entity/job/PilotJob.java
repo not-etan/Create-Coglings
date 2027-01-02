@@ -470,10 +470,11 @@ final class PilotJob extends RouteJob {
         return s != null ? s : hold == Hold.SIGNAL ? CoglingStatus.WATCHING : CoglingStatus.RESTING;
     }
 
-    /** Which way the land is that the ship lies at: where most of what it could run into is, on its own height. Zero if it lies free, or has as much of it on either side. */
+    /** Which way the land is that the ship lies at: where most of what it could run into is, on its own height. Null if it lies free. */
+    @Nullable
     private Vec3 quay(UUID ship) {
         net.minecraft.world.phys.AABB b = Ships.bounds(level(), ship);
-        if (b == null) return Vec3.ZERO;
+        if (b == null) return null;
         Vec3 mid = b.getCenter();
         double reach = Math.min(40, Ships.length(level(), ship) / 2 + 6), x = 0, z = 0;
         int n = 0, step = reach > 16 ? 2 : 1;
@@ -490,7 +491,7 @@ final class PilotJob extends RouteJob {
                 break;
             }
         }
-        return n == 0 ? Vec3.ZERO : new Vec3(x / n, 0, z / n);
+        return n == 0 ? null : new Vec3(x / n, 0, z / n);
     }
 
     // ------------------------------------------------------------------------------------------------ hands on the controls

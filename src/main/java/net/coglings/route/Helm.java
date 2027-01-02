@@ -1,5 +1,6 @@
 package net.coglings.route;
 
+import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -42,16 +43,21 @@ public final class Helm {
     private boolean waiting, asHighAsItGets;
     private double lagFor, upTo;
 
-    /** Towards what the ship lay at, a quay say, and no more than a direction. Going back the way it came it turns away from that, or its bow would run into it. 0: turns as it likes; 1 or -1: must go on that way round. */
-    private Vec3 quay = Vec3.ZERO;
+    /** Towards what the ship lay at, a quay say, and no more than a direction; null if it lay free. Going back the way it came it turns away from that, or its bow would run into it. */
+    @Nullable private Vec3 quay;
     private boolean leaves;
+    /** 0: turns as it likes; 1 or -1: must go on that way round. */
     private int round;
+    /** Turns where it lies, without going ahead, as there is no room for a circle. And for how long it hasn't come round any further. */
+    private boolean onTheSpot;
+    private double held;
 
     /** From a stop to the next one. */
-    public void depart(Track t, Vec3 quay) {
+    public void depart(Track t, @Nullable Vec3 quay) {
         this.quay = quay;
         leaves = true;
         round = 0;
+        onTheSpot = false;
         goal = -1;
         resume(t);
     }
@@ -135,11 +141,16 @@ public final class Helm {
         double wx = ux * k + uz * slip * 0.8, wz = uz * k - ux * slip * 0.8;
         double error = Mth.wrapDegrees(Math.toDegrees(Math.atan2(wz, wx)) - 90 - yaw), soon = Mth.wrapDegrees(error - Math.clamp(r * coastTurn, -90, 90));
         if (leaves) {
-            double side = -quay.x * Math.cos(Math.toRadians(yaw)) - quay.z * Math.sin(Math.toRadians(yaw)); // more than 0: to the right
-            if (Math.abs(error) > 110 && Math.abs(side) > 0.3) round = side > 0 ? -1 : 1;
             leaves = false;
+            if (quay != null && Math.abs(error) > 110) {
+                double side = -quay.x * Math.cos(Math.toRadians(yaw)) - quay.z * Math.sin(Math.toRadians(yaw)); // more than 0: to the right
+                round = Math.abs(side) > 0.2 ? side > 0 ? -1 : 1 : error > 0 ? 1 : -1;
+                onTheSpot = !rudder;
+                held = 0;
+            }
         }
         if (round != 0 && (Math.abs(error) < 90 || stuck > 0)) round = 0;
+        if (onTheSpot && (Math.abs(error) < 45 || (held = Math.abs(r) < 2 ? held + dt : 0) > 6)) onTheSpot = false;
         int now = turn;
         if (round != 0) now = round;
         else if (now == 0) { if (Math.abs(soon) > ON) now = soon > 0 ? 1 : -1; }
@@ -177,6 +188,8 @@ public final class Helm {
         } else if (needsHeight >= 0 && needsHeight < 1.2 * needs) go = false; // slows down for a place where it goes straight up
         if (arrived && waiting) arrived = false;
 
+        if (onTheSpot) go = false;
+
         // held up by something?
         if (go || backing > 0) {
             if (left < bestLeft - 2) {
@@ -189,10 +202,11 @@ public final class Helm {
                 bestLeft = Double.MAX_VALUE;
                 backing = 8;
             }
-            if (backing > 0) { // lets go for a moment, then pulls away to the other side
+            if (backing > 0) { // lets go for a moment, then pulls away to the other side; or comes round first, if its bow is up against something
                 backing -= dt;
-                go = backing < 4;
-                now = backing < 4 ? soon > 0 ? -1 : 1 : 0;
+                boolean comesRound = !rudder && stuck % 2 == 1 && Math.abs(error) > 60;
+                go = backing < 4 && !comesRound;
+                now = comesRound ? error > 0 ? 1 : -1 : backing < 4 ? soon > 0 ? -1 : 1 : 0;
             }
         }
         boolean aft = astern;

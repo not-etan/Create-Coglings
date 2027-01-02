@@ -88,6 +88,11 @@ for p in parts + whole:
     for t in tweaks: # found while looking at every part in every pose, after the kit had drawn them
         if t[:2] != [e['slot'], e['id']]: continue
         if t[2] == 'hat': e['hat'] = t[3]
+        elif t[2] == 'wheel': # by rounder.py
+            i, q = next((i, q) for i, q in enumerate(e['parts']) if q['n'] == t[3]); old = q['c']
+            boxes = lambda l: [old[b[0]][:2] + b[1:] for b in l]
+            q['c'] = boxes(t[5]); q['o'] = t[4] or q['o']
+            e['parts'].insert(i + 1, {'n': q['n'] + '_turned', 'p': q['n'], 'o': [0, 0, 0], 'r': [45, 0, 0], 'c': boxes(t[6])})
         elif t[3] == 'o': e['parts'][t[2]]['o'] = t[4]
         else:
             box = e['parts'][t[2]]['c'][t[4]]; assert box[2:] == t[5], (e['id'], box, 'was drawn anew: take its line out of tweaks.json'); box[2:] = t[6]

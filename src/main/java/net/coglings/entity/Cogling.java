@@ -159,6 +159,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private final Service service = new Service(this);
     private final Mastery mastery = new Mastery(this);
     private final CrewTalents crewTalents = new CrewTalents(this);
+    private final SafetyLine safetyLine = new SafetyLine(this);
     private final PocketJukebox jukebox = new PocketJukebox(this);
     private final Whistle whistle = new Whistle(this);
     private final Chatter chatter = new Chatter(this);
@@ -356,6 +357,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public boolean isAtHelm() { return hasJob() && !job.isAtRest(); }
 
     public boolean isPaused() { return paused; }
+    /** Wound, and neither paused nor sent off duty. */
+    public boolean isAwake() { return tension > 0 && !paused && !calledOff; }
 
     private void think() {
         if (tickCount % 100 == 0) {
@@ -391,6 +394,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (song == null) WorkSong.maybe(this);
         else if (!song.tick(this)) song = null;
         if (tickCount == 1) tellTrade(); // a hat that came late would be seen popping up
+        safetyLine.tick();
         if (tickCount % 20 == 0) {
             crewTalents.look();
             if (onGround() && Ships.under(this) == null) lastGround = blockPosition();
@@ -810,8 +814,11 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     @Nullable public net.coglings.ships.Craft craft() { return net.coglings.ships.Craft.byNumber(entityData.get(CRAFT)); }
     public void showCraft(@Nullable net.coglings.ships.Craft c) { entityData.set(CRAFT, c == null ? -1 : c.ordinal()); }
 
+    /** A few specialists do their own work for the player they travel with, also with a crate on their back. */
+    boolean hasWorkOnTheRoad() { return party.isIn() && job != null && (has(Upgrade.DOCTORS_BAG) && tradeNow() == Trade.MEDIC || has(Upgrade.DIVING_BELL) && tradeNow() == Trade.TIDE_WATCHER); }
+
     private void tellTrade() {
-        showTrade(seated() instanceof Trade t ? t : isPorter() && !isMechanic() && !(job instanceof net.coglings.entity.job.GuardJob) ? Trade.PORTER : job == null ? null : tradeNow());
+        showTrade(seated() instanceof Trade t ? t : isPorter() && !isMechanic() && !(job instanceof net.coglings.entity.job.GuardJob) && !hasWorkOnTheRoad() ? Trade.PORTER : job == null ? null : tradeNow());
         showCraft(job == null ? null : craftNow());
     }
 
@@ -2485,6 +2492,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** Or it would shove the animal beside the gate out through it, and a row of patients would hold up a medic. */
     private boolean slipsPast(Entity e) { return e instanceof net.minecraft.world.entity.AgeableMob && (shownJob() == Job.HERD && e instanceof net.minecraft.world.entity.animal.Animal || trade() == Trade.MEDIC); }
     @Override public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance e) { return false; }
+    /** A flask thrown for somebody else doesn't mend it: that is what its mechanic is for. */
+    @Override public boolean isAffectedByPotions() { return false; }
     @Override public boolean shouldDropExperience() { return false; }
     @Override public void makeStuckInBlock(BlockState s, Vec3 v) {} // berry bushes and webs don't hold a clockwork
     @Override protected SoundEvent getHurtSound(DamageSource s) { return SoundEvents.NETHERITE_BLOCK_HIT; }

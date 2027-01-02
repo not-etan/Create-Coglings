@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" S ", "LCL", "LRL"], "key": {"S": {"tag": "c:strings"}, "L": {"tag": "c:leathers"}, "C": {"tag": "c:chests/wooden"}, "R": {"tag": "c:dyes/red"}}, "result": {"id": "create_coglings:doctors_bag", "count": 1}}

@@ -30,6 +30,13 @@ public enum Talent {
     // farm, build and dig
     // upkeep and machines
     // deliver and serve
+    // medics
+    GAUZE(() -> Items.WHITE_WOOL), ANTIDOTE(() -> Items.MILK_BUCKET), SMELLING_SALTS(() -> Items.TOTEM_OF_UNDYING),
+    WARM_ROOM(() -> Items.CAMPFIRE), DEEP_REST(() -> Items.RED_BED), GOLDEN_GLOW(() -> Items.GOLDEN_APPLE),
+    LONG_THROW(() -> Items.BOW), HALF_FLASKS(() -> Items.GLASS_BOTTLE), BATTLE_BREW(() -> Items.BREWING_STAND),
+    // tide watchers and deckhands
+    BIG_BELL(() -> AllBlocks.PECULIAR_BELL.get()), SPARE_AIR(() -> AllItems.COPPER_BACKTANK.get()), CLEAR_WATER(() -> Items.CONDUIT),
+    LONG_LINE(() -> Items.LEAD), WARM_TOWEL(() -> Items.ORANGE_WOOL), EVERY_SOUL(() -> Items.NAME_TAG),
     // transport
     ;
 

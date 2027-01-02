@@ -10,6 +10,7 @@ import net.coglings.ModRegistry;
 import net.coglings.Upgrade;
 import net.coglings.route.Cars;
 import net.coglings.entity.job.GuardJob;
+import net.coglings.entity.job.MaintainJob;
 import net.coglings.entity.job.Tending;
 import net.coglings.ships.Ships;
 import net.minecraft.ChatFormatting;
@@ -217,12 +218,16 @@ public final class Party {
             c.tell(p, "stays_here");
             return CoglingStatus.IDLE;
         }
-        if (c.isPorter() && (c.tickCount + c.getId()) % 10 == 0) gather(p);
+        if (c.isPorter() && !c.hasWorkOnTheRoad() && (c.tickCount + c.getId()) % 10 == 0) gather(p);
         if (alarmed && c.workJob() instanceof GuardJob g) {
             aim = null;
             return g.defend();
         }
         if (!steps.isWith(p)) return changeSides(p);
+        if (c.hasWorkOnTheRoad() && c.workJob() instanceof MaintainJob m && m.along(p, mates.stream().noneMatch(o -> o.party().alarmed)) instanceof CoglingStatus s) {
+            aim = null;
+            return s;
+        }
         if (c.isMechanic() && !c.isPassenger() && c.level().getGameTime() - stood >= 20 && p.distanceToSqr(c) < CAMP * CAMP && mates.stream().noneMatch(o -> o.party().alarmed)) {
             CoglingStatus s = tending.tick(mates);
             if (s != null) {

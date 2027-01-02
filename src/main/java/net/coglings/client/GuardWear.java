@@ -15,7 +15,7 @@ final class GuardWear {
         to.put(Specialty.BULWARK, GuardWear::shield);
         to.put(Specialty.RAM_PLATE, m -> Wear.onArms(horn(m, true), horn(m, false)));
         to.put(Specialty.WHIRLIGIG, m -> Wear.onArms(fins(m, true), fins(m, false)));
-        to.put(Specialty.LONG_BARREL, m -> leaning(-0.9F, Wear.box(Wear.BRASS, 0.15F, -0.75F, -3.4F, 1.65F, 0.75F, 3.4F), Wear.box(Wear.COPPER, -0.05F, -0.95F, -2.6F, 1.85F, 0.95F, -1.8F), Wear.box(Wear.COPPER, -0.05F, -0.95F, 1.6F, 1.85F, 0.95F, 2.4F), Wear.box(Wear.STEEL, 1.4F, -1.3F, -1.1F, 2.1F, -0.6F, 1.1F)));
+        to.put(Specialty.LONG_BARREL, m -> leaning(-1.3F, Wear.box(Wear.BRASS, 0.15F, -0.75F, -3.4F, 1.65F, 0.75F, 3.4F), Wear.box(Wear.COPPER, -0.05F, -0.95F, -2.6F, 1.85F, 0.95F, -1.8F), Wear.box(Wear.COPPER, -0.05F, -0.95F, 1.6F, 1.85F, 0.95F, 2.4F), Wear.box(Wear.STEEL, 1.4F, -1.3F, -1.1F, 2.1F, -0.6F, 1.1F)));
         to.put(Specialty.WIDE_BARREL, m -> leaning(-1.1F, Wear.box(Wear.BRASS, 0.3F, -0.6F, -2, 1.5F, 0.6F, -0.6F), Wear.box(Wear.ANDESITE, 0.15F, -0.9F, -0.7F, 1.95F, 0.9F, 0.5F), Wear.box(Wear.ANDESITE, 0.05F, -1.3F, 0.4F, 2.45F, 1.3F, 1.4F), Wear.box(Wear.COPPER, -0.05F, -1.7F, 1.3F, 2.9F, 1.7F, 2)));
         to.put(Specialty.GLUE_POT, m -> leaning(0, Wear.box(Wear.GLUE, 0.25F, -0.4F, -0.9F, 2.05F, 1.7F, 0.9F), Wear.box(Wear.GLASS, 0.14F, -0.85F, -1.01F, 2.16F, 0, 1.01F), Wear.box(Wear.BRASS, 0, -1.3F, -1.15F, 2.3F, -0.75F, 1.15F), Wear.box(Wear.WOOD, 1, -2.6F, -0.2F, 1.4F, -1.2F, 0.2F), Wear.box(Wear.BRASS, 0, 1.55F, -1.05F, 2.2F, 1.95F, 1.05F)));
     }

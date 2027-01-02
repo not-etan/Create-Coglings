@@ -56,6 +56,7 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
         spare = addRenderableWidget(new Small(leftPos + 161, topPos + 94, 14, PunchCardMenu.BUTTON_SPARE, "spare"));
         foot = addRenderableWidget(new Small(leftPos + 161, topPos + 82, 16, PunchCardMenu.BUTTON_FOOT, "on_foot"));
         corners = addRenderableWidget(new Small(leftPos + 173, topPos + 70, 20, PunchCardMenu.BUTTON_CORNERS, "corners"));
+        addRenderableWidget(new Help(leftPos + 177, topPos + 5));
         shownOrder = shownSpare = shownFoot = shownCorners = null;
         shownClear = null;
         refresh();
@@ -270,6 +271,18 @@ public class PunchCardScreen extends AbstractContainerScreen<PunchCardMenu> {
             g.setColor(1F, 1F, 1F, 1F);
         }
 
+        @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
+    }
+
+    /** In the title: opens the handbook where it explains the chosen job. */
+    private class Help extends AbstractButton {
+        Help(int x, int y) {
+            super(x, y, 11, 11, Component.translatable("create_coglings.screen.help"));
+            setTooltip(Tooltip.create(getMessage()));
+        }
+
+        @Override public void onPress() { net.coglings.client.handbook.HandbookScreen.open(PunchCardScreen.this, menu.card().job()); }
+        @Override protected void renderWidget(GuiGraphics g, int mx, int my, float pt) { g.drawString(font, "?", getX() + 3, getY() + 2, isHoveredOrFocused() ? 0xFFFFFF : 0xFBCC68, false); }
         @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
     }
 

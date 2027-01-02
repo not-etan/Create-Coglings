@@ -113,6 +113,22 @@ public final class Diorama {
         return this;
     }
 
+    /** Nothing that is marked may be cut off. */
+    private void fit(int w, int h) {
+        double wide = 0, high = -99, low = 99;
+        for (Mark m : marks)
+            for (int i = 0; i < 8; i++) {
+                double x = m.x + (i & 1) - (lowX + highX) / 2, y = m.y + (i >> 1 & 1) + -0.35, z = m.z + (i >> 2) - (lowZ + highZ) / 2;
+                double across = x * 0.927 - z * 0.375, deep = x * 0.375 + z * 0.927, up = y * 0.899 - deep * 0.438;
+                wide = Math.max(wide, Math.abs(across));
+                high = Math.max(high, up);
+                low = Math.min(low, up);
+            }
+        if (wide == 0) return;
+        scale = (float) Math.min(scale, (w / 2 - 3) / wide);
+        lift = (float) Math.clamp(lift, 3 - h / 2 - low * scale, Math.max(3 - h / 2 - low * scale, h / 2 - 3 - high * scale));
+    }
+
     private void build() {
         Minecraft mc = Minecraft.getInstance();
         if (builtFor == mc.level) return;
@@ -168,6 +184,7 @@ public final class Diorama {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         build();
+        fit(w, h);
         g.flush();
         g.enableScissor(x, y, x + w, y + h);
         PoseStack ms = g.pose();
@@ -184,7 +201,7 @@ public final class Diorama {
             if (states.get(i) == null) continue;
             ms.pushPose();
             ms.translate(c.x, c.y, c.z);
-            mc.getBlockRenderer().renderSingleBlock(states.get(i), ms, buf, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+            block(states.get(i), ms, buf);
             ms.popPose();
         }
         for (Pool p : pools) water(p, ms, buf);
@@ -215,6 +232,15 @@ public final class Diorama {
         ms.popPose();
         Lighting.setupFor3DItems();
         g.disableScissor();
+    }
+
+    private static void block(BlockState s, PoseStack ms, MultiBufferSource buf) {
+        var blocks = Minecraft.getInstance().getBlockRenderer();
+        if (s.getBlock() instanceof com.simibubi.create.content.kinetics.base.KineticBlock && s.getRenderShape() == net.minecraft.world.level.block.RenderShape.ENTITYBLOCK_ANIMATED) { // its model is there, but the game leaves it to the moving parts
+            blocks.getModelRenderer().renderModel(ms.last(), buf.getBuffer(RenderType.cutout()), s, blocks.getBlockModel(s), 1, 1, 1, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+            if (s.getBlock() instanceof com.simibubi.create.content.kinetics.crank.HandCrankBlock)
+                net.createmod.catnip.render.CachedBuffers.partialFacing(com.simibubi.create.AllPartialModels.HAND_CRANK_HANDLE, s, s.getValue(com.simibubi.create.content.kinetics.crank.HandCrankBlock.FACING).getOpposite()).light(LightTexture.FULL_BRIGHT).renderInto(ms, buf.getBuffer(RenderType.solid()));
+        } else blocks.renderSingleBlock(s, ms, buf, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
     }
 
     private static void water(Pool p, PoseStack ms, MultiBufferSource buf) {

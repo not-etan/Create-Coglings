@@ -78,6 +78,22 @@ public class HandbookScreen extends Screen {
     /** From another screen, which comes back when the book is closed. */
     public static void open(@Nullable Screen parent, @Nullable Trade t) { Minecraft.getInstance().setScreen(new HandbookScreen(parent, page(Handbook.of(t)))); }
 
+    /** From a Punch Card: the plainest trade for its job. */
+    public static void open(Screen parent, net.coglings.card.Job j) {
+        open(parent, switch (j) {
+            case HAUL -> Trade.HAULER;
+            case CRANK -> Trade.CRANKER;
+            case HARVEST -> Trade.FARMER;
+            case GATHER -> Trade.SWEEPER;
+            case OPERATE -> Trade.OPERATOR;
+            case MAINTAIN -> Trade.MECHANIC;
+            case GUARD -> Trade.GUARD;
+            case HERD -> Trade.HERDER;
+            case ROUTE -> Trade.RUNNER;
+            case FISH -> Trade.ANGLER;
+        });
+    }
+
     /** The page this Cogling needs: for its trouble, or for its trade. */
     public static void ask(Cogling c) {
         Entry e = Handbook.of(c.status());
@@ -89,7 +105,7 @@ public class HandbookScreen extends Screen {
         Entry e = Handbook.find(id);
         Spread s = e != null ? page(e) : HOME;
         if (id.equals("crew")) s = CREW;
-        for (Chapter c : Chapter.values()) if (c.name().equalsIgnoreCase(id)) s = new Spread(c, null, 0);
+        if (e == null) for (Chapter c : Chapter.values()) if (c.name().equalsIgnoreCase(id)) s = new Spread(c, null, 0);
         Minecraft.getInstance().setScreen(new HandbookScreen(null, s));
     }
 
@@ -197,7 +213,8 @@ public class HandbookScreen extends Screen {
     @Override
     public void onClose() {
         last = at;
-        minecraft.setScreen(parent);
+        boolean gone = parent instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> c && minecraft.player.containerMenu != c.getMenu(); // closed by the server in the meantime
+        minecraft.setScreen(gone ? null : parent);
     }
 
     @Override
@@ -223,6 +240,7 @@ public class HandbookScreen extends Screen {
         if (i > 0) addRenderableWidget(new Arrow(left + 12, top + H - 22, -1));
         if (i >= 0 && i < order.size() - 1) addRenderableWidget(new Arrow(left + W - 30, top + H - 22, 1));
         if (at.entry != null) {
+            addRenderableWidget(new Foot(at.entry.chapter));
             if (at.part == 0) entry(at.entry);
             else more(at.entry, at.part);
         } else if (at.chapter != null) contents(at.chapter);
@@ -523,12 +541,6 @@ public class HandbookScreen extends Screen {
         super.renderBackground(g, mx, my, pt);
         for (var w : children()) if (w instanceof Tab t && !t.isOpen()) t.draw(g);
         g.blit(BOOK, left, top, 0, 0, W, H, SHEET, SHEET_H);
-        int i = order.indexOf(at);
-        if (i > 0) {
-            String a = String.valueOf(i * 2), b = String.valueOf(i * 2 + 1);
-            g.drawString(font, a, px(0) + (WIDE - font.width(a)) / 2, top + H - 21, FAINT, false);
-            g.drawString(font, b, px(1) + (WIDE - font.width(b)) / 2, top + H - 21, FAINT, false);
-        }
         for (Picture p : pictures) p.draw(g, mx, my, pt);
         if (at == CREW) crew.draw(g, font, mx, my);
     }
@@ -641,6 +653,13 @@ public class HandbookScreen extends Screen {
             g.drawString(font, getMessage(), getX() + 21, getY() + 1, INK, false);
             g.drawString(font, entry.line(), getX() + 21, getY() + 10, FAINT, false);
         }
+    }
+
+    /** Below a page: the chapter it is from, and the way back to it. */
+    private class Foot extends Key {
+        Foot(Chapter c) { super(px(0) + (WIDE - font.width(c.title())) / 2, top + H - 22, font.width(c.title()), 10, c.title(), () -> go(new Spread(c, null, 0))); }
+
+        @Override protected void renderWidget(GuiGraphics g, int mx, int my, float pt) { g.drawString(font, getMessage(), getX(), getY() + 1, isHoveredOrFocused() ? 0xC98212 : FAINT, false); }
     }
 
     /** The name of another page that helps. */

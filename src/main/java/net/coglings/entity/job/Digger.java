@@ -1,6 +1,5 @@
 package net.coglings.entity.job;
 
-import com.simibubi.create.foundation.utility.BlockHelper;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -171,9 +170,8 @@ final class Digger {
         interrupt();
         Claims.release(level, at, c.getUUID());
         boolean gravel = c.knows(Talent.GRAVEL);
-        BlockHelper.destroyBlockAs(level, at, c.hands(), pick.copy(), 1F, drop -> job.store(level, at, gravel ? Ground.gravel(drop) : drop));
-        if (level.getBlockState(at) == state) { // a protection mod said no
-            c.travel().avoid(at);
+        if (!ground.dig(level, at, pick.copy(), special, drop -> job.store(level, at, gravel ? Ground.gravel(drop) : drop))) { // a protection mod said no
+            c.travel().refuse(at);
             return CoglingStatus.WORKING;
         }
         swing.blow();
@@ -264,9 +262,10 @@ final class Digger {
 
     private boolean isWet(ServerLevel level, BlockPos p, BlockState s) { return s.is(Ground.NATURAL) && !Ground.isDry(level, p) && supply.held(Ground::isEarth) > 0; }
 
-    /** What lies down in a hole it gets at from the edge. A quarry has a stair. */
+    /** What lies down in a hole it gets at from the edge, and what is over its head from below. A quarry has a stair. */
     Travel.Result reach(BlockPos p) {
         int down = c.blockPosition().getY() - p.getY();
+        if (down <= -2 && !isQuarry()) return c.travel().above(p);
         return down >= 2 && !isQuarry() ? c.travel().near(p, Math.max(4, down + 3.5)) : c.travel().to(p);
     }
 
@@ -287,7 +286,7 @@ final class Digger {
                     if (isOpen(level, q.above()) && isOpen(level, p.above())) q = q.above();
                     else {
                         BlockPos wall = !isOpen(level, p.above()) ? p.above() : q.above();
-                        if (step == null && ground.mayDig(level, wall) && ground.mayDig(level, q) && c.inWorkRange(wall) && Claims.isFree(level, wall, c.getUUID())) step = wall;
+                        if (step == null && ground.mayDig(level, wall) && ground.mayDig(level, q) && c.inWorkRange(wall) && !c.travel().isAvoided(wall) && Claims.isFree(level, wall, c.getUUID())) step = wall;
                         continue;
                     }
                 }
@@ -319,7 +318,7 @@ final class Digger {
         }
     }
 
-    /** Whether something lies open, or how many blocks of rock are before it: then the outermost of those. Null if it is too deep. */
+    /** The outermost of the blocks of rock before it, from the side with the fewest of them, and of those the nearest that it can get at. Itself if it lies open, null if it is too deep. */
     @Nullable
     private BlockPos way(ServerLevel level, BlockPos pos, int deep) {
         BlockPos best = null;
@@ -327,9 +326,10 @@ final class Digger {
         for (Direction d : Direction.values()) for (int k = 1; k <= Math.min(deep, least) + 1; k++) {
             BlockPos q = pos.relative(d, k);
             if (!level.getBlockState(q).isSolidRender(level, q)) {
-                if (!level.getFluidState(q).isEmpty() || k - 1 >= least) break;
+                BlockPos face = pos.relative(d, k - 1);
+                if (!level.getFluidState(q).isEmpty() || c.travel().isAvoided(face) || k - 1 == least && face.distSqr(c.blockPosition()) >= best.distSqr(c.blockPosition())) break;
                 least = k - 1;
-                best = pos.relative(d, k - 1);
+                best = face;
                 break;
             }
             if (!level.getBlockState(q).is(Ground.NATURAL) || !Ground.isDry(level, q) || !level.mayInteract(c.hands(), q)) break;
@@ -421,19 +421,19 @@ final class Digger {
     }
 
     private void dug(ServerLevel level, BlockPos at, BlockState was) {
-        ground.finds(at, was, s -> job.store(level, at, s));
         if (c.is(Specialty.EARTH_SCOOP)) {
             c.award("step/scoop");
             if (c.knows(Talent.WIDE_SCOOP)) {
                 int more = 0;
                 for (BlockPos q : BlockPos.betweenClosed(at.offset(-1, 0, -1), at.offset(1, 0, 1))) {
                     if (more >= 2 || c.isFull() || q.equals(at) || q.equals(c.blockPosition().below()) || !isToGo(q) || !ground.mayDig(level, q) || !job.mayUse(q) || !Claims.isFree(level, q, c.getUUID())) continue;
-                    more++;
-                    BlockState s = level.getBlockState(q);
                     BlockPos p = q.immutable();
-                    BlockHelper.destroyBlockAs(level, p, c.hands(), Ground.tool(s), 1F, drop -> job.store(level, p, drop));
+                    if (!ground.dig(level, p, Ground.tool(level.getBlockState(p)), true, drop -> job.store(level, p, drop))) {
+                        c.travel().refuse(p);
+                        continue;
+                    }
+                    more++;
                     c.spend(CoglingsConfig.ACTION_COST.get());
-                    ground.finds(p, s, x -> job.store(level, p, x));
                 }
                 if (more > 0) c.service().add(net.coglings.card.Job.HARVEST, more);
             }

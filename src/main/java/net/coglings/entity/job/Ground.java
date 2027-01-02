@@ -1,5 +1,6 @@
 package net.coglings.entity.job;
 
+import com.simibubi.create.foundation.utility.BlockHelper;
 import java.util.List;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
@@ -73,9 +74,23 @@ final class Ground {
         return (s.is(NATURAL) || c.knows(Talent.PAY_DIRT) && s.is(ORES) && tool(s).isCorrectToolForDrops(s)) && s.getDestroySpeed(level, p) >= 0 && level.getBlockEntity(p) == null && isDry(level, p) && level.mayInteract(c.hands(), p);
     }
 
-    /** SIFTER and LUCKY_STRIKE: what else there was in it. */
-    void finds(BlockPos at, BlockState was, Consumer<ItemStack> to) {
+    /** Digs it out and puts away what was in it. False if a protection mod said no. */
+    boolean dig(ServerLevel level, BlockPos p, ItemStack tool, boolean finds, Consumer<ItemStack> to) {
+        BlockState was = level.getBlockState(p);
+        boolean[] whole = {false};
+        BlockHelper.destroyBlockAs(level, p, c.hands(), tool, 1F, s -> {
+            whole[0] |= s.is(was.getBlock().asItem());
+            to.accept(s);
+        });
+        if (level.getBlockState(p) == was) return false;
+        if (finds) finds(p, was, whole[0], to);
+        return true;
+    }
+
+    /** SIFTER and LUCKY_STRIKE: what else there was in it. Not in an ore that came off whole, or it could be set down and dug again and again. */
+    private void finds(BlockPos at, BlockState was, boolean whole, Consumer<ItemStack> to) {
         boolean ore = was.is(ORES);
+        if (ore && whole) return;
         if (ore ? !c.knows(Talent.LUCKY_STRIKE) || ++sifted % STRIKE != 0 : !c.knows(Talent.SIFTER) || !was.is(BlockTags.MINEABLE_WITH_SHOVEL) || ++sifted % SIFT != 0) return;
         also(at, ore ? LUCKY : SIFTED, to);
     }

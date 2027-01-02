@@ -435,6 +435,7 @@ final class Rebuild {
             for (BlockSnapshot b : before.reversed()) b.restore(Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS); // or half a bed would fall out
             level.restoringBlockSnapshots = false;
             Wreckage.done(level, p);
+            c.travel().refuse(p); // and on with what is on its own side
             again();
             return;
         }

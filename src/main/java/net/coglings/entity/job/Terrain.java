@@ -1,6 +1,5 @@
 package net.coglings.entity.job;
 
-import com.simibubi.create.foundation.utility.BlockHelper;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -113,7 +112,7 @@ final class Terrain {
         }
         ItemStack tool = Ground.tool(state);
         if (++blows < swing.time(Ground.ticks(level, p, state, tool))) return CoglingStatus.WORKING;
-        if (!take(level, p, state, tool)) c.travel().avoid(p);
+        if (!take(level, p, state, tool)) c.travel().refuse(p);
         else if (c.knows(Talent.WIDE_SCOOP)) {
             int more = 0;
             List<BlockPos> natural = new ArrayList<>(plan.natural(level));
@@ -125,9 +124,7 @@ final class Terrain {
     }
 
     private boolean take(ServerLevel level, BlockPos p, BlockState state, ItemStack tool) {
-        BlockHelper.destroyBlockAs(level, p, c.hands(), tool, 1F, this::keep);
-        if (level.getBlockState(p) == state) return false; // a protection mod said no
-        ground.finds(p, state, this::keep);
+        if (!ground.dig(level, p, tool, true, this::keep)) return false;
         swing.blow();
         c.act(p);
         c.spend(CoglingsConfig.ACTION_COST.get());

@@ -3,6 +3,7 @@ package net.coglings.entity.job;
 import com.simibubi.create.content.logistics.BigItemStack;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -35,13 +36,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class Serving {
     private static final double SIDE = 4.5, UP = 3;
-    private static final int AWAY = 20 * 20, AGAIN = 20 * 60 * 3, MOST_ORDERS = 3, LONGEST = 20 * 60 * 15;
+    private static final int AWAY = 20 * 20, AGAIN = 20 * 60 * 3, MOST_ORDERS = 3, LONGEST = 20 * 60 * 15, TRIES = 3;
 
     /** What a guest waits for. "Cooking" has the cook's order for each dish that wasn't there. */
     private static final class Ticket {
         final UUID guest;
         final List<BigItemStack> wants = new ArrayList<>();
-        final Map<BigItemStack, UUID> cooking = new HashMap<>();
+        final Map<BigItemStack, UUID> cooking = new IdentityHashMap<>();
+        final Map<BigItemStack, Integer> tries = new IdentityHashMap<>();
         int away;
         long since;
 
@@ -132,24 +134,19 @@ public final class Serving {
             if (t.wants.isEmpty() || t.away > AWAY || c.level().getGameTime() - t.since > LONGEST) i.remove();
         }
         List<BigItemStack> stock = tickets.isEmpty() ? List.of() : Crafting.stock(job, null);
-        for (Ticket t : List.copyOf(tickets)) {
-            ServerPlayer p = guest(t.guest);
-            if (p == null) continue;
-            for (BigItemStack w : List.copyOf(t.wants)) {
-                int there = count(stock, w.stack);
-                if (there >= w.count || there > 0 && !t.cooking.containsKey(w)) return collect(t);
-                if (t.cooking.get(w) instanceof UUID id) {
-                    if (Crafting.isCooking(id)) continue;
-                } else {
-                    UUID id = Crafting.cook(job, p, w.stack, w.count);
-                    if (id != null) {
-                        t.cooking.put(w, id);
-                        continue;
-                    }
-                }
-                t.wants.remove(w); // somebody else had the last one, or the cook ran out of something
-                tell(p, Component.translatable("create_coglings.menu.sorry", w.stack.getHoverName()), ChatFormatting.GOLD);
+        for (Ticket t : tickets) if (guest(t.guest) instanceof ServerPlayer p) for (BigItemStack w : List.copyOf(t.wants)) { // the cook can start while the rest is brought
+            if (free(stock, t, w) > 0 || isCooking(t, w)) continue;
+            UUID id = t.tries.merge(w, 1, Integer::sum) > TRIES ? null : Crafting.cook(job, p, w.stack, w.count); // also once more, if what was made for them has gone to somebody else
+            if (id != null) {
+                t.cooking.put(w, id);
+                continue;
             }
+            t.wants.remove(w); // somebody else had the last one, or the cook ran out of something
+            tell(p, Component.translatable("create_coglings.menu.sorry", w.stack.getHoverName()), ChatFormatting.GOLD);
+        }
+        for (Ticket t : tickets) if (guest(t.guest) != null) {
+            List<BigItemStack> ready = t.wants.stream().filter(w -> free(stock, t, w) > 0).toList();
+            if (!ready.isEmpty()) return collect(t, ready, stock);
         }
         long now = c.level().getGameTime();
         for (Player p : c.level().players()) if (isGuest(p)) {
@@ -158,6 +155,16 @@ public final class Serving {
         }
         return to == null ? null : CoglingStatus.WORKING;
     }
+
+    /** How many of a dish this guest may have: none while theirs is still being made, and not what was made for others. */
+    private int free(List<BigItemStack> stock, Ticket t, BigItemStack w) {
+        if (isCooking(t, w)) return 0;
+        int n = count(stock, w.stack);
+        if (!t.cooking.containsKey(w)) for (Ticket other : tickets) if (other != t) for (BigItemStack o : other.wants) if (other.cooking.containsKey(o) && !isCooking(other, o) && ItemStack.isSameItemSameComponents(o.stack, w.stack)) n -= o.count;
+        return Math.min(n, w.count);
+    }
+
+    private static boolean isCooking(Ticket t, BigItemStack w) { return t.cooking.get(w) instanceof UUID id && Crafting.isCooking(id); }
 
     private static int count(List<BigItemStack> stock, ItemStack what) {
         for (BigItemStack b : stock) if (ItemStack.isSameItemSameComponents(b.stack, what)) return b.count;
@@ -190,25 +197,28 @@ public final class Serving {
     }
 
     /** From the pantry, as much of an order as it can carry. */
-    private CoglingStatus collect(Ticket t) {
+    private CoglingStatus collect(Ticket t, List<BigItemStack> ready, List<BigItemStack> stock) {
         for (WorkPoint at : pantry) {
-            if (!(Crafting.store(job, at, null) instanceof IItemHandler h) || !holdsAny(h, t)) continue;
+            if (!(Crafting.store(job, at, null) instanceof IItemHandler h) || !holdsAny(h, ready)) continue;
             Travel.Result r = job.reach(at);
             if (r == Travel.Result.MOVING) return CoglingStatus.WALKING;
             if (r == Travel.Result.FAILED) continue;
             ItemStack shown = ItemStack.EMPTY;
-            for (BigItemStack w : List.copyOf(t.wants)) for (int i = 0; i < h.getSlots() && w.count > 0; i++) {
+            for (BigItemStack w : ready) for (int i = 0, most = free(stock, t, w); i < h.getSlots() && most > 0; i++) {
                 if (!ItemStack.isSameItemSameComponents(h.getStackInSlot(i), w.stack)) continue;
-                ItemStack got = h.extractItem(i, Math.min(w.count, c.roomFor(w.stack)), false);
+                ItemStack got = h.extractItem(i, Math.min(most, c.roomFor(w.stack)), false);
                 if (got.isEmpty()) continue;
                 shown = got.copy();
                 w.count -= got.getCount();
+                most -= got.getCount();
                 if (w.count == 0) t.wants.remove(w);
                 ItemStack over = c.pickUp(got);
                 if (!over.isEmpty()) c.spawnAtLocation(over);
             }
             if (shown.isEmpty()) continue;
             job.handle(at, shown, true);
+            tickets.remove(t); // the next time somebody else comes first
+            tickets.add(t);
             to = t.guest;
             job.missed = 0;
             return CoglingStatus.WORKING;
@@ -216,8 +226,8 @@ public final class Serving {
         return job.unreachableOr(CoglingStatus.UNREACHABLE);
     }
 
-    private static boolean holdsAny(IItemHandler h, Ticket t) {
-        for (int i = 0; i < h.getSlots(); i++) for (BigItemStack w : t.wants) if (ItemStack.isSameItemSameComponents(h.getStackInSlot(i), w.stack)) return true;
+    private static boolean holdsAny(IItemHandler h, List<BigItemStack> ready) {
+        for (int i = 0; i < h.getSlots(); i++) for (BigItemStack w : ready) if (ItemStack.isSameItemSameComponents(h.getStackInSlot(i), w.stack)) return true;
         return false;
     }
 

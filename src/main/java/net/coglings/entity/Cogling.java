@@ -1584,7 +1584,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             if (!client) build(player, held, part);
             return InteractionResult.sidedSuccess(client);
         }
-        if (!held.is(Tags.Items.TOOLS_SHEAR) && asksGuest(player)) return InteractionResult.sidedSuccess(client);
+        if (!held.is(Tags.Items.TOOLS_SHEAR) && !held.is(net.minecraft.world.item.Items.EMERALD) && asksGuest(player)) return InteractionResult.sidedSuccess(client);
         if (net.coglings.record.Records.isRecord(held)) {
             if (!client) jukebox.put(player, held);
             return InteractionResult.sidedSuccess(client);

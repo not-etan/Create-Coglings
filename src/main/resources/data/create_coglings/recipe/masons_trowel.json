@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" P", "BP", "S "], "key": {"P": {"tag": "c:plates/iron"}, "B": {"item": "minecraft:brick"}, "S": {"tag": "c:rods/wooden"}}, "result": {"id": "create_coglings:masons_trowel", "count": 1}}

@@ -29,6 +29,10 @@ public class Coglings {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.CrewBell::placed);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.CrewBell::tuned);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.CrewBell::painted);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, Channel::onClick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.Tether::tick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.Weather::onBolt);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.Weather::onStruck);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Cogling::spareOwn);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.Fitting::onDeployer);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.Stove::eaten);

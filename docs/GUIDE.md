@@ -127,10 +127,22 @@ With an upgrade in your hand, a line above the hotbar says whether it fits the C
 | Flywheel Drive | walks 15% faster each second without a stop, up to 80%; the best legs for ways of 50 blocks and more. Takes the place of Quickstep Gears | flywheel, cogwheel, 2 brass sheets |
 | Hasty Spring | walks and guards 30% faster above half wound, 20% slower below, and goes to a dock sooner. Takes the place of a Precision Mainspring | blaze powder, 2 brass sheets, 2 copper sheets |
 | Throwing Arm | throws 16 items at a time up to 16 blocks, where that is quicker than walking, also across a river | Brass Hand, cogwheel, brass and copper sheets |
+| Spring Heels | leaps over fences and up ledges 3 blocks high, for 20 winding a leap. Take the place of Quickstep Gears or a Flywheel Drive | 2 andesite alloy, 2 slimeballs, 2 iron sheets |
+| Sorting Rack | up to 8 kinds of things on one trip, 32 items in all. Takes the place of a Cargo Frame, which carries more of one kind | 6 planks, 2 brass sheets, chest |
+| Extendo Arms | reach 4 blocks for levers, plants and blocks, also from a seat | Brass Hand, 2 piston extension poles, 2 brass sheets |
+| Crew Toolbox | holds a stack each of four kinds. Mates within 8 blocks take blocks, ammunition or potions from it, and it fills up at marked chests it passes | 2 leather, brass sheet, 2 iron sheets, chest |
+| Ender Pouch | what it gathers, harvests or hauls lands in your Ender Chest | 2 string, brass sheet, 3 leather, Ender Chest |
+| Lamp Belt | puts up torches where a runner's route or a guard's patrol is dark; holds 32 | 3 torches, 2 leather, iron sheet |
 | Magnet Coil | draws in what lies within 4 blocks, if its job has a use for it | iron sheets, copper sheet, redstone |
 | Signal Whistle | calls guards and mechanics from up to 32 blocks away; in your hand it works like a bell | 3 brass sheets, copper sheet, string |
 | Duty Roster | holds a second card, for when there is nothing to do on the first | 2 Punch Cards, Clipboard, brass sheet |
-| Pocket Jukebox | plays records; your Coglings within 12 blocks walk 10% faster and use 10% less winding ([Music](#music)) | jukebox, 2 brass sheets, copper sheet, cogwheel |
+| Link Antenna | right-click a Redstone Link with it first: all Links with the same two items are on while the Cogling works, or while a Guard fights | electron tube, Redstone Link, brass sheet |
+| Throttle Valve | right-click a Redstone Link with it first: the signal sets its pace, from 30% slower to 60% faster. Also turns a Hand Crank slower or faster, and stops it without a signal | red dye, Fluid Valve, Redstone Link, 2 brass nuggets |
+| Little Water Wheel | winds itself: in the rain as much as walking costs, in or beside flowing water as much as cranking at 32 RPM costs. One that has run down gets up again | 4 planks, 4 wooden slabs, brass sheet |
+| Pocket Lightning Rod | under the open sky it draws lightning from 48 blocks around. That does no harm and winds all your Coglings within 12 blocks | Lightning Rod, brass sheet, leather |
+| Ender Tether | a Cogling that breaks wakes up at its Winding Dock with everything it had, but nearly run down | Precision Mechanism, ender pearl, 2 popped chorus fruit, brass sheet |
+| Sturdy Casing | one more slot, and takes none itself; one fits in each Cogling | on an assembly line: sturdy sheet, then another, a Precision Mechanism, a brass sheet, and a press |
+| Pocket Jukebox | plays records, and each has a mood that helps your Coglings within 12 blocks ([Music](#music)) | jukebox, 2 brass sheets, copper sheet, cogwheel |
 | Equipment | Effect | Made of |
 | --- | --- | --- |
 | Brass Plating | +6 hearts, +5 armor; every Guard and Spudslinger needs it | 7 brass sheets, iron sheet |
@@ -144,7 +156,7 @@ There is only room for one pack: Tank or Winding. One spring and one kind of leg
 
 However much you combine, gears, springs, music and talents together make a Cogling walk 2.1 times as fast at most (`fastestWalk`), and what they add is paid for in winding. In a traveling party none of it counts.
 
-Good pairs: Throwing Arm + Cargo Frame for deliveries of up to 24 blocks, Flywheel Drive + Cargo Frame for longer ones, Speedometer + Mainspring for a cranker (half the trips to the dock, about 9% more power on average at 32 RPM and 17% at 64), Frame + Gears for a carrier, Lens + Gears for a big farm, Sealed Joints + Brass Plating for a wet and dangerous place (one of them in the slot for equipment).
+Good pairs: Link Antenna + Throttle Valve for a crew that runs on Redstone, Little Water Wheel for a cranker beside a stream, Ender Pouch + Magnet Coil for a Sweeper far from home, Throwing Arm + Cargo Frame for deliveries of up to 24 blocks, Flywheel Drive + Cargo Frame for longer ones, Speedometer + Mainspring for a cranker (half the trips to the dock, about 9% more power on average at 32 RPM and 17% at 64), Frame + Gears for a carrier, Lens + Gears for a big farm, Sealed Joints + Brass Plating for a wet and dangerous place (one of them in the slot for equipment).
 
 **Winding Pack.** It makes a Mechanic the one who keeps a crew running. When there is nothing else to do it goes to a Winding Dock and fills the pack, then winds everyone around its mark who is down to half a spring, whoever has least left first. They go on working meanwhile; someone who is walking stops for a moment. Crankers need not leave the crank for a dock any more: measured in the game over 20 minutes, four crankers with one mechanic and a dock at 64 RPM were at work 98 to 99.9% of the time, and 86% without the pack.
 - **What it holds:** 48,000 winding, two full springs (`packWinding`). Four crankers at 32 RPM use that up in a little over 2 minutes, so the mechanic is back at the dock regularly, and a Precision Mainspring takes twice as much to fill.
@@ -317,7 +329,15 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 
 **Pocket Jukebox.** Build it into a Cogling, then right-click the Cogling with any music disc, also one from another mod. It plays the disc while it works, over and over, and goes on through short breaks. The music follows it and can be heard about 24 blocks away. Another disc swaps the old one out. Sneak and right-click with an empty hand to take it out. If two of your jukeboxes are within 16 blocks of each other, only one plays.
 
-**Work goes better with music.** While one of your Coglings plays, or while your crew sings a work song, all your Coglings within 12 blocks walk 10% faster and use 10% less winding. Two songs at once don't add up. Settings: `musicRange`, `musicSpeed`, `musicSaving`.
+**Work goes better with music.** While one of your Coglings plays, or while your crew sings a work song, it helps all your Coglings within 12 blocks. How depends on the mood of the record, which is written on each disc:
+
+| Mood | What it does | Which |
+| --- | --- | --- |
+| Lively | walk 20% faster | all others, work songs and discs of other mods too |
+| Calm | use 20% less winding | cat, far, mellohi, Relic, Creator (Music Box), Waterwheel Waltz, Last Lamp Lit |
+| Stirring | hit 20% harder and take 20% less harm from mobs and players | 5, 11, 13, ward, Pigstep, Precipice, Heave Brass Heave |
+
+A crew follows one tune at a time. Settings: `musicRange`, `livelySpeed`, `calmSaving`, `stirringBlows`, `stirringGuard`. Data packs can sort more songs with the `jukebox_song` tags `create_coglings:calm` and `create_coglings:stirring`.
 
 **Blank Records.** Four from 3 dried kelp, a sheet of paper and a copper sheet. Right-click with one to see everything that can be pressed onto it: search, listen, press. Records play in the Pocket Jukebox and in a normal Jukebox. A record in the crafting grid becomes blank again.
 
@@ -329,7 +349,7 @@ Music of other mods is only read from those mods while it plays; none of it is p
 
 Data packs can add songs to the list with the `jukebox_song` tag `create_coglings:recordable`. Vanilla discs are not in it on purpose, so that they stay worth finding.
 
-Balance: the saving also counts for cranking. One Cogling with its own dock then averages about 386 SU instead of 380 (calculated). Winding that a Mechanic gives away is not made cheaper by music.
+Balance: what a calm record saves also counts for cranking. Winding that a Mechanic gives away is not made cheaper by music.
 
 ## Routes
 A Route card holds a way through the world and its stops. Choose Runner, Rower, Driver or Captain on the card, press record on its screen, go along the way once (on foot, by boat, by car, by ship), add stops with the small button where you like, and press again to finish. If you end near the start it is a round trip, otherwise the way is taken there and back. Both ends are stops anyway. Your walk to the vehicle isn't recorded, nor is what you do after getting out. Another job for the card deletes the route, so that takes a second click. The wait at each stop is set on the card; a signal marked with a sneaking click must also be on before it leaves.
@@ -602,7 +622,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | Group | What can be set (default) |
 | --- | --- |
 | `power` | Strength at a crank `crankOutput` (2 = 512 SU at 32 RPM, a player makes 256), cost of cranking (4), fastest speed without a Speedometer (32), how quickly the cost grows with speed `costOfSpeed` (1) |
-| `upgrades` | Slots (3), one more for equipment (on), minutes of work until rank V (600) and how much of it is kept when a specialty is taken off (0.5), and what each upgrade does: winding (x2), items per trip (64), fastest cranking (64), range (x2), walking speed (x1.5) and its cost (x1.25), tank (12,000 mB), Winding Pack (48,000 winding), extra health (12) and armor (5), steepest deck (70), how far music reaches (12) and what it does (+10% walking speed, -10% winding), how far the whistle calls (32), swimming speed (x1) |
+| `upgrades` | Slots (3), one more for equipment (on), minutes of work until rank V (600) and how much of it is kept when a specialty is taken off (0.5), and what each upgrade does: winding (x2), items per trip (64), fastest cranking (64), range (x2), walking speed (x1.5) and its cost (x1.25), tank (12,000 mB), Winding Pack (48,000 winding), extra health (12) and armor (5), steepest deck (70), how far music reaches (12) and what each mood does (20%), how far the whistle calls (32), swimming speed (x1) |
 | `windingDock` | Winding time `windingTime` (45 seconds), stress `stressImpact` (2 SU per RPM), what rotation (0.25) and fuel (12, 0 = no fuel) store, the dock's own spring (48,000) |
 | `spring` | Full spring (24,000), when they look for a dock (20%), winding by hand (240 per turn, so 20 seconds for a full spring; 0 = docks only) and its hunger, cost of walking (1), driving (2), steering (1) and each action (10), what Maintenance gives (3,000) |
 | `body` | Items per trip (16), walking speed (0.25), health (20), armor (8), repair per alloy (5) |

@@ -354,7 +354,7 @@ public class OperateJob extends WorkJob {
     private long left = Long.MIN_VALUE;
 
     /** Out of reach for someone in a seat, or holding on to a steep deck. */
-    private boolean cannotGet(BlockPos pos) { return !isInSight(pos) && (c.isPassenger() || c.aboard().isHeld()) && !c.travel().inReach(pos); }
+    private boolean cannotGet(BlockPos pos) { return !isInSight(pos) && (c.isPassenger() || c.aboard().isHeld()) && !c.travel().inReach(pos) && !c.travel().stretchesTo(pos); }
 
     /** What this station needs right now, or null. */
     @Nullable
@@ -525,7 +525,7 @@ public class OperateJob extends WorkJob {
             drop();
             return waiting();
         }
-        if (!started && !isInSight(pos)) switch (c.travel().beside(pos, task.at.side())) {
+        if (!started && !isInSight(pos) && !c.travel().stretchesTo(pos)) switch (c.travel().beside(pos, task.at.side())) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> { drop(); advance(); return CoglingStatus.UNREACHABLE; }
             case ARRIVED -> { }
@@ -586,7 +586,7 @@ public class OperateJob extends WorkJob {
             drop();
             return CoglingStatus.YIELDING;
         }
-        c.setCrank(pos);
+        if (c.travel().inReach(pos)) c.setCrank(pos); // long arms only push it
         c.face(pos);
         boolean turning = dial.isBusy(level, pos);
         if (turning) c.spend(CoglingsConfig.CRANK_COST.get()); // as hard as cranking, for as long as it moves
@@ -621,7 +621,7 @@ public class OperateJob extends WorkJob {
         if (started) {
             if (!turning || ++tries > 200) return finished(level); // its own turn takes a few seconds at most; after that something else drives the shaft
             c.spend(CoglingsConfig.CRANK_COST.get());
-            c.setCrank(p.pos());
+            if (c.travel().inReach(p.pos())) c.setCrank(p.pos());
             return CoglingStatus.STEERING;
         }
         if (!turning && task.dial.write(level, p.pos(), p.side(), task.to, c.hands())) {

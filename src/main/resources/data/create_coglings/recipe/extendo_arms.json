@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["H ", "PP", "BB"], "key": {"H": {"item": "create:brass_hand"}, "P": {"item": "create:piston_extension_pole"}, "B": {"tag": "c:plates/brass"}}, "result": {"id": "create_coglings:extendo_arms", "count": 1}}

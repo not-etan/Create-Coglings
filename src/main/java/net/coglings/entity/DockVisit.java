@@ -81,6 +81,7 @@ final class DockVisit {
                 case FAILED -> { leave(); return null; }
                 case ARRIVED -> docked = true;
             }
+            c.tether().note(be);
             c.say(Noise.DOCK);
         }
         Direction out = be.getBlockState().getValue(WindingDockBlock.HORIZONTAL_FACING);

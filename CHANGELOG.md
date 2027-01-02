@@ -20,6 +20,8 @@
 - Specialties for machines and workshops: Pantograph, Signal Book, Load Gauge, Racing Crank, Flywheel Hub, Fire Tongs, Thermometer, Tally Board and Blueprint Roll
 - Specialties for boats, cars, ships and trains: Ticket Punch (waits for passengers and comes when you wait at a stop), Loading List, Plow, Storm Boots, Railway Watch and Starting Handle
 - New upgrades: the Magnet Coil draws in what lies around, the Throwing Arm throws what it delivers, the Flywheel Drive gets faster on long ways, and the Hasty Spring is quick while well wound. Put in another spring or other gears, and the old ones come back to you
+- Twelve more upgrades. For the legs and hands: Spring Heels, Extendo Arms, Sorting Rack, Crew Toolbox, Ender Pouch and Lamp Belt. For winding and Redstone: Little Water Wheel, Pocket Lightning Rod, Throttle Valve and Link Antenna. The Ender Tether saves a Cogling that breaks, and the Sturdy Casing adds a slot
+- Records have a mood: with a lively one your Coglings nearby walk 20% faster, a calm one saves 20% of their winding, and a stirring one helps those who fight. Settings `musicSpeed` and `musicSaving` are gone; see `livelySpeed`, `calmSaving`, `stirringBlows` and `stirringGuard`
 - Duty Roster: a Cogling drops its spare-time job as soon as it is called, by an order, a guest, a letter, a fire, a monster, a whistle or somebody who is hurt. Until now that could take half a minute. Kitchens and workshops stay on the Order Pad meanwhile
 - Farsight Lens: guards notice monsters from half as far again, and a Spudslinger shoots a third farther. Setting: `lensSight`
 - Signal Whistle: works in a traveling party, and only one whistles for the same monster

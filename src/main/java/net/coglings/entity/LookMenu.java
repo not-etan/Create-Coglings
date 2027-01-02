@@ -97,6 +97,7 @@ public class LookMenu extends AbstractContainerMenu {
             copy.setPaint(cogling.paint());
             copy.setUpgrades(cogling.upgrades());
             copy.showPacks(cogling.shownFluid(), cogling.tankShare(), cogling.batteryShare());
+            copy.showLights(cogling.lights());
             copy.setTool(cogling.tool());
             copy.setHat(cogling.hat());
             copy.showTrade(cogling.trade());

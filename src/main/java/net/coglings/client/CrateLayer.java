@@ -17,7 +17,7 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** The Cargo Frame: an open crate on its back, on the same straps as the tanks, with the load looking out. While it is empty, a cloth is tied over it. */
+/** The Sorting Rack: a case of the same size with eight pigeonholes to the back. The Cargo Frame: an open crate on its back, on the same straps as the tanks, with the load looking out. While it is empty, a cloth is tied over it. */
 public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
     static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/gear.png");
     /** How large the load is drawn, so that a block fits into the crate. */
@@ -29,15 +29,18 @@ public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
     }
 
     /** The belt is on the sheet of the packs. */
-    record Fitted(ModelPart belt, ModelPart crate, ModelPart cloth, ModelPart held, ModelPart heldCloth) {}
+    record Fitted(ModelPart belt, ModelPart crate, ModelPart cloth, ModelPart held, ModelPart heldCloth, ModelPart[] rack, ModelPart[] heldRack) {}
 
     static Fitted fit(CoglingModel m) {
         Fit.Crate c = Fit.crate(m);
         Fit.Held a = Fit.held(m);
         ModelPart[] back = build(c.w(), c.h(), c.d(), true), hands = build(a.w(), a.h(), a.d(), false);
+        ModelPart[] rack = rack(c.w(), c.h(), c.d()), inHands = rack(a.w(), a.h(), a.d());
+        for (ModelPart p : rack) p.setPos(0, c.y(), c.z());
+        for (ModelPart p : inHands) p.setPos(0, a.y(), a.z());
         for (ModelPart p : back) p.setPos(0, c.y(), c.z());
         for (ModelPart p : hands) p.setPos(0, a.y(), a.z());
-        return new Fitted(PackLayer.fit(m, true).belt(), back[0], back[1], hands[0], hands[1]);
+        return new Fitted(PackLayer.fit(m, true).belt(), back[0], back[1], hands[0], hands[1], rack, inHands);
     }
 
     /** The crate and its cloth, standing on the middle of its floor. Straps for the back, handles for the hands. */
@@ -55,6 +58,28 @@ public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
         cloth.add(Fit.box(0, 9, 8, 1, 3, -x + 0.2F, -h - 0.35F, -z + 0.2F, x - 0.2F, -h + 0.25F, z - 0.2F));
         cloth.add(Fit.box(0, 9, 8, 1, 3, -x + 1.1F, -h - 0.8F, -z + 0.8F, x - 1.1F, -h - 0.3F, z - 0.8F));
         return new ModelPart[] {Fit.part(crate), Fit.part(cloth)};
+    }
+
+    /** The case, which is on the sheet of the specialties, and what is in its pigeonholes while it carries something. */
+    private static ModelPart[] rack(float w, float h, float d) {
+        List<ModelPart.Cube> box = new ArrayList<>(), full = new ArrayList<>();
+        float x = w / 2, z = d / 2, deep = Math.min(0.9F, d * 0.3F), edge = 0.32F;
+        box.add(Wear.box(Wear.WOOD, -x, -h, -z, x, 0, z - deep));
+        box.add(Wear.box(Wear.COAL, -x + 0.1F, -h + 0.1F, z - deep - 0.05F, x - 0.1F, -0.1F, z - deep + 0.03F));
+        for (int i = 0; i <= 4; i++) {
+            float at = Mth.lerp(i / 4F, -x + edge / 2, x - edge / 2), t = i % 4 == 0 ? edge / 2 : 0.13F;
+            box.add(Wear.box(i % 4 == 0 ? Wear.BRASS : Wear.WOOD, at - t, -h, z - deep, at + t, 0, z - (i % 4 == 0 ? 0 : 0.06F)));
+        }
+        for (int i = 0; i <= 2; i++) {
+            float at = Mth.lerp(i / 2F, -h + edge / 2, -edge / 2), t = i == 1 ? 0.15F : edge / 2 + 0.02F;
+            box.add(Wear.box(i == 1 ? Wear.WOOD : Wear.BRASS, -x - (i == 1 ? 0 : 0.03F), at - t, z - deep, x + (i == 1 ? 0 : 0.03F), at + t, z - (i == 1 ? 0.03F : -0.03F)));
+        }
+        int[] of = {Wear.PAPER, Wear.RED, Wear.GREEN, Wear.BLUE, Wear.GOLD, Wear.ROPE, Wear.STEEL, Wear.COPPER};
+        for (int i = 0; i < 8; i++) {
+            float cw = (w - edge) / 4, ch = (h - edge) / 2, x0 = -x + edge / 2 + cw * (i % 4), y1 = -edge / 2 - ch * (i / 4), in = 0.24F;
+            full.add(Wear.box(of[(i * 5) % 8], x0 + in, y1 - ch * (i % 3 == 0 ? 0.55F : 0.75F), z - deep, x0 + cw - in, y1 - 0.14F, z - 0.25F));
+        }
+        return new ModelPart[] {Fit.part(box), Fit.part(full)};
     }
 
     /** From the body to the middle of the load, for the crate in its hands. */
@@ -87,6 +112,7 @@ public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
         CoglingModel m = getParentModel();
         Fitted f = fitted.computeIfAbsent(m, CrateLayer::fit);
         int over = LivingEntityRenderer.getOverlayCoords(c, 0);
+        boolean rack = c.has(net.coglings.Upgrade.RACK);
         ms.pushPose();
         m.toBody(ms);
         if (!c.wearsCrate()) { // its back is taken
@@ -95,12 +121,14 @@ public class CrateLayer extends RenderLayer<Cogling, CoglingModel> {
             ms.translate(0, a.y() / 16, a.z() / 16);
             ms.scale(size, size, size);
             ms.translate(0, -a.y() / 16, -a.z() / 16);
-            drawHeld(ms, buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), light, over, f, c.shownItem().isEmpty());
+            if (rack) for (int i = 0; i < (c.shownItem().isEmpty() ? 1 : 2); i++) f.heldRack[i].render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(Wear.SHEET)), light, over);
+            else drawHeld(ms, buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), light, over, f, c.shownItem().isEmpty());
             ms.popPose();
             return;
         }
         f.belt.render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(PackLayer.SHEET)), light, over);
-        draw(ms, buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), light, over, f, c.shownItem().isEmpty());
+        if (rack) for (int i = 0; i < (c.shownItem().isEmpty() ? 1 : 2); i++) f.rack[i].render(ms, buf.getBuffer(RenderType.entityCutoutNoCull(Wear.SHEET)), light, over);
+        else draw(ms, buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), light, over, f, c.shownItem().isEmpty());
         ms.popPose();
     }
 }

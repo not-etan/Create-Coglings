@@ -53,6 +53,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         @Override public boolean isItemValid(int slot, ItemStack s) { return refusal(s) == null; }
         @Override protected void onContentsChanged(int slot) {
             hands.get(slot).clear(); // another card is other work
+            wanted[slot] = isOnlyKept(getStackInSlot(slot)) ? 0 : Math.max(wanted[slot], 1); // and a pause was meant for the last one
             changed();
         }
     };
@@ -92,9 +93,14 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         WorkCard w = PunchCardItem.read(s);
         if (!w.hasWork()) return w.job() == Job.ROUTE ? "no_route" : "blank_card";
         if (w.lacks() != null) return "lacks_" + w.lacks().getSerializedName();
-        if (w.isSpare()) return "board_spare";
-        if (w.job() == Job.ROUTE && !w.isWalked()) return "board_vehicle"; // a car or a ship needs someone who is led to it
         return null;
+    }
+
+    /** Nobody can take this by themselves: a card for spare time has to be handed over, and a car or a ship needs someone who is led to it. The board still keeps such a card. */
+    public static boolean isOnlyKept(ItemStack s) {
+        if (s.isEmpty()) return false;
+        WorkCard w = PunchCardItem.read(s);
+        return w.isSpare() || w.job() == Job.ROUTE && !w.isWalked();
     }
 
     /** Only Coglings painted this colour take cards here. Null: anyone of the owner's. */
@@ -135,7 +141,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
 
     public void want(int slot, int more) {
         if (slot < 0 || slot >= SLOTS) return;
-        int now = Math.clamp(wanted[slot] + more, 1, MOST);
+        int now = isOnlyKept(cards.getStackInSlot(slot)) ? 0 : Math.clamp(wanted[slot] + more, 0, MOST); // none: the card is only kept here
         if (now == wanted[slot]) return;
         wanted[slot] = now;
         review();
@@ -325,7 +331,7 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
         cards.deserializeNBT(reg, t.getCompound("Cards"));
         if (cards.getSlots() != SLOTS) cards.setSize(SLOTS);
         int[] w = t.getIntArray("Wanted");
-        for (int i = 0; i < SLOTS; i++) wanted[i] = i < w.length ? Math.clamp(w[i], 1, MOST) : 1;
+        for (int i = 0; i < SLOTS; i++) wanted[i] = i < w.length ? Math.clamp(w[i], 0, MOST) : 1;
         team = t.contains("Team") ? net.minecraft.world.item.DyeColor.byId(t.getInt("Team")) : null;
         if (clientPacket) {
             int[] n = t.getIntArray("Taken");
@@ -357,7 +363,8 @@ public class JobBoardBlockEntity extends SmartBlockEntity implements MenuProvide
             any = true;
             int have = taken(i);
             Lang.builder(Coglings.ID).add(PunchCardItem.label(cards.getStackInSlot(i)).withStyle(ChatFormatting.GRAY)).space()
-                .add(Component.translatable("create_coglings.board.hands", have, wanted[i]).withStyle(have >= wanted[i] ? ChatFormatting.GREEN : ChatFormatting.GOLD)).forGoggles(tip, 1);
+                .add(wanted[i] == 0 ? Component.translatable("create_coglings.board.kept").withStyle(ChatFormatting.DARK_GRAY)
+                    : Component.translatable("create_coglings.board.hands", have, wanted[i]).withStyle(have >= wanted[i] ? ChatFormatting.GREEN : ChatFormatting.GOLD)).forGoggles(tip, 1);
         }
         if (!any) Lang.builder(Coglings.ID).translate("board.empty").style(ChatFormatting.GRAY).forGoggles(tip, 1);
         return true;

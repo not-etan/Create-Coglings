@@ -1,0 +1,2 @@
+{"parent": "create_coglings:root", "display": {"icon": {"id": "minecraft:lantern"}, "title": {"translate": "advancement.create_coglings.lost_and_found"}, "description": {"translate": "advancement.create_coglings.lost_and_found.desc"}},
+ "criteria": {"done": {"trigger": "minecraft:impossible"}}}

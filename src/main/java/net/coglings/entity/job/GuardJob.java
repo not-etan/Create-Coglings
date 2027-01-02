@@ -125,7 +125,7 @@ public class GuardJob extends WorkJob {
         boolean struck = p.tickCount - p.getLastHurtMobTimestamp() < 100;
         for (Mob m : c.level().getEntities(EntityTypeTest.forClass(Mob.class), p.getBoundingBox().inflate(AROUND, UP, AROUND), m -> isFoe(m) && !ignored.containsKey(m.getId()))) {
             boolean after = m.getTarget() == p && !p.isCreative() || m.getTarget() instanceof Cogling o && party.contains(o) || struck && p.getLastHurtMob() == m;
-            if (after && (best == null || c.distanceToSqr(m) < c.distanceToSqr(best)) && Ships.under(m) == Ships.under(c)) best = m;
+            if (after && (best == null || c.distanceToSqr(m) < c.distanceToSqr(best)) && java.util.Objects.equals(Ships.under(m), Ships.under(c))) best = m;
         }
         return best;
     }

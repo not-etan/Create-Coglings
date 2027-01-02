@@ -12,7 +12,8 @@ The first public release. 1.0.0 was only passed around among friends.
 
 **Easier to run**
 - Order Pad: order from your stock network, and have things made or sent back
-- Job Board, Card Rack and Crew Ledger for bigger crews
+- Job Board and Crew Ledger for bigger crews
+- Lost Coglings to find in newly generated abandoned mineshafts
 - Coglings climb ladders, scaffolding and Brass Poles, and ride Chain Conveyors and elevators
 
 **Nicer to have around**

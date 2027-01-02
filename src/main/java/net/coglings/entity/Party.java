@@ -111,6 +111,7 @@ public final class Party {
     }
 
     void leave() {
+        if (alarmed) c.setAt(Component.empty());
         leader = null;
         aim = null;
         camp = null;
@@ -156,7 +157,13 @@ public final class Party {
 
     /** Once every tick, before anything else: whether the player stays around here for a while. */
     void look() {
+        boolean fought = alarmed;
         running = alarmed = false;
+        lookAround();
+        if (fought && !alarmed) c.setAt(Component.empty()); // the name of who it fought
+    }
+
+    private void lookAround() {
         if (leader == null) return;
         Player p = player();
         lost = p == null;

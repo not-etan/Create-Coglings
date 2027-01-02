@@ -330,7 +330,7 @@ final class Roundup {
             // right up to the middle as well: one left beside the gate would be out again with the next to open it
             if (isOut(a, -0.3) || a.position().distanceToSqr(Ships.centre(level, home.pos())) > DEEP * DEEP && inside < SETTLE * line.size()) continue;
             ours.put(a.getUUID(), level.getGameTime());
-            if (caught.remove(a.getUUID())) c.award("lasso");
+            if (caught.remove(a.getUUID())) c.award("step/lasso");
             c.act(Ships.blockAt(a));
             c.service().add(Job.HERD, 1);
             c.award("job/wrangler");

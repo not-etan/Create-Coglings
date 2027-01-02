@@ -236,7 +236,7 @@ final class Seeder {
         c.toss(at, one, false);
         c.spend(net.coglings.CoglingsConfig.ACTION_COST.get() * (set - 1));
         c.service().add(Job.HARVEST, set);
-        c.award("sower");
+        c.award("step/sower");
         pause = PAUSE;
         return CoglingStatus.WORKING;
     }

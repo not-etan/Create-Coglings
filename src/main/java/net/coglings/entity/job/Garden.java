@@ -295,7 +295,7 @@ final class Garden extends Rounds {
                 level.playSound(null, p, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1F) / 2F, sound.getPitch() * 0.8F);
                 if (beds.containsKey(p)) return true;
                 beds.put(p, now.with); // one of its own
-                c.award("sower");
+                c.award("step/sower");
                 if (more == 0 && c.knows(Talent.WIDE_DRILL)) for (BlockPos q : BlockPos.betweenClosed(p.offset(-3, -1, -3), p.offset(3, 1, 3))) {
                     if (more >= AT_ONCE - 1) break;
                     if (supply.held(x -> x.is(now.with)) > 0 && level.getBlockState(q).isAir() && level.getBlockState(q.below()).is(Blocks.GRASS_BLOCK) && !isCrowded(level, q) && job.usable(q) && level.mayInteract(c.hands(), q)) {
@@ -309,7 +309,7 @@ final class Garden extends Rounds {
                 BlockHelper.destroyBlockAs(level, p, c.hands(), ItemStack.EMPTY, 1F, drop -> { });
                 if (level.getBlockState(p) == s) return false;
                 drum.grind(new ItemStack(s.getBlock())); // with a full drum it is only mown
-                c.award("grower");
+                c.award("step/grower");
                 return true;
             }
             case PICK -> {
@@ -321,7 +321,7 @@ final class Garden extends Rounds {
                 beds.remove(p);
                 basket.picked(level, p, s);
                 leftovers = true;
-                c.award("forager");
+                c.award("step/forager");
                 return true;
             }
             case FEED -> {

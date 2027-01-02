@@ -334,7 +334,7 @@ public class HerdJob extends WorkJob {
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, a.getX(), a.getY() + a.getBbHeight(), a.getZ(), 4, 0.25, 0.2, 0.25, 0);
         c.act(Ships.blockAt(a));
         c.service().add(net.coglings.card.Job.HERD, 1);
-        c.award("nanny");
+        c.award("step/nanny");
         drop();
         look = 10;
     }

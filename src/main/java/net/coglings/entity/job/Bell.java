@@ -59,7 +59,7 @@ final class Bell {
         level.playSound(null, c.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 0.5F, 1.7F);
         level.sendParticles(ParticleTypes.NOTE, c.getX(), c.getY() + 1, c.getZ(), 1, 0.2, 0.1, 0.2, 0.5);
         c.spend(CoglingsConfig.ACTION_COST.get());
-        c.award("bell");
+        c.award("step/bell");
         for (Animal a : hear) {
             a.getLookControl().setLookAt(c);
             if (!c.knows(Talent.KIND_BELL) || a.getHealth() >= a.getMaxHealth()) continue;

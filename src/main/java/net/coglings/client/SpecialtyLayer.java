@@ -18,7 +18,7 @@ class SpecialtyLayer extends RenderLayer<Cogling, CoglingModel> {
     private static final Map<Specialty, Function<CoglingModel, Wear>> ALL = new EnumMap<>(Specialty.class);
     static {
         GuardWear.add(ALL);
-        // farm, build and dig
+        FarmWear.add(ALL);
         // upkeep and machines
         // deliver and serve
         // transport

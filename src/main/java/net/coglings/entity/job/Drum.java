@@ -138,7 +138,7 @@ final class Drum {
         meals--;
         c.act(at);
         c.service().add(job.card.job(), 1);
-        c.award("grower");
+        c.award("step/grower");
         return CoglingStatus.WORKING;
     }
 

@@ -341,10 +341,10 @@ public class FishJob extends WorkJob {
         }
         if (!c.knows(Talent.STRONG_MESH) || casts % 2 == 0) rod.hurtAndBreak(wear, c, EquipmentSlot.MAINHAND);
         if (!any) return;
-        if (hasNet()) c.award("net");
+        if (hasNet()) c.award("step/net");
         if (hasHook()) {
             level.playSound(null, c.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.NEUTRAL, 0.6F, 1.1F);
-            c.award(chest ? "sunken_chest" : "salvage");
+            c.award("step/salvage");
         }
         c.service().add(Job.FISH, 1);
         c.award("fisher");

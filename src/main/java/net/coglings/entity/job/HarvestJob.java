@@ -246,7 +246,7 @@ public class HarvestJob extends WorkJob {
             return;
         }
         basket.picked(level, pos, s);
-        c.award("forager");
+        c.award("step/forager");
     }
 
     private boolean search(ServerLevel level) {

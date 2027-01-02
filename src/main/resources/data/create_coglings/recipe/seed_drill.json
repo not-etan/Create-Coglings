@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["IHI", " A ", " I "], "key": {"I": {"tag": "c:plates/iron"}, "H": {"item": "create:chute"}, "A": {"item": "create:andesite_alloy"}}, "result": {"id": "create_coglings:seed_drill", "count": 1}}

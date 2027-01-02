@@ -250,6 +250,33 @@ public class HandbookScreen extends Screen {
 
     private int write(String text, int x, int y, int wide) { return text.isEmpty() ? y : write(font.split(Words.of(text), wide), x, y); }
 
+    /** The two buttons of the card, small, with their names: side by side if there is room. */
+    private int choice(Trade t, int x, int y) {
+        Component group = t.group.title(), trade = t.title();
+        int second = 14 + font.width(group) + 6;
+        boolean beside = second + 14 + font.width(trade) <= WIDE - 15;
+        int tx = beside ? x + second : x, ty = beside ? y : y + 11;
+        ItemStack icon = t.group.icon();
+        pictures.add((g, mx, my, pt) -> {
+            small(g, x, y, () -> g.renderItem(icon, 0, 0));
+            small(g, tx, ty, () -> net.coglings.client.TradeHat.icon(g, t, 0, 0));
+            g.drawString(font, group, x + 14, y + 1, Words.STRONG, false);
+            g.drawString(font, trade, tx + 14, ty + 1, Words.STRONG, false);
+        });
+        return ty + 10;
+    }
+
+    /** A picture of sixteen pixels in a square of eleven. */
+    private static void small(GuiGraphics g, int x, int y, Runnable picture) {
+        g.fill(x, y - 1, x + 11, y + 10, 0xFF4A5260);
+        g.fill(x + 1, y, x + 10, y + 9, 0xFF6F7887);
+        g.pose().pushPose();
+        g.pose().translate(x + 0.5F, y - 0.5F, 0);
+        g.pose().scale(0.625F, 0.625F, 0.625F);
+        picture.run();
+        g.pose().popPose();
+    }
+
     private int heading(Component title, int page, int y) {
         int x = px(page);
         pictures.add((g, mx, my, pt) -> {
@@ -393,7 +420,7 @@ public class HandbookScreen extends Screen {
         }
         List<String> steps = new ArrayList<>(e.all("step"));
         if (e.upgrade != null) for (int i = 1; i < 4; i++) steps.add(say("upgrade.step" + i));
-        if (e.choice() != null) steps.addFirst(say("choose").formatted(e.choice().group.title().getString(), e.choice().title().getString()));
+        if (e.choice() != null) steps.addFirst(say("choose"));
         for (int i = 0; i < steps.size(); i++) {
             int sy = ry;
             String n = String.valueOf(i + 1);
@@ -402,7 +429,9 @@ public class HandbookScreen extends Screen {
                 g.fill(r, sy - 1, r + 10, sy + 8, 0xFFD9A441);
                 g.drawString(font, n, r + 3, sy, 0x3A2412, false);
             });
-            ry = write(steps.get(i), r + 15, ry, WIDE - 15) + 5;
+            ry = write(steps.get(i), r + 15, ry, WIDE - 15);
+            if (i == 0 && e.choice() != null) ry = choice(e.choice(), r + 15, ry + 1);
+            ry += 4;
         }
         if (e.has("tip")) {
             List<FormattedCharSequence> lines = font.split(Words.of(e.text("tip")), WIDE - 10);

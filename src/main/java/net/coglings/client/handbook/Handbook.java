@@ -153,7 +153,7 @@ public final class Handbook {
             case REEFKEEPER -> new ItemLike[] {card, seals, Items.IRON_PICKAXE};
             case ROWER -> new ItemLike[] {card, Items.OAK_CHEST_BOAT};
             case COOK -> new ItemLike[] {card, Upgrade.KIT.item(), Items.SMOKER};
-            case MERCHANT -> new ItemLike[] {card, Items.EMERALD};
+            case MERCHANT -> new ItemLike[] {card, Upgrade.FRAME.item(), Items.EMERALD};
             default -> new ItemLike[] {card};
         };
     }

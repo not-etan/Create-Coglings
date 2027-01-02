@@ -612,6 +612,9 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         head.xRot += 0.12F * fish;
     }
 
+    /** How far the arms come up in a cart or boat. */
+    private static final float HANDS_UP = -1.3F;
+
     private float pose(Cogling c, int which) { return Mth.lerp(pt, c.poseO[which], c.pose[which]); }
 
     /** The poses of a crew: sitting, at the wheel, pulling a lever, on the lookout, holding on, saluting. */
@@ -626,6 +629,13 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
                 leg.z -= 1.5F * sit;
                 leg.xRot = Mth.lerp(sit, leg.xRot, -1.45F);
                 leg.yRot = Mth.lerp(sit, leg.yRot, leg == rightLeg ? 0.15F : -0.15F);
+            }
+        }
+        if (c.isPassenger() && !look.isLow() && (c.getVehicle() instanceof net.minecraft.world.entity.vehicle.AbstractMinecart || c.getVehicle() instanceof net.minecraft.world.entity.vehicle.Boat)) {
+            float up = pose(c, Cogling.SIT) * free; // hands on the edge in front of it: hanging down they would go through the sides
+            for (ModelPart arm : new ModelPart[] {rightArm, leftArm}) {
+                arm.xRot = Mth.lerp(up, arm.xRot, Math.min(arm.xRot, HANDS_UP));
+                arm.zRot = Mth.lerp(up, arm.zRot, 0);
             }
         }
         idle(c, rest, free);

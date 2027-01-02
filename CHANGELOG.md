@@ -12,6 +12,7 @@
 - On the day it was built a Cogling with a job keeps its work hat. Only those without one put on the party hat
 - The first block you click with an empty card chooses a fitting trade
 - Lamplighter, Firefighter, Mopper and Tide Watcher can be chosen by themselves and then do nothing else. A Mechanic still does it all
+- In a minecart or boat, Coglings rest their hands on the edge in front of them, so their arms no longer go through the sides
 - Order Pad: links to one of Create's stock networks, shows what is in stock from anywhere, and sends for it
 - The Order Pad also sends things back: a Cogling with a sorting card fetches them from you and takes them to the Packager
 - Crafting Kit, a new upgrade: a Cogling makes what you order on the Order Pad, at a crafting table, in furnaces and under a Mechanical Press. What is missing on the way, such as iron sheets, is made first

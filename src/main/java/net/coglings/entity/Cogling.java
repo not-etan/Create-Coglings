@@ -863,6 +863,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public Post post() { return post; }
     /** Client only: since when it needs its owner, or -1, and when it last did for something other than winding. */
     public int stuckSince = -1, stuckLast = -1;
+    /** Client only: the highest it has been of late, in blocks, for the sign to stay clear of. */
+    public float stuckTop;
     public CoglingStatus status() { return CoglingStatus.byId(entityData.get(STATUS)); }
     public void setStatus(CoglingStatus s) { entityData.set(STATUS, s.ordinal()); }
 
@@ -1813,7 +1815,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (!(e.getTarget() instanceof Cogling c) || e.getEntity().isSpectator()) return;
         if (c.obeys(e.getEntity())) {
             if (c.party.isAskedAlong(e.getEntity(), e.getHand())) { // before the game ties the rope on
-                if (!e.getLevel().isClientSide && c.party.ask(e.getEntity())) {
+                if (!e.getLevel().isClientSide && (!c.lost || LostCogling.adopt(c, e.getEntity())) && c.party.ask(e.getEntity())) { // a lost one is found first
                     c.leaveBoard(false);
                     c.calledOff = false;
                     c.award("porter");

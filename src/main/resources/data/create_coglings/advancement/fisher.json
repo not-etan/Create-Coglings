@@ -1,1 +1,1 @@
-{"parent": "create_coglings:taught", "display": {"icon": {"id": "minecraft:fishing_rod"}, "title": {"translate": "advancement.create_coglings.fisher"}, "description": {"translate": "advancement.create_coglings.fisher.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}
+{"parent": "create_coglings:first_job", "display": {"icon": {"id": "minecraft:fishing_rod"}, "title": {"translate": "advancement.create_coglings.fisher"}, "description": {"translate": "advancement.create_coglings.fisher.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

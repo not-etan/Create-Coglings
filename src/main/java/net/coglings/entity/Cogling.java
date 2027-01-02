@@ -41,6 +41,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -837,6 +838,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public Travel travel() { return travel; }
     public Aboard aboard() { return aboard; }
     public Post post() { return post; }
+    /** Client only: since when it needs its owner, or -1, and when it last did for something other than winding. */
+    public int stuckSince = -1, stuckLast = -1;
     public CoglingStatus status() { return CoglingStatus.byId(entityData.get(STATUS)); }
     public void setStatus(CoglingStatus s) { entityData.set(STATUS, s.ordinal()); }
 
@@ -1507,6 +1510,15 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         return d.getMonthValue() * 100 + d.getDayOfMonth();
     }
 
+    /** For one from before build days were kept: always the same day for the same Cogling, but never this one, or a whole crew would celebrate the update. */
+    private int someDay() {
+        java.time.LocalDate d = java.time.LocalDate.ofYearDay(2025, 1 + Math.floorMod(getUUID().hashCode(), 365));
+        int day = d.getMonthValue() * 100 + d.getDayOfMonth();
+        if (day != today()) return day;
+        d = d.plusDays(1);
+        return d.getMonthValue() * 100 + d.getDayOfMonth();
+    }
+
     private static void charmed(Cogling c, byte event) {
         c.level().broadcastEntityEvent(c, event);
         Coglings.LOG.debug("Charm {} for {} at {}", event, c.getName().getString(), c.blockPosition());
@@ -1881,7 +1893,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                     if (isCarrying() && !job.canDeliver()) handOver(player);
                     say(Noise.NEW_JOB);
                     if (workCard().job() == Job.CRANK && workCard().speed() > crankSpeed(workCard())) player.displayClientMessage(Component.translatable("create_coglings.cogling.needs_speedometer", getDisplayName(), crankSpeed(workCard()), Upgrade.SPEEDOMETER.item().getDescription()).withStyle(ChatFormatting.GOLD), true);
-                    else player.displayClientMessage(Component.translatable("create_coglings.cogling.new_job", getDisplayName(), workCard().job().title()).withStyle(ChatFormatting.GREEN), true);
+                    else player.displayClientMessage(Advice.behind(Component.empty().append(Component.translatable("create_coglings.cogling.new_job", getDisplayName(), workCard().job().title()).withStyle(ChatFormatting.GREEN)), Advice.onNewJob(this)), true);
                 }
             }
             return InteractionResult.sidedSuccess(client);
@@ -2002,7 +2014,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                 player.causeFoodExhaustion(CoglingsConfig.HAND_EXHAUSTION.get().floatValue());
                 level().broadcastEntityEvent(this, EVENT_KEY);
                 say(tension >= maxTension() ? Noise.WOUND : Noise.WIND);
-                player.displayClientMessage(Component.translatable("create_coglings.cogling.wound", Math.round(wound() * 100)), true);
+                award("wound");
+                MutableComponent trouble = switch (status()) { case UNWOUND, IDLE, WAITING -> null; default -> Advice.on(this); }; // those are what the winding is for
+                player.displayClientMessage(Advice.behind(Component.translatable("create_coglings.cogling.wound", Math.round(wound() * 100)), trouble), true);
             }
         }
         return InteractionResult.sidedSuccess(client);
@@ -2017,7 +2031,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     private void tellStatus(Player p) {
-        p.displayClientMessage(Component.empty().append(status().text()).append(Component.translatable("create_coglings.cogling.status_wound", Math.round(wound() * 100)).withStyle(ChatFormatting.GRAY)), true);
+        MutableComponent said = Component.empty().append(status().text()), advice = Advice.on(this);
+        if (!at().getString().isEmpty() && (status() == CoglingStatus.UNFIT || status() == CoglingStatus.NOTHING || status() == CoglingStatus.STUCK)) said.append(Component.literal(" (").append(at()).append(")").withStyle(ChatFormatting.GRAY)); // that is where it says what is missing
+        p.displayClientMessage(advice != null ? Advice.behind(said, advice) : said.append(Component.translatable("create_coglings.cogling.status_wound", Math.round(wound() * 100)).withStyle(ChatFormatting.GRAY)), true);
     }
 
     // ------------------------------------------------------------------------------------------------ as an item
@@ -2146,6 +2162,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         super.readAdditionalSaveData(t);
         ItemStack hand = tool(); // saved as it was held, whichever card had its turn
         readSelf(t);
+        if (buildDay() == 0) setBuildDay(someDay());
         aboard.load(t);
         paused = t.getBoolean("Paused");
         if (t.getBoolean("Placed")) ride.put();

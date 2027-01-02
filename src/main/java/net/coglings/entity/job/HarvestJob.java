@@ -10,6 +10,7 @@ import net.coglings.Coglings;
 import net.coglings.card.WorkCard;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
+import net.coglings.machine.Touch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -365,6 +366,10 @@ public class HarvestJob extends WorkJob {
             return;
         }
         if (rule == null && state.getBlock() instanceof SeaPickleBlock) {
+            if (!Touch.allowed(level, pos, Direction.UP, c.hands())) { // on someone else's land
+                c.travel().avoid(pos);
+                return;
+            }
             level.setBlockAndUpdate(pos, state.setValue(SeaPickleBlock.PICKLES, 1));
             level.levelEvent(2001, pos, Block.getId(state));
             store(level, pos, new ItemStack(state.getBlock(), state.getValue(SeaPickleBlock.PICKLES) - 1));

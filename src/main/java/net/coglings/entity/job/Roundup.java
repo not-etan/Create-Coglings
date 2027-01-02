@@ -187,6 +187,7 @@ final class Roundup {
         ours.put(stray.getUUID(), level.getGameTime());
         c.act(Ships.blockAt(stray));
         c.service().add(Job.HERD, 1);
+        c.award("job/wrangler");
         interrupt();
         look = 10;
         return CoglingStatus.WORKING;

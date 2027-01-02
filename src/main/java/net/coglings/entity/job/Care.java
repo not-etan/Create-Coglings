@@ -217,5 +217,6 @@ final class Care {
         level.sendParticles(ParticleTypes.HEART, e.getX(), e.getY() + e.getBbHeight() + 0.2, e.getZ(), 3, 0.25, 0.1, 0.25, 0);
         c.act(Ships.blockAt(e));
         c.service().add(Job.MAINTAIN, 1);
+        c.award("job/medic");
     }
 }

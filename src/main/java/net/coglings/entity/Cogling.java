@@ -1532,6 +1532,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     public void loadChanged() {
+        firebox.loadChanged();
         ItemStack first = ItemStack.EMPTY;
         for (ItemStack s : load.getItems()) if (!s.isEmpty()) { first = s.copyWithCount(1); break; }
         if (!ItemStack.matches(first, shownItem())) entityData.set(SHOWN, first);

@@ -40,7 +40,7 @@ public final class Firebox {
     /** How long the boiler is hot, how many more things the fire in its belly will do, and how far it is with the next. */
     private int steam, heat, done, kept;
     /** What is in its arms can be smelted, and is going to be. */
-    private boolean busy, told;
+    private boolean busy, told, changed;
 
     Firebox(Cogling c) { this.c = c; }
 
@@ -120,6 +120,7 @@ public final class Firebox {
         if ((c.tickCount + c.getId()) % LOOK != 0) return;
         if (burns(c) && coal.getCount() <= FEW) refill(card);
         boolean was = busy;
+        changed = false;
         busy = c.has(Upgrade.FURNACE) && smelt(job);
         if (was != busy) show();
         if (!busy) done = 0;
@@ -130,7 +131,25 @@ public final class Firebox {
     }
 
     /** Whether there is something in its arms that it should wait for. */
-    public boolean isBusy() { return busy; }
+    public boolean isBusy(WorkJob job) {
+        if (!changed) return busy;
+        changed = false; // it has just picked something up, and may be about to send it away
+        boolean was = busy;
+        busy = c.has(Upgrade.FURNACE) && next(job) >= 0 && hot();
+        if (was != busy) show();
+        return busy;
+    }
+
+    void loadChanged() { changed = true; }
+
+    /** Where the next thing for the fire is in its arms, or -1. */
+    private int next(WorkJob job) {
+        if (c.isCarrying() && job.onlyGathers()) for (int i = 0; i < c.load().getContainerSize(); i++) {
+            ItemStack made = result(c.load().getItem(i));
+            if (!made.isEmpty() && job.hasPlaceFor(made)) return i;
+        }
+        return -1;
+    }
 
     /** It stands at the chest and waits for the rest. */
     public void waits() {
@@ -150,30 +169,26 @@ public final class Firebox {
     }
 
     private boolean smelt(WorkJob job) {
-        if (!c.isCarrying() || !job.onlyGathers()) return false;
-        for (int i = 0; i < c.load().getContainerSize(); i++) {
-            ItemStack s = c.load().getItem(i), made = result(s);
-            if (made.isEmpty() || !job.hasPlaceFor(made)) continue;
-            if (!hot()) return false;
-            done += LOOK;
-            if (done < CoglingsConfig.FURNACE_TIME.get()) return true;
-            done = 0;
-            if (c.has(Upgrade.PRECISION_FURNACE)) c.spend(CoglingsConfig.FURNACE_WINDING.get());
-            else heat--;
-            s.shrink(1);
-            ItemStack over = c.load().addItem(made);
-            if (!over.isEmpty()) c.spawnAtLocation(over);
-            c.loadChanged();
-            if (c.level() instanceof ServerLevel l) {
-                double a = Math.toRadians(c.yBodyRot);
-                l.sendParticles(ParticleTypes.SMALL_FLAME, c.getX() - Math.sin(a) * 0.35, c.getY(0.4), c.getZ() + Math.cos(a) * 0.35, 2, 0.04, 0.04, 0.04, 0.005);
-                l.sendParticles(ParticleTypes.SMOKE, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 1, 0.05, 0.05, 0.05, 0.005);
-            }
-            if (c.getRandom().nextInt(3) == 0) c.playSound(SoundEvents.FURNACE_FIRE_CRACKLE, 0.4F, 1.2F);
-            c.award("step/belly_furnace");
-            return true;
+        int at = next(job);
+        if (at < 0 || !hot()) return false;
+        done += LOOK;
+        if (done < CoglingsConfig.FURNACE_TIME.get()) return true;
+        done = 0;
+        if (c.has(Upgrade.PRECISION_FURNACE)) c.spend(CoglingsConfig.FURNACE_WINDING.get());
+        else heat--;
+        ItemStack s = c.load().getItem(at), made = result(s);
+        s.shrink(1);
+        ItemStack over = c.load().addItem(made);
+        if (!over.isEmpty()) c.spawnAtLocation(over);
+        c.loadChanged();
+        if (c.level() instanceof ServerLevel l) {
+            double a = Math.toRadians(c.yBodyRot);
+            l.sendParticles(ParticleTypes.SMALL_FLAME, c.getX() - Math.sin(a) * 0.35, c.getY(0.4), c.getZ() + Math.cos(a) * 0.35, 2, 0.04, 0.04, 0.04, 0.005);
+            l.sendParticles(ParticleTypes.SMOKE, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 1, 0.05, 0.05, 0.05, 0.005);
         }
-        return false;
+        if (c.getRandom().nextInt(3) == 0) c.playSound(SoundEvents.FURNACE_FIRE_CRACKLE, 0.4F, 1.2F);
+        c.award("step/belly_furnace");
+        return true;
     }
 
     /** With a Precision Belly Furnace the spring does it, as long as there is enough for the way to a dock. */

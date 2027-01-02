@@ -350,7 +350,7 @@ public abstract class WorkJob {
 
     protected CoglingStatus deliver() {
         if (!(this instanceof HaulJob) && Mitt.passOn(this)) return CoglingStatus.WORKING;
-        boolean smelts = c.firebox().isBusy();
+        boolean smelts = c.firebox().isBusy(this);
         if (smelts && c.load().getItems().stream().anyMatch(s -> !s.isEmpty() && Pouch.takes(this, s))) { // it goes away from here
             atFire = c.tickCount;
             c.firebox().waits();

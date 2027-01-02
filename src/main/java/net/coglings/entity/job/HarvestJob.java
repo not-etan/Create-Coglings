@@ -124,6 +124,7 @@ public class HarvestJob extends WorkJob {
     @Override
     public CoglingStatus tick() {
         forester.letGo();
+        drum.warm((ServerLevel) c.level());
         if (forester.isPlanting()) return forester.plant((ServerLevel) c.level());
         if (delivering && c.isCarrying()) return deliver();
         delivering = false;
@@ -437,10 +438,12 @@ public class HarvestJob extends WorkJob {
             return;
         }
         BlockState young = rule != null ? rule.rest(state) : replanted(state);
-        ItemStack seed = new ItemStack(state.getBlock());
+        if (young != null && c.knows(net.coglings.Talent.SPROUTED)) young = Tended.sprouted(young);
+        ItemStack seed = new ItemStack(state.getBlock()), fruit = seed; // what it is grown for
         if (young != null) {
             List<ItemStack> yield = new ArrayList<>(Block.getDrops(state, level, pos, level.getBlockEntity(pos), c.hands(), ItemStack.EMPTY));
             int n = yield.stream().mapToInt(ItemStack::getCount).sum();
+            for (ItemStack s : yield) if (!s.isEmpty() && ItemStack.isSameItem(fruit, seed)) fruit = s.copy();
             if (n == 0 || n == 1 && yield.stream().anyMatch(s -> ItemStack.isSameItem(s, seed))) { // still a bud, or only its own seed: it would start over for nothing
                 c.travel().avoid(pos);
                 return;
@@ -470,6 +473,8 @@ public class HarvestJob extends WorkJob {
             return;
         }
         if (young != null && young.canSurvive(level, pos)) level.setBlockAndUpdate(pos, young);
+        if (young != null && c.knows(net.coglings.Talent.WELL_WATERED)) Tended.water(level, pos);
+        if (Tended.wasFed(level, pos)) store(level, pos, fruit.copyWithCount(1));
     }
 
     /** One vine of several on the same rope. If it were gone for only a moment, those above it would fall. */

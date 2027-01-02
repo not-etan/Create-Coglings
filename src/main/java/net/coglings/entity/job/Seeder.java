@@ -3,9 +3,12 @@ package net.coglings.entity.job;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import javax.annotation.Nullable;
 import net.coglings.Coglings;
 import net.coglings.Specialty;
@@ -99,7 +102,7 @@ final class Seeder {
     }
 
     /** Open sky, and no other tree near. */
-    private static boolean hasRoom(Level level, BlockPos pos) {
+    static boolean hasRoom(Level level, BlockPos pos) {
         if (!level.canSeeSky(pos)) return false;
         for (BlockPos p : BlockPos.betweenClosed(pos.offset(-APART, 0, -APART), pos.offset(APART, 1, APART))) {
             BlockState s = level.getBlockState(p);
@@ -157,9 +160,11 @@ final class Seeder {
             again = level.getGameTime() + ASK_AGAIN;
             return false;
         }
-        boolean even = c.knows(Talent.EVEN_HAND);
+        boolean even = c.knows(Talent.STRAIGHT_ROWS);
         Item what = null;
-        if (even) for (Object2IntMap.Entry<Item> e : all.object2IntEntrySet()) if (what == null || e.getIntValue() < all.getInt(what)) what = e.getKey();
+        rows.clear();
+        if (even && c.trade() == Trade.FARMER) what = plan(level, all);
+        else if (even) for (Object2IntMap.Entry<Item> e : all.object2IntEntrySet()) if (what == null || e.getIntValue() < all.getInt(what)) what = e.getKey();
         if (!even) {
             Object2IntMap<Item> votes = new Object2IntOpenHashMap<>();
             for (BlockPos p : bare) if (next(level, p, all) instanceof Item i) votes.mergeInt(i, 1, Integer::sum);
@@ -167,10 +172,44 @@ final class Seeder {
         }
         kind = what;
         todo.clear();
-        for (BlockPos p : bare) if (grows(level, p, kind) && (even || !(next(level, p, all) instanceof Item i) || i == kind)) todo.add(p);
+        for (BlockPos p : bare) if (grows(level, p, kind) && (rows.isEmpty() ? even || !(next(level, p, all) instanceof Item i) || i == kind : rows.get(p.getZ()) == kind)) todo.add(p);
         if (!todo.isEmpty()) return true;
         interrupt();
         return false;
+    }
+
+    /** STRAIGHT_ROWS: what belongs into each row of the field. Crops with another kind on either side grow up to twice as fast: that is a rule of the game. */
+    private final Map<Integer, Item> rows = new TreeMap<>();
+
+    /** Each row keeps what already grows there. Others get what the rows beside them don't have, and of that what there is least of. Returns what most places need. */
+    @Nullable
+    private Item plan(ServerLevel level, Object2IntMap<Item> all) {
+        Map<Integer, Item> there = new HashMap<>();
+        Set<Integer> wanted = new java.util.TreeSet<>();
+        for (BlockPos p : bare) {
+            wanted.add(p.getZ());
+            for (int dz = -1; dz <= 1; dz++) for (int dx = -4; dx <= 4 && !there.containsKey(p.getZ() + dz); dx++) {
+                BlockPos q = p.offset(dx, 0, dz);
+                BlockState s = level.getBlockState(q);
+                if (s.getBlock() instanceof CropBlock || s.getBlock() instanceof NetherWartBlock) there.put(q.getZ(), s.getBlock().getCloneItemStack(level, q, s).getItem());
+            }
+        }
+        List<Item> kinds = new ArrayList<>(all.keySet());
+        kinds.sort(java.util.Comparator.comparingInt((Item i) -> all.getInt(i)).thenComparing(Item::toString));
+        Object2IntMap<Item> need = new Object2IntOpenHashMap<>();
+        for (int z : wanted) {
+            Item before = rows.getOrDefault(z - 1, there.get(z - 1)), after = there.get(z + 1), own = there.get(z);
+            if (own == null || !all.containsKey(own)) {
+                own = null;
+                for (Item i : kinds) if (own == null && i != before && i != after) own = i;
+                for (Item i : kinds) if (own == null && i != before) own = i;
+                if (own == null) own = kinds.get(0);
+            }
+            rows.put(z, own);
+            Item of = own;
+            need.mergeInt(own, (int) bare.stream().filter(p -> p.getZ() == z && grows(level, p, of)).count(), Integer::sum);
+        }
+        return most(need);
     }
 
     private CoglingStatus done() {
@@ -233,6 +272,13 @@ final class Seeder {
             return CoglingStatus.WORKING;
         }
         sown = true;
+        if (c.knows(Talent.WELL_WATERED)) {
+            Tended.water(level, at);
+            if (c.trade() == Trade.REEFKEEPER && ++watered % OFFSHOOT == 0) for (BlockPos p : List.copyOf(todo)) if (isBare(level, p) && p.closerThan(at, 6) && Claims.isFree(level, p, c.getUUID()) && Rounds.put(c, level, p, plant(level, p, kind))) { // what can't grow any faster comes with an offshoot
+                todo.remove(p);
+                break;
+            }
+        }
         c.toss(at, one, false);
         c.spend(net.coglings.CoglingsConfig.ACTION_COST.get() * (set - 1));
         c.service().add(Job.HARVEST, set);
@@ -241,13 +287,22 @@ final class Seeder {
         return CoglingStatus.WORKING;
     }
 
+    private static final int OFFSHOOT = 3;
+    private int watered, saved;
+
     /** Whether any of this armful is in the ground already. */
     private boolean sown;
 
     private boolean sow(ServerLevel level, BlockPos p) {
         BlockState s = plant(level, p, kind);
+        boolean free = false;
+        if (c.knows(Talent.SPROUTED)) {
+            BlockState up = Tended.sprouted(s);
+            free = up == s && ++saved % 2 == 0; // what doesn't sprout is made to last
+            s = up;
+        }
         if (!s.canSurvive(level, p) || !Rounds.put(c, level, p, s)) return false;
-        supply.use(x -> x.is(kind), 1);
+        if (!free) supply.use(x -> x.is(kind), 1);
         SoundType sound = s.getSoundType(level, p, c);
         level.playSound(null, p, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1F) / 2F, sound.getPitch() * 0.8F);
         return true;

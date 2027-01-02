@@ -28,15 +28,15 @@ public enum Talent {
     FULL_LOAD(() -> Items.BAKED_POTATO), BLAST_BACK(() -> Items.GUNPOWDER),
     THICK_GLUE(() -> Items.HONEY_BOTTLE), EASY_TARGET(() -> Items.TARGET), SPLASH(() -> Items.SLIME_BLOCK),
     // farm, build and dig
-    SEED_BAG(() -> Items.WHEAT_SEEDS), EVEN_HAND(() -> Items.BEETROOT_SEEDS), WIDE_DRILL(() -> AllBlocks.MECHANICAL_PLOUGH.get()),
-    FINE_GRIND(() -> AllBlocks.MILLSTONE.get()), LEFTOVERS(() -> Items.COMPOSTER), GREEN_THUMB(() -> Items.BONE_MEAL),
-    SPREADER(() -> Items.RED_MUSHROOM), HANDFUL(() -> Items.SWEET_BERRIES), BUMPER_BASKET(() -> Items.PUMPKIN),
-    RICH_MILK(() -> Items.MILK_BUCKET), SMALL_SIPS(() -> Items.GLASS_BOTTLE), TWINS(() -> Items.EGG),
-    LOUD_BELL(() -> Items.NOTE_BLOCK), KIND_BELL(() -> Items.GOLDEN_CARROT), EVENING_BELL(() -> Items.CLOCK),
-    LONG_ROPE(() -> Items.LEAD), ONE_OF_EACH(() -> Items.ORANGE_WOOL), DOUBLE_LOOP(() -> Items.NAME_TAG),
-    STRONG_MESH(() -> Items.STRING), ICE_HOLE(() -> Items.ICE), FULL_NET(() -> Items.COD),
-    TAKE_APART(() -> Items.LEATHER_BOOTS), MAGNET(() -> Items.NAUTILUS_SHELL), SUNKEN_CHEST(() -> Items.CHEST),
-    SHARP_AXE(() -> Items.IRON_AXE), EASY_LOAD(() -> Items.CHAIN), TIMBER(() -> AllBlocks.MECHANICAL_SAW.get()),
+    SPROUTED(() -> Items.WHEAT_SEEDS), STRAIGHT_ROWS(() -> Items.BEETROOT_SEEDS), WELL_WATERED(() -> Items.WATER_BUCKET), SEED_BAG(() -> Items.MELON_SEEDS), WIDE_DRILL(() -> AllBlocks.MECHANICAL_PLOUGH.get()),
+    WARM_HEAP(() -> Items.CAMPFIRE), LEFTOVERS(() -> Items.COMPOSTER), WELL_FED(() -> Items.GOLDEN_CARROT), BONE_BAG(() -> Items.BONE), GREEN_THUMB(() -> Items.BONE_MEAL),
+    SPREADER(() -> Items.RED_MUSHROOM), HANDFUL(() -> Items.SWEET_BERRIES), LUCKY_FIND(() -> Items.CORNFLOWER), BUMPER_BASKET(() -> Items.PUMPKIN),
+    WELL_RAISED(() -> Items.MILK_BUCKET), MANY_SPOUTS(() -> Items.GLASS_BOTTLE), SECOND_HELPING(() -> Items.WHEAT), HOMEBODY(() -> Items.OAK_FENCE_GATE), TWINS(() -> Items.EGG),
+    KIND_BELL(() -> Items.GLISTERING_MELON_SLICE), WARNING_BELL(() -> Items.SPECTRAL_ARROW), DINNER_BELL(() -> Items.HAY_BLOCK), LULLABY(() -> Items.NOTE_BLOCK), EVENING_BELL(() -> Items.CLOCK),
+    SWEET_TALK(() -> Items.POPPY), ONE_OF_EACH(() -> Items.ORANGE_WOOL), TWO_BY_TWO(() -> Items.OAK_BOAT), LONG_ROPE(() -> Items.LEAD), DOUBLE_LOOP(() -> Items.NAME_TAG),
+    CHUM(() -> Items.BREAD), ICE_HOLE(() -> Items.ICE), FINE_MESH(() -> Items.STRING), SET_NET(() -> Items.LILY_PAD), FULL_NET(() -> Items.COD),
+    TAKE_APART(() -> Items.LEATHER_BOOTS), GETTING_WARMER(() -> Items.BLAZE_POWDER), MAGNET(() -> Items.IRON_NUGGET), SAME_SPOT(() -> Items.NAUTILUS_SHELL), SUNKEN_CHEST(() -> Items.CHEST),
+    SHAKE_DOWN(() -> Items.APPLE), EASY_LOAD(() -> Items.CHAIN), NURSERY(() -> Items.OAK_SAPLING), WHOLE_GROVE(() -> Items.IRON_AXE), TIMBER(() -> AllBlocks.MECHANICAL_SAW.get()),
     // upkeep and machines
     // deliver and serve
     // transport

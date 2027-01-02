@@ -139,7 +139,7 @@ final class Garden extends Rounds {
 
     private boolean isFlower(Item i) { return i instanceof BlockItem b && b.getBlock().defaultBlockState().is(FLOWERS) && !i.getDefaultInstance().is(Seeder.NOT_SOWN); }
 
-    /** A new flower for that place: what there is most of, or least of for those with an even hand. */
+    /** A new flower for that place: what there is most of, or least of for those who want them mixed. */
     @Nullable
     private Item flower(ServerLevel level, BlockPos at) {
         if (level.getGameTime() >= ask) {
@@ -147,7 +147,7 @@ final class Garden extends Rounds {
             flower = null;
             Object2IntMap<Item> all = new Object2IntOpenHashMap<>();
             supply.count(all);
-            boolean even = c.knows(Talent.EVEN_HAND);
+            boolean even = c.knows(Talent.STRAIGHT_ROWS);
             for (Object2IntMap.Entry<Item> e : all.object2IntEntrySet()) if (isFlower(e.getKey()) && (flower == null || even == e.getIntValue() < all.getInt(flower))) flower = e.getKey();
         }
         return flower instanceof BlockItem i && i.getBlock().defaultBlockState().canSurvive(level, at) && (!(i.getBlock() instanceof DoublePlantBlock) || level.getBlockState(at.above()).isAir()) ? flower : null;
@@ -200,6 +200,7 @@ final class Garden extends Rounds {
             pause--;
             return CoglingStatus.WORKING;
         }
+        drum.warm(level);
         if (chore == null) {
             CoglingStatus fed = drum.feed(level);
             if (fed != null) return fed;
@@ -256,7 +257,9 @@ final class Garden extends Rounds {
     }
 
     /** How many it has set beside the one it came for. */
-    private int more;
+    private int more, saved, watered;
+    /** This one costs nothing. */
+    private boolean gift;
 
     private boolean isStillSo(ServerLevel level, Chore now) {
         BlockState s = level.getBlockState(now.at);
@@ -287,20 +290,25 @@ final class Garden extends Rounds {
                 return true;
             }
             case PLANT -> {
-                BlockState plant = ((BlockItem) now.with).getBlock().defaultBlockState();
-                if (!plant.canSurvive(level, p) || !put(c, level, p, plant)) return false;
+                BlockState plant = ((BlockItem) now.with).getBlock().defaultBlockState(), up = c.knows(Talent.SPROUTED) ? Tended.sprouted(plant) : plant;
+                if (!plant.canSurvive(level, p) || !put(c, level, p, up)) return false;
                 if (plant.getBlock() instanceof DoublePlantBlock) level.setBlock(p.above(), plant.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
-                supply.use(x -> x.is(now.with), 1);
+                if (!gift && (!c.knows(Talent.SPROUTED) || up != plant || ++saved % 2 == 1)) supply.use(x -> x.is(now.with), 1);
+                if (!gift && c.knows(Talent.WELL_WATERED)) Tended.water(level, p);
                 SoundType sound = plant.getSoundType(level, p, c);
                 level.playSound(null, p, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1F) / 2F, sound.getPitch() * 0.8F);
                 if (beds.containsKey(p)) return true;
                 beds.put(p, now.with); // one of its own
                 c.award("step/sower");
-                if (more == 0 && c.knows(Talent.WIDE_DRILL)) for (BlockPos q : BlockPos.betweenClosed(p.offset(-3, -1, -3), p.offset(3, 1, 3))) {
-                    if (more >= AT_ONCE - 1) break;
-                    if (supply.held(x -> x.is(now.with)) > 0 && level.getBlockState(q).isAir() && level.getBlockState(q.below()).is(Blocks.GRASS_BLOCK) && !isCrowded(level, q) && job.usable(q) && level.mayInteract(c.hands(), q)) {
+                boolean offshoot = !gift && c.knows(Talent.WELL_WATERED) && ++watered % 3 == 0;
+                if (more == 0 && (offshoot || c.knows(Talent.WIDE_DRILL))) for (BlockPos q : BlockPos.betweenClosed(p.offset(-3, -1, -3), p.offset(3, 1, 3))) {
+                    if (more >= (c.knows(Talent.WIDE_DRILL) ? AT_ONCE - 1 : 1)) break;
+                    if ((offshoot || supply.held(x -> x.is(now.with)) > 0) && level.getBlockState(q).isAir() && level.getBlockState(q.below()).is(Blocks.GRASS_BLOCK) && !isCrowded(level, q) && job.usable(q) && level.mayInteract(c.hands(), q)) {
                         more++;
+                        gift = offshoot;
+                        offshoot = false;
                         act(level, new Chore(Act.PLANT, q.immutable(), now.with));
+                        gift = false;
                     }
                 }
                 return true;

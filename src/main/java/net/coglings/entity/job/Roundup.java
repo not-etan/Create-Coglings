@@ -134,6 +134,7 @@ final class Roundup {
         }
         ours.entrySet().removeIf(e -> now - e.getValue() > AWAY);
         homes.keySet().retainAll(ours.keySet());
+        bell.mind(level, areas, herd.apply(level));
         Animal best = nearest(level, now, Double.MAX_VALUE);
         if (best == null && c.is(Specialty.LASSO) && now >= wildAt) {
             wildAt = now + WILD_EVERY;
@@ -182,7 +183,7 @@ final class Roundup {
 
     /** Farm animals that live wild, if nothing speaks against it. */
     private static final TagKey<EntityType<?>> LASSOED = TagKey.create(Registries.ENTITY_TYPE, Coglings.id("lassoed"));
-    private static final int WILD_EVERY = 200, WILD = 32, WILD_FAR = 48, FENCE = 8, LOOKS_AT = 4;
+    private static final int WILD_EVERY = 200, WILD = 32, WILD_FAR = 48, FENCE = 8, LOOKS_AT = 4, KINDS = 4;
     private long wildAt;
     /** Those that it has brought, or is bringing, from outside. */
     private final Set<UUID> caught = new HashSet<>();
@@ -206,10 +207,10 @@ final class Roundup {
                 there.merge(a.getType(), 1, Integer::sum);
                 coats.computeIfAbsent(a.getType(), k -> new HashSet<>()).add(String.valueOf(coat(a)));
             }
-            boolean lonely = there.values().stream().anyMatch(n -> n == 1), paints = c.knows(Talent.ONE_OF_EACH);
-            if (!there.isEmpty() && !lonely && !paints) continue;
+            boolean lonely = there.values().stream().anyMatch(n -> n == 1), paints = c.knows(Talent.ONE_OF_EACH), pairs = c.knows(Talent.TWO_BY_TWO) && there.size() < KINDS;
+            if (!there.isEmpty() && !lonely && !paints && !pairs) continue;
             List<Animal> l = level.getEntitiesOfClass(Animal.class, at.box(12, 12).inflate(far, 0, far), a -> a.isAlive() && !a.isBaby() && a.getType().is(LASSOED) && (only == null || a.getType() == only) && !missed.containsKey(a.getUUID()) && !line.contains(a)
-                && (there.isEmpty() || (lonely ? there.getOrDefault(a.getType(), 0) == 1 : coat(a) != null && there.containsKey(a.getType()) && !coats.get(a.getType()).contains(String.valueOf(coat(a)))))
+                && (there.isEmpty() || (lonely ? there.getOrDefault(a.getType(), 0) == 1 : paints && coat(a) != null && there.containsKey(a.getType()) && !coats.get(a.getType()).contains(String.valueOf(coat(a))) || pairs && !there.containsKey(a.getType())))
                 && !HerdJob.isOnesOwn(a) && a.canBeLeashed() && isOut(a, 1) && Claims.isFree(level, HerdJob.key(a), c.getUUID()) && !c.travel().isAvoided(a.blockPosition()));
             l.sort(Comparator.comparingDouble(c::distanceToSqr));
             int looked = 0;
@@ -255,7 +256,7 @@ final class Roundup {
     private void others(ServerLevel level) {
         long now = level.getGameTime();
         if (bell.isOn()) {
-            double far = c.knows(Talent.LOUD_BELL) ? 18 : 12;
+            double far = 12;
             while (line.size() < most() && nearest(level, now, far * far) instanceof Animal a) {
                 take(level, a);
                 if (stray != a) continue; // it is not to be had
@@ -272,7 +273,17 @@ final class Roundup {
         }
     }
 
+    /** The newcomer and the one that was waiting for it get on at once, and that without any feed. */
+    private void sweetTalk(ServerLevel level, Animal a) {
+        for (Animal b : herd.apply(level)) if (b != a && b.getType() == a.getType() && !b.isBaby() && b.getAge() == 0 && a.getAge() == 0 && b.canFallInLove() && a.canFallInLove() && !line.contains(b)) {
+            a.setInLove(c.hands());
+            b.setInLove(c.hands());
+            return;
+        }
+    }
+
     CoglingStatus tick(ServerLevel level) {
+        bell.tick(level);
         if (stray != null && (!stray.isAlive() || stray.level() != level || !Claims.claim(level, HerdJob.key(stray), c.getUUID()) || stray.isLeashed() || stray.isPassenger())) drop(); // someone else was quicker
         for (Animal a : List.copyOf(line)) if (!a.isAlive() || a.level() != level || !Claims.claim(level, HerdJob.key(a), c.getUUID()) || a.isLeashed() || a.isPassenger()) letGo(a);
         if (stray == null && line.isEmpty()) {
@@ -334,7 +345,11 @@ final class Roundup {
             // right up to the middle as well: one left beside the gate would be out again with the next to open it
             if (isOut(a, -0.3) || a.position().distanceToSqr(Ships.centre(level, home.pos())) > DEEP * DEEP && inside < SETTLE * line.size()) continue;
             ours.put(a.getUUID(), level.getGameTime());
-            if (caught.remove(a.getUUID())) c.award("step/lasso");
+            bell.settle(a);
+            if (caught.remove(a.getUUID())) {
+                c.award("step/lasso");
+                if (c.knows(Talent.SWEET_TALK)) sweetTalk(level, a);
+            }
             c.act(Ships.blockAt(a));
             c.service().add(Job.HERD, 1);
             c.award("job/wrangler");

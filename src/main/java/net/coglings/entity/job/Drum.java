@@ -11,6 +11,7 @@ import net.coglings.card.Trade;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -36,7 +37,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 final class Drum {
     private static final TagKey<Item> GROUND_UP = TagKey.create(Registries.ITEM, Coglings.id("ground_up"));
-    private static final int FULL = 8, LAYERS = 7, FINE = 5, REACH = 4, LOOK_EVERY = 20, KEEP = 4, PLENTY = 128, ARMFUL = 16;
+    private static final int FULL = 8, LAYERS = 7, SACK = 4, REACH = 4, LOOK_EVERY = 20, KEEP = 4, PLENTY = 128, ARMFUL = 16;
     private final Cogling c;
     private final WorkJob job;
     private final Supply supply;
@@ -79,13 +80,12 @@ final class Drum {
     boolean grind(ItemStack what) {
         float worth = ComposterBlock.getValue(what);
         if (worth <= 0) return false;
-        int layers = c.knows(Talent.FINE_GRIND) ? FINE : LAYERS;
         mash += worth * what.getCount();
-        while (mash >= layers && meals < FULL) {
-            mash -= layers;
+        while (mash >= LAYERS && meals < FULL) {
+            mash -= LAYERS;
             meals++;
         }
-        mash = Math.min(mash, layers);
+        mash = Math.min(mash, LAYERS);
         c.level().playSound(null, c.blockPosition(), SoundEvents.COMPOSTER_FILL_SUCCESS, SoundSource.NEUTRAL, 0.4F, 1.2F);
         return true;
     }
@@ -108,6 +108,22 @@ final class Drum {
         return false;
     }
 
+    private static final int WARM_EVERY = 30, WARM_TRIES = 12;
+    private static final float ROTS = 0.03F;
+
+    /** WARM_HEAP: with something rotting in it the drum is warm, and what stands near grows faster. */
+    void warm(ServerLevel level) {
+        if (mash <= 0 || c.tickCount % WARM_EVERY != 0 || !c.is(Specialty.COMPOST_DRUM) || !c.knows(Talent.WARM_HEAP)) return;
+        var r = c.getRandom();
+        for (int i = 0; i < WARM_TRIES; i++) {
+            BlockPos p = c.blockPosition().offset(r.nextInt(2 * REACH + 1) - REACH, r.nextInt(3) - 1, r.nextInt(2 * REACH + 1) - REACH);
+            if (!Tended.nudge(level, p)) continue;
+            mash = Math.max(0, mash - ROTS);
+            level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, c.getX(), c.getY() + 0.7, c.getZ(), 0, 0, 0.03, 0, 1);
+            return;
+        }
+    }
+
     /** With bone meal in the drum, the next plant that could do with it. Null when there is none. */
     @Nullable
     CoglingStatus feed(ServerLevel level) {
@@ -116,7 +132,13 @@ final class Drum {
             if (look-- > 0) return null;
             look = LOOK_EVERY;
             plant = near(level, c.blockPosition(), REACH, null);
-            if (plant == null) return null;
+            if (plant == null) {
+                if (meals >= SACK && c.knows(Talent.BONE_BAG) && (!(job instanceof HarvestJob) || !job.deposits.isEmpty()) && c.roomFor(new ItemStack(Items.BONE_MEAL)) >= meals) { // nobody here needs it: it goes home with the harvest
+                    c.pickUp(new ItemStack(Items.BONE_MEAL, meals));
+                    meals = 0;
+                }
+                return null;
+            }
         }
         if (!isGrowing(level, plant)) {
             plant = null;
@@ -145,6 +167,7 @@ final class Drum {
     private boolean give(ServerLevel level, BlockPos p) {
         if (!BoneMealItem.applyBonemeal(new ItemStack(Items.BONE_MEAL), level, p, c.hands())) return false;
         level.levelEvent(1505, p, 15);
+        if (c.knows(Talent.WELL_FED)) Tended.fed(level, p);
         return true;
     }
 
@@ -158,7 +181,7 @@ final class Drum {
         if (spare == null) {
             if (level.getGameTime() < again) return null;
             again = level.getGameTime() + 200;
-            if (near(level, c.blockPosition(), 2 * REACH, null) == null) return null;
+            if (!c.knows(Talent.BONE_BAG) && near(level, c.blockPosition(), 2 * REACH, null) == null) return null;
             Object2IntMap<Item> all = new Object2IntOpenHashMap<>();
             supply.count(all);
             for (Object2IntMap.Entry<Item> e : all.object2IntEntrySet()) if (e.getIntValue() >= PLENTY + ARMFUL && ComposterBlock.getValue(e.getKey().getDefaultInstance()) > 0) spare = e.getKey();

@@ -20,6 +20,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
@@ -133,6 +135,8 @@ public class FishJob extends WorkJob {
     /** A random look around: open water in sight, with nobody else's float in it. */
     @Nullable
     private BlockPos look(ServerLevel level) {
+        if (lucky != null && isWater(level, lucky) && hasRoom(level, lucky) && Claims.isFree(level, lucky, c.getUUID()) && lucky.distToCenterSqr(c.position()) < FAR * FAR) return lucky;
+        lucky = null;
         RandomSource r = c.getRandom();
         int most = Mth.clamp(card.radius(), 3, FAR - 3);
         Vec3 eye = c.getEyePosition();
@@ -197,7 +201,20 @@ public class FishJob extends WorkJob {
         time = Math.max(time / 2, time - 20 * EnchantmentHelper.getFishingTimeReduction(level, c.tool(), c.hands())); // Lure is made for shorter waits than these
         if (level.isRainingAt(water.above())) time *= 0.8;
         if (hasNet()) time *= NET_WAIT;
+        if (isStirred(level, water)) {
+            time *= STIRRED;
+            level.sendParticles(ParticleTypes.FISHING, water.getX() + 0.5, water.getY() + 1, water.getZ() + 0.5, 10, 1.2, 0, 1.2, 0.05);
+        }
         wait = Math.max(60, (int) time);
+        if (left > 0) wait = Math.max(20, wait - (int) Math.min(wait, level.getGameTime() - left)); // the net has been fishing all the while
+        left = 0;
+        hot = water.equals(lucky);
+        lucky = null;
+    }
+
+    /** CHUM: somebody has thrown bait into this water, and that helps everyone with a line in it. */
+    private static boolean isStirred(ServerLevel level, BlockPos water) {
+        return !level.getEntitiesOfClass(Cogling.class, new net.minecraft.world.phys.AABB(water).inflate(STIRS), o -> o.knows(Talent.CHUM) && o.shownJob() == Job.FISH && !o.isPaused()).isEmpty();
     }
 
     private CoglingStatus fish(ServerLevel level) {
@@ -254,9 +271,18 @@ public class FishJob extends WorkJob {
 
     // ------------------------------------------------------------------------------------------------ with something else on its line
 
-    private static final double NET_WAIT = 1.5, TREASURE = 0.15, TREASURE_MAGNET = 0.22;
+    private static final double NET_WAIT = 1.5, TREASURE = 0.15, WARMER = 0.03, AGAIN = 0.2, STIRRED = 0.7;
+    private static final int STIRS = 12, EXTRA_EVERY = 3;
+    private static final TagKey<Item> IN_THE_NET = TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.coglings.Coglings.id("in_the_net")), MAGNETIC = TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.coglings.Coglings.id("magnetic"));
+    /** How many pieces of junk since the last treasure, where that one came up, and when it left its net in the water. */
+    private int junk;
+    @Nullable private BlockPos lucky;
+    private long left;
+    private boolean hot;
     private static final int CHEST_ONE_IN = 100;
-    private int hauls;
+    private int hauls, extra;
+
+    private void also(List<ItemStack> got, TagKey<Item> what, int n) { net.minecraft.core.registries.BuiltInRegistries.ITEM.getTag(what).flatMap(t -> t.getRandomElement(c.getRandom())).ifPresent(i -> got.add(new ItemStack(i, n))); }
 
     private boolean hasNet() { return c.is(Specialty.FISHING_NET); }
     private boolean hasHook() { return c.is(Specialty.SALVAGE_HOOK); }
@@ -311,9 +337,17 @@ public class FishJob extends WorkJob {
                 LootParams with = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, at).withParameter(LootContextParams.TOOL, rod).withParameter(LootContextParams.THIS_ENTITY, hook).withLuck(luck).create(LootContextParamSets.FISHING);
                 var table = BuiltInLootTables.FISHING;
                 if (hasNet()) table = BuiltInLootTables.FISHING_FISH;
-                else if (hasHook()) table = open && level.random.nextDouble() < (c.knows(Talent.MAGNET) ? TREASURE_MAGNET : TREASURE) + 0.02 * luck ? BuiltInLootTables.FISHING_TREASURE : BuiltInLootTables.FISHING_JUNK;
+                else if (hasHook()) {
+                    double chance = TREASURE + 0.02 * luck + (c.knows(Talent.GETTING_WARMER) ? WARMER * junk : 0) + (hot ? AGAIN : 0);
+                    boolean treasure = open && level.random.nextDouble() < chance;
+                    table = treasure ? BuiltInLootTables.FISHING_TREASURE : BuiltInLootTables.FISHING_JUNK;
+                    junk = treasure ? 0 : junk + (open ? 1 : 0);
+                    if (treasure && c.knows(Talent.SAME_SPOT)) lucky = from;
+                }
                 got = new java.util.ArrayList<>(level.getServer().reloadableRegistries().getLootTable(table).getRandomItems(with));
                 if (hasNet() && c.knows(Talent.FULL_NET) && hauls++ % 2 == 0) got.addAll(level.getServer().reloadableRegistries().getLootTable(table).getRandomItems(with));
+                if (c.knows(Talent.FINE_MESH) && ++extra % EXTRA_EVERY == 0) also(got, IN_THE_NET, 1);
+                if (c.knows(Talent.MAGNET) && ++extra % EXTRA_EVERY == 0) also(got, MAGNETIC, 1 + level.random.nextInt(3));
                 if (hasHook() && open && c.knows(Talent.SUNKEN_CHEST) && level.random.nextInt(CHEST_ONE_IN) == 0) {
                     chest = true;
                     got = new java.util.ArrayList<>(level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.SHIPWRECK_SUPPLY).getRandomItems(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, at).create(LootContextParamSets.CHEST)));
@@ -339,7 +373,7 @@ public class FishJob extends WorkJob {
             ItemStack left = deposits.isEmpty() ? s : c.pickUp(s.copy());
             if (!left.isEmpty()) c.spawnAtLocation(left);
         }
-        if (!c.knows(Talent.STRONG_MESH) || casts % 2 == 0) rod.hurtAndBreak(wear, c, EquipmentSlot.MAINHAND);
+        rod.hurtAndBreak(wear, c, EquipmentSlot.MAINHAND);
         if (!any) return;
         if (hasNet()) c.award("step/net");
         if (hasHook()) {
@@ -353,6 +387,7 @@ public class FishJob extends WorkJob {
         for (ItemStack s : c.load().getItems()) room |= s.isEmpty();
         delivering = !room || c.isFull() || ++caught >= ENOUGH;
         if (delivering) caught = 0;
+        if (delivering && c.knows(Talent.SET_NET)) left = level.getGameTime();
     }
 
     // ------------------------------------------------------------------------------------------------ the rod

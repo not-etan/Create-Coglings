@@ -29,18 +29,28 @@ final class Whistle {
     private static final int LOOK = 20, ALARM_AGAIN = 200, CALL_AGAIN = 600, SEES = 10, SHOUT = 24, MOST_GUARDS = 3, CROWD = 3;
     private final Cogling c;
     private long nextAlarm, nextCall;
+    /** What its last alarm was about, and where. */
+    private long alarmed = Long.MIN_VALUE / 2;
+    private net.minecraft.world.phys.Vec3 there = net.minecraft.world.phys.Vec3.ZERO;
+    private static final int WAITS = 40, SAME = 12;
 
     Whistle(Cogling c) { this.c = c; }
 
     /** Every tick, also when it has run down: there is always some steam left for this. */
     void tick() {
         boolean whistles = c.has(Upgrade.WHISTLE) && CoglingsConfig.WHISTLE_RANGE.get() > 0;
-        if (!whistles && !c.knows(Talent.ALARM) || (c.tickCount + c.getId()) % LOOK != 0 || c.isPaused() || !c.hasJob()) return;
+        if (!whistles && !c.knows(Talent.ALARM) || (c.tickCount + c.getId()) % LOOK != 0 || c.isPaused() || !c.hasJob() && !c.party().isIn()) return; // coming along is work as well
         long now = c.level().getGameTime();
         if (now >= nextAlarm) {
             LivingEntity foe = foe();
             if (foe != null) {
+                if (isKnown(foe, now)) {
+                    nextAlarm = now + WAITS;
+                    return;
+                }
                 nextAlarm = now + ALARM_AGAIN;
+                alarmed = now;
+                there = foe.position();
                 alarm(foe);
                 return;
             }
@@ -60,14 +70,21 @@ final class Whistle {
         return l.stream().min(Comparator.comparingDouble(c::distanceToSqr)).get();
     }
 
+    /** A mate has whistled for the same reason already. One whistle is enough. */
+    private boolean isKnown(LivingEntity foe, long now) {
+        return !crew(o -> now - o.whistle().alarmed < ALARM_AGAIN && o.whistle().there.distanceToSqr(foe.position()) < SAME * SAME).isEmpty();
+    }
+
     private void alarm(LivingEntity foe) {
         blow(true);
-        crew(o -> o.fights() && !o.isPassenger()).stream().limit(MOST_GUARDS).forEach(o -> o.help(foe));
+        crew(o -> o.fights() && !o.isPassenger() && (!o.party().isIn() || c.party().isWith(o))) // a bodyguard stays with its player
+            .stream().limit(MOST_GUARDS).forEach(o -> o.help(foe));
         tell("alarm", foe.getDisplayName());
     }
 
     private void call() {
         blow(false);
+        if (!crew(o -> c.party().isWith(o) && o.isMechanic()).isEmpty()) return; // it sees to everyone who came along, once their player stands still
         for (Cogling o : crew(o -> o.isBusyMending() != null)) {
             o.isBusyMending().call(c);
             return; // one is enough
@@ -80,7 +97,7 @@ final class Whistle {
         int r = Math.max(c.has(Upgrade.WHISTLE) ? CoglingsConfig.WHISTLE_RANGE.get() : 0, c.knows(Talent.ALARM) ? SHOUT : 0);
         var ship = Ships.under(c);
         return c.level().getEntities(ModRegistry.COGLING.get(), c.getBoundingBox().inflate(r), o -> o != c && o.isAlive() && o.tension() > 0 && !o.isPaused() && !o.isCalledOff() && Objects.equals(o.getOwnerUUID(), c.getOwnerUUID())
-            && o.distanceToSqr(c) <= r * r && Objects.equals(Ships.under(o), ship) && who.test(o)).stream().sorted(Comparator.comparingDouble(o -> o.distanceToSqr(c))).toList();
+            && o.distanceToSqr(c) <= r * r && Objects.equals(Ships.under(o), ship) && who.test(o)).stream().sorted(Comparator.comparing((Cogling o) -> !c.party().isWith(o)).thenComparingDouble(o -> o.distanceToSqr(c))).toList(); // those who came along with it first
     }
 
     private void tell(String what, @Nullable Component arg) {

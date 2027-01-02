@@ -125,8 +125,10 @@ public final class OffShift {
     private BlockPos find() {
         BlockPos best = null;
         double least = Double.MAX_VALUE;
+        Cogling pal = null;
+        for (Cogling o : c.level().getEntities(ModRegistry.COGLING.get(), new net.minecraft.world.phys.AABB(board).inflate(NEAR, 3, NEAR), o -> o != c && o.isPassenger() && board.equals(o.offShift().board()) && c.friends().isPal(o))) pal = o;
         for (BlockPos p : BlockPos.betweenClosed(board.offset(-NEAR, -2, -NEAR), board.offset(NEAR, 2, NEAR))) {
-            double d = p.distSqr(board);
+            double d = pal == null ? p.distSqr(board) : p.distToCenterSqr(pal.position()); // beside its pal, if that one is there already
             if (d >= least || !c.level().isLoaded(p) || !(c.level().getBlockState(p).getBlock() instanceof SeatBlock) || c.travel().isAvoided(p) || !isFree(p)) continue;
             least = d;
             best = p.immutable();
@@ -153,8 +155,8 @@ public final class OffShift {
         for (Cogling o : c.level().getEntities(ModRegistry.COGLING.get(), c.getBoundingBox().inflate(16, 4, 16), o -> o != c && o.offShift().isOn())) {
             OffShift with = o.offShift();
             if (with.sips > 0) busy++;
-            else if (with.tea > 0 && with.drinks() && o.distanceToSqr(c) < least && c.hasLineOfSight(o)) {
-                least = o.distanceToSqr(c);
+            else if (with.tea > 0 && with.drinks() && o.distanceToSqr(c) < 4.5 * 4.5 && (c.friends().isPal(o) ? 0 : o.distanceToSqr(c)) < least && c.hasLineOfSight(o)) {
+                least = c.friends().isPal(o) ? 0 : o.distanceToSqr(c);
                 near = o;
             }
         }

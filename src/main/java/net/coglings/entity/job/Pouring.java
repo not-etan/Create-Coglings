@@ -20,6 +20,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import javax.annotation.Nullable;
 
@@ -54,13 +55,15 @@ final class Pouring {
 
     boolean isFitted() { return c.has(Upgrade.TANK); }
     private int loaded() { return c.packs().tank().getFluidAmount(); }
+    /** What may go: a Milker with a Fire Bucket always keeps a bucket for that, or its tank would mostly be empty. */
+    private int spare() { return Math.max(0, loaded() - (job instanceof HerdJob && c.knows(Talent.FIRE_BUCKET) ? FluidType.BUCKET_VOLUME : 0)); }
     private int limit() { return c.packs().tank().getCapacity(); }
 
     /** On its way to a block for this, or pouring. */
     boolean isBusy() { return at != null; }
 
     /** Has something that belongs into one of the marked blocks, and none of them takes it now. */
-    boolean isStuck() { return at == null && isFitted() && loaded() > 0 && hasPlace(); }
+    boolean isStuck() { return at == null && isFitted() && spare() > 0 && hasPlace(); }
 
     /** Whether anything could be poured into one of the deposits at all. */
     boolean hasPlace() {
@@ -104,7 +107,7 @@ final class Pouring {
         } else if (beat == 0) c.act(at.pos());
         boolean far = under == null && !c.travel().inReach(at.pos());
         int most = Math.max(1, limit() * (c.knows(Talent.STRONG_PUMP) ? 2 : 1) / TIME / (far ? 3 : 1));
-        int moved = under != null ? spout(spout, flow) : filling ? flow.take(c.packs(), most) : flow.give(c.packs(), most);
+        int moved = under != null ? spout(spout, flow) : filling ? flow.take(c.packs(), most) : flow.give(c.packs(), Math.min(most, spare()));
         if (!filling && under == null && c.knows(Talent.WIDE_NOZZLE)) moved += others(flow, most);
         if (far && moved > 0) Hose.show(c, at, filling, beat);
         if (moved > 0) {
@@ -113,7 +116,7 @@ final class Pouring {
             if (under == null && !far && beat % 15 == 0) splash(at.pos());
         } else waited++;
         if (beat++ % TELL_EVERY == 0) c.setAt(at(c.packs()));
-        if (filling ? loaded() >= limit() || waited > PATIENCE : loaded() == 0 || waited > 5) done();
+        if (filling ? loaded() >= limit() || waited > PATIENCE : spare() == 0 || waited > 5) done();
         return CoglingStatus.WORKING;
     }
 
@@ -130,10 +133,10 @@ final class Pouring {
     private int others(Flow first, int most) {
         int all = 0;
         for (WorkPoint p : deposits) {
-            if (p.equals(at) || loaded() == 0 || Ships.centre(c.level(), p.pos()).distanceToSqr(c.position().add(0, 0.5, 0)) > WIDE * WIDE) continue;
+            if (p.equals(at) || spare() == 0 || Ships.centre(c.level(), p.pos()).distanceToSqr(c.position().add(0, 0.5, 0)) > WIDE * WIDE) continue;
             Flow f = flow(p, false);
             if (f == null || f.storage() == first.storage() || f.room(c.packs()) <= 0) continue;
-            int n = f.give(c.packs(), most);
+            int n = f.give(c.packs(), Math.min(most, spare()));
             if (n <= 0) continue;
             all += n;
             if (beat % 15 == 7) splash(p.pos());
@@ -158,7 +161,7 @@ final class Pouring {
     private void choose(boolean more) {
         Packs p = c.packs();
         interrupt();
-        if (loaded() > 0) at = target(f -> f.room(p) > 0);
+        if (spare() > 0) at = target(f -> f.room(p) > 0);
         if (at != null || !more || loaded() >= limit()) return;
         for (int i = 0; i < sources.size(); i++) {
             WorkPoint s = sources.get((from + i) % sources.size());

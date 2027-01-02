@@ -161,8 +161,8 @@ public class GuardJob extends WorkJob {
         approach.stop();
     }
 
-    /** From each mark twice as far as other jobs look. */
-    private double radius() { return 2 * card.radius() + 0.5; }
+    /** From each mark twice as far as other jobs look, and with a lens half as far again. */
+    private double radius() { return 2 * card.radius() * CoglingsConfig.sight(c.has(Upgrade.LENS)) + 0.5; }
 
     @Override
     public CoglingStatus tick() {
@@ -317,7 +317,7 @@ public class GuardJob extends WorkJob {
 
     // ------------------------------------------------------------------------------------------------ with a Potato Cannon
 
-    private static final double RANGE = 10, RANGE_WIDE = 7, RANGE_LONG = 24, RANGE_SCOPE = 32;
+    private static final double RANGE = 10, RANGE_WIDE = 7, RANGE_LONG = 24, RANGE_SCOPE = 32, AIMED = 1.3;
     private static final int ROUNDS = 16, SLOWER = 3, FEWEST = 30, CAREFUL = 60, WIDE = 45, PASSES = 40, CROWD = 3;
     private boolean noAmmo;
     /** With Spud Saver every other shot is free, and this one is. */
@@ -326,7 +326,7 @@ public class GuardJob extends WorkJob {
     private boolean isGunner() { return CoglingsConfig.POTATO.get() && AllItems.POTATO_CANNON.isIn(c.tool()); }
     /** It stays at its post and picks them off from there. */
     private boolean isSharp() { return c.is(Specialty.LONG_BARREL) && isGunner(); }
-    private double range() { return c.is(Specialty.LONG_BARREL) ? c.knows(Talent.LONG_SCOPE) ? RANGE_SCOPE : RANGE_LONG : c.is(Specialty.WIDE_BARREL) ? RANGE_WIDE : RANGE; }
+    private double range() { return (c.is(Specialty.LONG_BARREL) ? c.knows(Talent.LONG_SCOPE) ? RANGE_SCOPE : RANGE_LONG : c.is(Specialty.WIDE_BARREL) ? RANGE_WIDE : RANGE) * (c.has(Upgrade.LENS) ? AIMED : 1); }
     private boolean inSights(LivingEntity e) { return isSharp() && c.distanceToSqr(e) < range() * range() && c.hasLineOfSight(e); }
 
     /** Whatever Create's cannon takes, which data packs can add to. */
@@ -394,8 +394,8 @@ public class GuardJob extends WorkJob {
         int most = c.knows(Talent.FULL_LOAD) ? 6 : 4;
         Vec3 ahead = first.getBoundingBox().getCenter().subtract(from).normalize();
         List<LivingEntity> all = new java.util.ArrayList<>(List.of(first));
-        c.level().getEntities(EntityTypeTest.forClass(Mob.class), c.getBoundingBox().inflate(RANGE_WIDE, 3, RANGE_WIDE), m -> m != first && isFoe(m)).stream()
-            .filter(m -> m.getBoundingBox().getCenter().subtract(from) instanceof Vec3 v && v.length() < RANGE_WIDE && v.normalize().dot(ahead) > 0.5 && c.hasLineOfSight(m) && isClear(from, m))
+        c.level().getEntities(EntityTypeTest.forClass(Mob.class), c.getBoundingBox().inflate(range(), 3, range()), m -> m != first && isFoe(m)).stream()
+            .filter(m -> m.getBoundingBox().getCenter().subtract(from) instanceof Vec3 v && v.length() < range() && v.normalize().dot(ahead) > 0.5 && c.hasLineOfSight(m) && isClear(from, m))
             .sorted(java.util.Comparator.comparingDouble(c::distanceToSqr)).limit(most - 1).forEach(all::add);
         return all;
     }

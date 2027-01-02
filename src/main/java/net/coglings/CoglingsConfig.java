@@ -27,8 +27,8 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.BooleanValue REEF, BRUSH, SPONGES, BREATH, INK;
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
         WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE, MAGNET_RANGE, ARM_RANGE, ARM_COST;
-    public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, FLYWHEEL_SPEED, HASTY_SPEED, HASTY_SLOW, FASTEST_WALK, SWIM_SPEED, FISH_CHANCE;
-    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, TEA, GIVE_HANDBOOK, EQUIPMENT_SLOT;
+    public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, LENS_SIGHT, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, FLYWHEEL_SPEED, HASTY_SPEED, HASTY_SLOW, FASTEST_WALK, SWIM_SPEED, FISH_CHANCE;
+    public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, TEA, FIRST_DAY, WORK_PALS, PRESENTS, GIVE_HANDBOOK, EQUIPMENT_SLOT;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
     public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER, BUILD_DAY, UMBRELLAS, CREW_GEAR;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
@@ -83,6 +83,7 @@ public final class CoglingsConfig {
         LOAD_FRAME = b.comment("Cargo Frame: items carried per trip.").defineInRange("carryLimitWithCargoFrame", 64, 1, 256);
         CRANK_FASTEST = b.comment("Crank Speedometer: the highest speed in RPM at a Hand Crank, in steps of 8. This is also as far as the slider on a Punch Card goes.").defineInRange("fastestCrankWithSpeedometer", 64, 8, 256);
         LENS_RANGE = b.comment("Farsight Lens: how many times as far a Cogling goes for work and for a Winding Dock, up to 96 blocks.").defineInRange("lensRange", 2.0, 1.0, 12.0);
+        LENS_SIGHT = b.comment("Farsight Lens: how many times as far from its marks a guard notices monsters.").defineInRange("lensSight", 1.5, 1.0, 3.0);
         GEARS_SPEED = b.comment("Quickstep Gears: how many times as fast it walks.").defineInRange("gearsSpeed", 1.5, 1.0, 4.0);
         GEARS_COST = b.comment("Quickstep Gears: how many times as much tension walking costs.").defineInRange("gearsWalkCost", 1.25, 0.0, 100.0);
         PLATING_HEALTH = b.comment("Brass Plating: extra health. 12 = six hearts.").defineInRange("platingHealth", 12.0, 0.0, 1024.0);
@@ -206,6 +207,9 @@ public final class CoglingsConfig {
         CATCH = b.comment("Two Coglings with nothing to do that stand near each other throw a cog back and forth now and then. Only a picture: no cogwheel is used.").define("gamesOfCatch", true);
         FIRESIDE = b.comment("At night a Cogling with no job sits down at a lit campfire within 6 blocks, and gets up again in the morning or when it is given work.").define("campfires", true);
         TEA = b.comment("Coglings whose shift at a Job Board has just ended have a tea break together: they clink tiny oil cans. Only a picture.").define("teaBreaks", true);
+        FIRST_DAY = b.comment("A Cogling that is put down for the very first time wears an L plate for a day in the game and salutes everybody it meets.").define("firstDay", true);
+        WORK_PALS = b.comment("Two Coglings that have worked side by side for forty minutes become pals: now and then they give each other a high five after a delivery, and they sit together off shift.").define("workPals", true);
+        PRESENTS = b.comment("Every two to four days in the game a Cogling with time to spare hands its owner a flower, a shiny pebble or a postcard from its route.").define("littlePresents", true);
         GIVE_HANDBOOK = b.comment("Players get a Cogling Handbook together with their first Cogling.").define("giveHandbook", true);
         b.pop();
         SPEC = b.build();
@@ -246,6 +250,8 @@ public final class CoglingsConfig {
     /** Blocks. */
     public static int workRange(boolean lens) { return reach(get(WORK_RANGE), lens); }
     public static int dockRange(boolean lens) { return reach(get(DOCK_RANGE), lens); }
+    /** How many times as far a guard looks. */
+    public static double sight(boolean lens) { return lens ? get(LENS_SIGHT) : 1; }
     private static int reach(int blocks, boolean lens) { return lens ? Math.max(blocks, (int) Math.min(96, blocks * get(LENS_RANGE))) : blocks; }
 
     /** As far as the slider goes. */

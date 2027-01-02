@@ -17,8 +17,14 @@
 - Specialties for the Farm trades: Seed Drill, Compost Drum, Wicker Basket, Feeding Bottle, Hand Bell, Lasso, Fishing Net, Salvage Hook and Log Tongs
 - Specialties for building and digging: Folding Crane, Earth Scoop, Treasure Compass, Jackhammer, Wrecking Ball, Pry Bar and Mason's Chisel
 - Specialties for deliverers: Catcher's Mitt, Sorting Satchel, Hose Reel, Parcel Twine, Mail Glider, Tool Roll, Trail Compass, Camp Stove and Guide's Flag
+- Specialties for machines and workshops: Pantograph, Signal Book, Load Gauge, Racing Crank, Flywheel Hub, Fire Tongs, Thermometer, Tally Board and Blueprint Roll
 - Specialties for boats, cars, ships and trains: Ticket Punch (waits for passengers and comes when you wait at a stop), Loading List, Plow, Storm Boots, Railway Watch and Starting Handle
 - New upgrades: the Magnet Coil draws in what lies around, the Throwing Arm throws what it delivers, the Flywheel Drive gets faster on long ways, and the Hasty Spring is quick while well wound. Put in another spring or other gears, and the old ones come back to you
+- Duty Roster: a Cogling drops its spare-time job as soon as it is called, by an order, a guest, a letter, a fire, a monster, a whistle or somebody who is hurt. Until now that could take half a minute. Kitchens and workshops stay on the Order Pad meanwhile
+- Farsight Lens: guards notice monsters from half as far again, and a Spudslinger shoots a third farther. Setting: `lensSight`
+- Signal Whistle: works in a traveling party, and only one whistles for the same monster
+- Deployers fit upgrades to Coglings that come past on a belt or lie on a Depot, and one with a Punch Card gives them their job
+- Builders place the blocks they already carry first, which saves many trips to the chest
 - Upgrades, music and talents together make a Cogling walk 2.1 times as fast at most. In a party, music no longer adds to the pace. Setting: `fastestWalk`
 - A Forester cuts all of a thick trunk before it carries wood home
 - Talents build on each other: one shoots what another has glued, stunned or lit up, and a line in the talent screen says what goes well together
@@ -35,7 +41,11 @@
 - Crew that gets pushed onto another ship goes back to its own
 - Workplaces: give a Job Board a name, and My crew lists your Coglings workplace by workplace, with how many are at work and what is missing
 - Shifts: each card on a Job Board is for day and night, day or night. Off shift they sit down on seats near the board and come back by themselves
+- Lending a hand: when nobody is free for a card on a Job Board, a Cogling with a Duty Roster takes it as its spare-time job
 - Tea break: after their shift two and two clink tiny oil cans. Setting: `teaBreaks`
+- First day: a new Cogling wears an "L" plate for a day and salutes everyone it meets. Setting: `firstDay`
+- Work pals: two that have worked side by side for long become pals. They high five after a delivery and sit together after their shift. Setting: `workPals`
+- Little presents: once in a few days a Cogling with nothing to do hands you a flower, a Shiny Pebble or a Postcard from its route. Setting: `littlePresents`
 - Gardener, a new trade: sweeps snow off paths, mends trampled fields, replants flower beds and feeds a Composter
 - Polisher, a new trade: scrapes copper clean, or down to the age you like, and waxes it
 - Wrecker, a new trade: takes down what a Schematic shows and sorts the blocks into chests

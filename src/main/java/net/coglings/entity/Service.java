@@ -66,6 +66,7 @@ public final class Service {
         int i = j.ordinal(), before = grade(j, done[i]);
         done[i] += n;
         c.mastery().learn(j);
+        c.friends().delivered(j);
         c.award("first_job");
         c.award("job/" + j.getSerializedName()); // not shown to anyone; for quests, its own and those of packs
         if (c.trade() == net.coglings.card.Trade.STOKER) c.award("job/stoker");

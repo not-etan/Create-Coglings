@@ -33,7 +33,7 @@ public final class Made {
     public record Solid(Region region, float[] at, boolean collar, float grown) {
         /** Where its upper side is drawn: some are drawn a little larger than they are. */
         float top() { return at[1] - grown; }
-        boolean covers(float x, float y) { return at[0] < x && at[3] > x && at[1] < y && at[4] > y; }
+        public boolean covers(float x, float y) { return at[0] < x && at[3] > x && at[1] < y && at[4] > y; }
     }
 
     public final Look look;

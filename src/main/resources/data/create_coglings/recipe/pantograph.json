@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["S P", "AC ", "S P"], "key": {"S": {"item": "minecraft:stick"}, "P": {"tag": "c:plates/iron"}, "A": {"item": "create:andesite_alloy"}, "C": {"item": "create:cogwheel"}}, "result": {"id": "create_coglings:pantograph", "count": 1}}

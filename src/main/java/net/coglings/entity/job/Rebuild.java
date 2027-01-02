@@ -215,6 +215,7 @@ final class Rebuild {
         missing.values().removeIf(t -> t < now);
         Map<Item, Boolean> there = new HashMap<>();
         Item lacks = null;
+        Map<Item, Integer> wishes = new HashMap<>();
         double least = Double.MAX_VALUE;
         shared = false;
         for (Lost l : all) {
@@ -223,7 +224,7 @@ final class Rebuild {
                 shared = true;
                 continue;
             }
-            double cost = 100 * p.getY() + Math.sqrt(p.distToCenterSqr(c.travel().seenFrom(p))) + (SchematicPrinter.shouldDeferBlock(l.state()) ? 100_000 : 0);
+            double cost = 100 * p.getY() - (isCarried(l) ? AT_HAND : 0) + Math.sqrt(p.distToCenterSqr(c.travel().seenFrom(p))) + (SchematicPrinter.shouldDeferBlock(l.state()) ? 100_000 : 0);
             if (cost >= least || !job.usable(p) || !fits(level, l, false)) continue;
             Item no = lacking(l, there);
             Lost simple = no == null ? null : l.simpler();
@@ -233,17 +234,28 @@ final class Rebuild {
             }
             if (no != null) {
                 lacks = no;
+                wishes.merge(no, 1, Integer::sum);
                 missing.putIfAbsent(no, now + WITHOUT); // large storages take a while to look through
                 continue;
             }
             least = cost;
             next = l;
         }
+        wishes.forEach((i, n) -> Wishes.tell(c, i, n));
         if (next != null && !Claims.claim(level, next.pos(), c.getUUID())) next = null;
         c.setAt(next != null ? Component.translatable("create_coglings.goggles.rebuild", next.state().getBlock().getName(), left)
             : lacks != null ? Component.translatable("create_coglings.goggles.rebuild_needs", new ItemStack(lacks).getHoverName(), left)
             : tooHigh > now ? Component.translatable("create_coglings.goggles.needs_scaffolding", left)
             : shared ? Component.empty() : Component.translatable("create_coglings.goggles.rebuild_waits", left));
+    }
+
+    /** What it has in its arms goes first, one layer further up at most: that saves many a way to the chest. */
+    private static final int AT_HAND = 150;
+
+    private boolean isCarried(Lost l) {
+        if (!c.isCarrying() || l.cost().isEmpty()) return false;
+        for (ItemStack need : l.cost()) if (supply.held(is(need)) < need.getCount()) return false;
+        return true;
     }
 
     /** The first thing on the list that is neither in its arms nor in one of the inventories. */

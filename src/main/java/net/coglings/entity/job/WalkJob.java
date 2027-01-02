@@ -140,7 +140,7 @@ final class WalkJob extends RouteJob {
         return p;
     }
 
-    private double walkCost() { return CoglingsConfig.WALK_COST.get() * (c.has(Upgrade.GEARS) ? CoglingsConfig.GEARS_COST.get() : 1); }
+    private double walkCost() { return CoglingsConfig.WALK_COST.get() * c.stride().cost(); }
 
     // ------------------------------------------------------------------------------------------------ at a stop
 

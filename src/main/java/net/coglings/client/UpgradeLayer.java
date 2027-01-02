@@ -31,10 +31,13 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
     }
 
     /** One set of parts, made to measure. The first of each pair is for the right side. Glass, plates and soles are on the sheet called gear. */
-    record Fitted(ModelPart lens, ModelPart glass, ModelPart strap, ModelPart dial, ModelPart needle, ModelPart[] gears, ModelPart[] pads, @Nullable ModelPart skirts, ModelPart[] soles, ModelPart[] cleats, ModelPart[] seals, List<Fit.Gear> on, List<Fit.Tyre> tyres, @Nullable Track track) {}
+    record Fitted(ModelPart lens, ModelPart glass, ModelPart strap, ModelPart dial, ModelPart needle, ModelPart[] gears, ModelPart[] wheels, ModelPart[] pads, @Nullable ModelPart skirts, ModelPart[] soles, ModelPart[] cleats, ModelPart[] seals, List<Fit.Gear> on, List<Fit.Tyre> tyres, @Nullable Track track) {}
 
     /** Bars that go round with a belt, and the tread that is pulled over it: rubber, lugs and what holds them. */
     record Track(Fit.Track way, ModelPart bar, ModelPart rubber, ModelPart clamp) {}
+
+    /** How far down the arm something is worn like a watch. */
+    static float wrist(Look look) { return look.isLow() || look == Look.DIVER ? 1.55F : switch (look) { case UNICOG -> 3.1F; case KETTLE -> 1.8F; default -> 2.5F; }; }
 
     static Fitted fit(CoglingModel m) {
         Look look = m.look();
@@ -47,7 +50,7 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
 
         // the speedometer: worn like a watch, above the right wrist
         boolean pincers = look.isLow() || look == Look.DIVER;
-        float wrist = pincers ? 1.55F : switch (look) { case UNICOG -> 3.1F; case KETTLE -> 1.8F; default -> 2.5F; }, thick = look == Look.KETTLE ? 1.65F : 1.15F, wide = pincers ? 1.2F : 1.4F;
+        float wrist = wrist(look), thick = look == Look.KETTLE ? 1.65F : 1.15F, wide = pincers ? 1.2F : 1.4F;
         ModelPart strap = Fit.part(Fit.box(48, 24, 1, 3, 3, -1.15F, wrist - 0.5F, -thick, 1.15F, wrist + 0.5F, thick));
         float out = 0; // how much thicker its arm is there
         if (m.made != null) {
@@ -92,19 +95,22 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
         boolean rolls = m.feet().isEmpty();
         List<Fit.Gear> on = Fit.gears(m);
         List<Fit.Tyre> tyres = Fit.tyres(m);
-        ModelPart[] gears = new ModelPart[rolls ? on.size() : m.feet().size()];
+        ModelPart[] gears = new ModelPart[rolls ? on.size() : m.feet().size()], wheels = new ModelPart[gears.length];
         for (int i = 0; i < gears.length; i++) {
             float d = rolls ? on.get(i).side() : i % 2 == 0 ? -1 : 1, at = rolls ? on.get(i).at() : look == Look.SCUTTLER ? 3.6F : 1.5F;
             gears[i] = cog(d * at, d * (at + (rolls ? 0.3F : 0.55F)), rolls ? on.get(i).r() : 1.35F);
+            wheels[i] = flywheel(d * at, d * (at + (rolls ? 0.3F : 0.55F)), rolls ? on.get(i).r() : 1.5F);
             if (!rolls && m.made != null) { // just above the boot
                 float[] f = m.bounds(m.feet().get(i));
                 float y = f[4] - 1.9F;
                 f = m.slice(m.feet().get(i), y - 0.5F, y + 0.5F);
                 gears[i] = cog(d < 0 ? f[0] : f[3], d < 0 ? f[0] - 0.55F : f[3] + 0.55F, 1.35F);
                 gears[i].setPos(0, y, (f[2] + f[5]) / 2);
+                wheels[i] = flywheel(d < 0 ? f[0] : f[3], d < 0 ? f[0] - 0.55F : f[3] + 0.55F, 1.5F);
+                wheels[i].setPos(0, y, (f[2] + f[5]) / 2);
                 continue;
             }
-            gears[i].setPos(0, rolls ? 0 : look == Look.SCUTTLER ? -1 : 3.1F, rolls || look == Look.SCUTTLER ? 0 : -0.3F);
+            for (ModelPart p : new ModelPart[] {gears[i], wheels[i]}) p.setPos(0, rolls ? 0 : look == Look.SCUTTLER ? -1 : 3.1F, rolls || look == Look.SCUTTLER ? 0 : -0.3F);
         }
 
         // soles that stick, with two claws at the toes; tyres for wheels
@@ -136,7 +142,7 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
                 Fit.part(Fit.box(12, 40, 4, 1, 3, -w - 0.15F, -0.3F, -z, w + 0.15F, 0.17F, z), Fit.box(0, 40, 4, 1, 2, -w - 0.25F, -0.2F, -0.45F, w + 0.25F, 0.34F, 0.45F)),
                 Fit.part(Fit.box(COPPER, 0, 1, 2, 1, -w - 0.32F, -0.45F, -0.4F, -w + 0.1F, 0.05F, 0.4F), Fit.box(COPPER, 0, 1, 2, 1, w - 0.1F, -0.45F, -0.4F, w + 0.32F, 0.05F, 0.4F)));
         }
-        return new Fitted(lens, glass, strap, dial, needle, gears, pads, skirts, soles, cleats, seals, on, tyres, track);
+        return new Fitted(lens, glass, strap, dial, needle, gears, wheels, pads, skirts, soles, cleats, seals, on, tyres, track);
     }
 
     /** Boxes at the top of a wheel, turned round its axle by so many degrees. */
@@ -145,6 +151,15 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
         p.xRot = degrees * (float) Math.PI / 180;
         p.setInitialPose(p.storePose());
         return p;
+    }
+
+    /** A heavy rim on four spokes, without teeth. */
+    private static ModelPart flywheel(float from, float to, float r) {
+        float a = Math.min(from, to), b = Math.max(from, to), in = r * 0.66F, t = r * 0.14F, hub = to > from ? 0.12F : -0.12F, o = r * 0.34F, mid = (a + b) / 2;
+        Map<String, ModelPart> rim = new java.util.HashMap<>();
+        for (int k = 0; k < 8; k++) rim.put("r" + k, around(k * 45, Fit.box(BRASS, 0, 1, 1, 3, a + 0.01F * (k % 2), -r, -r * 0.42F, b - 0.01F * (k % 2), -in, r * 0.42F)));
+        return new ModelPart(List.of(Fit.box(COPPER, 0, 1, 3, 1, Math.min(mid, a + 0.1F), -in - 0.05F, -t, Math.max(mid, b - 0.1F), in + 0.05F, t), Fit.box(COPPER, 0, 1, 1, 3, Math.min(mid, a + 0.11F), -t, -in - 0.05F, Math.max(mid, b - 0.11F), t, in + 0.05F),
+            Fit.box(20, 22, 1, 1, 1, Math.min(a, a + hub), -o, -o, Math.max(b, b + hub), o, o)), rim);
     }
 
     /** Eight teeth: two crossed bars, and the same again turned by an eighth. It lies flat against the side it is on. */
@@ -165,11 +180,12 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
         int over = LivingEntityRenderer.getOverlayCoords(c, 0);
         belts(ms, () -> buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), () -> buf.getBuffer(RenderType.entityCutoutNoCull(CrateLayer.SHEET)), light, over, m, f, c.has(Upgrade.SOLES), swing);
         for (Upgrade u : Upgrade.list(c.upgrades())) {
-            if (m.covered && u != Upgrade.SOLES && u != Upgrade.GEARS) continue; // only its feet show
+            if (m.covered && u != Upgrade.SOLES && u != Upgrade.GEARS && u != Upgrade.FLYWHEEL) continue; // only its feet show
             if (u == Upgrade.SPEEDOMETER) {
                 float crank = Mth.lerp(pt, c.crankPoseO, c.crankPose);
                 f.needle.xRot = -1.9F + 3.8F * crank * m.pace(c) + crank * 0.05F * Mth.sin(age * 1.3F);
             } else if (u == Upgrade.GEARS && !m.feet().isEmpty()) for (int i = 0; i < f.gears.length; i++) f.gears[i].xRot = swing * 1.5F + i * 0.39F; // those on a wheel turn with it
+            else if (u == Upgrade.FLYWHEEL && !m.feet().isEmpty()) for (ModelPart w : f.wheels) w.xRot = swing * 1.5F;
             draw(ms, () -> buf.getBuffer(RenderType.entityCutoutNoCull(SHEET)), () -> buf.getBuffer(RenderType.entityCutoutNoCull(CrateLayer.SHEET)), light, over, m, f, u.base() != null ? u.base() : u); // what it is made of shows too
         }
     }
@@ -198,7 +214,7 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
         switch (u) {
             case LENS -> { draw(ms, metal.get(), light, over, m::toHead, f.lens); draw(ms, gear.get(), light, over, m::toHead, f.glass); }
             case SPEEDOMETER -> draw(ms, metal.get(), light, over, p -> m.toArm(p, true), f.strap, f.dial, f.needle);
-            case GEARS -> { for (int i = 0; i < f.gears.length; i++) { int foot = i; draw(ms, metal.get(), light, over, p -> m.toFoot(p, m.feet().isEmpty() ? f.on.get(foot).wheel() : foot), f.gears[i]); } }
+            case GEARS, FLYWHEEL -> { ModelPart[] on = u == Upgrade.GEARS ? f.gears : f.wheels; for (int i = 0; i < on.length; i++) { int foot = i; draw(ms, metal.get(), light, over, p -> m.toFoot(p, m.feet().isEmpty() ? f.on.get(foot).wheel() : foot), on[i]); } }
             case SEALS -> { for (int i = 0; i < 2; i++) { int side = i; draw(ms, gear.get(), light, over, p -> m.toArm(p, side == 0), f.seals[i]); } }
             case PLATING -> {
                 for (int i = 0; i < 2; i++) { int side = i; draw(ms, gear.get(), light, over, p -> m.toArm(p, side == 0), f.pads[i]); }

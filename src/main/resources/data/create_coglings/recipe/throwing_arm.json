@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["  H", " CB", "BP "], "key": {"H": {"item": "create:brass_hand"}, "C": {"item": "create:cogwheel"}, "B": {"tag": "c:plates/brass"}, "P": {"tag": "c:plates/copper"}}, "result": {"id": "create_coglings:throwing_arm", "count": 1}}

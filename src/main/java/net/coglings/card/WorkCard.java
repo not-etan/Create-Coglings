@@ -149,7 +149,7 @@ public final class WorkCard {
     public boolean takesFilter() { return job.usesFilter && trade != Trade.WRANGLER; }
 
     /** What its first two keys change. A quartermaster's place is its anvil, and its crew is wherever it is. */
-    public Job.Setting setting() { return trade == Trade.QUARTERMASTER ? Job.Setting.NONE : job.setting; }
+    public Job.Setting setting() { return trade == Trade.QUARTERMASTER || trade == Trade.YARDMASTER ? Job.Setting.NONE : job.setting; }
 
     /** Half the width of a paver's road, counted from the middle and with it. It is kept where other jobs keep the size of their area. */
     private static final int USUAL_ROAD = 2, WIDEST_ROAD = 3;

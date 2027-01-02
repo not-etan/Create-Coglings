@@ -66,6 +66,22 @@ final class SableShips implements Ships.Bridge {
         return s == null ? 0 : Math.max(s.boundingBox().maxX() - s.boundingBox().minX(), s.boundingBox().maxZ() - s.boundingBox().minZ());
     }
 
+    @Override public double beam(Level level, UUID ship) {
+        if (!(find(level, ship) instanceof dev.ryanhcode.sable.sublevel.SubLevel s)) return length(level, ship);
+        var b = s.getPlot().getBoundingBox();
+        return Math.min(b.maxX() - b.minX(), b.maxZ() - b.minZ()) + 1;
+    }
+
+    @Override public net.minecraft.world.phys.AABB bounds(Level level, UUID ship) {
+        SubLevelAccess s = find(level, ship);
+        return s == null ? null : new net.minecraft.world.phys.AABB(s.boundingBox().minX(), s.boundingBox().minY(), s.boundingBox().minZ(), s.boundingBox().maxX(), s.boundingBox().maxY(), s.boundingBox().maxZ());
+    }
+
+    @Override public boolean isShipIn(Level level, net.minecraft.world.phys.AABB box, UUID but) {
+        for (SubLevelAccess s : SABLE.getAllIntersecting(level, new dev.ryanhcode.sable.companion.math.BoundingBox3d(box))) if (!s.getUniqueId().equals(but)) return true;
+        return false;
+    }
+
     @Override public Vec3 toLocal(Level level, BlockPos frame, Vec3 world) {
         SubLevelAccess s = SABLE.getContaining(level, frame);
         return s == null ? world : s.logicalPose().transformPositionInverse(world);

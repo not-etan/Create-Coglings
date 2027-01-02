@@ -21,6 +21,7 @@ import net.coglings.machine.Setting;
 import net.coglings.route.Fleet;
 import net.coglings.route.Helm;
 import net.coglings.route.Order;
+import net.coglings.route.Yards;
 import net.coglings.ships.Ships;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -75,6 +76,7 @@ final class PilotJob extends RouteJob {
     public void save(CompoundTag t) {
         if (helm == null || !placed) return;
         helm.save(t);
+        saveBerth(t);
         t.putBoolean("Under", under);
         t.putBoolean("Ready", ready);
         t.putBoolean("Told", told);
@@ -90,6 +92,7 @@ final class PilotJob extends RouteJob {
     public void load(CompoundTag t) {
         if (helm == null || !t.contains("S")) return;
         helm.load(t);
+        loadBerth(t);
         placed = true;
         under = t.getBoolean("Under");
         ready = t.getBoolean("Ready");
@@ -110,8 +113,9 @@ final class PilotJob extends RouteJob {
         if (c.tickCount % 20 != 0 || helm == null || !placed || !isAboard() || !Claims.isFree(level(), helmAt, c.getUUID())) return;
         if (isAtRest() && (c.isCalledOff() || !CoglingsConfig.allows(Job.ROUTE))) return; // off duty, and so is the ship: it is let go after a while
         UUID ship = work.get(0).ship().get(), owner = c.getOwnerUUID();
+        if (charge && !under) stays(ship, true, Yards.isHandled(level(), ship, Ships.centre(level(), helmAt)));
         boolean docks = c.status() == CoglingStatus.DOCKED || c.status() == CoglingStatus.WALKING;
-        int nap = docks ? 0 : under ? Math.max(aground, halted > STILL ? 6000 : 0) : nap(hold);
+        int nap = docks ? 0 : under ? Math.max(aground, halted > STILL && !queues ? 6000 : 0) : nap(hold);
         if (nap > 0) Fleet.rests(level(), ship, owner, card.runsAway(), nap);
         else Fleet.sails(level(), ship, owner, card.runsAway(), under, under ? track.at(helm.s + Math.clamp(8 * helm.speed, 48, 128) * helm.dir) : null);
         if (charge) log(ship);
@@ -230,7 +234,16 @@ final class PilotJob extends RouteJob {
             BlockPos p = BlockPos.containing(at);
             tell(Component.translatable("create_coglings.route.ran_down", c.getDisplayName(), p.getX(), p.getY(), p.getZ()));
         }
-        boolean call = c.isCalledOff() || c.isPaused() || low || !CoglingsConfig.allows(Job.ROUTE);
+        double length = Ships.length(level(), ship);
+        if (c.tickCount % 10 == 0 && (aground == 0 || queues && halting)) { // also when it got stuck while it waited
+            Yards.sails(level(), ship, leg - helm.left > length + 8 && !Yards.isMeeting(level(), ship, at));
+            if (helm.goal() >= 0) {
+                line = length / 2 + MOST + 4 + (length + 12) * Yards.ahead(level(), c.getOwnerUUID(), ship, track.at(helm.goal()));
+                hail(ship, true, helm.goal(), helm.left, line + 46 + 8 * helm.speed);
+            }
+        }
+        boolean queue = queues && helm.left < line + 6 * helm.speed, call = queue || c.isCalledOff() || c.isPaused() || low || !CoglingsConfig.allows(Job.ROUTE);
+        if (queue) c.setAt(Component.translatable("create_coglings.goggles.for_berth"));
         if (call != halting) {
             halting = call;
             stopped = halted = 0;
@@ -297,6 +310,48 @@ final class PilotJob extends RouteJob {
 
     private boolean isKey(Order.Way w) { return Dials.of(level(), w.at().pos(), w.to()) instanceof Dial d && d.released(w.to()) != null; }
     private static boolean hasHands(CoglingStatus s) { return s == CoglingStatus.WALKING || s == CoglingStatus.STEERING || s == CoglingStatus.YIELDING; }
+
+    /** The longest swing over to another berth, and how long the way from the last stop to the next one is. */
+    private static final double MOST = 64;
+    private double leg = 1e6;
+    /** How far from the next stop it waits when it has to, behind those that came before it. */
+    private double line = 1e6, waits;
+
+    /** To the right, by a ship's width, if there is room. */
+    @Override
+    protected boolean pullOver(double stop) {
+        double place = track.wrap(stop - helm.dir * line);
+        if (aside && Math.abs(place - waits) < 2) return true;
+        UUID ship = work.get(0).ship().get();
+        net.minecraft.world.phys.AABB room = Ships.bounds(level(), ship);
+        Vec3 at = Ships.place(level(), ship);
+        double way = helm.left - line, flat = flat() + 8 + (aside ? Math.max(0, way) : 0), swing = Math.min(aside ? line - flat : way - flat(), MOST);
+        if (room == null || at == null || swing < 16) return aside;
+        Vec3 to = track.at(track.wrap(place + helm.dir * 2)).subtract(track.at(track.wrap(place - helm.dir * 2))).multiply(1, 0, 1).normalize();
+        Vec3 by = new Vec3(-to.z, 0, to.x).scale(Ships.beam(level(), ship) + 4);
+        if (by.lengthSqr() < 1 || !level().noBlockCollision(null, room.move(usualAt(place).add(by).subtract(at)).deflate(1))) return false;
+        swerve(place, by, flat, swing);
+        waits = place;
+        return true;
+    }
+
+    @Override protected double flat() { return Ships.length(level(), work.get(0).ship().get()) / 2 + 2; }
+    @Override protected double swing(Vec3 by) { return Math.clamp(Math.max(2 * flat(), 2 * by.length()), 16, MOST); }
+
+    /** With the room that the ship takes now, at some places on the way there. */
+    @Override
+    protected boolean isBlocked(net.coglings.route.Track way, double stop, boolean asUsual) {
+        UUID ship = work.get(0).ship().get();
+        net.minecraft.world.phys.AABB room = Ships.bounds(level(), ship);
+        Vec3 at = Ships.place(level(), ship);
+        if (room == null || at == null) return true;
+        if (Ships.isShipIn(level(), room.move(way.at(stop).subtract(at)).deflate(1), ship)) return true;
+        if (asUsual) return false;
+        double far = flat() + MOST;
+        if (isCramped(way, stop, 2 * far)) return true;
+        for (double d = -far; d <= far; d += Math.max(4, flat())) if ((track.isRound() || stop + d >= 0 && stop + d <= track.length()) && !level().noBlockCollision(null, room.move(way.at(stop + d).subtract(at)).deflate(1))) return true;
+        return !level().noBlockCollision(null, room.move(way.at(stop).subtract(at)).deflate(1));
+    }
 
     private int slowing, blind, aground;
     /** Stuck for want of fuel: it goes on as soon as there is some. */
@@ -407,6 +462,7 @@ final class PilotJob extends RouteJob {
             if (!under) return CoglingStatus.NOTHING;
             go();
             helm.depart(track);
+            leg = next;
             was = null;
             return CoglingStatus.STEERING;
         }

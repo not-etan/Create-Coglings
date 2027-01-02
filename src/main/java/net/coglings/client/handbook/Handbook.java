@@ -151,6 +151,7 @@ public final class Handbook {
             case MINER -> new ItemLike[] {card, Items.IRON_PICKAXE};
             case RELIC_HUNTER -> new ItemLike[] {card, Items.BRUSH};
             case PAVER -> new ItemLike[] {card, Items.STONE_BRICKS};
+            case YARDMASTER -> new ItemLike[] {card, Items.OAK_CHEST_BOAT};
             case QUARTERMASTER -> new ItemLike[] {card, Items.ANVIL};
             case REEFKEEPER -> new ItemLike[] {card, seals, Items.IRON_PICKAXE};
             case ROWER -> new ItemLike[] {card, Items.OAK_CHEST_BOAT};
@@ -177,7 +178,7 @@ public final class Handbook {
         trades(Chapter.UPKEEP, Trade.MECHANIC, Trade.SWEEPER, Trade.LAMPLIGHTER, Trade.FIREFIGHTER, Trade.MOPPER, Trade.QUARTERMASTER);
         trades(Chapter.GUARD, Trade.GUARD, Trade.SPUDSLINGER, Trade.MEDIC, Trade.TIDE_WATCHER);
         trades(Chapter.BUILD, Trade.BUILDER, Trade.PAVER, Trade.MINER, Trade.RELIC_HUNTER);
-        trades(Chapter.TRANSPORT, Trade.ROWER, Trade.CONDUCTOR);
+        trades(Chapter.TRANSPORT, Trade.ROWER, Trade.CONDUCTOR, Trade.YARDMASTER);
         with("automobility", Chapter.TRANSPORT, Trade.DRIVER);
         with("sable", Chapter.TRANSPORT, Trade.CAPTAIN, Trade.ENGINEER, Trade.DECKHAND);
         trades(Chapter.SERVE, Trade.STEWARD, Trade.COOK, Trade.MERCHANT, Trade.STOCK_KEEPER);

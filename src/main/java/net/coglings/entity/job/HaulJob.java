@@ -238,6 +238,10 @@ public class HaulJob extends WorkJob {
 
     /** Looks through a few slots per tick, so huge storages cost no more than small ones. True once a source was chosen. */
     private boolean search() {
+        if (mixed && sincePoint == 0 && slot == 0) { // a ship at a berth of a yard comes first
+            for (WorkPoint p : deposits) if (net.coglings.route.Yards.isDocked(p.ship().orElse(null))) startWith(p);
+            for (int i = 0; i < sources.size(); i++) if (net.coglings.route.Yards.isDocked(sources.get(i).ship().orElse(null))) point = i;
+        }
         for (int budget = SLOTS_PER_TICK; budget > 0; budget--) {
             if (sincePoint >= sources.size()) { // every source looked at: nothing to do for a second
                 sincePoint = 0;

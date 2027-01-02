@@ -38,6 +38,7 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.DoubleValue BLOW, KEPT, PARTY_PACE, PARTY_WIND_MORE;
     public static final ModConfigSpec.IntValue BANDAGE_WAIT, BANDAGE_COST;
     public static final ModConfigSpec.DoubleValue BANDAGE;
+    public static final ModConfigSpec.IntValue YARD_HOLD;
     public static final ModConfigSpec.IntValue MEND_COST, MEND_TIME, MEND_RANGE, LAMP_EVERY, LONGEST_BRIDGE;
     private static final Map<Job, ModConfigSpec.BooleanValue> JOBS = new EnumMap<>(Job.class);
 
@@ -136,6 +137,7 @@ public final class CoglingsConfig {
         BANDAGE = b.comment("Hearts that a Medic's bandage heals, one every five seconds. It is made of nothing but winding. 0 = no bandages, only what its marked inventories hold.").defineInRange("bandageHearts", 3.0, 0.0, 100.0);
         BANDAGE_WAIT = b.comment("Seconds after a bandage has done its work before the same patient can get another one, from whichever Medic.").defineInRange("bandageWait", 15, 0, 3600);
         BANDAGE_COST = b.comment("Tension used by each bandage.").defineInRange("bandageCost", 100, 0, 100_000);
+        YARD_HOLD = b.comment("Seconds after which a Yardmaster lets a vehicle go even though it is still being loaded or unloaded.").defineInRange("yardHold", 300, 10, 36_000);
         MEND_COST = b.comment("Tension a Quartermaster uses for each material that it mends with. One material mends a quarter of a tool or a piece of armor, as at an anvil.").defineInRange("mendCost", 500, 0, 100_000);
         MEND_TIME = b.comment("Seconds a Quartermaster hammers for each material.").defineInRange("mendTime", 3, 1, 60);
         MEND_RANGE = b.comment("How many blocks around its anvil a Quartermaster looks after the tools of its crew, and how far it goes to bring a player something back.").defineInRange("mendRange", 32, 4, 96);

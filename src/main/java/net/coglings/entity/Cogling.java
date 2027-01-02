@@ -177,6 +177,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private final Service service = new Service(this);
     private final Mastery mastery = new Mastery(this);
     private final CrewTalents crewTalents = new CrewTalents(this);
+    private final Stocktaker stocktaker = new Stocktaker(this);
     private final Pace pace = new Pace(this);
     private final Stride stride = new Stride(this);
     private final Leap leap = new Leap(this);
@@ -410,6 +411,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if ((tickCount + getId()) % 10 == 0 && status() == CoglingStatus.WALKING && tipShy <= tickCount && CoglingsConfig.HAT_TIPS.get()) tipHat();
         jukebox.tick();
         whistle.tick();
+        stocktaker.tick();
         chatter.tick();
         if (isPassenger() && net.coglings.route.Cars.isCar(getVehicle()) && getVehicle().getFirstPassenger() == this && (job == null || !job.steers()) && getNavigation().isDone()) net.coglings.route.Cars.park(getVehicle()); // or it would go on with what was pressed last. With a Mob Controller the car follows the way of its driver by itself
     }
@@ -1354,7 +1356,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public static void beforeShop(PlayerInteractEvent.EntityInteractSpecific e) {
         Player p = e.getEntity();
         ItemStack held = e.getItemStack();
-        if (p.isSpectator() || !(e.getTarget() instanceof Cogling c) || !c.isPassenger() || !(held.getItem() instanceof PunchCardItem || held.is(Tags.Items.TOOLS_WRENCH) || held.is(Tags.Items.TOOLS_BRUSH))) return;
+        if (p.isSpectator() || !(e.getTarget() instanceof Cogling c) || !c.isPassenger() || !(held.getItem() instanceof PunchCardItem || held.is(Tags.Items.TOOLS_WRENCH) || held.is(Tags.Items.TOOLS_BRUSH) || Upgrade.of(held) != null || isShears(held) && c.upgrades() != 0)) return;
         InteractionResult said = net.neoforged.neoforge.common.CommonHooks.onInteractEntity(p, c, e.getHand()); // claims have their say, as with any other click
         e.setCancellationResult(said != null ? said : c.interact(p, e.getHand()));
         e.setCanceled(true);
@@ -2614,6 +2616,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         training().save(t);
         packs.save(t);
         party.save(t);
+        stocktaker.save(t);
         service.save(t);
         friends.save(t);
         if (!record().isEmpty()) t.put("Record", record().save(registryAccess()));
@@ -2694,6 +2697,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         readSelf(t);
         if (buildDay() == 0) setBuildDay(someDay());
         aboard.load(t);
+        stocktaker.load(t);
         paused = t.getBoolean("Paused");
         lost = t.getBoolean("Lost");
         lastGround = t.contains("Ground") ? BlockPos.of(t.getLong("Ground")) : null;

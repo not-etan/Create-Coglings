@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["DDD", "SLS", " N "], "key": {"D": {"item": "minecraft:deepslate_tiles"}, "S": {"tag": "c:rods/wooden"}, "L": {"item": "create:stock_link"}, "N": {"tag": "c:nuggets/brass"}}, "result": {"id": "create_coglings:stock_slate", "count": 1}}

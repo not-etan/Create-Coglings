@@ -55,6 +55,7 @@ public class HaulJob extends WorkJob {
     private final Mitt mitt;
     private final Parcels parcels;
     private final Glider glider;
+    private final Buyer buyer;
     private final Satchel satchel;
     /** A merchant with too little in its arms for a trade. */
     private boolean saving;
@@ -74,6 +75,7 @@ public class HaulJob extends WorkJob {
         mitt = new Mitt(this, c);
         parcels = new Parcels(this, c, sources);
         glider = new Glider(this, c);
+        buyer = new Buyer(this, c, sources, deposits);
         satchel = new Satchel(this, c, sources, deposits);
     }
 
@@ -93,6 +95,7 @@ public class HaulJob extends WorkJob {
         tongs.interrupt();
         parcels.interrupt();
         glider.interrupt();
+        buyer.interrupt();
         satchel.interrupt();
     }
 
@@ -102,6 +105,7 @@ public class HaulJob extends WorkJob {
             throwing--;
             return CoglingStatus.WORKING;
         }
+        if (buyer.isOn()) return buyer.tick();
         if (c.is(Specialty.FIRE_TONGS) && source == null && tongs.tick(allowed()) instanceof CoglingStatus s) return s;
         kit.isHere();
         if (serving.holds()) return serving.tick();
@@ -185,7 +189,7 @@ public class HaulJob extends WorkJob {
         }
         ItemPort port = c.port(source);
         boolean took = false;
-        int most = port == null ? 0 : spare(source, port, wanted);
+        int most = port == null ? 0 : satchel.lots(wanted, spare(source, port, wanted), false);
         // leave behind what no deposit has room for, so nothing gets stuck in the Cogling's arms
         if (port != null && (findDeposit(wanted, source.pos()) != null || reader(wanted, source) != null)) for (int i = 0; i < port.slots() && Math.min(most, c.roomFor(wanted)) > 0; i++) {
             ItemStack seen = port.peek(i, Math.min(most, c.roomFor(wanted)));
@@ -298,6 +302,10 @@ public class HaulJob extends WorkJob {
     /** Lets this through, and has a place for it. */
     boolean hasUseFor(ItemStack s) { return filter.test(c.level(), s) && findDeposit(s, null) != null; }
     boolean lets(ItemStack s) { return filter.test(c.level(), s); }
+    /** A merchant who keeps everything in its place leaves in the chest what nobody would buy. */
+    boolean isUnsold(ItemStack s) { return c.trade() == net.coglings.card.Trade.MERCHANT && c.knows(net.coglings.Talent.PUTS_RIGHT) && !trader.isAsked(s); }
+    /** How many of this make one trade for a merchant. */
+    int lot(ItemStack s) { return c.trade() == net.coglings.card.Trade.MERCHANT && Trader.isPurse(c.tool()) ? trader.lot(s) : 0; }
     boolean keepsForPost(WorkPoint p, ItemStack s) { return parcels.isFor(p, s); }
 
     /** Whether it delivers all of this to the same place. */
@@ -363,7 +371,7 @@ public class HaulJob extends WorkJob {
                 continue;
             }
             ItemStack seen = port.peek(slot++, c.loadLimit());
-            if (seen.isEmpty() || !filter.test(c.level(), seen) || parcels.isFor(p, seen)) continue;
+            if (seen.isEmpty() || !filter.test(c.level(), seen) || parcels.isFor(p, seen) || isUnsold(seen)) continue;
             ItemKey key = new ItemKey(seen);
             if (refused.contains(key)) continue;
             if (p.amount() > 0) {
@@ -518,7 +526,7 @@ public class HaulJob extends WorkJob {
                 case FAILED -> { missed++; yield CoglingStatus.WORKING; }
             };
         }
-        BlockPos at = p.blockPosition();
+        BlockPos at = deck == null || p.onGround() || aim == null ? Ships.blockAt(p) : aim; // aboard, the ship's own coordinates are the ones to walk by
         for (int i = 0; i < 4 && !p.onGround() && c.level().getBlockState(at.below()).getCollisionShape(c.level(), at.below()).isEmpty(); i++) at = at.below(); // in the middle of a jump
         if (aim == null || aim.distSqr(at) > 2 * 2) aim = at;
         if (c.travel().isAvoided(aim)) {
@@ -598,7 +606,7 @@ public class HaulJob extends WorkJob {
             if (c.tickCount % 10 != 0) return null;
             for (WorkPoint p : sources) {
                 if (wish != null || !usable(p.pos()) || !(c.level().getBlockEntity(p.pos()) instanceof PackagerBlockEntity)) continue;
-                wish = Returns.find(c, p.pos(), r -> Mail.isWithin(c, r, p.pos()) && !c.travel().isAvoided(r.blockPosition()));
+                wish = Returns.find(c, p.pos(), r -> Mail.isWithin(c, r, p.pos()) && !c.travel().isAvoided(Ships.blockAt(r)));
                 if (wish != null) from = p;
             }
             missed = 0;

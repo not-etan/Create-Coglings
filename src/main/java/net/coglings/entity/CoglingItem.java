@@ -51,6 +51,7 @@ public class CoglingItem extends Item {
         if (!level.addFreshEntity(c)) return InteractionResult.FAIL;
         if (player != null) c.party().comeBack(player);
         else c.party().leave();
+        c.tether().settle();
         ctx.getItemInHand().shrink(1);
         AllSoundEvents.WRENCH_ROTATE.playOnServer(level, pos, 0.8F, 0.8F);
         level.gameEvent(player, GameEvent.ENTITY_PLACE, pos);

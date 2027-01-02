@@ -63,7 +63,7 @@ final class Stocktaker {
             if (shows || low) rest();
             return;
         }
-        if (presses && c.knows(Talent.RUSH_ORDER)) for (Cogling o : c.level().getEntitiesOfClass(Cogling.class, c.getBoundingBox().inflate(RUSH), o -> Objects.equals(o.getOwnerUUID(), c.getOwnerUUID()) && o.trade() != null && o.trade().job == Job.HAUL)) o.pace().hurry();
+        if (presses && c.knows(Talent.RUSH_ORDER)) for (Cogling o : c.level().getEntitiesOfClass(Cogling.class, c.getBoundingBox().inflate(RUSH), o -> Objects.equals(o.getOwnerUUID(), c.getOwnerUUID()) && o.trade() != null && o.trade().job == Job.HAUL)) o.pace().keep();
         if ((c.tickCount + c.getId() / 20 * 20) % EVERY != 0) return;
         BlockPos at = StockTickerInteractionHandler.getStockTickerPosition(c);
         if (at == null || !(c.level().getBlockEntity(at) instanceof StockTickerBlockEntity t) || t.behaviour == null || t.behaviour.freqId == null) return;

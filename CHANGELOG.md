@@ -13,7 +13,15 @@
 - Upgrades: one more slot, just for equipment. Brass Plating, the Crafting Kit, Sealed Joints, both packs and Grip Soles go there first, so what a trade needs takes no slot from the other three. Coglings from older worlds keep everything they have. Setting `equipmentSlot`
 - A Cogling that lacks equipment for its trade stands still and names it, and no longer takes such a card from a Job Board. The board shows what a card asks for
 - With an upgrade or Shears in your hand, a line says what it would do to the Cogling you look at: whether it fits, what comes off first, and what has no use there. Display setting: `cardHints`
-- Specialties: crafted equipment that makes a Cogling a specialist. A Guard becomes a Shieldbearer, Tackler or Whirler, a Spudslinger a Sharpshooter, Scattershot or Gluethrower, a Medic a Field Medic, Nurse or Battle Medic, a Tide Watcher a Bell Diver or Lifeguard, and a Deckhand a Lifesaver; other trades follow. Specialists rank up by working, to rank V in ten hours, and learn a talent on each rank, mostly one of two. Choose them with a Brush, under Upgrades. Settings: `minutesToRankFive`, `rankKeptWhenTakenOff`
+- Specialties: crafted equipment that makes a Cogling a specialist. A Guard becomes a Shieldbearer, Tackler or Whirler, a Spudslinger a Sharpshooter, Scattershot or Gluethrower, a Medic a Field Medic, Nurse or Battle Medic, a Tide Watcher a Bell Diver or Lifeguard, and a Deckhand a Lifesaver. Specialists rank up by working, to rank V in ten hours, and learn a talent on each rank, mostly one of two. Choose them with a Brush, under Upgrades. Settings: `minutesToRankFive`, `rankKeptWhenTakenOff`
+- Specialties for the Farm trades: Seed Drill, Compost Drum, Wicker Basket, Feeding Bottle, Hand Bell, Lasso, Fishing Net, Salvage Hook and Log Tongs
+- Specialties for building and digging: Folding Crane, Earth Scoop, Treasure Compass, Jackhammer, Wrecking Ball, Pry Bar and Mason's Chisel
+- Specialties for deliverers: Catcher's Mitt, Sorting Satchel, Hose Reel, Parcel Twine, Mail Glider, Tool Roll, Trail Compass, Camp Stove and Guide's Flag
+- Specialties for machines and workshops: Pantograph, Signal Book, Load Gauge, Racing Crank, Flywheel Hub, Fire Tongs, Thermometer, Tally Board and Blueprint Roll
+- Specialties for boats, cars, ships and trains: Ticket Punch (waits for passengers and comes when you wait at a stop), Loading List, Plow, Storm Boots, Railway Watch and Starting Handle
+- New upgrades: the Magnet Coil draws in what lies around, the Throwing Arm throws what it delivers, the Flywheel Drive gets faster on long ways, and the Hasty Spring is quick while well wound. Put in another spring or other gears, and the old ones come back to you
+- Upgrades, music and talents together make a Cogling walk 2.1 times as fast at most. In a party, music no longer adds to the pace. Setting: `fastestWalk`
+- A Forester cuts all of a thick trunk before it carries wood home
 - Talents build on each other: one shoots what another has glued, stunned or lit up, and a line in the talent screen says what goes well together
 - The Brush's screen has a second page, Upgrades: what is built in, what the trade can become, and each upgrade comes off with a click
 - A Cogling that falls out of the world comes back to its owner, and as an item on the ground it can't burn, blow up or vanish with time

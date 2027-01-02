@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" R ", " L ", "NBN"], "key": {"R": {"item": "minecraft:red_dye"}, "L": {"item": "create:fluid_valve"}, "N": {"tag": "c:nuggets/brass"}, "B": {"item": "create:redstone_link"}}, "result": {"id": "create_coglings:throttle_valve", "count": 1}}

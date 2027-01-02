@@ -58,8 +58,12 @@ public final class GoggleInfo {
         if (c.has(net.coglings.Upgrade.TANK)) tip.add(row("create_coglings.goggles.tank").append(c.shownFluid().isEmpty() ? Component.translatable("create_coglings.goggles.empty").withStyle(ChatFormatting.DARK_GRAY)
             : Component.translatable("create_coglings.goggles.share", c.shownFluid().getHoverName(), Math.round(100 * c.tankShare())).withStyle(ChatFormatting.WHITE)));
         if (c.has(net.coglings.Upgrade.BATTERY)) tip.add(row("create_coglings.goggles.battery").append(Component.literal(Math.round(100 * c.batteryShare()) + "%").withStyle(ChatFormatting.WHITE)));
+        if (c.has(net.coglings.Upgrade.LAMPS)) tip.add(row("create_coglings.goggles.lights").append(Component.literal(c.lights() + " / " + net.coglings.entity.LampBelt.ROOM).withStyle(c.lights() == 0 ? ChatFormatting.RED : ChatFormatting.WHITE)));
+        if (c.throttled() != net.coglings.entity.Throttle.NONE) tip.add(row("create_coglings.goggles.throttle").append(Component.literal(c.throttled() + " / 15").withStyle(c.throttled() == 0 ? ChatFormatting.GRAY : ChatFormatting.WHITE)));
+        if (c.has(net.coglings.Upgrade.TOOLBOX)) tip.add(row("create_coglings.goggles.toolbox").append(c.inToolbox().copy().withStyle(ChatFormatting.WHITE)));
+        if (c.has(net.coglings.Upgrade.WATER_WHEEL) && net.coglings.entity.Weather.at(c) != net.coglings.entity.Weather.Water.NONE) tip.add(Component.literal("    ").append(Component.translatable("create_coglings.goggles.wheel_turns").withStyle(ChatFormatting.AQUA)));
         if (!c.record().isEmpty()) tip.add(row(c.isPlaying() ? "create_coglings.goggles.playing" : "create_coglings.goggles.record").append(net.coglings.record.Records.title(c.registryAccess(), c.record()).copy().withStyle(c.isPlaying() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY)));
-        if (c.isInTime()) tip.add(Component.literal("    ").append(Component.translatable("create_coglings.goggles.in_time", Math.round(100 * net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.MUSIC_SPEED) - 100), Math.round(100 * net.coglings.CoglingsConfig.get(net.coglings.CoglingsConfig.MUSIC_SAVING))).withStyle(ChatFormatting.GREEN)));
+        if (c.mood() != null) tip.add(Component.literal("    ").append(c.mood().effect()));
         if (!c.shownItem().isEmpty()) tip.add(row("create_coglings.goggles.carrying").append(c.shownItem().getHoverName().copy().withStyle(ChatFormatting.WHITE)));
         boolean any = false;
         for (net.coglings.card.Job j : net.coglings.card.Job.values()) any |= c.deeds(j) > 0;

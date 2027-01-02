@@ -69,6 +69,12 @@ public enum Specialty {
     DIVING_BELL(Upgrade.DIVING_BELL, Upgrade.SEALS, List.of(Trade.TIDE_WATCHER), Talent.BUBBLE_CURTAIN, Talent.GOOD_FINS, Talent.BIG_BELL, Talent.SPARE_AIR, Talent.TEACHER, Talent.WATCHFUL, Talent.CLEAR_WATER),
     LIFE_RING(Upgrade.LIFE_RING, Upgrade.SEALS, List.of(Trade.TIDE_WATCHER, Trade.DECKHAND), Talent.SOFT_LANDING, Talent.FISH_IT_OUT, Talent.LONG_LINE, Talent.WARM_TOWEL, Talent.TEACHER, Talent.HELPING_HAND, Talent.EVERY_SOUL),
     // transport
+    TICKET_PUNCH(Upgrade.TICKET_PUNCH, null, List.of(Trade.ROWER, Trade.DRIVER, Trade.CAPTAIN), Talent.SOFT_SEATS, Talent.HOP_OFF, Talent.NON_STOP, Talent.LAST_CALL, Talent.TEACHER, Talent.WATCHFUL, Talent.CATCH_A_RIDE),
+    LOADING_LIST(Upgrade.LOADING_LIST, null, List.of(Trade.ROWER, Trade.DRIVER), Talent.FAIR_SHARES, Talent.TWO_AT_A_TIME, Talent.FULL_ARMS, Talent.RINGS_IN, Talent.TEACHER, Talent.HELPING_HAND, Talent.LONG_TOSS),
+    PLOW(Upgrade.PLOW, null, List.of(Trade.ROWER, Trade.DRIVER), Talent.BULL_BAR, Talent.ROAD_SWEEPER, Talent.WIDE_BLADE, Talent.CLEAR_WAY, Talent.TEACHER, Talent.WATCHFUL, Talent.ARMORED),
+    STORM_BOOTS(Upgrade.STORM_BOOTS, Upgrade.SOLES, List.of(Trade.CAPTAIN, Trade.DECKHAND, Trade.ENGINEER), Talent.SEA_LEGS, Talent.BIRD_SCARER, Talent.SHANTY, Talent.REPEL_BOARDERS, Talent.TEACHER, Talent.HELPING_HAND, Talent.HOLD_FAST),
+    RAILWAY_WATCH(Upgrade.RAILWAY_WATCH, null, List.of(Trade.CONDUCTOR), Talent.SOFT_SEATS, Talent.HOP_OFF, Talent.CALLS_OUT, Talent.REPEL_BOARDERS, Talent.TEACHER, Talent.WATCHFUL, Talent.TURNING_WHEELS),
+    STARTING_HANDLE(Upgrade.STARTING_HANDLE, null, List.of(Trade.YARDMASTER), Talent.FIRST_CLASS, Talent.CALLS_OUT, Talent.TUNE_UP, Talent.RINGS_IN, Talent.TEACHER, Talent.HELPING_HAND, Talent.GREEN_FLAG),
     ;
 
     private static final Map<Upgrade, Specialty> BY_ITEM = new EnumMap<>(Upgrade.class);

@@ -55,6 +55,12 @@ public enum Combo {
     SEA_ROOM(Talent.BUBBLE_CURTAIN, Talent.BIG_BELL), FAR_DIVE(Talent.GOOD_FINS, Talent.SPARE_AIR),
     LONG_ARM(Talent.SOFT_LANDING, Talent.LONG_LINE), DRY_AGAIN(Talent.FISH_IT_OUT, Talent.WARM_TOWEL),
     // transport
+    CHANGE_HERE(Talent.HOP_OFF, Talent.LAST_CALL), WELL_RESTED(Talent.SOFT_SEATS, Specialty.HOT_WATER_BOTTLE),
+    BIG_LOADS(Talent.TWO_AT_A_TIME, Talent.FULL_ARMS), ALL_ALONG_THE_ROAD(Talent.FAIR_SHARES, Talent.LONG_TOSS),
+    DRIVE_BY(Talent.BULL_BAR, Talent.CLEAR_SHOT), WHOLE_ROAD(Talent.ROAD_SWEEPER, Talent.CLEAR_WAY),
+    ANY_WEATHER(Talent.SHANTY, Talent.HOLD_FAST), OVER_THE_SIDE(Talent.REPEL_BOARDERS, Specialty.LIFE_RING),
+    OFF_AND_AWAY(Talent.HOP_OFF, Talent.TURNING_WHEELS),
+    PIT_STOP(Specialty.STARTING_HANDLE, Specialty.LOADING_LIST), HANDS_ON_DECK(Talent.RINGS_IN, Specialty.CATCHERS_MITT),
     ;
 
     private final Object a, b;

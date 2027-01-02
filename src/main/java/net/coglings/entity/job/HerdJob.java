@@ -301,7 +301,7 @@ public class HerdJob extends WorkJob {
             for (Animal a : l) {
                 if (t != null || !isFree(a)) continue;
                 if (canShear(level, a, held)) {
-                    if (!shears && stored == null) stored = supply.with(HerdJob::isShears) != null;
+                    if (!shears && stored == null) stored = supply.any(HerdJob::isShears);
                     if (shears || stored) t = new Task(Kind.SHEAR, a, null);
                     else if (wants.isEmpty()) lacks(Items.SHEARS.getDescription());
                 } else if (givesMilk(a)) {

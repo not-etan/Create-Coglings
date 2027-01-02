@@ -2,8 +2,10 @@ package net.coglings.entity.job;
 
 import com.simibubi.create.content.equipment.potatoCannon.PotatoProjectileEntity;
 import net.coglings.Coglings;
+import net.coglings.CoglingsConfig;
 import net.coglings.Talent;
 import net.coglings.entity.Cogling;
+import net.coglings.record.Mood;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -33,6 +35,8 @@ public final class Blows {
             return;
         }
         if (v instanceof Cogling c && c.workJob() instanceof GuardJob g && g.isSpinning() && c.knows(Talent.HARD_TO_HIT)) e.setAmount((float) (e.getAmount() * GLANCES));
+        if (v instanceof Cogling c && c.mood() == Mood.STIRRING && e.getSource().getEntity() instanceof LivingEntity) e.setAmount((float) (e.getAmount() * (1 - CoglingsConfig.STIRRING_GUARD.get())));
+        if (e.getSource().getEntity() instanceof Cogling c && c.mood() == Mood.STIRRING) e.setAmount((float) (e.getAmount() * CoglingsConfig.STIRRING_BLOWS.get()));
         int shot = e.getSource().getDirectEntity() instanceof PotatoProjectileEntity p ? p.getPersistentData().getInt(SHOT) : 0;
         if ((shot & GLUE) == 0) e.setAmount(e.getAmount() * Plight.softer(v, (shot & CLEAR) != 0));
         if (shot == 0) return;

@@ -197,7 +197,7 @@ public class HarvestJob extends WorkJob {
             if (s == CoglingStatus.UNREACHABLE) crop = null;
             return s;
         }
-        switch (relic ? digger.reach(crop) : c.travel().to(crop)) {
+        switch (relic ? digger.reach(crop) : tree ? c.travel().to(crop) : c.travel().stretch(crop)) {
             case MOVING -> { return CoglingStatus.WALKING; }
             // a whole field behind a fence would otherwise mean one hopeless search for a path after another
             case FAILED -> { crop = null; rest = Math.min(200, 20 * ++fails); return CoglingStatus.UNREACHABLE; }
@@ -366,7 +366,7 @@ public class HarvestJob extends WorkJob {
             handle(p, got, true);
             return CoglingStatus.WORKING;
         }
-        switch (c.travel().to(feeding)) {
+        switch (c.travel().stretch(feeding)) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> { feeding = null; rest = 100; return CoglingStatus.UNREACHABLE; }
             case ARRIVED -> { }

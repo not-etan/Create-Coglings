@@ -40,6 +40,7 @@ public abstract class WorkJob {
         this.deposits = card.points(PointMode.DEPOSIT);
         this.areas = card.job().hasArea() ? card.areas() : List.of();
         this.lookout = card.lookout();
+        this.arm = new Slinger(this, c);
     }
 
     public static WorkJob create(Cogling c, WorkCard card) {
@@ -122,6 +123,11 @@ public abstract class WorkJob {
     protected boolean ticking(BlockPos pos) {
         return c.level() instanceof ServerLevel s && s.isPositionEntityTicking(pos);
     }
+
+    /** Whether a Magnet Coil may take this from the ground for it. Where it can be put is asked afterwards. */
+    boolean draws(net.minecraft.world.entity.Entity lying) { return false; }
+    /** So many items came in that way. */
+    void drew(int items) {}
 
     /** An item and its components, whatever the count. */
     protected record ItemKey(ItemStack stack) {
@@ -226,6 +232,10 @@ public abstract class WorkJob {
     /** For a parcel that is opened where it is delivered: what doesn't fit, or all of it if it stays closed. */
     protected ItemStack open(WorkPoint at, ItemStack box) { return box; }
 
+    private final Slinger arm;
+    /** Whether the way it is on leads right up to this place, and not only to where it can toss something over. */
+    boolean walksTo(WorkPoint p) { return true; }
+
     private double way(WorkPoint p) { return c.distanceToSqr(net.coglings.ships.Ships.centre(c.level(), p.pos())); }
 
     @Nullable
@@ -322,19 +332,29 @@ public abstract class WorkJob {
                 return unreachableOr(CoglingStatus.BLOCKED);
             }
         }
-        switch (reach(dropOff)) {
-            case MOVING -> { return CoglingStatus.WALKING; }
-            case FAILED -> { dropOff = null; return unreachableOr(CoglingStatus.UNREACHABLE); }
+        boolean far = arm.throwsTo(dropOff);
+        if (!far) switch (reach(dropOff)) {
+            case MOVING -> {
+                if (walksTo(dropOff)) arm.walks(dropOff);
+                return CoglingStatus.WALKING;
+            }
+            case FAILED -> {
+                if (!(far = arm.throwsAnyway(dropOff))) {
+                    dropOff = null;
+                    return unreachableOr(CoglingStatus.UNREACHABLE);
+                }
+            }
             case ARRIVED -> { }
         }
+        int atOnce = far ? Slinger.LOAD : Integer.MAX_VALUE;
         ItemPort port = c.port(dropOff);
         boolean moved = false;
         ItemStack gave = ItemStack.EMPTY;
         int before = c.carried();
         if (port != null) for (int i = 0; i < c.load().getContainerSize(); i++) {
             ItemStack s = c.load().getItem(i);
-            if (s.isEmpty() || holdBack.test(s) || !accepts(port, s)) continue;
-            int most = tooMany ? s.getCount() : Math.min(s.getCount(), missing(dropOff, port, s));
+            if (s.isEmpty() || holdBack.test(s) || far && !gave.isEmpty() && !ItemStack.isSameItemSameComponents(gave, s) || !accepts(port, s)) continue;
+            int most = Math.min(atOnce, tooMany ? s.getCount() : Math.min(s.getCount(), missing(dropOff, port, s)));
             if (most == 0 || sorts() && !dropOff.equals(choose(s, !tooMany))) continue;
             if (gave.isEmpty()) gave = s.copy();
             ItemStack closed = open(dropOff, s);
@@ -349,6 +369,7 @@ public abstract class WorkJob {
                 ItemStack over = findDeposit(back, null) != null ? c.pickUp(back) : back;
                 if (!over.isEmpty()) c.spawnAtLocation(over);
             });
+            if (far) atOnce -= most - Math.min(most, rest.getCount());
             moved |= rest.getCount() != most || !ItemStack.isSameItemSameComponents(rest, s);
             // an empty bucket from a Blaze Burner, say: with nowhere to put it, it would block the job for good.
             // The same for what a machine hands back in exchange, as a cannon does with its empty ammo container
@@ -367,10 +388,18 @@ public abstract class WorkJob {
             c.load().setItem(i, rest);
         }
         c.loadChanged();
-        if (moved) handle(dropOff, gave, false);
+        if (moved && far) arm.fling(dropOff, gave);
+        else if (moved) handle(dropOff, gave, false);
         if (card.job() == net.coglings.card.Job.HAUL) c.service().add(card.job(), before - c.carried());
+        if (moved && far && hasMoreFor(dropOff, port)) return CoglingStatus.WORKING;
         nextDeposit = (deposits.indexOf(dropOff) + 1) % deposits.size();
         dropOff = sent = null;
         return CoglingStatus.WORKING;
+    }
+
+    /** One throw is not all of it. */
+    private boolean hasMoreFor(WorkPoint p, ItemPort port) {
+        for (ItemStack s : c.load().getItems()) if (!s.isEmpty() && !holdBack.test(s) && accepts(port, s) && (tooMany || missing(p, port, s) > 0) && (!sorts() || p.equals(choose(s, !tooMany)))) return true;
+        return false;
     }
 }

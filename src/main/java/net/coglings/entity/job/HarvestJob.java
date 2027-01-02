@@ -96,6 +96,9 @@ public class HarvestJob extends WorkJob {
     @Override public void save(net.minecraft.nbt.CompoundTag t) { forester.save(t); digger.save(t); }
     @Override public void load(net.minecraft.nbt.CompoundTag t) { forester.load(t); digger.load(t); }
 
+    /** What falls beside a plant, and the saplings of leaves that wither. */
+    @Override boolean draws(net.minecraft.world.entity.Entity e) { return !Magnet.isThrown(e) && e instanceof ItemEntity i && !i.hasPickUpDelay() && Magnet.isAround(this, e, 4, 8); }
+
     Cogling who() { return c; }
     boolean brings() { return !deposits.isEmpty(); }
     java.util.List<net.coglings.card.WorkPoint> stores() { return deposits; }

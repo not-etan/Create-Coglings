@@ -9,6 +9,7 @@ import net.coglings.dock.WindingDockBlock;
 import net.coglings.dock.WindingDockBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.coglings.Look;
+import net.coglings.Upgrade;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -54,6 +55,7 @@ final class DockVisit {
             }
             wait = 40;
             if (dock == null) dock = find(true);
+            if (dock != null && share() >= CoglingsConfig.LOW_TENSION.get() && c.has(Upgrade.HASTY) && !isOffDuty() && Ships.centre(c.level(), dock).distanceToSqr(c.position()) > NEARBY * NEARBY) dock = null; // at half it only goes when that is no long way
             if (dock == null) {
                 BlockPos taken = share() < CoglingsConfig.LOW_TENSION.get() || net.coglings.route.Yards.isExpected(c) ? find(false) : null;
                 if (taken != null && Docks.at(c.level(), taken) instanceof WindingDockBlockEntity be) be.ask();
@@ -170,10 +172,16 @@ final class DockVisit {
         if (c.aboard().isHeld()) return false; // it can't walk there now
         if (c.isPassenger() && (!c.post().isSeated() || c.aboard().isSteep() && share() > 0.04)) return false; // not the moment to leave a seat
         if (c.wantsFull()) return share() < 0.94;
+        return share() < (isOffDuty() ? 0.7 : c.has(Upgrade.HASTY) ? Math.max(Stride.HALF, CoglingsConfig.LOW_TENSION.get()) : CoglingsConfig.LOW_TENSION.get());
+    }
+
+    private static final double NEARBY = 16;
+
+    private boolean isOffDuty() {
         return switch (c.status()) {
-            case IDLE, NOTHING, RESTING, STANDBY, AT_EASE, FORBIDDEN, AWAY -> share() < 0.7; // nothing better to do
-            case FOLLOWING, LEFT_BEHIND -> share() < 0.7; // only asked while its player rests, or is gone
-            default -> share() < CoglingsConfig.LOW_TENSION.get();
+            case IDLE, NOTHING, RESTING, STANDBY, AT_EASE, FORBIDDEN, AWAY -> true; // nothing better to do
+            case FOLLOWING, LEFT_BEHIND -> true; // only asked while its player rests, or is gone
+            default -> false;
         };
     }
 

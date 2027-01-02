@@ -92,12 +92,15 @@ public class GatherJob extends WorkJob {
     }
 
     /** A package lies around as something of its own, not as an item. */
-    private static ItemStack stack(Entity e) { return e instanceof PackageEntity p ? p.getBox() : e instanceof ItemEntity i ? i.getItem() : ItemStack.EMPTY; }
+    static ItemStack stack(Entity e) { return e instanceof PackageEntity p ? p.getBox() : e instanceof ItemEntity i ? i.getItem() : ItemStack.EMPTY; }
 
     private boolean wanted(Entity e) {
         ItemStack s = stack(e);
         return e.isAlive() && !s.isEmpty() && !(e instanceof ItemEntity i && i.hasPickUpDelay()) && !e.isPassenger() && c.roomFor(s) > 0 && filter.test(c.level(), s);
     }
+
+    @Override boolean draws(Entity e) { return wanted(e) && Magnet.isAround(this, e, 0, 2); }
+    @Override void drew(int items) { c.service().add(net.coglings.card.Job.GATHER, items); }
 
     private Entity nearest() {
         Entity best = null;

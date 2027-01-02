@@ -48,7 +48,7 @@ final class Moves {
     }
 
     /** Ticks from one blow to the next. */
-    int pause() { return c.is(Specialty.BULWARK) ? 30 : 20; }
+    int pause() { return (int) Math.round((c.is(Specialty.BULWARK) ? 30 : 20) / c.stride().spring()); }
 
     // ------------------------------------------------------------------------------------------------ once a second
 
@@ -105,9 +105,10 @@ final class Moves {
             endRun();
             return;
         }
-        c.getNavigation().setSpeedModifier(RUN_PACE);
+        double pace = Math.max(1, RUN_PACE / Math.sqrt(c.stride().extra())); // a wheel or a spring helps on the way, not in the run
+        c.getNavigation().setSpeedModifier(pace);
         MoveControl to = c.getMoveControl();
-        if (c.getNavigation().isDone() && to.hasWanted()) to.setWantedPosition(to.getWantedX(), to.getWantedY(), to.getWantedZ(), RUN_PACE);
+        if (c.getNavigation().isDone() && to.hasWanted()) to.setWantedPosition(to.getWantedX(), to.getWantedY(), to.getWantedZ(), pace);
         c.spend(2);
         if (c.level() instanceof ServerLevel s && running % 2 == 0) s.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, c.getBlockStateOn()), c.getX(), c.getY() + 0.1, c.getZ(), 4, 0.2, 0, 0.2, 0.1);
         if (!c.knows(Talent.STRIKE)) return;

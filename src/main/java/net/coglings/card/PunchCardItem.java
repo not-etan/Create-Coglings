@@ -171,7 +171,7 @@ public class PunchCardItem extends Item {
                     break;
                 }
                 if (!goods && !fed) return deny(level, pos, Hatch.at(level, pos, state) != null ? "create_coglings.card.hatch_bare" : "create_coglings.card.needs_inventory");
-                next = fed ? PointMode.DEPOSIT : old == null ? PointMode.TAKE : old.mode() == PointMode.TAKE ? PointMode.DEPOSIT : null;
+                next = fed ? PointMode.DEPOSIT : turn(card, old);
             }
             case CRANK -> {
                 if (old == null && !isCrank(state)) return deny(level, pos, "create_coglings.card.needs_crank");
@@ -239,11 +239,23 @@ public class PunchCardItem extends Item {
         return next == null ? said.append(Component.translatable("create_coglings.card.route_done")) : next == Order.UP ? said.append(Component.translatable("create_coglings.card.route_enough")) : said.append(next.ask());
     }
 
+    /**
+     * What the next click makes of a mark on a Haul card. The first container is where things come from and the second where they go, which is all that most
+     * cards need. More clicks on a mark go through the other colour and then take it off. Null: it comes off.
+     */
+    @Nullable
+    private static PointMode turn(WorkCard card, @Nullable WorkPoint old) {
+        boolean elsewhere = card.points(PointMode.TAKE).stream().anyMatch(p -> p != old), only = card.points(PointMode.DEPOSIT).stream().allMatch(p -> p == old);
+        if (old == null) return elsewhere && only ? PointMode.DEPOSIT : PointMode.TAKE;
+        if (elsewhere && only) return old.mode() == PointMode.DEPOSIT ? PointMode.TAKE : null; // this one began as the place to deliver to
+        return old.mode() == PointMode.TAKE ? PointMode.DEPOSIT : null;
+    }
+
     /** For a first card: what to click now. */
     private static MutableComponent nextStep(WorkCard card) {
         PointMode lacks = card.lacks();
         if (lacks == null) return Advice.line("next.give");
-        if (lacks == PointMode.DEPOSIT) return Advice.line(card.job() != Job.HAUL ? "next.store" : card.points(PointMode.TAKE).size() > 1 ? "next.again" : "next.deposit");
+        if (lacks == PointMode.DEPOSIT) return Advice.line(card.job() != Job.HAUL ? "next.store" : "next.deposit");
         return Advice.line(lacks == PointMode.TAKE ? "next.take" : "next.work");
     }
 

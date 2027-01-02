@@ -10,7 +10,9 @@ import net.coglings.card.Job;
 import net.coglings.card.Trade;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
+import net.coglings.machine.Touch;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -165,6 +167,10 @@ final class Drum {
     }
 
     private boolean give(ServerLevel level, BlockPos p) {
+        if (!Touch.allowed(level, p, Direction.UP, c.hands())) { // on someone else's land
+            c.travel().avoid(p);
+            return false;
+        }
         if (!BoneMealItem.applyBonemeal(new ItemStack(Items.BONE_MEAL), level, p, c.hands())) return false;
         level.levelEvent(1505, p, 15);
         if (c.knows(Talent.WELL_FED)) Tended.fed(level, p);

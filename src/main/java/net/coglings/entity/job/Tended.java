@@ -1,13 +1,18 @@
 package net.coglings.entity.job;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.CropBlock;
@@ -16,6 +21,9 @@ import net.minecraft.world.level.block.StemBlock;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 /** What one specialist leaves behind in a field or a pasture for the next to profit from. Each of these counts once, however many see to it. */
 public final class Tended {
@@ -79,9 +87,13 @@ public final class Tended {
         if (a.level() instanceof ServerLevel l) l.sendParticles(ParticleTypes.HAPPY_VILLAGER, a.getX(), a.getY() + a.getBbHeight(), a.getZ(), 4, 0.25, 0.2, 0.25, 0);
     }
 
-    /** One more of each thing that somebody well raised leaves behind. */
+    /** One more of each thing that somebody well raised leaves behind: only what grew on it, and not what it had in its bags. */
     public static void drops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) {
-        if (!(e.getEntity() instanceof Animal a) || a.isBaby() || !a.getTags().contains(RAISED)) return;
-        for (var i : e.getDrops()) if (i.getItem().isStackable() && i.getItem().getCount() < i.getItem().getMaxStackSize()) i.getItem().grow(1);
+        if (!(e.getEntity() instanceof Animal a) || e.getDrops().isEmpty() || !(a.level() instanceof ServerLevel) || a.isBaby() || !a.getTags().contains(RAISED)) return;
+        ServerLevel level = (ServerLevel) a.level();
+        var p = new LootParams.Builder(level).withParameter(LootContextParams.THIS_ENTITY, a).withParameter(LootContextParams.ORIGIN, a.position()).withParameter(LootContextParams.DAMAGE_SOURCE, e.getSource())
+            .withOptionalParameter(LootContextParams.ATTACKING_ENTITY, e.getSource().getEntity()).withOptionalParameter(LootContextParams.DIRECT_ATTACKING_ENTITY, e.getSource().getDirectEntity()).create(LootContextParamSets.ENTITY);
+        Set<Item> had = new HashSet<>();
+        for (ItemStack s : level.getServer().reloadableRegistries().getLootTable(a.getLootTable()).getRandomItems(p)) if (s.isStackable() && had.add(s.getItem())) e.getDrops().add(new ItemEntity(level, a.getX(), a.getY(), a.getZ(), s.copyWithCount(1)));
     }
 }

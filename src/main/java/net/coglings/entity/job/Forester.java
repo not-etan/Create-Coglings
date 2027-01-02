@@ -248,12 +248,12 @@ final class Forester {
         ItemStack axe = c.tool(), swung = axe.copy(); // Create wears a tool on the leaves as well. Here only the wood counts
         List<ItemStack> fallen = new ArrayList<>();
         List<BlockPos> feet = isTimber(level, pos) ? feet(level, pos) : List.of();
-        for (BlockPos p : feet) BlockHelper.destroyBlockAs(level, p, c.hands(), swung, 1F, fallen::add);
         BlockHelper.destroyBlockAs(level, pos, c.hands(), swung, 1F, fallen::add);
         if (level.getBlockState(pos) == state) { // a protection mod said no
             c.travel().avoid(pos);
             return;
         }
+        for (BlockPos p : feet) BlockHelper.destroyBlockAs(level, p, c.hands(), swung, 1F, fallen::add);
         TreeCutter.findTree(level, pos, state).destroyBlocks(level, swung, c.hands(), (p, drop) -> fallen.add(drop));
         if (!feet.isEmpty()) logs = Math.max(0, fallen.stream().filter(s -> s.is(ItemTags.LOGS)).mapToInt(ItemStack::getCount).sum() - 1); // counted from one foot there are none
         axe.hurtAndBreak(logs + 1, c, EquipmentSlot.MAINHAND);
@@ -262,7 +262,7 @@ final class Forester {
         c.spend(CoglingsConfig.ACTION_COST.get() * logs / 4.0);
         c.service().add(Job.HARVEST, 1);
         c.award("forester");
-        if (c.knows(Talent.SHAKE_DOWN)) for (ItemStack s : List.copyOf(fallen)) if (!s.isEmpty() && !s.is(ItemTags.LOGS)) fallen.add(s.copy()); // it has shaken the tree before
+        if (c.knows(Talent.SHAKE_DOWN)) for (ItemStack s : List.copyOf(fallen)) if (!s.isEmpty() && (!(s.getItem() instanceof net.minecraft.world.item.BlockItem) || isSapling(s))) fallen.add(s.copy()); // it has shaken the tree before
         sapling(level, pos, state, fallen);
         for (BlockPos p : feet) if (level.getBlockState(p).isAir()) sapling(level, p, state, fallen);
         if (c.knows(Talent.NURSERY)) nursery(level, pos, state, fallen);

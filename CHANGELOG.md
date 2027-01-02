@@ -38,6 +38,10 @@
 - Fixed: digging, placing a torch and emptying a hive each used the winding of two actions
 - Fixed: a swimming Cogling could hang on the edge of a block under water for good, pushing against it until it ran down
 - Beekeeper: a Herd Cogling bottles the honey of full hives, or cuts the combs with its shears, without upsetting the bees
+- Lights under water: a Maintenance Cogling with Sealed Joints puts sea lanterns, sea pickles or lanterns from its marked chests on the dark sea floor of its area
+- Coral: a Harvest Cogling with a Silk Touch axe or pickaxe cuts living coral and always leaves some. With bone meal it slowly grows more in warm oceans
+- A Harvest Cogling with empty hands and a brush in its chest brushes out suspicious sand and gravel, in ocean ruins too
+- New settings: `tendReefs`, `brushRelics`
 - New settings: `lightUp`, `digMarks`, `tendHives`
 - Builder: a Maintenance Cogling that is handed a placed Schematic builds it block by block from its marked chests
 - A builder writes the list of what it still needs onto a Clipboard held out to it

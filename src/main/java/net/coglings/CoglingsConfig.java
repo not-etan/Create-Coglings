@@ -23,6 +23,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class CoglingsConfig {
     /** Rules of the world, the same for everyone on a server. */
     public static final ModConfigSpec SPEC;
+    /** Under water, mostly. */
+    public static final ModConfigSpec.BooleanValue REEF, BRUSH;
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, DOCK_STORE,
         WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE;
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
@@ -132,6 +134,8 @@ public final class CoglingsConfig {
         PORTER = b.comment("A Cogling with a Cargo Frame and no job comes along with whoever holds a Lead out to it, and carries what it is handed.").define("porters", true);
         TRADE = b.comment("A Cogling with the Haul job and an emerald in its hand sells what it carries to the villagers around the place it delivers to, and delivers the emeralds.").define("tradeWithVillagers", true);
         LAMPS = b.comment("A Cogling with the Maintenance job puts torches from its marked inventories wherever the floor of its area is dark enough for monsters.").define("lightUp", true);
+        REEF = b.comment("A Cogling with the Harvest job and a Silk Touch tool cuts living coral where it stands close. In warm oceans it also grows more, with bone meal from where its harvest goes.").define("tendReefs", true);
+        BRUSH = b.comment("A Cogling with the Harvest job and empty hands brushes suspicious sand and gravel, if there is a brush where its harvest goes.").define("brushRelics", true);
         DIG = b.comment("A Cogling with the Harvest job and a pickaxe digs out the blocks that were marked whenever they have grown back: cobblestone, basalt, obsidian, ice, and crystals on a marked block. Which blocks is in the block tags dug and dug_beside.").define("digMarks", true);
         HIVES = b.comment("A Cogling with the Herd job takes the honey from full hives in its area: into glass bottles from its marked inventories, or as combs with its shears.").define("tendHives", true);
         DOUSE = b.comment("Coglings with the Maintenance job put out fires around their marks.").define("putOutFires", true);

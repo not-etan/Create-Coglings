@@ -340,6 +340,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
         straighten(ms);
         SignView.draw(c, pt, ms, buf, off, entityRenderDispatcher.cameraOrientation(), entityRenderDispatcher.distanceToSqr(c), model, shouldShowName(c) ? higher(c) : -1);
         LineView.draw(c, pt, ms, buf, feet.add(turn == null ? off : new Vec3(turn.transform(off.toVector3f()))));
+        if (c.isDragging() && !c.isInvisible()) FarmWear.drag(c, pt, ms, buf);
         ms.popPose();
         ms.popPose();
         if (!crew || !CoglingsConfig.BATCHES.get()) drawBatched();

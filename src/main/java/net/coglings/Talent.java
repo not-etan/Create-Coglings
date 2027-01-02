@@ -16,9 +16,9 @@ import net.minecraft.world.level.ItemLike;
  */
 public enum Talent {
     // for itself
-    TOUGH(() -> Items.IRON_CHESTPLATE), BRISK(() -> Items.FEATHER), THRIFTY(() -> AllItems.PRECISION_MECHANISM.get()), TINKERER(() -> AllItems.ANDESITE_ALLOY.get()),
+    TOUGH(() -> Items.IRON_CHESTPLATE), BRISK(() -> Items.FEATHER), THRIFTY(() -> AllItems.PRECISION_MECHANISM.get()), TINKERER(() -> AllItems.ANDESITE_ALLOY.get()), DEEP_POCKETS(() -> Items.BUNDLE), FIREPROOF(() -> Items.MAGMA_CREAM),
     // for its crew
-    TEACHER(() -> Items.WRITABLE_BOOK), RESCUE(() -> Items.BELL), WATCHFUL(() -> Items.GLOWSTONE_DUST),
+    TEACHER(() -> Items.WRITABLE_BOOK), RESCUE(() -> Items.BELL), WATCHFUL(() -> Items.GLOWSTONE_DUST), HELPING_HAND(() -> AllBlocks.HAND_CRANK.get()), TIDY(() -> Items.HOPPER), ALARM(() -> AllBlocks.STEAM_WHISTLE.get()), SPEAKS_UP(() -> Items.PAPER),
     // guards
     SPIKED_RIM(() -> Items.CACTUS), WIDE_RIM(() -> Items.SHIELD), SHIELD_SLAM(() -> Items.ANVIL),
     LONG_RUN(() -> Items.RAIL), SECOND_WIND(() -> AllItems.PROPELLER.get()), STRIKE(() -> Items.SLIME_BALL),
@@ -26,7 +26,21 @@ public enum Talent {
     // spudslingers
     LONG_SCOPE(() -> Items.SPYGLASS), SPUD_SAVER(() -> Items.POTATO), SKEWER(() -> Items.BLAZE_ROD),
     FULL_LOAD(() -> Items.BAKED_POTATO), BLAST_BACK(() -> Items.GUNPOWDER),
-    THICK_GLUE(() -> Items.HONEY_BOTTLE), EASY_TARGET(() -> Items.TARGET), SPLASH(() -> Items.SLIME_BLOCK);
+    THICK_GLUE(() -> Items.HONEY_BOTTLE), EASY_TARGET(() -> Items.TARGET), SPLASH(() -> Items.SLIME_BLOCK),
+    // farm, build and dig
+    SPROUTED(() -> Items.WHEAT_SEEDS), STRAIGHT_ROWS(() -> Items.BEETROOT_SEEDS), WELL_WATERED(() -> Items.WATER_BUCKET), SEED_BAG(() -> Items.MELON_SEEDS), WIDE_DRILL(() -> AllBlocks.MECHANICAL_PLOUGH.get()),
+    WARM_HEAP(() -> Items.CAMPFIRE), LEFTOVERS(() -> Items.COMPOSTER), WELL_FED(() -> Items.GOLDEN_CARROT), BONE_BAG(() -> Items.BONE), GREEN_THUMB(() -> Items.BONE_MEAL),
+    SPREADER(() -> Items.RED_MUSHROOM), HANDFUL(() -> Items.SWEET_BERRIES), LUCKY_FIND(() -> Items.CORNFLOWER), BUMPER_BASKET(() -> Items.PUMPKIN),
+    WELL_RAISED(() -> Items.MILK_BUCKET), MANY_SPOUTS(() -> Items.GLASS_BOTTLE), SECOND_HELPING(() -> Items.WHEAT), HOMEBODY(() -> Items.OAK_FENCE_GATE), TWINS(() -> Items.EGG),
+    KIND_BELL(() -> Items.GLISTERING_MELON_SLICE), WARNING_BELL(() -> Items.SPECTRAL_ARROW), DINNER_BELL(() -> Items.HAY_BLOCK), LULLABY(() -> Items.NOTE_BLOCK), EVENING_BELL(() -> Items.CLOCK),
+    SWEET_TALK(() -> Items.POPPY), ONE_OF_EACH(() -> Items.ORANGE_WOOL), TWO_BY_TWO(() -> Items.OAK_BOAT), LONG_ROPE(() -> Items.LEAD), DOUBLE_LOOP(() -> Items.NAME_TAG),
+    CHUM(() -> Items.BREAD), ICE_HOLE(() -> Items.ICE), FINE_MESH(() -> Items.STRING), SET_NET(() -> Items.LILY_PAD), FULL_NET(() -> Items.COD),
+    TAKE_APART(() -> Items.LEATHER_BOOTS), GETTING_WARMER(() -> Items.BLAZE_POWDER), MAGNET(() -> Items.IRON_NUGGET), SAME_SPOT(() -> Items.NAUTILUS_SHELL), SUNKEN_CHEST(() -> Items.CHEST),
+    SHAKE_DOWN(() -> Items.APPLE), EASY_LOAD(() -> Items.CHAIN), NURSERY(() -> Items.OAK_SAPLING), WHOLE_GROVE(() -> Items.IRON_AXE), TIMBER(() -> AllBlocks.MECHANICAL_SAW.get()),
+    // upkeep and machines
+    // deliver and serve
+    // transport
+    ;
 
     private final Supplier<ItemLike> icon;
 

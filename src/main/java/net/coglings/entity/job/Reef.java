@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 final class Reef {
     /** It cuts a coral that has this many others around it, and feeds a coral block that has fewer than twice as many: if the two were the same, both would come to rest. */
-    private static final int CROWD = 3, LUSH = 6, AROUND = 2, MEAL_EVERY = 400;
+    private static final int CROWD = 3, CROWD_BY_HAND = 6, LUSH = 6, AROUND = 2, MEAL_EVERY = 400;
     private final HarvestJob job;
     private final Cogling c;
     private long nextMeal;
@@ -40,16 +40,19 @@ final class Reef {
         return CoglingsConfig.REEF.get() && !tool.isEmpty() && EnchantmentHelper.getItemEnchantmentLevel(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), tool) > 0;
     }
 
+    /** A basket does without the tool, where there is more of it. */
+    boolean isByHand(Level level) { return CoglingsConfig.REEF.get() && job.basket().isOn() && !hasTool(level); }
+
     private static boolean isCoral(BlockState s) { return s.is(BlockTags.CORALS) || s.is(BlockTags.WALL_CORALS); }
 
-    private static int around(Level level, BlockPos pos) {
+    static int around(Level level, BlockPos pos) {
         int n = -(isCoral(level.getBlockState(pos)) ? 1 : 0);
         for (BlockPos p : BlockPos.betweenClosed(pos.offset(-AROUND, -1, -AROUND), pos.offset(AROUND, 1, AROUND))) if (isCoral(level.getBlockState(p))) n++;
         return n;
     }
 
     boolean cuts(Level level, BlockPos pos, BlockState state) {
-        if (isCoral(state)) return hasTool(level) && around(level, pos) >= CROWD;
+        if (isCoral(state)) return hasTool(level) ? around(level, pos) >= CROWD : isByHand(level) && around(level, pos) >= CROWD_BY_HAND;
         return isWeed(level, pos, state) && hasTool(level);
     }
 
@@ -72,14 +75,17 @@ final class Reef {
 
     void cut(ServerLevel level, BlockPos pos, BlockState state) {
         ItemStack tool = c.tool();
-        boolean weed = isWeed(level, pos, state);
-        BlockHelper.destroyBlockAs(level, pos, c.hands(), tool.copy(), 1F, drop -> job.store(level, pos, drop));
+        boolean weed = isWeed(level, pos, state), byHand = !weed && isByHand(level);
+        int times = weed ? 1 : job.basket().times();
+        BlockHelper.destroyBlockAs(level, pos, c.hands(), byHand ? ItemStack.EMPTY : tool.copy(), 1F, drop -> { if (!byHand) job.store(level, pos, drop.copyWithCount(drop.getCount() * times)); });
         if (level.getBlockState(pos) == state) { // a protection mod said no
             c.travel().avoid(pos);
             return;
         }
         if (weed) return;
-        tool.hurtAndBreak(1, c, EquipmentSlot.MAINHAND);
+        if (byHand) job.store(level, pos, new ItemStack(state.getBlock(), times));
+        else tool.hurtAndBreak(1, c, EquipmentSlot.MAINHAND);
+        if (job.basket().isOn()) job.basket().picked(level, pos, state);
         c.award("reef");
     }
 }

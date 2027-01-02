@@ -4,7 +4,7 @@
 - Cogling Handbook: a short picture book that comes with your first Cogling. It starts with building, winding and the first job, has a page for every trade and upgrade with what you need and what to click, and can be searched. Right-click a Cogling with it, or click the question mark on a Punch Card, and the right page opens. Setting: `giveHandbook`
 - My crew, a tab in the handbook: one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, a click makes one glow through walls, and a button opens the page that says what to do
 - Trades: a Cogling is called by what it does, such as Forester, Spudslinger, Postie or Captain, in the goggles, Jade, the handbook and the roll call. Jobs and cards work as before
-- Build your own look: 30 heads, 30 torsos, 30 legs and 30 arms to mix on the Brush's screen, and 41 sets to start from, 20 of them with colors of their own. Each part takes its own dye and one of eight metals, or Sync colors keeps the whole Cogling in step
+- Build your own look: 75 heads, 75 torsos, 75 legs and 75 arms to mix on the Brush's screen, and 75 sets to start from, one for every part, so each has partners that match. Each part takes its own dye and one of eight metals, or Sync colors keeps the whole Cogling in step
 - Six new ready-made looks: Hefter, Hoop, Night Owl, Bear, Minecart and Bearing. Apprentice, Kettle and Mantel are no longer offered, but Coglings that have one of them keep it
 - The wheels of the Big and small wheels, Four tires, One tire, Two wheels and Cart wheels legs are round now; they looked square from the side.
 - A hat for each trade, worn from the start. Dye colors the trim of most of them, and the Operator's lamps show whether it is at work. A hat you chose stays. "No hat" has to be chosen once more on Coglings from before this version
@@ -24,6 +24,7 @@
 - Paver, a new trade: turns a way you walked into a road, with lamps beside it and small bridges
 - Yardmaster, a new trade: gives each car, boat or ship that comes to a shared stop a free berth, where its cargo is loaded and unloaded faster
 - A ship that leaves a quay the way it came turns round on the spot, away from the quay, and no longer gets stuck on it
+- Crew that gets pushed onto another ship goes back to its own
 - Gardener, a new trade: sweeps snow off paths, mends trampled fields, replants flower beds and feeds a Composter
 - Polisher, a new trade: scrapes copper clean, or down to the age you like, and waxes it
 - Wrecker, a new trade: takes down what a Schematic shows and sorts the blocks into chests
@@ -135,7 +136,7 @@
 - Saplings are no longer cut as if they were ripe crops
 - New display settings: `wornItems`, `holidayHats`, `duckAndCover`
 - Coglings can be named without a name tag, at the top of the screen where you choose a look
-- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 81 quests. It opens with six first steps, and the rest turns up as you go. Setting: `questChapter`
+- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 85 quests. It opens with six first steps, and the rest turns up as you go. Setting: `questChapter`
 - Coglings can be heard: the key ratchets up as the spring tightens, a low spring ticks slower and slower until it runs down, a new card is greeted, a name is celebrated, and one that can't do its job asks "mwah?"
 - Three new Ponder scenes: jobs that are done in an area, feeding Blaze Burners, and Coglings as Stock Keepers and train conductors. The guide covers them too
 - A pilot that is picked up at the helm puts the controls back to rest, so the ship no longer goes on without it

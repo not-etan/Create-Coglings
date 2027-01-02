@@ -252,9 +252,13 @@ public class QuestGen {
             "", "From then on it gets better at its trade the longer it works. However you move it, it forgets nothing.")
             .after("guard").icon("create_coglings:bulwark").deed("step/specialty", "Build a specialty into a Cogling").gift("minecraft:brush", 1).xp(100).add();
         quest("rank", 3, 8.75, "On-the-Job Training", "Reach rank II.",
-            "A specialist learns by working. After about 20 minutes it reaches rank II, and a green arrow over its head says that it can learn a talent: right-click it with a Brush and pick one of the two.",
-            "", "Talents can be picked again for a Precision Mechanism. Taking the specialty off costs half of what its wearer has learnt.")
+            "A specialist learns by working, and reaches rank II after about 20 minutes. Waiting for a monster or the next delivery counts for a while, but whoever just stands around learns nothing.",
+            "", "Taking the specialty off costs half of what its wearer has learnt. You are warned first.")
             .after("specialty").icon("minecraft:experience_bottle").deed("step/rank", "Have a specialist reach a new rank").gift("create:andesite_alloy", 16).xp(150).add();
+        quest("talent", 1.9, 8.75, "Hidden Talents", "Pick its first talent.",
+            "A green arrow over its head means that a Cogling can learn something. Right-click it with a Brush and pick one of the two talents. Rank II is for itself, rank III for its specialty and rank IV for its crew.",
+            "", "Changed your mind? For a Precision Mechanism you can pick them all again.")
+            .after("rank").icon("minecraft:writable_book").deed("step/talent", "Pick a talent for a specialist").gift("minecraft:experience_bottle", 4).xp(75).add();
         quest("master", 3, 10, "Old Hand", "Reach rank V.",
             "It takes ten hours of work to become a master. Each specialty keeps its best trick for that day.")
             .after("rank").shape("hexagon", 1.5).icon("create_coglings:cogling").deed("master", "Have a Cogling reach rank V").gift("create:precision_mechanism", 2).xp(500).add();

@@ -33,7 +33,7 @@ public enum Talent {
     // medics
     ON_THE_DOUBLE(() -> Items.GOLDEN_BOOTS), GAUZE(() -> Items.WHITE_WOOL), ANTIDOTE(() -> Items.MILK_BUCKET), SMELLING_SALTS(() -> Items.TOTEM_OF_UNDYING),
     HOT_COCOA(() -> Items.COCOA_BEANS), WARM_GEARS(() -> AllBlocks.COGWHEEL.get()), WARM_ROOM(() -> Items.CAMPFIRE), DEEP_REST(() -> Items.RED_BED), GOLDEN_GLOW(() -> Items.GOLDEN_APPLE),
-    BITTER_PILL(() -> Items.ZOMBIE_HEAD), SWEET_AFTERTASTE(() -> Items.SUGAR), LONG_THROW(() -> Items.BOW), HALF_FLASKS(() -> Items.GLASS_BOTTLE), BATTLE_BREW(() -> Items.BREWING_STAND),
+    BITTER_PILL(() -> Items.ZOMBIE_HEAD), SWEET_AFTERTASTE(() -> Items.SUGAR), STRONG_ARM(() -> Items.BOW), HALF_FLASKS(() -> Items.GLASS_BOTTLE), BATTLE_BREW(() -> Items.BREWING_STAND),
     // tide watchers and deckhands
     BUBBLE_CURTAIN(() -> Items.NAUTILUS_SHELL), GOOD_FINS(() -> Items.TROPICAL_FISH), BIG_BELL(() -> AllBlocks.PECULIAR_BELL.get()), SPARE_AIR(() -> AllItems.COPPER_BACKTANK.get()), CLEAR_WATER(() -> Items.CONDUIT),
     SOFT_LANDING(() -> Items.HAY_BLOCK), FISH_IT_OUT(() -> Items.FISHING_ROD), LONG_LINE(() -> Items.LEAD), WARM_TOWEL(() -> Items.ORANGE_WOOL), EVERY_SOUL(() -> Items.NAME_TAG),

@@ -27,7 +27,7 @@ public enum Specialty {
     // medics and tide watchers
     DOCTORS_BAG(Upgrade.DOCTORS_BAG, null, List.of(Trade.MEDIC), Talent.ON_THE_DOUBLE, Talent.DEEP_POCKETS, Talent.GAUZE, Talent.ANTIDOTE, Talent.HELPING_HAND, Talent.WATCHFUL, Talent.SMELLING_SALTS),
     HOT_WATER_BOTTLE(Upgrade.HOT_WATER_BOTTLE, null, List.of(Trade.MEDIC), Talent.HOT_COCOA, Talent.WARM_GEARS, Talent.WARM_ROOM, Talent.DEEP_REST, Talent.TEACHER, Talent.HELPING_HAND, Talent.GOLDEN_GLOW),
-    FLASK_SLING(Upgrade.FLASK_SLING, null, List.of(Trade.MEDIC), Talent.BITTER_PILL, Talent.SWEET_AFTERTASTE, Talent.LONG_THROW, Talent.HALF_FLASKS, Talent.TEACHER, Talent.WATCHFUL, Talent.BATTLE_BREW),
+    FLASK_SLING(Upgrade.FLASK_SLING, null, List.of(Trade.MEDIC), Talent.BITTER_PILL, Talent.SWEET_AFTERTASTE, Talent.STRONG_ARM, Talent.HALF_FLASKS, Talent.TEACHER, Talent.WATCHFUL, Talent.BATTLE_BREW),
     DIVING_BELL(Upgrade.DIVING_BELL, Upgrade.SEALS, List.of(Trade.TIDE_WATCHER), Talent.BUBBLE_CURTAIN, Talent.GOOD_FINS, Talent.BIG_BELL, Talent.SPARE_AIR, Talent.TEACHER, Talent.WATCHFUL, Talent.CLEAR_WATER),
     LIFE_RING(Upgrade.LIFE_RING, Upgrade.SEALS, List.of(Trade.TIDE_WATCHER, Trade.DECKHAND), Talent.SOFT_LANDING, Talent.FISH_IT_OUT, Talent.LONG_LINE, Talent.WARM_TOWEL, Talent.TEACHER, Talent.HELPING_HAND, Talent.EVERY_SOUL),
     // transport

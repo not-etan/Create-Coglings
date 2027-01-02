@@ -1,7 +1,9 @@
 package net.coglings.client;
 
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -13,7 +15,10 @@ import net.coglings.card.Trade;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 
@@ -47,19 +52,37 @@ final class TradeHat {
 
     float tall() { return tall; }
 
-    void render(PoseStack ms, VertexConsumer to, int light, int overlay, Cogling c) {
-        boolean works = works(c.status());
+    void render(PoseStack ms, VertexConsumer to, int light, int overlay, Cogling c) { render(ms, to, light, overlay, c.paint(), works(c.status()), c.status() != CoglingStatus.UNWOUND); }
+
+    void render(PoseStack ms, VertexConsumer to, int light, int overlay, int paint, boolean works, boolean awake) {
         for (Piece p : pieces) {
             Lamp l = p.tint.lamp;
-            boolean lit = l == Lamp.WORKS && works || l == Lamp.WAITS && !works && c.status() != CoglingStatus.UNWOUND;
+            boolean lit = l == Lamp.WORKS && works || l == Lamp.WAITS && !works && awake;
             int color = switch (l) {
-                case TRIM -> c.paint() == Cogling.COPPER ? p.tint.color : c.paint();
+                case TRIM -> paint == Cogling.COPPER ? p.tint.color : paint;
                 case WAITS -> lit ? 0xff4a3a : 0x5e2420;
                 case WORKS -> lit ? 0x5be36a : 0x1f4d2a;
                 case NONE -> p.tint.color;
             };
             p.part.render(ms, to, lit ? LightTexture.FULL_BRIGHT : light, overlay, 0xFF000000 | color);
         }
+    }
+
+    /** As the sign for its trade on a screen, in a square of sixteen pixels. */
+    static void icon(GuiGraphics g, Trade t, int x, int y) {
+        TradeHat h = of(t);
+        PoseStack ms = g.pose();
+        ms.pushPose();
+        ms.translate(x + 8, y + 9 + h.tall * 0.45F, 100);
+        ms.scale(20, 20, 20);
+        ms.mulPose(Axis.XP.rotationDegrees(-22));
+        ms.mulPose(Axis.YP.rotationDegrees(205));
+        g.flush();
+        Lighting.setupForEntityInInventory();
+        h.render(ms, g.bufferSource().getBuffer(RenderType.entityCutoutNoCull(SHEET)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, Cogling.COPPER, true, true);
+        g.flush();
+        Lighting.setupFor3DItems();
+        ms.popPose();
     }
 
     private static boolean works(CoglingStatus s) {
@@ -132,6 +155,18 @@ final class TradeHat {
                 int c = 0x7fb0c6; b(c, -4.2, -3, -4, 8.4, 3, 8); b(0x90bed2, -3.5, -3.8, -3.3, 7, 0.9, 6.6); b(0x6797ad, -3.5, -0.8, -6, 7, 0.7, 2.2);
                 trim(0xe8e4d6, -4.3, -1.4, -4.1, 8.6, 0.5, 8.2);
             }
+            case LAMPLIGHTER -> {
+                int c = 0x2f3050; b(0x272842, -5.2, -0.8, -5, 10.4, 0.8, 10); b(c, -3.7, -4.6, -3.5, 7.4, 3.9, 7); b(0x383a5e, -3.3, -5, -3.1, 6.6, 0.5, 6.2);
+                trim(0xb98a3a, -3.8, -1.7, -3.6, 7.6, 0.9, 7.2); b(0xffd777, -0.7, -1.9, -3.9, 1.4, 1.3, 0.4);
+            }
+            case FIREFIGHTER -> {
+                b(0x8e1d18, -4.8, -1, -4.9, 9.6, 1, 12); b(RED, -4, -4, -4, 8, 3.1, 8); b(0xe0483c, -0.8, -5, -4.1, 1.6, 1.1, 8.2); b(GOLD, -1.8, -4.6, -4.7, 3.6, 3.4, 0.7);
+            }
+            case TIDE_WATCHER -> {
+                int c = 0xefe9da; b(0xe2dac6, -5.3, -0.8, -5.6, 10.6, 0.8, 11.4); b(c, -4.1, -3.4, -4, 8.2, 2.7, 8); b(0xf6f1e4, -3.3, -4.3, -3.2, 6.6, 1, 6.4);
+                b(0xe2dac6, -0.6, -4.8, -0.6, 1.2, 0.6, 1.2); trim(0x2f8fa3, -4.2, -1.7, -4.1, 8.4, 0.9, 8.2); b(0xc9553a, -0.9, -2.3, -4.45, 1.8, 1.7, 0.5);
+                b(WHITE, -0.4, -1.85, -4.6, 0.8, 0.8, 0.3);
+            }
             case STEWARD -> {
                 b(WHITE, -4.2, -2.6, -4.9, 8.4, 2.6, 9.8); b(0xe4e0d4, -1.5, -4, -4.5, 3, 1.5, 9); trim(0x2f8f86, -4.25, -1.5, -4.95, 8.5, 0.9, 9.9);
             }
@@ -191,6 +226,10 @@ final class TradeHat {
             case CRANKER -> {
                 int c = 0x7d3a32; trim(0x93483e, -4.4, -1.6, -4.1, 8.8, 1.7, 8.2); b(c, -4.1, -3.7, -3.8, 8.2, 2.2, 7.6); b(c, -3.2, -4.5, -2.9, 6.4, 0.9, 5.8);
                 b(GOLD, -0.8, -1.5, -4.35, 1.6, 1.4, 0.4);
+            }
+            case CRAFTER -> {
+                int c = 0xb9a27a, d = 0xa48d66; b(d, -4.3, -1.4, -4.1, 8.6, 1.4, 8.3); b(c, -4.5, -3.3, -4.4, 9, 2, 8.8); b(0xc6b08a, -3.8, -4, -3.7, 7.6, 0.8, 7.3); b(d, -3.5, -0.8, -6.1, 7, 0.75, 2.3);
+                trim(0x4f7f8a, -4.4, -1.5, -4.2, 8.8, 0.6, 8.5); b(0xe8b53a, 4.5, -2.1, -3.2, 0.7, 0.7, 4.6); b(0xf0d9b0, 4.5, -2.1, -3.8, 0.7, 0.7, 0.6); b(DARK, 4.7, -1.9, -4.1, 0.3, 0.3, 0.3); b(0xd9786a, 4.5, -2.1, 1.4, 0.7, 0.7, 0.6);
             }
             case STOKER -> {
                 b(DARK, -4.3, -2.4, -4.2, 8.6, 2.4, 8.4); b(0x4a4d55, -3.6, -3.4, -3.5, 7.2, 1, 7); b(GOLD, -3.9, -2.3, -5.4, 3.2, 2.6, 1.3); b(GOLD, 0.7, -2.3, -5.4, 3.2, 2.6, 1.3);

@@ -45,6 +45,7 @@ final class SableShips implements Ships.Bridge {
         }
     }
 
+    @Override public boolean works() { return true; }
     @Override public boolean keep(ServerLevel level, UUID ship, boolean on) {
         if (containers) try {
             ServerSubLevelContainer c = SubLevelContainer.getContainer(level);

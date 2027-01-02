@@ -26,7 +26,7 @@ public class LedgerScreen extends Screen {
     private static final int W = 316, ROWS = 14, ROW = 12, LIST_Y = 34, H = LIST_Y + ROWS * ROW + 24, BAR = 6;
     private static final int EDGE = 0xFF5B3A1E, BRASS = 0xFFD9A441, BRASS_DARK = 0xFF9A6A2B, WOOD = 0xFF4A3021, SLATE = 0xFF3B4048, SLATE_DARK = 0xFF2C3036, FRAME = 0xFF7C8580, CREAM = 0xF4E6C2, FAINT = 0xA9A08A;
     /** Where the columns begin, from the left edge of the list. */
-    private static final int NAME = 12, JOB = 85, DOING = 150, SPRING = 232, PLACE = 260;
+    private static final int NAME = 12, JOB = 72, DOING = 141, SPRING = 220, PLACE = 250;
 
     private static List<Roster.Line> crew = List.of();
     private static boolean known;
@@ -154,7 +154,7 @@ public class LedgerScreen extends Screen {
         head(g, "name", lx + NAME, y + 22);
         head(g, "job", lx + JOB, y + 22);
         head(g, "doing", lx + DOING, y + 22);
-        head(g, "spring", lx + SPRING, y + 22);
+        head(g, "spring", lx + PLACE - 6 - font.width(Component.translatable("create_coglings.ledger.spring")), y + 22);
         head(g, "place", lx + PLACE, y + 22);
         well(g, x + 7, y + LIST_Y - 1, r - 7, y + LIST_Y + ROWS * ROW + 1);
         Roster.Line under = null;

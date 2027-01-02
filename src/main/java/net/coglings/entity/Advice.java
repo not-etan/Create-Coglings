@@ -23,6 +23,7 @@ public final class Advice {
     /** What helps against the state it is in, for goggles and the like. Null when nothing is wrong. Works on both sides. */
     @Nullable
     public static MutableComponent on(Cogling c) {
+        if (c.onDuty()) return null;
         return switch (c.status()) {
             case UNREACHABLE -> line("unreachable", c.workRange());
             case UNWOUND, PAUSED, IDLE, BLOCKED, UNFIT, GONE, DRY, NO_ROD, WAITING, LEFT_BEHIND -> line(c.status().name().toLowerCase(java.util.Locale.ROOT));

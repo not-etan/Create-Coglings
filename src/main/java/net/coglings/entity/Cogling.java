@@ -793,12 +793,30 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** What it is called for its work. Null without any. */
     @Nullable public Trade trade() { return Trade.byNumber(entityData.get(TRADE)); }
     public void showTrade(@Nullable Trade t) { entityData.set(TRADE, t == null ? -1 : t.ordinal()); }
-    private void tellTrade() { showTrade(isPorter() && !isMechanic() && !(job instanceof net.coglings.entity.job.GuardJob) ? Trade.PORTER : job == null ? null : tradeNow()); }
+    private void tellTrade() { showTrade(seated() instanceof Trade t ? t : isPorter() && !isMechanic() && !(job instanceof net.coglings.entity.job.GuardJob) ? Trade.PORTER : job == null ? null : tradeNow()); }
+
+    /** What a seat makes of it, with Create's own rules: at the controls of a train that has a schedule, or beside a Stock Ticker. */
+    @Nullable
+    private Trade seated() {
+        if (getVehicle() instanceof com.simibubi.create.content.trains.entity.CarriageContraptionEntity t)
+            return t.hasSchedule() && t.getContraption() instanceof com.simibubi.create.content.trains.entity.CarriageContraption c && c.getSeatOf(getUUID()) instanceof BlockPos seat && c.conductorSeats.containsKey(seat) ? Trade.CONDUCTOR : null;
+        if (getVehicle() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity)
+            for (Direction d : Direction.Plane.HORIZONTAL) for (int up = 0; up < 2; up++)
+                if (level().getBlockState(blockPosition().relative(d).above(up)).getBlock() instanceof com.simibubi.create.content.logistics.stockTicker.StockTickerBlock) return Trade.STOCK_KEEPER;
+        return null;
+    }
+
+    /** Without a card, but not without work. */
+    boolean onDuty() { return status() == CoglingStatus.IDLE && trade() instanceof Trade t && !t.hasHat(); }
+
+    public net.minecraft.network.chat.MutableComponent doing() {
+        return onDuty() ? Component.translatable("create_coglings.status.seated") : status().text();
+    }
 
     private Trade tradeNow() {
         WorkCard w = workCard();
-        if (job instanceof net.coglings.entity.job.HaulJob h && h.isSteward()) return Trade.STEWARD;
-        if (job instanceof net.coglings.entity.job.HaulJob h && h.isCook()) return Trade.COOK;
+        if (job instanceof net.coglings.entity.job.HaulJob h && h.isSteward() && w.trade() != Trade.COOK) return Trade.STEWARD;
+        if (job instanceof net.coglings.entity.job.HaulJob h && h.isCook()) return Trade.withKit(w);
         Trade t = Trade.of(w, tool(), Ships.under(this) != null);
         if (t == Trade.DRIVER && (getVehicle() instanceof net.minecraft.world.entity.vehicle.Boat || getVehicle() == null && startsOnWater(w))) return Trade.ROWER;
         return t == Trade.MECHANIC && CoglingsConfig.get(CoglingsConfig.SPONGES) && onHead().is(net.minecraft.world.item.Items.SPONGE) ? Trade.MOPPER : t;
@@ -831,7 +849,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     boolean hasCard() { return job != null; }
     boolean wantsPack() { return party.isIn() ? isMechanic() && !party.isTending() && packs.charge() < 0.9 * packs.chargeLimit() : job != null && job.wantsPack(); }
     /** Looks after others, if only in its spare time. */
-    boolean isMechanic() { return workCard().job() == Job.MAINTAIN && job != null || spareCard() instanceof WorkCard w && w.job() == Job.MAINTAIN; }
+    boolean isMechanic() { return job != null && helps(workCard()) || spareCard() instanceof WorkCard w && helps(w); }
+    private static boolean helps(WorkCard w) { return w.job() == Job.MAINTAIN && !(w.trade() != null && w.trade().isSpecialist()); }
     boolean lacksRoom() { return hasJob() && job.lacksRoom(); }
     @Nullable Swim swim() { return swim; }
     public boolean swims() { return has(Upgrade.SEALS); }
@@ -1464,7 +1483,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public int badge() { return entityData.get(BADGE); }
     public void setBadge(int n) { entityData.set(BADGE, Math.clamp(n, 0, BADGES)); }
     /** The one that is on its head: AUTO for that of its trade. */
-    public Hat shownHat() { return hat() == Hat.AUTO && trade() == null ? Hat.NONE : hat(); }
+    public Hat shownHat() { return hat() == Hat.AUTO && !(trade() instanceof Trade t && t.hasHat()) ? Hat.NONE : hat(); }
     /** Things that sit well on a head. */
     public static final TagKey<net.minecraft.world.item.Item> HEADWEAR = TagKey.create(Registries.ITEM, Coglings.id("worn_on_head"));
     public ItemStack onHead() { return entityData.get(ON_HEAD); }
@@ -1895,7 +1914,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                     if (no == null) say(Noise.NEW_JOB);
                     else AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
                     if (no != null) player.displayClientMessage(Component.translatable("create_coglings.cogling." + no, getDisplayName(), Upgrade.ROSTER.item().getDescription()).withStyle(ChatFormatting.RED), true);
-                    else player.displayClientMessage(Component.translatable("create_coglings.cogling.new_spare_job", getDisplayName(), PunchCardItem.read(held).job().title()).withStyle(ChatFormatting.GREEN), true);
+                    else player.displayClientMessage(Component.translatable("create_coglings.cogling.new_spare_job", getDisplayName(), PunchCardItem.read(held).calling().title()).withStyle(ChatFormatting.GREEN), true);
                 } else if (!other.isEmpty() && PunchCardItem.read(held).job() == Job.ROUTE) {
                     AllSoundEvents.DENY.playOnServer(level(), blockPosition(), 0.6F, 1F);
                     tell(player, "route_alone");
@@ -1910,7 +1929,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
                     if (isCarrying() && !job.canDeliver()) handOver(player);
                     say(Noise.NEW_JOB);
                     if (workCard().job() == Job.CRANK && workCard().speed() > crankSpeed(workCard())) player.displayClientMessage(Component.translatable("create_coglings.cogling.needs_speedometer", getDisplayName(), crankSpeed(workCard()), Upgrade.SPEEDOMETER.item().getDescription()).withStyle(ChatFormatting.GOLD), true);
-                    else player.displayClientMessage(Advice.behind(Component.empty().append(Component.translatable("create_coglings.cogling.new_job", getDisplayName(), workCard().job().title()).withStyle(ChatFormatting.GREEN)), Advice.onNewJob(this)), true);
+                    else player.displayClientMessage(Advice.behind(Component.empty().append(Component.translatable("create_coglings.cogling.new_job", getDisplayName(), workCard().calling().title()).withStyle(ChatFormatting.GREEN)), Advice.onNewJob(this)), true);
                 }
             }
             return InteractionResult.sidedSuccess(client);
@@ -2048,7 +2067,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     private void tellStatus(Player p) {
-        MutableComponent said = Component.empty().append(status().text()), advice = Advice.on(this);
+        MutableComponent said = Component.empty().append(doing()), advice = Advice.on(this);
         if (!at().getString().isEmpty() && (status() == CoglingStatus.UNFIT || status() == CoglingStatus.NOTHING || status() == CoglingStatus.STUCK)) said.append(Component.literal(" (").append(at()).append(")").withStyle(ChatFormatting.GRAY)); // that is where it says what is missing
         p.displayClientMessage(advice != null ? Advice.behind(said, advice) : said.append(Component.translatable("create_coglings.cogling.status_wound", Math.round(wound() * 100)).withStyle(ChatFormatting.GRAY)), true);
     }

@@ -376,7 +376,7 @@ public class UpgradeScreen extends AbstractContainerScreen<LookMenu> {
         private boolean isOpen() { return rank < Training.RANKS && rank <= cogling.training().rank() && cogling.training().pick(rank) == 0; }
 
         @Override public int button() { return isOpen() ? LookMenu.TALENTS + 2 * (rank - 2) + side - 1 : -1; }
-        @Override public Component told() { return Component.empty().append(talent.title().withStyle(ChatFormatting.GOLD)).append(": ").append(talent.text()); }
+        @Override public Component told() { return Component.empty().append(talent.title().withStyle(ChatFormatting.GOLD)).append(": ").append(cogling.trade() == null ? talent.text() : talent.text(cogling.trade())); }
         @Override public Component question() { return Component.empty().append(told()).append(" ").append(Component.translatable("create_coglings.screen.upgrades.choose").withStyle(ChatFormatting.GREEN)); }
         @Override public void onPress() { if (isOpen()) askOr(button()); }
 

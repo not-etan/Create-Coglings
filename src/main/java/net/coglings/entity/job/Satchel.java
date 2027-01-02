@@ -71,7 +71,13 @@ final class Satchel {
     }
 
     private int fits(WorkPoint at, ItemPort port, ItemStack seen) {
-        return job.lets(seen) && !job.keepsForPost(at, seen) && (job.findDeposit(seen, at.pos()) != null || job.reader(seen, at) != null) ? Math.min(job.spare(at, port, seen), c.roomFor(seen)) : 0;
+        return job.lets(seen) && !job.isUnsold(seen) && !job.keepsForPost(at, seen) && (job.findDeposit(seen, at.pos()) != null || job.reader(seen, at) != null) ? lots(seen, job.spare(at, port, seen), true) : 0;
+    }
+
+    /** A peddler takes as much as makes whole trades, so that there is room for other goods. @param only nothing at all if it isn't enough for one */
+    int lots(ItemStack what, int n, boolean only) {
+        int most = Math.min(n, c.roomFor(what)), lot = c.is(Specialty.SORTING_SATCHEL) && !holds(what) ? job.lot(what) : 0;
+        return lot <= 0 ? most : most >= lot ? most / lot * lot : only ? 0 : most;
     }
 
     boolean wantsMore(@Nullable WorkPoint chosen) { return more; }

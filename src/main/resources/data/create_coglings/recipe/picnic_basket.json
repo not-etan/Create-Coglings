@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["SSS", "SCS", "PPP"], "key": {"S": {"tag": "c:rods/wooden"}, "C": {"tag": "minecraft:wool_carpets"}, "P": {"tag": "minecraft:planks"}}, "result": {"id": "create_coglings:picnic_basket", "count": 1}}

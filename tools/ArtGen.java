@@ -510,6 +510,14 @@ public class ArtGen {
             "......Z..Z......", ".....Z..Z.......", "......Z..Z......", "................", "..DCCCCCCCD.....", "..AEEEEEEEAbbbbb", "..AACCCCCAAaaaaa", ".HGGGGGGGGGGGGH.", ".ABBBBBBBBBBBBA.", ".inonnnnnnnmmli.", ".inmmAAAAAAmmli.", ".inmA&6TT6&Amli.", ".inmA&6666&Amli.", ".immAS&&&&SAlli.", ".ilkkAAAAAAkkki.", "..A.iiiiiiii.A.."); g.save("item/camp_stove");
         g = new Img(16, 16, 89); g.art(0, 0, p, // guide's flag: red with a golden band, on a stick
             "..05............", "..021RRR....RR..", "...eRTTTRRRRTTR.", "...eRSTTTTTTTSR.", "...eRSSSTTTTSSR.", "...e55SSSSSS555.", "...e44555555444.", "...eSS444444SSR.", "...eRSSSSSSSSRR.", "...eRRRSSSSRRR..", "...e...RRRR.....", "...g............", "...e............", "...g............", "...e............", "...c............"); g.save("item/guides_flag");
+        g = new Img(16, 16, 90); g.art(0, 0, p, // picnic basket: wicker, with a checked cloth
+            "................", ".....vwwwwv.....", "....wx....xw....", "...vw......wv...", "...w........w...", ".TTXXTTXXTTXXTT.", ".TTXXTTXXTTXXTT.", "vXSTTXXTTXXTTXXv", "vwXXwwXXwwXXwwwv", "vyxwyxwyxwyxwyxv", "vxwyxwyxwyxwyxwv", ".vwyxwyxwyxwyxv.", ".vyxwyxwyxwyxwv.", ".vxwyxwyxwyxwyv.", ".vwwwwwwwwwwwwv.", "..vvvvvvvvvvvv.."); g.save("item/picnic_basket");
+        g = new Img(16, 16, 91); g.art(0, 0, p, // brass scales: an emerald on one side, something golden on the other
+            ".......55.......", "......2752......", ".......54.......", ".56666677666665.", "..y....54....y..", ".y.y...54...y.y.", ".y.y...54...y.y.", "y.@.y..54..y...y", "y@@!y..54..y&&&y", "56665..54..56665", ".444...54...444.", ".......54.......", ".......54.......", "......5654......", "....56666654....", "....22222222...."); g.save("item/brass_scales");
+        g = new Img(16, 16, 92); g.art(0, 0, p, // recipe box: cards in a wooden box
+            "................", "....PPPPPP......", "...PXXXXXWP.....", "..PPXTTTXWPPP...", ".PXXXXXXXXWWWP..", ".PX@@@XXX%%%WP..", ".PXXXXXXXXXXWP..", "vvvvvvvvvvvvvvv.", "vyyyyyyyyyyyyxv.", "vyxxxxxxxxxxxwv.", "vyxxxWWWWWxxxwv.", "vyxxxWTSTWxxxwv.", "vyxxxWWWWWxxxwv.", "vxwwwwwwwwwwwwv.", "vvvvvvvvvvvvvvv.", "................"); g.save("item/recipe_box");
+        p.put('~', 0x363c43); g = new Img(16, 16, 93); g.art(0, 0, p, // stock slate: what there is, in chalk strokes
+            "................", ".vvvvvvvvvvvvvv.", ".vxyyyyyyyyyyxv.", ".vy~~~~~~~~~~wv.", ".vy~X~X~X~XX~wv.", ".vy~X~X~XXX~~wv.", ".vy~X~XXX~X~~wv.", ".vy~XXX~X~X~~wv.", ".vyXX~X~X~X~~wv.", ".vy~~~~~~~~~~wv.", ".vy~X~X~~&&&~wv.", ".vy~X~X~~&&&~wv.", ".vxwwwwwwwwwwxv.", ".vvvvvvvvvvvvvv.", "......Z55Z......", "................"); g.save("item/stock_slate");
     }
 
     /** what makes a specialist at sea, on the road and beside a sickbed */

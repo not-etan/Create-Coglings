@@ -181,6 +181,9 @@ public class QuestGen {
             "Mark a Hand Crank, and a Cogling turns it: 512 SU at 32 RPM, twice what you can do. It uses up its spring for that, so have a Winding Dock nearby.",
             "", "To drive more machines, gear the shaft down.")
             .after("winding_dock").icon("create:hand_crank").deed("job/crank", "Have a Cogling turn a Hand Crank").gift("create:cogwheel", 4).xp(50).add();
+        quest("stoker", -2, 3, "Feed the Fire", "Machines, then Stoker, on the card.",
+            "Mark a chest with coal or other fuel in blue, and what burns it in orange: furnaces, Blaze Burners, boilers or Winding Docks. The Stoker brings more whenever there is room, and never wastes any.")
+            .after("crank").icon("create:blaze_burner").deed("job/stoker", "Have a Cogling bring fuel to a fire").gift("minecraft:coal", 16).xp(75).add();
         quest("crank_speedometer", -3.5, 4.5, "Overtime", "Cranking at up to 64 RPM.",
             "A Crank Speedometer adds a slider for the speed to the card. Twice the speed makes twice the SU and uses up the spring twice as fast.")
             .after("crank").have("create_coglings:crank_speedometer").xp(75).add();
@@ -302,6 +305,10 @@ public class QuestGen {
             "When several cars, boats or ships come to the same stop, they get in each other's way. Mark the ground beside each berth on a Yardmaster card, always at the same spot. Whoever comes gets a free berth, and is waved in and out again.",
             "", "One of the berths has to be at the recorded stop.")
             .after("ferry").icon("create:track_signal").deed("yardmaster", "Have a Yardmaster wave in a vehicle").xp(100).add();
+        quest("conductor", 8.5, 3, "All Aboard!", "The Conductor drives your train.",
+            "Put a seat in front of the Train Controls. Sneak and right-click a Cogling with a Lead to tie it, and lead it onto the seat. Once the train is assembled, click the Cogling with a Schedule.",
+            "", "It needs no card for that, and no winding.")
+            .after("route").icon("create:schedule").deed("job/conductor", "Have a Cogling drive a train by its Schedule").xp(100).add();
         quest("crew", 6.4, 6.25, "All Hands on Deck", "A crew for your ship.",
             "All jobs work aboard moving ships. Keep a Winding Dock on board: the marks on the cards are tied to it and move along with the ship.")
             .after("ferry").needs("sable").shape("hexagon", 1.5).icon("minecraft:bell").deed("crew", "Have three Coglings at work on the same ship").xp(150).add();
@@ -313,6 +320,10 @@ public class QuestGen {
         quest("steward", 9.75, 3, "Serve: Table for One", "The Steward waits on your guests.",
             "Choose Steward on a card. Mark a chest with food in blue, then a table: any block that holds nothing, such as a slab. Stand by the table, and right-click the Steward when it comes to see the menu.")
             .after("winding_dock").icon("minecraft:cooked_chicken").deed("job/serve", "Have a Cogling serve a meal").gift("minecraft:cookie", 8).xp(75).add();
+        quest("stock_keeper", 10.85, 3, "Minding the Shop", "The Stock Keeper shows what is in stock.",
+            "Put a seat right next to a Stock Ticker. Sneak and right-click a Cogling with a Lead to tie it, and lead it onto the seat. Right-click it there to see what your storage holds, and to order.",
+            "", "It needs no card for that, and no winding.")
+            .after("steward").icon("create:stock_ticker").deed("job/stock_keeper", "Seat a Cogling beside a Stock Ticker").xp(75).add();
         quest("cook", 9.3, 4.5, "Compliments to the Chef", "The Cook makes what is ordered.",
             "Build a Crafting Kit into a second Cogling. Choose Cook on its card, mark the same food chest in blue and then a crafting table or smoker. Now the Steward's menu also shows what the Cook can make from what is there.")
             .after("steward").icon("minecraft:smoker").deed("job/cook", "Have a Cogling make a dish for a guest").xp(100).add();

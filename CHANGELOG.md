@@ -1,7 +1,9 @@
 # Changelog
 
 ## Unreleased
-- Trades: a Cogling is called by what it does, such as Forester, Spudslinger, Postie or Captain, in the goggles, Jade, the Crew Ledger and the roll call. Jobs and cards work as before
+- Cogling Handbook: a short picture book that comes with your first Cogling. It starts with building, winding and the first job, has a page for every trade and upgrade with what you need and what to click, and can be searched. Right-click a Cogling with it, or click the question mark on a Punch Card, and the right page opens. Setting: `giveHandbook`
+- My crew, a tab in the handbook: one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, a click makes one glow through walls, and a button opens the page that says what to do
+- Trades: a Cogling is called by what it does, such as Forester, Spudslinger, Postie or Captain, in the goggles, Jade, the handbook and the roll call. Jobs and cards work as before
 - Build your own look: 30 heads, 30 torsos, 30 legs and 30 arms to mix on the Brush's screen, and 21 sets to start from. Each part takes its own dye and one of eight metals, or Sync colors keeps the whole Cogling in step
 - Six new ready-made looks: Hefter, Hoop, Night Owl, Bear, Minecart and Bearing. Apprentice, Kettle and Mantel are no longer offered, but Coglings that have one of them keep it
 - A hat for each trade, worn from the start. Dye colors the trim of most of them, and the Operator's lamps show whether it is at work. A hat you chose stays. "No hat" has to be chosen once more on Coglings from before this version
@@ -29,7 +31,7 @@
 - On a few days in December and October, Coglings without a hat of their own turn up in season
 - Duck and cover: a cardboard box while a creeper is close. Only a picture: it ducks until all of it fits, and only its feet show when it walks
 - Job Board: pin up to six Punch Cards to it, and your Coglings without a job nearby take one by themselves. Each card asks for one to eight hands. The card stays pinned, so the next free Cogling takes over when one is sent elsewhere
-- Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
+- The mark for where things go is a clearer orange
 - At login you are told which of your Coglings are stuck or run down
 - Easier to start with: until one of your Coglings has done its first work, the Punch Card says what to click next. A Cogling that stands still says what would help, in the goggles, in Jade and when you right-click it with an empty hand, and when it gets a card it says at once if it has to be wound first, lacks something or is too far away. Two new advancements lead from the first winding to the first job
 - On a Hauler card the second container you click is where things go, so two clicks make a complete card. Clicking a mark again still changes it

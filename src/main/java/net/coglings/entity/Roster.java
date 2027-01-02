@@ -33,7 +33,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * Who works for whom, also where the world is not loaded: each Cogling leaves a line about itself every few seconds if something changed,
- * and that line stays when its chunk goes to sleep. The Crew Ledger reads it, and so does the note at login about those that are stuck.
+ * and that line stays when its chunk goes to sleep. "My crew" in the handbook reads it, and so does the note at login about those that are stuck.
  * One that has never been awake since this was added is not in it yet.
  */
 public final class Roster extends SavedData {

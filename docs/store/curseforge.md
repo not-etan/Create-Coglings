@@ -42,7 +42,7 @@ Start with one hauler between two chests. When you want more, there is more: the
 - **Give it an axe** and the farmer fells trees and replants them. **Give it a Schematic** and the mechanic builds it for you.
 - **Order from anywhere:** an Order Pad shows what your stock network holds. A Cogling brings it, or makes it first.
 - **Run a kitchen:** a cook prepares the food and a steward serves your guests.
-- **Run a crew:** pin cards to a Job Board and whoever is free takes the next job. The Crew Ledger shows who needs you.
+- **Run a crew:** pin cards to a Job Board and whoever is free takes the next job. The handbook shows who needs you.
 
 ## Made to fit Create
 

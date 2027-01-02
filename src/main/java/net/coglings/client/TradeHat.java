@@ -26,7 +26,7 @@ import net.minecraft.resources.ResourceLocation;
  * The hats that belong to a trade. All are made of plain cloth, tinted piece by piece, so that the trim can take the colour of the crew.
  * Each is built standing on its brim, and {@link HatLayer} puts it on.
  */
-final class TradeHat {
+public final class TradeHat {
     static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/felt.png");
     /** Drawn a little flatter than they are built. */
     static final float HIGH = 0.92F;
@@ -69,7 +69,7 @@ final class TradeHat {
     }
 
     /** As the sign for its trade on a screen, in a square of sixteen pixels. */
-    static void icon(GuiGraphics g, Trade t, int x, int y) {
+    public static void icon(GuiGraphics g, Trade t, int x, int y) {
         TradeHat h = of(t);
         PoseStack ms = g.pose();
         ms.pushPose();

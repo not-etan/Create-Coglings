@@ -35,6 +35,7 @@ public class Coglings {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.job.GuardJob::shun);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.coglings.entity.Wreckage::exploded);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.coglings.entity.Wreckage::broken);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.HandbookItem::given);
         net.coglings.ships.Ships.init();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Fleet::tick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.order.Returns::tick);

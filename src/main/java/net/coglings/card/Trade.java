@@ -17,7 +17,7 @@ import net.minecraft.world.level.ItemLike;
 
 /**
  * What a Cogling is called for its work, and whose hat it wears: a job says what it does, a trade what it does it with. The card offers them in groups.
- * Cards and the Crew Ledger save the ids, so they stay as they are.
+ * Cards and the crew list save the ids, so they stay as they are.
  */
 public enum Trade implements StringRepresentable {
     FARMER("farmer", Group.FARM, Job.HARVEST), HERDER("herder", Group.FARM, Job.HERD), ANGLER("angler", Group.FARM, Job.FISH), FORESTER("forester", Group.FARM, Job.HARVEST), REEFKEEPER("reefkeeper", Group.FARM, Job.HARVEST),

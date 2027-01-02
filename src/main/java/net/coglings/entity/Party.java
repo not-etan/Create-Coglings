@@ -105,6 +105,7 @@ public final class Party {
 
     private void join(UUID player) {
         leave();
+        c.offShift().end();
         leader = player;
         c.travel().forget();
         c.getNavigation().stop();

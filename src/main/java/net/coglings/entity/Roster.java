@@ -48,9 +48,11 @@ public final class Roster extends SavedData {
      * @param job the number of its job, -1 for none
      * @param trade the number of its trade, -1 for none
      * @param special its specialty with its rank, see {@link #special}; 0 for none
-     * @param hired whether it took its card from a Job Board
+     * @param place the Job Board it works for or is off shift at, or null
      */
-    public record Line(UUID id, Component name, int job, int trade, int special, int status, Component at, float wound, BlockPos pos, ResourceLocation dim, long seen, boolean hired, boolean awake) {
+    public record Line(UUID id, Component name, int job, int trade, int special, int status, Component at, float wound, BlockPos pos, ResourceLocation dim, long seen, @Nullable BlockPos place, boolean awake) {
+        public boolean hired() { return place != null; }
+
         public static final StreamCodec<RegistryFriendlyByteBuf, Line> STREAM_CODEC = StreamCodec.of((b, l) -> {
             b.writeUUID(l.id);
             ComponentSerialization.STREAM_CODEC.encode(b, l.name);
@@ -63,14 +65,14 @@ public final class Roster extends SavedData {
             b.writeBlockPos(l.pos);
             b.writeResourceLocation(l.dim);
             b.writeVarLong(l.seen);
-            b.writeBoolean(l.hired);
+            b.writeNullable(l.place, (o, p) -> o.writeBlockPos(p));
             b.writeBoolean(l.awake);
-        }, b -> new Line(b.readUUID(), ComponentSerialization.STREAM_CODEC.decode(b), b.readVarInt() - 1, b.readVarInt() - 1, b.readVarInt(), b.readVarInt(), ComponentSerialization.STREAM_CODEC.decode(b), b.readFloat(), b.readBlockPos(), b.readResourceLocation(), b.readVarLong(), b.readBoolean(), b.readBoolean()));
+        }, b -> new Line(b.readUUID(), ComponentSerialization.STREAM_CODEC.decode(b), b.readVarInt() - 1, b.readVarInt() - 1, b.readVarInt(), b.readVarInt(), ComponentSerialization.STREAM_CODEC.decode(b), b.readFloat(), b.readBlockPos(), b.readResourceLocation(), b.readVarLong(), b.readNullable(o -> o.readBlockPos()), b.readBoolean()));
         public static final StreamCodec<RegistryFriendlyByteBuf, List<Line>> LIST = STREAM_CODEC.apply(ByteBufCodecs.list(MOST));
 
         static Line of(Cogling c, boolean awake) {
             Job j = c.shownJob();
-            return new Line(c.getUUID(), c.getDisplayName(), j == null ? -1 : j.ordinal(), c.trade() == null ? -1 : c.trade().ordinal(), special(c.specialist(), c.training().rank()), c.status().ordinal(), c.at(), c.wound(), c.blockPosition(), c.level().dimension().location(), c.level().getGameTime(), c.board() != null, awake);
+            return new Line(c.getUUID(), c.getDisplayName(), j == null ? -1 : j.ordinal(), c.trade() == null ? -1 : c.trade().ordinal(), special(c.specialist(), c.training().rank()), c.status().ordinal(), c.at(), c.wound(), c.blockPosition(), c.level().dimension().location(), c.level().getGameTime(), c.board() != null ? c.board() : c.offShift().board(), awake);
         }
 
         @Nullable public Job work() { return job < 0 ? null : Job.BY_ID.apply(job); }
@@ -87,7 +89,7 @@ public final class Roster extends SavedData {
 
         /** Nothing about it is different enough to write down again. */
         boolean isMuch(Line o) {
-            return job == o.job && trade == o.trade && special == o.special && status == o.status && hired == o.hired && dim.equals(o.dim) && Math.abs(wound - o.wound) < 0.05F && pos.distManhattan(o.pos) < 8 && name.equals(o.name) && at.equals(o.at);
+            return job == o.job && trade == o.trade && special == o.special && status == o.status && java.util.Objects.equals(place, o.place) && dim.equals(o.dim) && Math.abs(wound - o.wound) < 0.05F && pos.distManhattan(o.pos) < 8 && name.equals(o.name) && at.equals(o.at);
         }
 
         public MutableComponent text() {
@@ -112,7 +114,7 @@ public final class Roster extends SavedData {
             t.putLong("Pos", pos.asLong());
             t.putString("Dim", dim.toString());
             t.putLong("Seen", seen);
-            if (hired) t.putBoolean("Hired", true);
+            if (place != null) t.putLong("Place", place.asLong());
             return t;
         }
 
@@ -127,8 +129,71 @@ public final class Roster extends SavedData {
             } catch (RuntimeException e) {
                 // a name from a world that knew other things: it will write a new line soon enough
             }
-            return new Line(t.getUUID("Id"), name == null ? Component.literal("?") : name, t.getInt("Job"), Trade.byId(t.getString("Trade")) instanceof Trade was ? was.ordinal() : -1, special(java.util.stream.Stream.of(Specialty.values()).filter(s -> s.item.id.equals(t.getString("Specialty"))).findFirst().orElse(null), Math.clamp(t.getInt("Rank"), 1, Training.RANKS)), t.getInt("Status"), at == null ? Component.empty() : at, t.getFloat("Wound"), BlockPos.of(t.getLong("Pos")), dim, t.getLong("Seen"), t.getBoolean("Hired"), false);
+            return new Line(t.getUUID("Id"), name == null ? Component.literal("?") : name, t.getInt("Job"), Trade.byId(t.getString("Trade")) instanceof Trade was ? was.ordinal() : -1, special(java.util.stream.Stream.of(Specialty.values()).filter(s -> s.item.id.equals(t.getString("Specialty"))).findFirst().orElse(null), Math.clamp(t.getInt("Rank"), 1, Training.RANKS)), t.getInt("Status"), at == null ? Component.empty() : at, t.getFloat("Wound"), BlockPos.of(t.getLong("Pos")), dim, t.getLong("Seen"), t.contains("Place") ? BlockPos.of(t.getLong("Place")) : null, false);
         }
+    }
+
+    /**
+     * A Job Board as it was last seen.
+     * @param have how many are at work now, of those the cards ask for at this time of the day
+     * @param off whether a card waits for its shift
+     * @param asked what the crew still needs, one bit for each upgrade
+     */
+    public record Place(BlockPos pos, ResourceLocation dim, String name, int have, int want, boolean off, long asked) {
+        static final StreamCodec<RegistryFriendlyByteBuf, List<Place>> LIST = StreamCodec.<RegistryFriendlyByteBuf, Place>of((b, p) -> {
+            b.writeBlockPos(p.pos);
+            b.writeResourceLocation(p.dim);
+            b.writeUtf(p.name);
+            b.writeVarInt(p.have);
+            b.writeVarInt(p.want);
+            b.writeBoolean(p.off);
+            b.writeLong(p.asked);
+        }, b -> new Place(b.readBlockPos(), b.readResourceLocation(), b.readUtf(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readLong())).apply(ByteBufCodecs.list(MOST_PLACES));
+
+        public MutableComponent title() { return name.isEmpty() ? Component.translatable("block.create_coglings.job_board") : Component.literal(name); }
+
+        /** "2 of 3, needs a Tank Pack" */
+        public MutableComponent state() {
+            if (want == 0) return Component.translatable(off ? "create_coglings.place.off" : "create_coglings.place.paused");
+            MutableComponent t = Component.translatable("create_coglings.place.hands", have, want);
+            MutableComponent parts = Component.empty();
+            int n = 0;
+            for (net.coglings.Upgrade u : net.coglings.Upgrade.values()) if ((asked >> u.ordinal() & 1) != 0) parts.append(n++ == 0 ? "" : ", ").append(u.item().getDescription());
+            return n == 0 ? t : Component.translatable("create_coglings.place.needs", t, parts);
+        }
+    }
+
+    public static final int MOST_PLACES = 64;
+    private final Map<UUID, List<Place>> places = new HashMap<>();
+
+    /** From the board itself, every two seconds. Only what has changed is written. */
+    public static void note(ServerLevel level, net.coglings.board.JobBoardBlockEntity b) {
+        Place now = b.place();
+        if (now == null || b.owner() == null) {
+            drop(level, b);
+            return;
+        }
+        Roster all = of(level.getServer());
+        List<Place> mine = all.places.computeIfAbsent(b.owner(), o -> new ArrayList<>());
+        if (mine.contains(now)) return;
+        mine.removeIf(p -> p.pos.equals(now.pos) && p.dim.equals(now.dim));
+        mine.add(now);
+        all.setDirty();
+    }
+
+    /** Taken down, or without any cards. */
+    public static void drop(ServerLevel level, net.coglings.board.JobBoardBlockEntity b) {
+        Roster all = of(level.getServer());
+        if (b.owner() != null && all.places.get(b.owner()) instanceof List<Place> mine && mine.removeIf(p -> p.pos.equals(b.getBlockPos()) && p.dim.equals(level.dimension().location()))) all.setDirty();
+    }
+
+    /** The workplaces of this player, by name. What is no longer there is forgotten on the way. */
+    public static List<Place> places(MinecraftServer server, UUID owner) {
+        Roster all = of(server);
+        List<Place> mine = all.places.get(owner);
+        if (mine == null) return List.of();
+        if (mine.removeIf(p -> server.getLevel(key(p.dim)) instanceof ServerLevel l && l.isLoaded(p.pos) && !(l.getBlockEntity(p.pos) instanceof net.coglings.board.JobBoardBlockEntity))) all.setDirty();
+        return mine.stream().sorted(Comparator.comparing((Place p) -> p.name.isEmpty()).thenComparing(Place::name, String.CASE_INSENSITIVE_ORDER).thenComparing(Place::pos)).limit(MOST_PLACES).toList();
     }
 
     private final Map<UUID, Map<UUID, Line>> crews = new HashMap<>();
@@ -141,6 +206,12 @@ public final class Roster extends SavedData {
 
     private static Roster load(CompoundTag t, HolderLookup.Provider r) {
         Roster all = new Roster();
+        ListTag boards = t.getList("Places", 10);
+        for (int i = 0; i < boards.size(); i++) {
+            CompoundTag b = boards.getCompound(i);
+            ResourceLocation dim = ResourceLocation.tryParse(b.getString("Dim"));
+            if (dim != null && b.hasUUID("Owner")) all.places.computeIfAbsent(b.getUUID("Owner"), o -> new ArrayList<>()).add(new Place(BlockPos.of(b.getLong("Pos")), dim, b.getString("Name"), b.getInt("Have"), b.getInt("Want"), b.getBoolean("Off"), 0));
+        }
         for (String owner : t.getAllKeys()) try {
             Map<UUID, Line> crew = new HashMap<>();
             ListTag l = t.getList(owner, 10);
@@ -159,6 +230,21 @@ public final class Roster extends SavedData {
             for (Line line : crew.values()) l.add(line.save(r));
             t.put(owner.toString(), l);
         });
+        ListTag boards = new ListTag();
+        places.forEach((owner, mine) -> {
+            for (Place p : mine) {
+                CompoundTag b = new CompoundTag();
+                b.putUUID("Owner", owner);
+                b.putLong("Pos", p.pos.asLong());
+                b.putString("Dim", p.dim.toString());
+                b.putString("Name", p.name);
+                b.putInt("Have", p.have);
+                b.putInt("Want", p.want);
+                b.putBoolean("Off", p.off);
+                boards.add(b);
+            }
+        });
+        t.put("Places", boards);
         return t;
     }
 

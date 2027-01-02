@@ -464,6 +464,10 @@ public class ArtGen {
         box(g, 0, 0, 12, 1, 12, panels);
         box(g, 0, 13, 8, 1, 8, panels);
         box(g, 32, 13, 4, 1, 4, panels);
+        // the oil can of the tea break: tin with a red band, and a brass lid and spout
+        int[] tin = {0x7d858c, 0x9aa3a9, 0xb9c1c5, 0xd8dee0, 0xeef2f2};
+        box(g, 0, 22, 3, 3, 3, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) i.px(x + k, y + j, h == 3 && !s.equals("top") && !s.equals("bottom") && k == 1 ? 0xB8402E : tin[Math.clamp((s.equals("front") ? 3 : s.equals("back") ? 1 : 2) + (k == 0 && j == 0 ? 1 : k == w - 1 && j == h - 1 ? -1 : 0), 0, 4)]); });
+        for (int u : new int[] {12, 18}) box(g, u, 22, 1, 1, u == 12 ? 1 : 2, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) i.px(x + k, y + j, BRASS[s.equals("bottom") || s.equals("left") ? 3 : 6]); });
         g.save("entity/cogling/umbrella");
     }
     /** Plain cloth for the hats of the trades, almost white: client/TradeHat.java gives each piece its colour. */

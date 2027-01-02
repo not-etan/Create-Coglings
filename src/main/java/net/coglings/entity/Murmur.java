@@ -34,7 +34,7 @@ public final class Murmur {
             if (rising > 0 && (now + c.getId()) % WIND_EVERY == 0) Noise.ear.hear(c, Noise.DOCK_WIND);
         } else if (awake && w <= LOW && ebbing > 0) Noise.ear.ticks(c); // one that stands around doesn't use its spring, and is quiet
 
-        calm = awake && !c.isPlaying() && switch (s) { case IDLE, NOTHING, RESTING, STANDBY, AT_EASE -> true; default -> false; } ? calm + 1 : 0;
+        calm = awake && !c.isPlaying() && switch (s) { case IDLE, NOTHING, RESTING, STANDBY, AT_EASE, OFF_SHIFT -> true; default -> false; } ? calm + 1 : 0;
         if (nextIdle < 0) nextIdle = now + c.getRandom().nextInt(2 * SELDOM);
         if (calm >= CALM && now >= nextIdle) {
             Noise.ear.hear(c, Noise.IDLE);

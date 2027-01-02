@@ -25,6 +25,9 @@
 - Yardmaster, a new trade: gives each car, boat or ship that comes to a shared stop a free berth, where its cargo is loaded and unloaded faster
 - A ship that leaves a quay the way it came turns round on the spot, away from the quay, and no longer gets stuck on it
 - Crew that gets pushed onto another ship goes back to its own
+- Workplaces: give a Job Board a name, and My crew lists your Coglings workplace by workplace, with how many are at work and what is missing
+- Shifts: each card on a Job Board is for day and night, day or night. Off shift they sit down on seats near the board and come back by themselves
+- Tea break: after their shift two and two clink tiny oil cans. Setting: `teaBreaks`
 - Gardener, a new trade: sweeps snow off paths, mends trampled fields, replants flower beds and feeds a Composter
 - Polisher, a new trade: scrapes copper clean, or down to the age you like, and waxes it
 - Wrecker, a new trade: takes down what a Schematic shows and sorts the blocks into chests

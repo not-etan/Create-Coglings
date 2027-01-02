@@ -24,7 +24,7 @@ public class JobBoardMenu extends AbstractContainerMenu {
         this(id, inv, inv.player.level().getBlockEntity(buf.readBlockPos()) instanceof JobBoardBlockEntity b ? b : null, new ItemStackHandler(JobBoardBlockEntity.SLOTS) {
             @Override public int getSlotLimit(int slot) { return 1; }
             @Override public boolean isItemValid(int slot, ItemStack s) { return JobBoardBlockEntity.refusal(s) == null; }
-        }, new SimpleContainerData(2 * JobBoardBlockEntity.SLOTS));
+        }, new SimpleContainerData(3 * JobBoardBlockEntity.SLOTS));
     }
 
     JobBoardMenu(int id, Inventory inv, JobBoardBlockEntity board) {
@@ -44,10 +44,21 @@ public class JobBoardMenu extends AbstractContainerMenu {
     public int wanted(int slot) { return data.get(slot); }
     public int taken(int slot) { return data.get(JobBoardBlockEntity.SLOTS + slot); }
 
+    public int shift(int slot) { return data.get(2 * JobBoardBlockEntity.SLOTS + slot); }
+    public String name() { return board == null ? "" : board.name(); }
+
+    public void rename(Player p, String typed) {
+        if (stillValid(p)) board.rename(typed);
+    }
+
+    /** From here on the buttons change the shift of a card. */
+    public static final int SHIFTS = 2 * JobBoardBlockEntity.SLOTS;
+
     @Override
     public boolean clickMenuButton(Player p, int id) {
-        if (board == null || id < 0 || id >= 2 * JobBoardBlockEntity.SLOTS || !stillValid(p)) return false;
-        board.want(id / 2, id % 2 == 0 ? -1 : 1);
+        if (board == null || id < 0 || id >= 3 * JobBoardBlockEntity.SLOTS || !stillValid(p)) return false;
+        if (id >= SHIFTS) board.turnShift(id - SHIFTS);
+        else board.want(id / 2, id % 2 == 0 ? -1 : 1);
         return true;
     }
 

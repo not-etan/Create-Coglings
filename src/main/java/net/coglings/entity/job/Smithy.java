@@ -103,7 +103,7 @@ final class Smithy {
     private static int pieces(ItemStack gear) { return Math.min(4, (gear.getDamageValue() + quarter(gear) - 1) / quarter(gear)); }
     private static boolean isWorn(ItemStack s) { return isGear(s) && s.getMaxDamage() - s.getDamageValue() < WORN * s.getMaxDamage(); }
 
-    private boolean hasFor(ItemStack gear) { return supply.held(s -> mends(gear, s)) > 0 || supply.with(s -> mends(gear, s)) != null; }
+    private boolean hasFor(ItemStack gear) { return supply.held(s -> mends(gear, s)) > 0 || supply.any(s -> mends(gear, s)); }
 
     /** One blow after the other, for three seconds. True when the piece is in. */
     private boolean hammer(ServerLevel level, ItemStack gear, BlockPos at) {

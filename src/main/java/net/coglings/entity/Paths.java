@@ -73,6 +73,7 @@ final class Paths extends WalkNodeEvaluator {
         stamp = seen.stamp;
         searcher = Thread.currentThread();
         collision = CollisionContext.of(mob);
+        heels = mob instanceof Cogling c && c.has(net.coglings.Upgrade.HEELS) && !c.isInWater() ? net.coglings.CoglingsConfig.HEELS_HEIGHT.get() : 0;
     }
 
     @Override
@@ -236,7 +237,75 @@ final class Paths extends WalkNodeEvaluator {
         if (swims()) for (int by = -1; by <= 1; by += 2) if (dive(from, by) instanceof Node d) out[n++] = d;
         n = climbs(out, n, from);
         for (int i = 0; i < n; i++) if (fits(from, out[i])) out[kept++] = out[i];
-        return kept;
+        return heels > 0 && isFloorUnder(from) && !isClimb(from) ? leaps(out, kept, from) : kept;
+    }
+
+    // ------------------------------------------------------------------------------------------------ leaps
+
+    /** How many blocks up it gets with Spring Heels, or 0 without them. */
+    private int heels;
+    private static final float EFFORT = 1;
+
+    /** Up onto a ledge that is too high for a step, and over a fence or a thin wall. Everything lower is left to the game. */
+    private int leaps(Node[] out, int n, Node from) {
+        int free = 1; // blocks of air over its head, as far as it could need them
+        while (free <= heels + 1 && shape(from.x, from.y + free, from.z).isEmpty()) free++;
+        if (free < 3 || !shape(from.x, from.y, from.z).isEmpty() && top(from) - from.y > 0.5) return n;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            int x = from.x + d.getStepX(), z = from.z + d.getStepZ(), up = 0;
+            while (up <= heels && !shape(x, from.y + up, z).isEmpty()) up++; // what stands in its way
+            if (up == 0 || up > heels) continue;
+            double edge = hurdle(x, from.y, z, up) - from.y;
+            if (edge > heels || edge + 1 > free) continue;
+            if (edge <= up && up >= 2 && n < out.length && lands(x, from.y + up, z) instanceof Node ledge) {
+                out[n++] = ledge;
+                continue;
+            }
+            int over = (int) Math.ceil(edge), bx = x + d.getStepX(), bz = z + d.getStepZ();
+            if (edge <= 1 || !isFree(x, from.y + up, z, over + 1 - up) || !isFree(bx, from.y + 1, bz, over)) continue;
+            for (int y = from.y + 1; y >= from.y - 3; y--) {
+                if (lands(bx, y, bz) instanceof Node beyond) {
+                    if (n < out.length) out[n++] = beyond;
+                    break;
+                }
+                if (!shape(bx, y, bz).isEmpty()) break;
+            }
+        }
+        return n;
+    }
+
+    private boolean isFree(int x, int y, int z, int blocks) {
+        for (int i = 0; i < blocks; i++) if (!shape(x, y + i, z).isEmpty()) return false;
+        return true;
+    }
+
+    /** A floor to come down on. */
+    @Nullable
+    private Node lands(int x, int y, int z) {
+        if (getCachedPathType(x, y, z) != PathType.WALKABLE || !shape(x, y, z).isEmpty() || hitsBody(x + 0.5, y + 0.02, z + 0.5)) return null;
+        Node n = getNode(x, y, z);
+        if (n.closed) return null;
+        n.type = PathType.WALKABLE;
+        n.costMalus = Math.max(n.costMalus, EFFORT); // a gate beside it is still the better way
+        return n;
+    }
+
+    /** The height of the upper edge of what stands here, a fence being taller than its block. */
+    private double hurdle(int x, int y, int z, int blocks) {
+        double high = y;
+        for (int i = 0; i < blocks; i++) high = Math.max(high, y + i + shape(x, y + i, z).max(Direction.Axis.Y));
+        return high;
+    }
+
+    /** The same for the one who leaps, when the search is long over. */
+    static double hurdle(net.minecraft.world.level.BlockGetter level, BlockPos foot) {
+        double high = foot.getY();
+        for (BlockPos p = foot; p.getY() < foot.getY() + 4; p = p.above()) {
+            VoxelShape v = level.getBlockState(p).getCollisionShape(level, p);
+            if (v.isEmpty()) break;
+            high = Math.max(high, p.getY() + v.max(Direction.Axis.Y));
+        }
+        return high;
     }
 
     /** Doors change their shape on the way, and swimmers their height. */

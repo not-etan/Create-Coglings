@@ -156,7 +156,7 @@ final class Garden extends Rounds {
     private boolean isThere(ServerLevel level, Item i) {
         if (supply.held(s -> s.is(i)) > 0) return true;
         if (missing.getOrDefault(i, 0L) > level.getGameTime()) return false;
-        if (supply.with(s -> s.is(i)) != null) return true;
+        if (supply.any(s -> s.is(i))) return true;
         missing.put(i, level.getGameTime() + NO_FLOWERS);
         return false;
     }

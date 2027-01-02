@@ -14,14 +14,19 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import org.joml.Vector3f;
 
-/** What upgrades for anyone show on a body, next to those of {@link UpgradeLayer}: all of it on the right arm or round the shaft of the key, where no specialty puts anything. */
+/** What upgrades for anyone show on a body, next to those of {@link UpgradeLayer}: on the right arm, round the shaft of the key, at the heels and behind a shoulder, where no specialty puts anything. */
 class GadgetLayer extends RenderLayer<Cogling, CoglingModel> {
     private final Map<CoglingModel, Fitted> fitted = new java.util.WeakHashMap<>();
 
     GadgetLayer(RenderLayerParent<Cogling, CoglingModel> parent) { super(parent); }
 
     /** Made to measure for one body. The magnet is worn like a watch, the coil a little above it, the glowing spring behind the back. */
-    private record Fitted(ModelPart magnet, ModelPart coil, ModelPart spring) {}
+    private record Fitted(ModelPart magnet, ModelPart coil, ModelPart spring, ModelPart[] heels, ModelPart rod, ModelPart tip, ModelPart[] collars, float hand, float[] palm) {}
+    private static final float TURN = 0.62F;
+    /** One crossing of the long arm, folded out, and how wide its bars are. */
+    private static final float STEP = 3.1F, BAR = 0.3F;
+    private static final ModelPart LONG_BAR = Fit.part(Wear.box(Wear.BRASS, -BAR, -STEP * 0.72F, -0.16F, BAR, STEP * 0.72F, 0.16F)), PIN = Fit.part(Wear.box(Wear.COPPER, -0.3F, -0.3F, -0.42F, 0.3F, 0.3F, 0.42F)),
+        GRIP = Fit.part(Wear.box(Wear.BRASS, -0.95F, -0.3F, -0.7F, 0.95F, 0.5F, 0.7F), Wear.box(Wear.BRASS, -0.95F, 0.4F, -0.35F, -0.45F, 1.9F, 0.35F), Wear.box(Wear.BRASS, 0.45F, 0.4F, -0.35F, 0.95F, 1.9F, 0.35F), Wear.box(Wear.COPPER, -0.5F, -0.75F, -0.5F, 0.5F, -0.2F, 0.5F));
 
     private static Fitted fit(CoglingModel m) {
         boolean pincers = m.look().isLow() || m.look() == net.coglings.Look.DIVER;
@@ -52,17 +57,94 @@ class GadgetLayer extends RenderLayer<Cogling, CoglingModel> {
         }
         ModelPart spring = Fit.part(turns);
         spring.setPos(k.x, k.y, k.z);
-        return new Fitted(magnet, Fit.part(rings), spring);
+        // springs behind the heels; on those with wheels, round the axles
+        boolean rolls = m.feet().isEmpty();
+        java.util.List<Fit.Gear> on = Fit.gears(m);
+        ModelPart[] heels = new ModelPart[rolls ? on.size() : m.feet().size()];
+        for (int i = 0; i < heels.length; i++) {
+            ModelPart.Cube[] coil = new ModelPart.Cube[9];
+            if (rolls) {
+                float d = on.get(i).side(), from = on.get(i).at(), r = Math.min(1.1F, on.get(i).r() * 0.8F), s = r * 0.62F;
+                for (int n = 0; n < 3; n++) {
+                    float near = d * (from + 0.1F + n * 0.42F), end = near + d * 0.26F, lo = Math.min(near, end), hi = Math.max(near, end), rr = r - n * 0.14F, ss = s - n * 0.1F;
+                    int of = n == 1 ? Wear.COPPER : Wear.STEEL;
+                    coil[3 * n] = Wear.box(of, lo, -rr, -ss, hi, rr, ss);
+                    coil[3 * n + 1] = Wear.box(of, lo + 0.01F, -ss, -rr, hi - 0.01F, ss, rr);
+                    coil[3 * n + 2] = Wear.box(Wear.IRON, Math.min(from * d, end), -0.3F, -0.3F, Math.max(from * d, end), 0.3F, 0.3F);
+                }
+                heels[i] = Fit.part(coil);
+                continue;
+            }
+            float[] f = m.tip(m.feet().get(i));
+            float x0 = (f[0] + f[3]) / 2, r = Math.min(0.95F, (f[3] - f[0]) / 2), s = r * 0.62F;
+            coil = new ModelPart.Cube[8];
+            for (int n = 0; n < 3; n++) {
+                float y0 = 0.35F + n * TURN;
+                coil[2 * n] = Wear.box(n == 1 ? Wear.COPPER : Wear.STEEL, x0 - r, y0, -s, x0 + r, y0 + 0.34F, s);
+                coil[2 * n + 1] = Wear.box(n == 1 ? Wear.COPPER : Wear.STEEL, x0 - s, y0 + 0.01F, -r, x0 + s, y0 + 0.33F, r);
+            }
+            coil[6] = Wear.box(Wear.IRON, x0 - s, 0, -r - 0.25F, x0 + s, 0.4F, r); // held by the heel
+            coil[7] = Wear.box(Wear.IRON, x0 - r, 0.3F + 3 * TURN, -s, x0 + r, 0.5F + 3 * TURN, s);
+            heels[i] = Fit.part(coil);
+            heels[i].setPos(0, f[4] - 0.55F - 3 * TURN, f[5] + r + 0.05F);
+        }
+
+        // the antenna: behind the right shoulder, where a whistle leaves room for it
+        Fit.Spot b = Fit.of(m).box();
+        float side = -Fit.of(m).side();
+        ModelPart rod = Fit.part(Wear.box(Wear.BRASS, -0.6F, 0.3F, -0.6F, 0.6F, 1.5F, 0.6F), Wear.box(Wear.COPPER, -0.2F, -4.4F, -0.2F, 0.2F, 0.4F, 0.2F), Wear.box(Wear.COPPER, -1.1F, -2.3F, -0.16F, 1.1F, -1.95F, 0.16F), Wear.box(Wear.COPPER, -0.75F, -3.4F, -0.15F, 0.75F, -3.05F, 0.15F));
+        ModelPart tip = Fit.part(Wear.box(Wear.RED, -0.42F, -5.1F, -0.42F, 0.42F, -4.3F, 0.42F));
+        for (ModelPart p : new ModelPart[] {rod, tip}) p.setPos(-b.x() + 0.5F * side, b.y() + 0.4F, b.z() + 2.7F);
+
+        // the long arms, folded up: a collar above each hand
+        ModelPart[] collars = new ModelPart[2];
+        float hand = 0;
+        float[] palm = new float[2];
+        for (int i = 0; i < 2; i++) {
+            float[] all = m.bounds(m.arm(i == 0));
+            float low = all[4] - 1.5F;
+            float[] c = m.slice(m.arm(i == 0), low - 0.5F, low + 0.5F);
+            float h = 0.3F;
+            collars[i] = Fit.part(Wear.box(Wear.BRASS, c[0] - h, low - 0.5F, c[2] - h, c[3] + h, low + 0.1F, c[5] + h), Wear.box(Wear.COPPER, c[0] - h * 0.5F, low + 0.1F, c[2] - h * 0.5F, c[3] + h * 0.5F, low + 0.4F, c[5] + h * 0.5F),
+                Wear.box(Wear.IRON, (c[0] + c[3]) / 2 - 0.45F, low - 0.85F, c[2] - h - 0.25F, (c[0] + c[3]) / 2 + 0.45F, low + 0.35F, c[2] - h + 0.1F));
+            if (i != 0) continue;
+            hand = all[4] - 0.4F;
+            palm = new float[] {(all[0] + all[3]) / 2, (all[2] + all[5]) / 2};
+        }
+        return new Fitted(magnet, Fit.part(rings), spring, heels, rod, tip, collars, hand, palm);
     }
 
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
         CoglingModel m = getParentModel();
-        boolean magnet = c.has(Upgrade.MAGNET), arm = c.has(Upgrade.ARM), hasty = c.has(Upgrade.HASTY);
-        if (c.isInvisible() || m.covered || !(magnet || arm || hasty)) return;
+        boolean magnet = c.has(Upgrade.MAGNET), arm = c.has(Upgrade.ARM), hasty = c.has(Upgrade.HASTY), heels = c.has(Upgrade.HEELS), antenna = c.has(Upgrade.ANTENNA), far = c.has(Upgrade.EXTENDO);
+        if (c.isInvisible() || m.covered && !heels || !(magnet || arm || hasty || heels || antenna || far)) return;
         Fitted f = fitted.computeIfAbsent(m, GadgetLayer::fit);
         VertexConsumer out = buf.getBuffer(RenderType.entityCutoutNoCull(Wear.SHEET));
         int over = LivingEntityRenderer.getOverlayCoords(c, 0);
+        if (heels) for (int i = 0; i < f.heels.length; i++) {
+            ms.pushPose();
+            m.toFoot(ms, m.feet().isEmpty() ? Fit.gears(m).get(i).wheel() : i);
+            f.heels[i].yScale = m.feet().isEmpty() ? 1 : m.spring(c, pt);
+            f.heels[i].render(ms, out, light, over);
+            ms.popPose();
+        }
+        if (m.covered) return; // only its feet show
+        if (far) for (int i = 0; i < 2; i++) {
+            ms.pushPose();
+            m.toArm(ms, i == 0);
+            f.collars[i].render(ms, out, light, over);
+            if (i == 0 && m.stretch > 0.5F) lattice(ms, out, light, over, f, m.stretch);
+            ms.popPose();
+        }
+        if (antenna) {
+            ms.pushPose();
+            m.toBody(ms);
+            if (c.wearsPack() || c.hasFrame()) ms.translate(0, 0, -0.9F / 16);
+            f.rod.render(ms, out, light, over);
+            f.tip.render(ms, out, c.isSending() ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : light, over);
+            ms.popPose();
+        }
         ms.pushPose();
         m.toArm(ms, true);
         if (magnet) f.magnet.render(ms, out, light, over);
@@ -73,6 +155,25 @@ class GadgetLayer extends RenderLayer<Cogling, CoglingModel> {
         m.toBody(ms);
         if (c.wearsPack() || c.hasFrame()) ms.translate(0, 0, m.keyOut(c.wearsCrate()) / 16);
         f.spring.render(ms, out, c.wound() > 0.5F ? net.minecraft.client.renderer.LightTexture.pack(Math.max(10, net.minecraft.client.renderer.LightTexture.block(light)), net.minecraft.client.renderer.LightTexture.sky(light)) : light, over); // glows while it is quick
+        ms.popPose();
+    }
+
+    /** Folding tongs with a small hand at the end, from its own hand on. The further out, the flatter they are. */
+    private static void lattice(PoseStack ms, VertexConsumer out, int light, int over, Fitted f, float long_) {
+        int n = net.minecraft.util.Mth.ceil(long_ / STEP);
+        ms.pushPose(); // turned by an eighth, so that the tongs show from the side as well as from above
+        ms.translate(f.palm[0] / 16, 0, f.palm[1] / 16);
+        ms.mulPose(com.mojang.math.Axis.YP.rotationDegrees(45));
+        float step = long_ / n, lean = (float) Math.acos(net.minecraft.util.Mth.clamp(step / (2 * STEP * 0.72F - 0.2F), 0.1F, 0.97F));
+        for (int i = 0; i < n; i++) for (int k = 0; k < 2; k++) {
+            LONG_BAR.setPos(0, f.hand + step * (i + 0.5F), k == 0 ? -0.17F : 0.17F);
+            LONG_BAR.zRot = k == 0 ? lean : -lean;
+            LONG_BAR.render(ms, out, light, over);
+            PIN.setPos(0, f.hand + step * (i + 0.5F), 0);
+            if (k == 0) PIN.render(ms, out, light, over);
+        }
+        GRIP.setPos(0, f.hand + long_, 0);
+        GRIP.render(ms, out, light, over);
         ms.popPose();
     }
 }

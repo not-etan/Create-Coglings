@@ -76,7 +76,7 @@ final class Hives {
         if (hive == null) {
             hive = search(level);
             if (hive == null) return null;
-            bottles = supply.held(BOTTLE) > 0 || supply.with(BOTTLE) != null;
+            bottles = supply.held(BOTTLE) > 0 || supply.any(BOTTLE);
             if (!bottles && !c.tool().is(Tags.Items.TOOLS_SHEAR)) { // nothing to take the honey with
                 interrupt();
                 return null;

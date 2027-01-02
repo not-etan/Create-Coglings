@@ -1,0 +1,2 @@
+{"parent": "create_coglings:winding_dock", "display": {"icon": {"id": "minecraft:bucket"}, "title": {"translate": "advancement.create_coglings.brigade"}, "description": {"translate": "advancement.create_coglings.brigade.desc"}},
+ "criteria": {"done": {"trigger": "minecraft:impossible"}}}

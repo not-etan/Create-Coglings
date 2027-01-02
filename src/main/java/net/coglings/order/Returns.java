@@ -145,5 +145,8 @@ public final class Returns {
         }
     }
 
-    public static void stopped(ServerStoppedEvent e) { WISHES.clear(); }
+    public static void stopped(ServerStoppedEvent e) {
+        WISHES.clear();
+        Stocked.forget();
+    }
 }

@@ -659,6 +659,9 @@ public class ArtGen {
         int[] tin = {0x7d858c, 0x9aa3a9, 0xb9c1c5, 0xd8dee0, 0xeef2f2};
         box(g, 0, 22, 3, 3, 3, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) i.px(x + k, y + j, h == 3 && !s.equals("top") && !s.equals("bottom") && k == 1 ? 0xB8402E : tin[Math.clamp((s.equals("front") ? 3 : s.equals("back") ? 1 : 2) + (k == 0 && j == 0 ? 1 : k == w - 1 && j == h - 1 ? -1 : 0), 0, 4)]); });
         for (int u : new int[] {12, 18}) box(g, u, 22, 1, 1, u == 12 ? 1 : 2, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) i.px(x + k, y + j, BRASS[s.equals("bottom") || s.equals("left") ? 3 : 6]); });
+        // a piece of the rubber ring for the pool: white, every second one takes the paint
+        int[] rubber = {0xa8a8a8, 0xc4c4c4, 0xdcdcdc, 0xf0f0f0, 0xffffff};
+        box(g, 24, 22, 7, 3, 3, (i, s, x, y, w, h) -> { for (int j = 0; j < h; j++) for (int k = 0; k < w; k++) i.px(x + k, y + j, rubber[s.equals("bottom") ? 0 : s.equals("top") ? (k == 2 && j == 1 ? 4 : 3) : 3 - j]); });
         g.save("entity/cogling/umbrella");
     }
     /** Plain cloth for the hats of the trades, almost white: client/TradeHat.java gives each piece its colour. */

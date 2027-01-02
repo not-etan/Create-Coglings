@@ -104,7 +104,7 @@ final class Chatter {
                 began = -1;
                 quiet = 0;
             }
-            case PAUSED, UNWOUND, AT_EASE, OFF_SHIFT, BRACED, IDLE -> began = -1;
+            case PAUSED, UNWOUND, AT_EASE, OFF_SHIFT, AT_THE_POOL, BRACED, IDLE -> began = -1;
             default -> {}
         }
     }

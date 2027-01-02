@@ -1,0 +1,2 @@
+{"parent": "create_coglings:winding_dock", "display": {"icon": {"id": "minecraft:water_bucket"}, "title": {"translate": "advancement.create_coglings.cannonball"}, "description": {"translate": "advancement.create_coglings.cannonball.desc"}},
+ "criteria": {"done": {"trigger": "minecraft:impossible"}}}

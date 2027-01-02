@@ -154,6 +154,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private final OffShift offShift = new OffShift(this);
     private final Friends friends = new Friends(this);
     public Friends friends() { return friends; }
+    /** What it does while it hauls. */
+    @Nullable public net.coglings.entity.job.HaulJob hauling() { return job instanceof net.coglings.entity.job.HaulJob h ? h : null; }
+    private final Pool pool = new Pool(this);
+    Pool pool() { return pool; }
     /** On its first day; available on both sides. */
     private static final EntityDataAccessor<Boolean> FRESH = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.BOOLEAN);
     public boolean isFresh() { return entityData.get(FRESH); }
@@ -364,7 +368,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     boolean isLoitering() {
-        return switch (status()) { case IDLE, PAUSED, NOTHING, RESTING, STANDBY, AT_EASE, FORBIDDEN, AWAY, BY_THE_FIRE, OFF_SHIFT -> true; default -> false; };
+        return switch (status()) { case IDLE, PAUSED, NOTHING, RESTING, STANDBY, AT_EASE, FORBIDDEN, AWAY, BY_THE_FIRE, OFF_SHIFT, AT_THE_POOL -> true; default -> false; };
     }
 
     @Override
@@ -1032,6 +1036,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public boolean swims() { return has(Upgrade.SEALS); }
     public boolean isAfloat() { return swim.isAfloat(); }
     public float swimWay(float pt) { return swim.way(pt); }
+    /** 0 upright, 1 on its back in its ring. */
+    public float lounge(float pt) { return swim.lounge(pt); }
+    /** How far the water is above its feet, in blocks. */
+    public float waterline() { return swim.waterline(); }
     public float swimRise(float pt) { return swim.rise(pt); }
     /** Standing or swimming: it can work from here, or set out from here. */
     public boolean isSteady() { return onGround() || isAfloat(); }
@@ -2056,6 +2064,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** Head and body both, or the body stays as it was and the head follows whoever walks by. */
     void wave() { charmed(this, Charm.WAVE); }
+    void cannonball() { charmed(this, Charm.BALL); }
     void highFive() { charmed(this, Charm.FIVE); }
     /** Nothing to do, or a break: time for its owner. */
     boolean hasTimeToPlay() { return isLoitering() && !paused && status() != CoglingStatus.FORBIDDEN && !offShift.isSipping() && game == 0; }
@@ -2165,6 +2174,11 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (atFire != null) {
             home = null;
             return atFire;
+        }
+        CoglingStatus inPool = pool.tick();
+        if (inPool != null) {
+            home = null;
+            return inPool;
         }
         if (cubbyShy > 0 || !isFree() || Ships.under(this) != null) {
             home = null;
@@ -2653,6 +2667,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         // the game saves a passenger at its vehicle's x and z but its own height; a seat on a ship is somewhere else entirely, and the mix ended up below the world
         if (getVehicle() != null && getVehicle().distanceToSqr(this) > 64 * 64) t.put("Pos", newDoubleList(getVehicle().getX(), getVehicle().getY(), getVehicle().getZ()));
         gates.save(t);
+        pool.save(t); // not for its item: wherever that is put down is its place then
         writeSelf(t);
         t.putBoolean("Paused", paused);
         if (lost) t.putBoolean("Lost", true);
@@ -2682,6 +2697,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         gates.load(t);
         ItemStack hand = tool(); // saved as it was held, whichever card had its turn
         readSelf(t);
+        pool.load(t);
         if (buildDay() == 0) setBuildDay(someDay());
         aboard.load(t);
         stocktaker.load(t);

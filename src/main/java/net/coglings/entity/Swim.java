@@ -29,6 +29,12 @@ public final class Swim {
     private double wantedY = Double.NEGATIVE_INFINITY;
     /** Client: how fast it goes, and how steeply up, both smoothed. */
     private float way, wayO, rise, riseO;
+    /** Client: how far it has lain down on its back, how long it has been still at the top, and until when it spouts. */
+    private float lounge, loungeO, waterline = 0.74F;
+    private int still, spout;
+    private static final int LIES_DOWN = 30, SPOUT = 26, NEXT_SPOUT = 50;
+    /** When somebody may spout again: one at a time. */
+    private static long nextSpout;
 
     Swim(Cogling c) { this.c = c; }
 
@@ -79,12 +85,37 @@ public final class Swim {
         double x = c.getX() - c.xo, y = c.getY() - c.yo, z = c.getZ() - c.zo, flat = Math.sqrt(x * x + z * z), all = Math.sqrt(flat * flat + y * y);
         way += ((afloat ? (float) Math.min(1, all / 0.12) : 0) - way) * 0.15F;
         rise += ((afloat && all > 0.02 ? (float) Mth.atan2(y, flat) : 0) - rise) * 0.15F;
+        rest();
         if (!afloat || c.wound() <= 0 || way < 0.4F || c.tickCount % 3 != 0) return;
         double yaw = c.yBodyRot * Mth.DEG_TO_RAD;
         var p = c.getX() + 0.45 * Math.sin(yaw);
         var q = c.getZ() - 0.45 * Math.cos(yaw);
         if (isWater(BlockPos.containing(p, c.getY() + 0.5, q))) c.level().addParticle(ParticleTypes.BUBBLE, p, c.getY() + 0.4 + 0.2 * c.getRandom().nextDouble(), q, 0.1 * Math.sin(yaw), 0.02, -0.1 * Math.cos(yaw));
     }
+
+    /** With nothing to do it lies down on its back in a rubber ring, and blows a jet of water now and then. */
+    private void rest() {
+        loungeO = lounge;
+        boolean rests = afloat && way < 0.3F && c.charm.ball == 0 && c.isLoitering() && c.status() != CoglingStatus.PAUSED && c.shownItem().isEmpty() && c.crank() == null && lift(c.getX(), c.getY(), c.getZ()) > 0;
+        still = rests ? still + 1 : 0;
+        lounge = Mth.clamp(lounge + (still > LIES_DOWN ? 0.05F : -0.12F), 0, 1);
+        if (afloat) waterline = Mth.lerp(0.2F, waterline, Mth.clamp((float) c.getFluidHeight(FluidTags.WATER), 0.5F, 1));
+        long now = c.level().getGameTime();
+        if (nextSpout > now + 400) nextSpout = 0; // another world
+        if (lounge == 1 && spout == 0 && now >= nextSpout && c.getRandom().nextInt(160) == 0) {
+            spout = SPOUT;
+            nextSpout = now + SPOUT + NEXT_SPOUT;
+        }
+        if (spout <= 0 || lounge < 0.8F) spout = 0;
+        else {
+            spout--;
+            double yaw = c.yBodyRot * Mth.DEG_TO_RAD, back = 0.38 * c.getScale();
+            for (int i = 0; i < 3; i++) c.level().addParticle(ParticleTypes.SPLASH, c.getX() + back * Math.sin(yaw), c.getY() + waterline + 0.22 + 0.12 * i, c.getZ() - back * Math.cos(yaw), 0, 0, 0);
+        }
+    }
+
+    public float lounge(float pt) { float t = Mth.lerp(pt, loungeO, lounge); return t * t * (3 - 2 * t); }
+    public float waterline() { return waterline; }
 
     /** 0 hovering, 1 at full speed. */
     public float way(float pt) { return Mth.lerp(pt, wayO, way); }

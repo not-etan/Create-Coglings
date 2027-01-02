@@ -253,6 +253,7 @@ public record Fit(Pack pack, Spot strap, Spot pins, float pinSize, Spot pocket, 
             float cost = 9 * (1 - size) + 0.15F * (Math.abs(x - 3) + Math.abs(y)) + (x < 0 ? 0.3F : 0) + Math.max(0, neck + 1.6F - y + h) * 1.5F; // in the shade of the chin, and the neck gear hangs down there
             if (cost >= least) continue;
             float rough = rough(made, needle.x + x, needle.y + y, w, h);
+            if (near(made, needle.x + x, needle.y + y, w, h) > needle.z + 2.2F) rough += 3; // far back under the belly nobody sees it
             if (Float.isNaN(rough) || cost + rough >= least) continue;
             least = cost + rough;
             best = new float[] {x, y, needle.z - near(made, needle.x + x, needle.y + y, w, h) + 0.06F, 0, size};

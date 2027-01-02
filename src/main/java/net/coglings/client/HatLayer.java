@@ -188,5 +188,5 @@ public class HatLayer extends RenderLayer<Cogling, CoglingModel> {
     static float size(Look l) { return switch (l) { case MANTEL -> 1.17F; case UNICOG -> 1.12F; case SCUTTLER, PADDLER -> 0.8F; case COILER, CRAWLER -> 0.85F; case DIVER -> 1.12F; default -> 1.05F; }; }
 
     /** How far behind the origin its middle is. */
-    static float back(Look l) { return switch (l) { case SCUTTLER -> 1.7F; case MANTEL -> -0.5F; case TRUNDLER -> -1.5F; case PADDLER -> -3.2F; case COILER -> -1.2F; case CRAWLER -> -1.6F; default -> 0; }; }
+    static float back(Look l) { return switch (l) { case SCUTTLER -> 1.65F; case MANTEL -> -0.5F; case TRUNDLER -> -1.5F; case PADDLER -> -3.2F; case COILER -> -1.2F; case CRAWLER -> -1.6F; default -> 0; }; }
 }

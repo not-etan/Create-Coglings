@@ -47,6 +47,7 @@
 - New settings: `steamWhistleCalls`, `dockAlarm`
 - Merchant: a Haul Cogling with an emerald in its hand sells what it carries to the villagers around its delivery chests and delivers the emeralds. With too little left for one more trade it keeps that and goes back for more
 - Porter: a Cogling with a Cargo Frame and no job comes along with whoever holds a Lead out to it, and carries four stacks for them
+- Fixed: a Punch Card turned Hand Cranks and Valve Handles instead of marking them
 - Fixed: a mechanic whose mark is higher above the ground than its area is wide said "Can't reach its work" once it had nothing to do
 - New settings: `tradeWithVillagers`, `porters`
 - Ferry: a Cogling with a Route recorded in a boat rows a boat along it, and loads and unloads a Boat with Chest at its stops. The Route job now has two ways to be useful with only Create: on foot and by boat

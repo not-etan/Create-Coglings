@@ -156,6 +156,7 @@
 - Large crews cost the server far less. A hauler that cannot reach its chest waits longer before each new try, up to two minutes, instead of trying again every 14 seconds for ever; searches for a way take turns instead of all falling into the same tick; and each search does less work
 - A thousand Coglings at cranks take about half the server time they did
 - Coglings are drawn with far less work: paint and eyes no longer draw the whole body a second and third time, and Coglings that stand together go to the graphics card together. New setting for each player: `drawInBatches`
+- Number plates, umbrellas, cardboard boxes, the marks of specialists and the signs over Coglings that need you go to the graphics card together with the rest of a crowd too. Standing among a thousand Coglings with plates took 553 draws a frame and now takes 47
 - Items thrown between Coglings no longer make the shine of enchantments and see-through things in hands draw too early
 - A Farmer leaves sea pickles on land that somebody else has claimed
 - All noises of a Cogling are new. It sounds like a small, cheerful computer that talks through its nose and babbles in syllables of its own, with two to six versions of whatever it says. Winding, work, blows, a greeting, docking, getting hurt and falling apart are in that voice now too, where they used Create's and the game's sounds before. New are soft footsteps and a little whirr when it turns its head. Setting for each player: `footsteps`

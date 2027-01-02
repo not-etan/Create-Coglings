@@ -164,7 +164,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private WorkJob job;
     @Nullable public WorkJob workJob() { return job; }
     /** Takes orders at tables. Server only. */
-    @Nullable public net.coglings.entity.job.Serving steward() { return job instanceof net.coglings.entity.job.HaulJob h && h.isSteward() && !paused ? h.serving() : null; }
+    @Nullable public net.coglings.entity.job.Serving steward() { return party.isIn() ? null : job instanceof net.coglings.entity.job.HaulJob h && h.isSteward() && !paused ? h.serving() : null; }
     private int tension;
     private boolean paused, packed, calledOff;
     /** The Job Board whose card it took by itself, and how long it keeps away from boards after its owner took that card off it. */
@@ -342,7 +342,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     }
 
     /** In the middle of something that has to be brought to an end first, such as a ship under way. */
-    public boolean isAtHelm() { return job != null && !job.isAtRest(); }
+    public boolean isAtHelm() { return hasJob() && !job.isAtRest(); }
 
     public boolean isPaused() { return paused; }
 
@@ -386,7 +386,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             welcome();
             greet();
         }
-        if (job != null && inJobDimension()) try {
+        if (hasJob() && inJobDimension()) try {
             job.observe();
         } catch (RuntimeException | LinkageError e) {
             fumble(e);
@@ -398,7 +398,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             setStatus(riding);
             return;
         }
-        boolean free = job == null || job.isAtRest();
+        boolean free = !hasJob() || job.isAtRest();
         CoglingStatus docking = free ? dockVisit.tick() : null, inLine = docking != null || member == null || !free ? null : member.tick();
         if (docking != null) {
             if (job != null) job.interrupt();
@@ -410,7 +410,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         } else if (calledOff && free) {
             if (job != null) job.interrupt();
             setStatus(post.rest());
-        } else if (job == null) setStatus(party.isIn() ? party.follow() : homing());
+        } else if (!hasJob()) setStatus(party.isIn() ? party.follow() : homing());
         else {
             if (!CoglingsConfig.allows(workCard().job()) && free) {
                 job.interrupt();
@@ -551,6 +551,14 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         shift = 0;
     }
 
+    /** Off with a party: with two cards, a guard has that one and its weapon at hand, whichever it was working on. Back home it starts with the first one. */
+    void changeForTheRoad(boolean sets) {
+        boolean guard = job instanceof net.coglings.entity.job.GuardJob, later = otherJob instanceof net.coglings.entity.job.GuardJob;
+        if (sets ? guard || !later : !spareTime) return;
+        swapCards();
+        tellCard();
+    }
+
     /** What others can see of its cards. */
     private void tellCard() { tellCard(true); }
 
@@ -684,7 +692,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** Whether there is a dock at hand that it could go to now. Not a question for every tick. */
     public boolean knowsDock() { return dockVisit.isNear(); }
-    boolean wantsFull() { return job != null && job.wantsFull(); }
+    boolean wantsFull() { return hasJob() && job.wantsFull(); }
 
     /** Boats, carts and some chairs take in everyone who touches them. Someone at work walks on, unless a player leads them there. */
     @Override
@@ -693,7 +701,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** Pushed into a portal at work, it stays. One that has nothing to do can be led through. */
     @Override public boolean canUsePortal(boolean passenger) { return (passenger || isPassenger() || !isWorking()) && super.canUsePortal(passenger); }
 
-    private boolean isWorking() { return job != null && !paused && !calledOff && tension > 0; }
+    private boolean isWorking() { return hasJob() && !paused && !calledOff && tension > 0; }
 
     @Override
     public boolean startRiding(Entity vehicle, boolean force) {
@@ -724,7 +732,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     boolean isSinging() { return song != null; }
     void sing(@Nullable WorkSong s) { song = s; }
     /** The mark that keeps it from its work, if one does. */
-    @Nullable WorkPoint trouble() { return job == null || !inJobDimension() ? null : job.trouble(); }
+    @Nullable WorkPoint trouble() { return !hasJob() || !inJobDimension() ? null : job.trouble(); }
 
     /** The bell: drop everything and hold on, or back to work. */
     public void callOff(boolean off) {
@@ -746,7 +754,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         entityData.set(SHIP, name == null || name.isBlank() ? Component.empty() : Component.literal(name));
         entityData.set(STEWARD, steward() != null);
         tellTrade();
-        entityData.set(SEES, job == null || !inJobDimension() ? Component.empty() : job.sees());
+        entityData.set(SEES, !hasJob() || !inJobDimension() ? Component.empty() : job.sees());
         if (ship != null && tickCount % 100 == 0 && isBusy()
             && level().getEntities(ModRegistry.COGLING.get(), getBoundingBox().inflate(64), c -> c.isBusy() && Objects.equals(c.getOwnerUUID(), getOwnerUUID()) && ship.equals(Ships.under(c))).size() >= 3) award("crew");
     }
@@ -774,7 +782,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** Sits where its card told it to, and nothing keeps it there. */
     public boolean mayStandUp() { return getVehicle() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity && !ride.isPut() && !aboard.isHeld(); }
-    boolean isUp() { return job != null && job.isUp(); }
+    boolean isUp() { return hasJob() && job.isUp(); }
     public void award(String name) { if (level() instanceof ServerLevel s) Awards.give(s, getOwnerUUID(), name); }
     public void taught() { award("taught"); }
 
@@ -785,7 +793,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** What it is called for its work. Null without any. */
     @Nullable public Trade trade() { return Trade.byNumber(entityData.get(TRADE)); }
     public void showTrade(@Nullable Trade t) { entityData.set(TRADE, t == null ? -1 : t.ordinal()); }
-    private void tellTrade() { showTrade(seated() instanceof Trade t ? t : job == null ? isPorter() ? Trade.PORTER : null : tradeNow()); }
+    private void tellTrade() { showTrade(seated() instanceof Trade t ? t : isPorter() && !isMechanic() && !(job instanceof net.coglings.entity.job.GuardJob) ? Trade.PORTER : job == null ? null : tradeNow()); }
 
     /** What a seat makes of it, with Create's own rules: at the controls of a train that has a schedule, or beside a Stock Ticker. */
     @Nullable
@@ -827,7 +835,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         return d.isEmpty() || d.get() == level().dimension();
     }
 
-    private void halt() {
+    void halt() {
         join(null);
         if (job != null) job.interrupt();
         dockVisit.leave();
@@ -836,12 +844,14 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         getNavigation().stop();
     }
 
-    boolean hasJob() { return job != null; }
-    boolean wantsPack() { return job != null && job.wantsPack(); }
+    /** In a party its cards stay in it, and sleep. */
+    boolean hasJob() { return job != null && !party.isIn(); }
+    boolean hasCard() { return job != null; }
+    boolean wantsPack() { return party.isIn() ? isMechanic() && !party.isTending() && packs.charge() < 0.9 * packs.chargeLimit() : job != null && job.wantsPack(); }
     /** Looks after others, if only in its spare time. */
-    boolean isMechanic() { return hasJob() && helps(workCard()) || spareCard() instanceof WorkCard w && helps(w); }
+    boolean isMechanic() { return job != null && helps(workCard()) || spareCard() instanceof WorkCard w && helps(w); }
     private static boolean helps(WorkCard w) { return w.job() == Job.MAINTAIN && !(w.trade() != null && w.trade().isSpecialist()); }
-    boolean lacksRoom() { return job != null && job.lacksRoom(); }
+    boolean lacksRoom() { return hasJob() && job.lacksRoom(); }
     @Nullable Swim swim() { return swim; }
     public boolean swims() { return has(Upgrade.SEALS); }
     public boolean isAfloat() { return swim.isAfloat(); }
@@ -881,6 +891,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     /** False for a place so far off that a marked block now in range would be out of range from there. */
     boolean keepsWorkInRange(BlockPos place, boolean ofBothCards) {
+        if (party.isIn()) return true;
         double r = Math.max(1, workRange() - 2);
         return keepsInRange(workCard(), place, r) && (!ofBothCards || other.isEmpty() || keepsInRange(PunchCardItem.read(other), place, r));
     }
@@ -1328,6 +1339,13 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (shy) boardShy = SHY;
     }
 
+    /** Asked along by its owner: the card belongs to the board. */
+    void quitBoard() {
+        if (board == null) return;
+        leaveBoard(false);
+        if (other.isEmpty()) setCard(ItemStack.EMPTY);
+    }
+
     /** Every few seconds: is the card still pinned, and is the place still mine? If not, it is free again. */
     private void askBoard() {
         if (board == null || !level().isLoaded(board)) return;
@@ -1491,7 +1509,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     // ------------------------------------------------------------------------------------------------ players
 
     /** What the new job has no use for would keep its arms full for good. */
-    private void handOver(Player player) {
+    void handOver(Player player) {
         for (ItemStack s : load.removeAllItems()) player.getInventory().placeItemBackInInventory(s);
         loadChanged();
     }
@@ -1770,7 +1788,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** Coming along with a player, in a party. */
     public Party party() { return party; }
     /** The one of a party that carries for it. */
-    public boolean isPorter() { return party.isIn() && hasFrame() && card.isEmpty(); }
+    public boolean isPorter() { return party.isIn() && hasFrame(); }
 
     /** What one that comes along is handed goes into its arms: a few things, or up to four full stacks with a Cargo Frame. */
     boolean carryFor(ItemStack held) {
@@ -1816,7 +1834,6 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (c.obeys(e.getEntity())) {
             if (c.party.isAskedAlong(e.getEntity(), e.getHand())) { // before the game ties the rope on
                 if (!e.getLevel().isClientSide && (!c.lost || LostCogling.adopt(c, e.getEntity())) && c.party.ask(e.getEntity())) { // a lost one is found first
-                    c.leaveBoard(false);
                     c.calledOff = false;
                     c.award("porter");
                 }
@@ -2006,7 +2023,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         }
         if (player.isShiftKeyDown()) {
             if (!client) {
-                if (card.isEmpty() && isCarrying()) handOver(player); // first of all what it carries for them, also once it was sent off duty
+                if ((card.isEmpty() || party.isIn()) && isCarrying()) handOver(player); // first of all what it carries for them, also once it was sent off duty
                 else if (jukebox.take(player)) tell(player, "record_taken");
                 else if (!onHead().isEmpty()) {
                     player.getInventory().placeItemBackInInventory(onHead());

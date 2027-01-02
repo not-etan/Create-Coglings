@@ -208,13 +208,16 @@ A Route card holds a way through the world and its stops. Choose Runner, Rower, 
 All of them ask land claims in their owner's name, as harvesting does.
 
 ## The party: Coglings that travel with you
-Hold a Lead out to a Cogling with no job, and it comes along with you. No rope: to tie the rope on as before, sneak while you click. Hold the Lead out again and it stays where it is. Up to four come along at once (`partySize`). A Punch Card takes one out of the party and puts it to work.
+Hold a Lead out to a Cogling, and it comes along with you. No rope: to tie the rope on as before, sneak while you click. Hold the Lead out again and it stays where it is. Up to four come along at once (`partySize`). One that has a job keeps its cards, and the job waits: let it stay near its marks, and it goes back to work. A new Punch Card takes one out of the party, too.
 
 - **On the way:** they walk at your heels and run when they fall behind, as fast as you sprint. They go through doors, climb what Coglings climb, swim with Sealed Joints, and the first one beside your boat gets in with you. They don't appear out of thin air: one that loses you (at about 56 blocks) stays there and tells you where it is, so that you can go back for it.
 - **Winding:** running costs no more than walking, and standing costs nothing, so a full spring is good for 20 minutes on the move. Turn the key of one, and all of the party within 5 blocks line up, each with its hands on the key of the next. Each one after the first makes it take a quarter longer, so four take less than twice as long as one. Settings: `partyWindRange`, `partyWindMore`.
 - **At camp:** stay within a few blocks for 5 seconds, and they wind themselves at Winding Docks nearby. As soon as you move on, so do they.
 - **Porter:** the one with a Cargo Frame carries for you. Hand it things with a right-click, up to four full stacks; sneak-click it with an empty hand and you get them back. When your own inventory is full, it picks up what you walk over and have no room for. Without a Cargo Frame a Cogling carries 16 things.
-- **In your bag:** sneak + wrench picks them up as always. Put down again, they remember that they belong to your party. For a flight or a ride on horseback that is the way to take them.
+- **Bodyguard:** one with a Guard card and Brass Plating. Its marks don't count on the way. It fights whatever attacks you or the party, and what you attack yourself, but it leaves monsters alone that mind their own business, and it never goes further than 14 blocks from you. Two fight at a time. Give it a weapon, or a Potato Cannon and something to shoot in its arms.
+- **Mechanic:** one with a Maintenance card. One whose card makes it a Lamplighter, Firefighter, Mopper or Tide Watcher only does that, so on the way it just comes along. When you stand still and nobody is fighting, it winds whoever is less than half wound from its Winding Pack, itself last of all. A full pack holds nearly two springs, and it fills it again at the dock in your camp. With andesite alloy in its arms it also mends dents. A second card in a Duty Roster counts as well.
+- **Ships:** go aboard, and they walk to where you stepped over and swing themselves across, up to 8 blocks, so a gangway, a ladder or a jump down to the quay will do. Go ashore and they come after you the same way. If the ship leaves without them, or with them, they stay where they are and tell you.
+- **In your bag:** sneak + wrench picks them up as always. Put down again, they remember that they belong to your party. For a flight, a ride on horseback or a portal that is the way to take them.
 
 Your wrench (without sneaking) makes one stay put for a while. Settings: section `party`, and `porters` to switch the whole thing off.
 

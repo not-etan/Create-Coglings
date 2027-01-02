@@ -199,7 +199,7 @@ public record Fit(Pack pack, Spot strap, Spot pins, float pinSize, Spot pocket, 
             if (all[0] == 0 || all[0] > all[1] * 0.6F) continue; // a ball, or a ring of pieces
             gears.add(new Gear(i, w.x < 0 ? -1 : 1, all[0] + 0.1F, all[1] * 0.55F));
             if (w.x == 0) gears.add(new Gear(i, -1, all[0] + 0.1F, all[1] * 0.55F));
-            if (w.getAllParts().count() > 1) tyres.add(new Tyre(i, all[0] + 0.1F, all[2] - 0.35F, all[1] - 0.02F, all[1] + 0.12F, all[1] > 3 ? 12 : 8)); // those without teeth are of rubber already
+            if (w.getAllParts().count() > 1) tyres.add(new Tyre(i, all[0] + 0.1F, all[2] - 0.35F, all[1] - 0.02F, all[1] + 0.12F, all[1] > 3 ? 12 : 8)); // one of a single piece is of rubber already
         }
         Track track = null;
         if (!tracks.isEmpty() && made.build != null && made.build.part(net.coglings.Parts.Slot.LEGS).id().equals("treads")) track = new Track(1.5F, 1.9F, 18, new float[] {-0.18F, -3.15F}, new float[] {-0.18F, 3.15F});

@@ -6,6 +6,7 @@
 - Trades: a Cogling is called by what it does, such as Forester, Spudslinger, Postie or Captain, in the goggles, Jade, the handbook and the roll call. Jobs and cards work as before
 - Build your own look: 30 heads, 30 torsos, 30 legs and 30 arms to mix on the Brush's screen, and 21 sets to start from. Each part takes its own dye and one of eight metals, or Sync colors keeps the whole Cogling in step
 - Six new ready-made looks: Hefter, Hoop, Night Owl, Bear, Minecart and Bearing. Apprentice, Kettle and Mantel are no longer offered, but Coglings that have one of them keep it
+- The wheels of the Big and small wheels, Four tires, One tire, Two wheels and Cart wheels legs are round now; they looked square from the side.
 - A hat for each trade, worn from the start. Dye colors the trim of most of them, and the Operator's lamps show whether it is at work. A hat you chose stays. "No hat" has to be chosen once more on Coglings from before this version
 - The Punch Card shows eight groups (Farm, Build & Dig, Upkeep, Serve, Transport, Guard, Deliver, Machines) and in each a hat for every trade. The text below says what that trade does and needs. Rare choices are a list to tick behind three dots, and a kind of mark that is still missing is named in red. Cards you already have work as before
 - New on the lists: Crafter (makes what you order on an Order Pad; the Cook keeps to the kitchen), and two that need no card, Conductor and Stock Keeper, with how to get one. Driver and Captain only show when there are cars or ships

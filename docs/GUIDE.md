@@ -174,7 +174,7 @@ Hold a Lead out to a Cogling, and it comes along with you. No rope: to tie the r
 - **Porter:** the one with a Cargo Frame carries for you. Hand it things with a right-click, up to four full stacks; sneak-click it with an empty hand and you get them back. When your own inventory is full, it picks up what you walk over and have no room for. Without a Cargo Frame a Cogling carries 16 things.
 - **Bodyguard:** one with a Guard card and Brass Plating. Its marks don't count on the way. It fights whatever attacks you or the party, and what you attack yourself, but it leaves monsters alone that mind their own business, and it never goes further than 14 blocks from you. Two fight at a time. Give it a weapon, or a Potato Cannon and something to shoot in its arms.
 - **Mechanic:** one with a Maintenance card. When you stand still and nobody is fighting, it winds whoever is less than half wound from its Winding Pack, itself last of all. A full pack holds nearly two springs, and it fills it again at the dock in your camp. With andesite alloy in its arms it also mends dents. A second card in a Duty Roster counts as well.
-- **In your bag:** sneak + wrench picks them up as always. Put down again, they remember that they belong to your party. For a flight or a ride on horseback that is the way to take them.
+- **In your bag:** sneak + wrench picks them up as always. Put down again, they remember that they belong to your party. For a flight, a ride on horseback or a portal that is the way to take them.
 
 Your wrench (without sneaking) makes one stay put for a while. Settings: section `party`, and `porters` to switch the whole thing off.
 

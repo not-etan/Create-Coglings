@@ -71,6 +71,7 @@ public final class Party {
         if (isLedBy(p)) {
             leave();
             if (c.hasCard() && c.isCarrying()) c.handOver(p); // its arms free for its own work
+            c.changeForTheRoad(false);
             c.tell(p, c.hasCard() ? "back_to_work" : "stays_here");
             return false;
         }
@@ -85,12 +86,17 @@ public final class Party {
         }
         c.halt();
         c.quitBoard();
+        c.changeForTheRoad(true);
         join(p.getUUID());
         c.ride().free();
         if (c.isPassenger()) c.stopRiding();
         c.salute();
-        c.tell(p, c.isPaused() ? "comes_along_paused" : isBodyguard() ? c.has(Upgrade.PLATING) ? "comes_along_guard" : "comes_along_unfit" : c.isMechanic() ? "comes_along_mechanic" : "comes_along");
+        greet(p);
         return true;
+    }
+
+    private void greet(Player p) {
+        c.tell(p, c.isPaused() ? "comes_along_paused" : isBodyguard() ? c.has(Upgrade.PLATING) ? "comes_along_guard" : "comes_along_unfit" : c.isMechanic() ? "comes_along_mechanic" : "comes_along");
     }
 
     private boolean isBodyguard() { return c.workJob() instanceof GuardJob; }
@@ -113,7 +119,14 @@ public final class Party {
     }
 
     /** Put down by the player it came along with before it was picked up: it knows them still. */
-    void comeBack(Player p) { if (leader != null && (!isLedBy(p) || size(leader) > CoglingsConfig.PARTY_SIZE.get())) leave(); }
+    void comeBack(Player p) {
+        if (leader == null) return;
+        if (!isLedBy(p) || size(leader) > CoglingsConfig.PARTY_SIZE.get() || !CoglingsConfig.get(CoglingsConfig.PORTER)) leave();
+        else {
+            c.changeForTheRoad(true);
+            greet(p);
+        }
+    }
 
     private int size(UUID player) { return ((ServerLevel) c.level()).getEntities(ModRegistry.COGLING.get(), o -> o.isAlive() && player.equals(o.party().leader)).size(); }
 
@@ -161,7 +174,7 @@ public final class Party {
             spot = p.position();
             stood = now;
         }
-        if (c.tickCount % 20 == 0 || mates.isEmpty()) mates = c.level().getEntitiesOfClass(Cogling.class, p.getBoundingBox().inflate(24), o -> o.isAlive() && o.party().isLedBy(p));
+        if (c.tickCount % 20 == 0) mates = c.level().getEntitiesOfClass(Cogling.class, p.getBoundingBox().inflate(24), o -> o.isAlive() && o.party().isLedBy(p));
         alarmed = c.tension() > 0 && !c.isPaused() && c.workJob() instanceof GuardJob g && g.watchOver(p, mates);
     }
 

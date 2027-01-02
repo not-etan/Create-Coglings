@@ -545,6 +545,14 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         shift = 0;
     }
 
+    /** Off with a party: with two cards, a guard has that one and its weapon at hand, whichever it was working on. Back home it starts with the first one. */
+    void changeForTheRoad(boolean sets) {
+        boolean guard = job instanceof net.coglings.entity.job.GuardJob, later = otherJob instanceof net.coglings.entity.job.GuardJob;
+        if (sets ? guard || !later : !spareTime) return;
+        swapCards();
+        tellCard();
+    }
+
     /** What others can see of its cards. */
     private void tellCard() { tellCard(true); }
 

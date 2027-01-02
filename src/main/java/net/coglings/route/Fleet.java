@@ -169,7 +169,7 @@ public final class Fleet extends SavedData {
         return rule == CoglingsConfig.Away.ALWAYS || away && rule == CoglingsConfig.Away.CARD || owner == null || server.getPlayerList().getPlayer(owner) != null;
     }
 
-    /** Whether a vehicle of this player may set off now. */
+    /** Whether a vehicle of this player may set off now. Those that wait outside a yard don't count, or nobody could come out of it. */
     public static boolean mayGo(ServerLevel level, @Nullable UUID owner, UUID vehicle, boolean ship, boolean away) {
         if (!isHere(level.getServer(), owner, away)) return false;
         int most = (ship ? CoglingsConfig.MOST_SHIPS : CoglingsConfig.MOST_CARS).get();
@@ -177,10 +177,10 @@ public final class Fleet extends SavedData {
         int n = 0;
         for (ServerLevel l : level.getServer().getAllLevels()) {
             Fleet f = of(l);
-            if (ship) { for (var e : f.ships.entrySet()) if (e.getValue().under && l.getGameTime() - e.getValue().seen <= SILENCE && owner.equals(e.getValue().owner) && !e.getKey().equals(vehicle)) n++; }
+            if (ship) { for (var e : f.ships.entrySet()) if (e.getValue().under && l.getGameTime() - e.getValue().seen <= SILENCE && owner.equals(e.getValue().owner) && !e.getKey().equals(vehicle) && !Yards.isQueued(e.getKey())) n++; }
             else {
                 for (Trip t : f.trips.values()) if (!t.waits && !t.down && owner.equals(t.owner) && !t.id.equals(vehicle)) n++;
-                for (Live v : f.live.values()) if (v.driver.left() > 0 && owner.equals(v.driver.who().getOwnerUUID()) && !v.car.getUUID().equals(vehicle)) n++;
+                for (Live v : f.live.values()) if (v.driver.left() > 0 && owner.equals(v.driver.who().getOwnerUUID()) && !v.car.getUUID().equals(vehicle) && !Yards.isQueued(v.car.getUUID())) n++;
             }
         }
         return n < most;

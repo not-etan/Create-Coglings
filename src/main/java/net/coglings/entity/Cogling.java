@@ -389,6 +389,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         }
         if (hasJob() && inJobDimension()) try {
             job.observe();
+            if (tickCount % 10 == 0) net.coglings.route.Yards.hurries(this, job instanceof net.coglings.entity.job.HaulJob h && !party.isIn() && h.isAtBerth());
         } catch (RuntimeException | LinkageError e) {
             fumble(e);
         }

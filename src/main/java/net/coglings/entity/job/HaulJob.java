@@ -169,6 +169,9 @@ public class HaulJob extends WorkJob {
     private final boolean mixed;
     private int throwing;
 
+    /** Whether a ship that it serves lies at a berth of a yard. */
+    public boolean isAtBerth() { return mixed && card.points().stream().anyMatch(p -> net.coglings.route.Yards.isServed(p.ship().orElse(null))); }
+
     @Override protected boolean isAcross(WorkPoint p) { return mixed && super.isAcross(p); }
 
     /** It never changes ships. What is on the other side is tossed over, or caught. */
@@ -192,7 +195,7 @@ public class HaulJob extends WorkJob {
         if (c.travel().inReach(p.pos())) super.handle(p, what, taken);
         else {
             c.toss(p.pos(), what, taken);
-            throwing = Toss.TIME; // one thing in the air at a time
+            throwing = isAtBerth() ? net.coglings.route.Yards.quick(Toss.TIME) : Toss.TIME; // one thing in the air at a time
         }
     }
 

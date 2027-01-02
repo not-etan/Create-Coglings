@@ -6,6 +6,7 @@ import net.coglings.card.WorkCard;
 import net.coglings.entity.Cogling;
 import net.coglings.route.Fleet;
 import net.coglings.route.Track;
+import net.coglings.route.Yards;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -16,7 +17,16 @@ import net.minecraft.world.phys.Vec3;
 abstract class RouteJob extends WorkJob {
     /** How long it stays awake at a stop where it only waits for something, with nobody around, and how long it then sleeps until it looks again. */
     private static final int AWAKE = 200, NAP = 1200;
-    @Nullable protected final Track track;
+    /** The way, this time: at a yard it may lead to another berth. And as it is on the card. */
+    @Nullable protected Track track;
+    @Nullable private final Track usual;
+    /** How far its next stop, or the one it is at, is from where it usually is, and which one that is. */
+    private Vec3 shift = Vec3.ZERO;
+    private double shifted = -1;
+    /** It has pulled over. */
+    protected boolean aside;
+    /** Waits outside until it may come in. */
+    protected boolean queues;
     /** Ticks since it came to this stop, and since there was last something to do. */
     protected int here, idle;
     /** Why it is still at this stop. */
@@ -28,14 +38,14 @@ abstract class RouteJob extends WorkJob {
 
     RouteJob(Cogling c, WorkCard card, boolean flat) {
         super(c, card);
-        track = card.route().isEmpty() ? null : new Track(card.route(), flat);
+        track = usual = card.route().isEmpty() ? null : new Track(card.route(), flat);
     }
 
     protected ServerLevel level() { return (ServerLevel) c.level(); }
     @Override public boolean wantsFull() { return hold == Hold.WINDING; }
 
     /** What keeps it at this stop; null when it can go. */
-    enum Hold { BUSY, TIME, SIGNAL, WINDING, OWNER, CONTROLS }
+    enum Hold { BUSY, TIME, SIGNAL, WINDING, OWNER, CONTROLS, YARD }
 
     /** @param busy it has something to do here; @param vehicle its own id, or null on foot; @param ticks how long it takes to the next stop, as far as it knows; @param cost of each of them */
     @Nullable
@@ -55,9 +65,100 @@ abstract class RouteJob extends WorkJob {
             if (!ship && vehicle != null && here % 20 == 0) Fleet.keep(level(), c.chunkPosition(), 4); // with nobody around, only the places next to it work, and the dock may be a bit further off
             return Hold.WINDING;
         }
+        if (vehicle != null && Yards.holds(level(), vehicle)) return Hold.YARD;
         if (vehicle != null && !Fleet.mayGo(level(), c.getOwnerUUID(), vehicle, ship, card.runsAway())) return Hold.OWNER; // on foot it is one of the crew: it works where the world runs, whoever is there
         told = false;
         return null;
+    }
+
+    // ------------------------------------------------------------------------------------------------ at a yard
+
+    /** How much of the way before a stop is the same for every berth there, and over how many blocks it then leads to another one. */
+    protected double flat() { return 4; }
+    protected double swing(Vec3 by) { return Math.clamp(1.5 * by.horizontalDistance() + 4, 8, 24); }
+    /** Whether there is no room for it on this way, near this stop. */
+    protected boolean isBlocked(Track way, double stop, boolean asUsual) { return false; }
+
+    /** Every few ticks on the way to a stop. @param to where that is, @param left how far it is to there, @param soon from how far off it asks */
+    protected void hail(java.util.UUID vehicle, boolean ship, double to, double left, double soon) {
+        if (shifted >= 0 && !isNear(shifted, flat() + swing(shift) + 2)) straighten();
+        double goal = track.stop(to);
+        if (left > soon || track.stopAt(goal) < 0) {
+            queues = false;
+            if (aside) straighten();
+            return;
+        }
+        Yards.Answer a = Yards.hail(level(), new Yards.Guest(vehicle, c, ship, by -> isBlocked(by.lengthSqr() < 0.01 ? usual : way(goal, by), goal, by.lengthSqr() < 0.01)), usual.at(goal));
+        queues = a != null && !a.go();
+        if (a == null) {
+            if (aside) straighten();
+            return;
+        }
+        if (queues && pullOver(goal)) return;
+        Vec3 by = a.shift();
+        if (aside) straighten();
+        if (Math.abs(shifted - goal) < 0.01 && by.equals(shift) || by.lengthSqr() < 0.01 && shifted < 0) return;
+        straighten();
+        if (by.lengthSqr() < 0.01) return;
+        shift = by;
+        shifted = goal;
+        track = way(goal, by);
+    }
+
+    /** Outside, where it waits, it makes room for those that come out. Whether it did. @param stop where it is going */
+    protected boolean pullOver(double stop) { return false; }
+
+    protected Vec3 usualAt(double s) { return usual.at(s); }
+
+    /** The way runs over there for a while, around a place on it that is no stop. */
+    protected void swerve(double at, Vec3 by, double flat, double swing) {
+        straighten();
+        track = usual.shifted(at, by, flat, swing);
+        aside = true;
+    }
+
+    /** Two berths of a yard have to be far enough from the other stops for the way to lead over to them and back. */
+    protected boolean isCramped(Track way, double stop, double room) {
+        for (int d : new int[] {1, -1}) {
+            double n = way.toNextStop(stop, d);
+            if (n > 0 && n < room) return true;
+        }
+        return false;
+    }
+
+    private Track way(double stop, Vec3 by) { return usual.shifted(stop, by, flat(), swing(by)); }
+
+    private boolean isNear(double stop, double within) {
+        double d = Math.abs(place() - stop);
+        return (track.isRound() ? Math.min(d, track.length() - d) : d) < within;
+    }
+
+    private void straighten() {
+        track = usual;
+        aside = false;
+        shift = Vec3.ZERO;
+        shifted = -1;
+    }
+
+    /** At a stop, every tick, also while it is out at a dock. */
+    protected void stays(java.util.UUID vehicle, boolean ship, boolean busy) {
+        queues = false;
+        if (track.stopAt(place()) >= 0) Yards.stays(level(), new Yards.Guest(vehicle, c, ship, by -> false), usual.at(place()), shift, busy);
+    }
+
+    protected void saveBerth(net.minecraft.nbt.CompoundTag t) {
+        if (shifted < 0) return;
+        t.putDouble("Berth", shifted);
+        t.putLong("Shift", BlockPos.containing(shift.add(0.5, 0.5, 0.5)).asLong());
+    }
+
+    protected void loadBerth(net.minecraft.nbt.CompoundTag t) {
+        if (usual == null) return;
+        straighten();
+        if (!t.contains("Berth")) return;
+        shifted = t.getDouble("Berth");
+        shift = Vec3.atLowerCornerOf(BlockPos.of(t.getLong("Shift")));
+        track = way(shifted, shift);
     }
 
     private static final int UNKNOWN = -2;
@@ -81,7 +182,7 @@ abstract class RouteJob extends WorkJob {
     }
 
     /** 0, or for how long nobody has to keep this place loaded for it. */
-    protected int nap(@Nullable Hold h) { return h == null || h == Hold.BUSY || h == Hold.TIME || idle < AWAKE ? 0 : h == Hold.OWNER ? NAP / 6 : NAP; }
+    protected int nap(@Nullable Hold h) { return h == null || h == Hold.BUSY || h == Hold.TIME || h == Hold.YARD || idle < AWAKE ? 0 : h == Hold.OWNER ? NAP / 6 : NAP; }
 
     protected abstract double place();
 

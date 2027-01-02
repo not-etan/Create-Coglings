@@ -15,6 +15,7 @@
 - Wrangler, a new trade: leads animals that got out back into their pen
 - Quartermaster, a new trade: mends worn tools and armor at an Anvil, yours too, and hands out tools to the crew around it
 - Paver, a new trade: turns a way you walked into a road, with lamps beside it and small bridges
+- Yardmaster, a new trade: gives each car, boat or ship that comes to a shared stop a free berth, waves it in, and sends it off when its cargo is done
 - A gate is shut again even if the world was closed while a Cogling was on its way through
 - The first block you click with an empty card chooses a fitting trade
 - On Herder and route cards, too, the second chest you click turns orange by itself

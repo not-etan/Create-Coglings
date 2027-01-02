@@ -306,7 +306,7 @@ public class MaintainJob extends WorkJob {
             boolean key = mate != c && mate.needsKey();
             if (pack && mate != c && (key || mate.wantsTopUp()) && !missed.containsKey(mate.getUUID())) {
                 Task t = new Task(Kind.TOP, Ships.blockAt(mate).immutable(), mate, Items.AIR);
-                double cost = cost(t, key ? 2500 : 3000 + 1000.0 * mate.tension() / mate.maxTension()); // whoever has least left comes first
+                double cost = cost(t, key || net.coglings.route.Yards.isExpected(mate) ? 2500 : 3000 + 1000.0 * mate.tension() / mate.maxTension()); // whoever has least left comes first
                 if (cost < least && possible(t)) { best = t; least = cost; }
                 continue;
             }

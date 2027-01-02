@@ -36,6 +36,9 @@ public final class Ships {
         default boolean isAway(ServerLevel level, UUID ship) { return false; }
         @Nullable default Vec3 place(Level level, UUID ship) { return null; }
         default double length(Level level, UUID ship) { return 0; }
+        default double beam(Level level, UUID ship) { return 0; }
+        default net.minecraft.world.phys.AABB bounds(Level level, UUID ship) { return null; }
+        default boolean isShipIn(Level level, net.minecraft.world.phys.AABB box, UUID but) { return false; }
         default boolean keep(ServerLevel level, UUID ship, boolean on) { return false; }
         default java.util.List<net.minecraft.world.level.chunk.LevelChunk> hull(ServerLevel level, UUID ship) { return java.util.List.of(); }
     }
@@ -90,6 +93,12 @@ public final class Ships {
     @Nullable public static Vec3 place(Level level, UUID ship) { return BRIDGE.place(level, ship); }
     /** Its longer side, in blocks. */
     public static double length(Level level, UUID ship) { return BRIDGE.length(level, ship); }
+    /** How wide it is, whichever way it lies. */
+    public static double beam(Level level, UUID ship) { return BRIDGE.beam(level, ship); }
+    /** The room it takes in the world. Null while it is not loaded. */
+    @Nullable public static net.minecraft.world.phys.AABB bounds(Level level, UUID ship) { return BRIDGE.bounds(level, ship); }
+    /** Whether some other ship is in there. */
+    public static boolean isShipIn(Level level, net.minecraft.world.phys.AABB box, UUID but) { return BRIDGE.isShipIn(level, box, but); }
     /** Keeps a ship, and the ground under it, loaded with nobody around, or no longer. Holds over a restart. False when the ship isn't here to be asked. */
     public static boolean keep(ServerLevel level, UUID ship, boolean on) { return BRIDGE.keep(level, ship, on); }
     /** Before a world is loaded: what is saved about ships has to be known by then. */

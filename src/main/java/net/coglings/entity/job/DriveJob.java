@@ -67,12 +67,14 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
         t.putBoolean("Told", told);
         t.putInt("Fails", fails);
         if (car != null) t.putUUID("Car", car);
+        saveBerth(t);
     }
 
     @Override
     public void load(CompoundTag t) {
         if (track == null || !t.contains("S")) return;
         placed = true;
+        loadBerth(t);
         s = track.wrap(t.getDouble("S"));
         left = t.getDouble("Left");
         under = left > 0.01;
@@ -112,6 +114,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
             outside = 0;
             return;
         }
+        stays(car, false, false);
         if (++outside > LONGEST) { // it doesn't get back in: nobody has to keep the place loaded for that
             if (outside == LONGEST + 1) tell(Component.translatable("create_coglings.route.stuck", c.getDisplayName(), place(c.position())));
             return;
@@ -268,11 +271,12 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
             c.stopRiding();
             return CoglingStatus.RESTING;
         }
+        stays(v.getUUID(), false, busy);
         double next = track.toNextStop(s, track.turn(s, dir));
         hold = reason(busy, v.getUUID(), false, next / usual, CoglingsConfig.DRIVE_COST.get());
         if (hold == null) {
             dir = track.turn(s, dir);
-            left = next;
+            left = stage = next;
             under = left > 0.01;
             go();
             freight.loading = wound = false;
@@ -288,6 +292,21 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
     }
 
     // ------------------------------------------------------------------------------------------------ on the road
+
+    /** From how far off it asks a yardmaster for a berth, and where it waits for one: before the place from where the way leads to any of them. */
+    private static final double ASK = 56, LINE = 33;
+    /** How long the way from the last stop to the next one is. */
+    private double stage = 1e6;
+
+    @Override
+    protected boolean isBlocked(Track way, double stop, boolean asUsual) {
+        if (!level().getEntities(c.getVehicle(), AABB.ofSize(way.at(stop).add(0, 0.8, 0), 3, 2.5, 3), Cars::isCar).isEmpty()) return true; // someone else's
+        double far = flat() + 24;
+        if (asUsual) return false;
+        if (isCramped(way, stop, 2 * far)) return true;
+        for (double d = -far; d <= far; d += 2) if ((track.isRound() || stop + d >= 0 && stop + d <= track.length()) && !hasRoom(way.at(stop + d))) return true;
+        return false;
+    }
 
     private int blocked, back, tries, slow, aground, fails;
     /** Where it was stuck the last time: how far from the next stop. */
@@ -326,6 +345,17 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
             Cars.park(v);
             if (--aground == 0) tries = 0;
             return CoglingStatus.STUCK;
+        }
+        if (c.tickCount % 10 == 0) {
+            net.coglings.route.Yards.sails(level(), v.getUUID(), stage - left > 8);
+            hail(v.getUUID(), false, s + left * dir, left, ASK);
+        }
+        if (queues && left < LINE) { // outside, until there is a berth for it
+            Cars.park(v);
+            going = 0;
+            was = left;
+            c.setAt(Component.translatable("create_coglings.goggles.for_berth"));
+            return CoglingStatus.WATCHING;
         }
         if (left < 0.6 || left < 2 && Math.abs(h) < 0.05 && slow > 10) return arrive(v);
         c.spend(CoglingsConfig.DRIVE_COST.get().doubleValue());
@@ -419,6 +449,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
             return;
         }
         blocked += LOOK;
+        if (Cars.isCar(ahead) && net.coglings.route.Yards.isQueued(ahead.getUUID())) blocked = Math.min(blocked, 20); // one behind the other, and nobody honks
         laneFor = 0;
         if (blocked < 24) return;
         boolean isCar = Cars.isCar(ahead), meets = isCar && nose.dot(Vec3.directionFromRotation(0, ahead.getYRot())) < 0, moves = isCar ? Math.abs(Cars.speed(ahead)) > 0.05 : ahead.getDeltaMovement().horizontalDistanceSqr() > 0.001;

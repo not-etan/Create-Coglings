@@ -28,6 +28,7 @@ import net.coglings.Hat;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.Handcar;
 import net.coglings.entity.Idle;
+import net.coglings.entity.Rungs;
 import net.coglings.ships.Ships;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -65,6 +66,9 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     /** Beside a crank: how far it stands askew, and how far its upper body turns to the crank on top of that, in degrees. */
     private final float skew, twist;
     private Vec3 shift = Vec3.ZERO;
+    /** Where its feet are drawn, and how far it is turned there from upright: null on the ground, where nothing leans. */
+    private Vec3 stands = Vec3.ZERO;
+    @Nullable private Quaternionf turn;
     private float aside, rolled, lean;
     private final float crouch, tuck;
     /** How far it leans over and hangs its head: those with a low head far out in front would put it into the floor. */
@@ -77,6 +81,10 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     /** Far enough under a cardboard box that whatever it carries or wears is out of sight. */
     public boolean covered;
     private final float headTop, capTop;
+    private static final float LONGEST = 1.45F;
+    private final boolean flat;
+    /** How far it reaches forward and back from its middle, without arms and key, and how much closer than its wheels it gets to a pole. */
+    private final float front, behind, straddle;
     /** How much further out the key is while a pack is on its back. */
     private final float keyOut;
 
@@ -146,9 +154,126 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
             case CRAWLER -> new Vector3f(-4.3F, -5, 5.6F);
             default -> new Vector3f(side[0], waist + 1, (side[2] + side[5]) / 2);
         };
+        flat = look.ordinal() >= Look.SCUTTLER.ordinal() && look != Look.DIVER;
+        straddle = switch (look) { case CRAWLER, PADDLER -> -2; case TRUNDLER -> -1.5F; default -> 0; };
+        float[] long_ = {0, 0};
+        Vector3f v = new Vector3f();
+        root.visit(new PoseStack(), (pose, path, i, cube) -> {
+            if (path.contains("arm") || path.contains("key")) return;
+            for (int k = 0; k < 8; k++) {
+                float z = 16 * pose.pose().transformPosition((k & 1) == 0 ? cube.minX / 16 : cube.maxX / 16, (k & 2) == 0 ? cube.minY / 16 : cube.maxY / 16, (k & 4) == 0 ? cube.minZ / 16 : cube.maxZ / 16, v).z;
+                long_[0] = Math.max(long_[0], -z);
+                long_[1] = Math.max(long_[1], z);
+            }
+        });
+        front = long_[0];
+        behind = long_[1];
         boolean low = look == Look.SCUTTLER; // its claws are further down and forward
         handY = switch (look) { case TRUNDLER -> -4.6F; case DIVER -> -1.5F; case PADDLER -> -9.4F; case COILER -> -2.6F; case CRAWLER -> -2.9F; default -> low ? -0.6F : -3.4F; };
         handZ = switch (look) { case TRUNDLER -> -7.9F; case DIVER -> -6.8F; case PADDLER -> -9.6F; case COILER -> -12.3F; case CRAWLER -> -13; default -> low ? -10F : -7.2F; };
+    }
+
+    // ------------------------------------------------------------------------------------------------ climbing
+
+    /** A hand moves this far up and down from its middle height: a quarter of a block, so that it is a whole number of rungs from one grip to the next. */
+    public static final float REACH = 4 / CoglingRenderer.SCALE;
+    /** How far those that go up nose first stay off the rungs: as far as their hooks reach down from under them. Around a pole they sit closer. */
+    private static final float STAND = 2.8F;
+    private float climb, climbSlide, climbLeft, climbAhead;
+    private double climbAt;
+    private boolean onPole;
+
+    /** Long and low, or on tracks: it goes up a wall with its nose first, as it goes along the ground. The others hold on upright. */
+    public boolean climbsFlat() { return flat; }
+    /** From 0 to 1: how far it has left the ground for the rungs. */
+    public float climb() { return climb; }
+
+    /** Has to be called before each picture, before anything that reaches for the world. */
+    public void stand(Vec3 stands, @Nullable Quaternionf turn) {
+        this.stands = stands;
+        this.turn = turn;
+    }
+
+    /** A place in the world as seen from its feet, if they were on level ground. */
+    private Vec3 fromFeet(Vec3 world) {
+        Vec3 d = world.subtract(stands);
+        return turn == null ? d : new Vec3(turn.transformInverse(d.toVector3f()));
+    }
+
+    /** Turns it to what it climbs. Has to be called before each picture, after besideCrank. */
+    public void onRungs(Cogling c, float partialTick) {
+        climb = c.isAlive() ? c.rungs.on(partialTick) : 0;
+        double px = CoglingRenderer.SCALE * c.getScale() / 16;
+        rolled += (float) (c.rungs.rolled(partialTick) / px / ARC);
+        if (climb == 0) return;
+        Rungs.Grip grip = c.rungs.grip(c, stands, partialTick);
+        if (grip == null) {
+            climb = 0;
+            return;
+        }
+        climbLeft = (float) (grip.left() / px);
+        climbAhead = (float) (grip.ahead() / px);
+        climbAt = grip.height();
+        climbSlide = c.rungs.slide(partialTick);
+        onPole = c.rungs.isPole();
+        aside += climb * Mth.wrapDegrees(grip.yaw() - Mth.rotLerp(partialTick, c.yBodyRotO, c.yBodyRot));
+    }
+
+    /** Where one of its hands, feet or hooks is in its stroke, half a stroke apart for odd ones. First from 1, as far up as it reaches, to -1, holding on while the body goes up; then back up. Second how far it is off the rungs. */
+    public float[] stroke(int which) {
+        float p = (float) Mth.frac(climbAt + 0.5 * (which & 1)), s = 2 * p - 1;
+        float at = p < 0.5F ? 1 - 4 * p : -1 + 2 * s * s * (3 - 2 * s), off = p < 0.5F ? 0 : Mth.sin(s * Mth.PI);
+        return new float[] {Mth.lerp(climbSlide, at, (which & 1) == 0 ? 0.5F : -0.3F), off * (1 - climbSlide)};
+    }
+
+    /** How far the rungs are from its own ground (nose first) or in front of its middle (upright), in the space of the whole model. */
+    public float toRungs() { return flat ? (onPole ? straddle : look == Look.SCUTTLER ? 0 : STAND) : climbAhead + root.z; }
+
+    /** The middle of a stroke, moved a little so that it grips at the height of a rung: they are a quarter of a block apart. Along the body if it goes nose first, otherwise down. */
+    public float rung(float middle) {
+        float up = (flat ? behind : 24) - middle;
+        return middle + up - REACH * (Math.round(up / REACH - 0.5F) + 0.5F);
+    }
+
+    /** Hands to the rungs and feet after them, or nose up with the belly to the wall. */
+    private void climb(Cogling c, float carry) {
+        float t = climb, rise = c.rungs.rise(pt);
+        boolean crate = packed && c.hasFrame(); // in its hands: then the feet have to do
+        root.x += climbLeft * t;
+        if (flat) {
+            root.xRot -= Mth.HALF_PI * t;
+            root.y += (24 - behind) * t;
+            root.z += (24 + toRungs() - climbAhead) * t + 5 * Mth.sin(t * Mth.PI); // a little away from the wall while it turns
+        } else root.z += ((crate ? Math.max(front, 9) : front) + (onPole ? 0.2F : 1.3F) - climbAhead) * t;
+        float way = 1 - climbSlide;
+        body.zRot += 0.05F * t * way * stroke(0)[0];
+        head.yRot *= 1 - t;
+        head.xRot = Mth.lerp(t, head.xRot, flat ? -0.12F : rise > 0 ? -0.22F * rise : -0.35F * rise);
+        for (int i = 0; i < 2; i++) {
+            if (crate || carry > 0.5F && (flat || i == 1)) continue; // busy
+            float[] s = stroke(i);
+            ModelPart arm = i == 0 ? rightArm : leftArm;
+            float x = onPole ? 2.9F : 3.4F, side = i == 0 ? -x : x;
+            Vector3f at = flat ? new Vector3f(side, 24 + toRungs() - 2.2F * s[1], rung(body.z + arm.z - 4.5F) - REACH * s[0]) : new Vector3f(side, rung(body.y + arm.y + 0.5F) - REACH * s[0], -toRungs() + 2.2F * s[1] - (onPole ? 1.5F : 0));
+            CrankPose.reach(arm, CrankPose.inBody(body, at), 0, armLength, LONGEST * Math.max(1, 7 / armLength), t);
+        }
+        if (carry > 0.01F && !flat && !crate) { // what it carries goes under its left arm
+            leftArm.xRot = Mth.lerp(t, leftArm.xRot, -0.75F);
+            leftArm.yRot = Mth.lerp(t, leftArm.yRot, 0.1F);
+            leftArm.zRot = Mth.lerp(t, leftArm.zRot, -0.45F);
+        }
+        if (rightLeg != null && leftLeg != null) for (int i = 0; i < 2; i++) { // the left foot goes with the right hand
+            float[] s = stroke(i);
+            ModelPart leg = i == 0 ? leftLeg : rightLeg;
+            leg.y -= t * (1.2F + 1.2F * s[0]);
+            leg.z -= t * 0.8F;
+            leg.xRot = Mth.lerp(t, leg.xRot, -0.25F - 0.2F * s[0] + 0.45F * s[1]);
+        } else for (int i = 0; i < feet.size(); i++) { // crosswise: right front with left back
+            float[] s = stroke(i == 1 || i == 2 ? 1 : 0);
+            ModelPart leg = feet.get(i);
+            leg.xRot -= t * 0.5F * s[0];
+            leg.y -= t * 1.4F * s[1];
+        }
     }
 
     private ModelPart find(String name) {
@@ -183,15 +308,15 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         BlockPos at = be.getBlockPos();
         double px = CoglingRenderer.SCALE * c.getScale() / 16;
         float yaw = Mth.rotLerp(partialTick, c.yBodyRotO, c.yBodyRot), to = -90 * c.siding.side(), all = (skew + twist) * Mth.DEG_TO_RAD, sin = Mth.sin(all), cos = Mth.cos(all);
-        Vec3 crank = Ships.drawn(c.level(), at, Vec3.atCenterOf(at), partialTick), grip = Ships.drawn(c.level(), at, CrankPose.grip(at, out, be.getIndependentAngle(partialTick), turn), partialTick), feet = c.getPosition(partialTick);
+        Vec3 crank = fromFeet(Ships.drawn(c.level(), at, Vec3.atCenterOf(at), partialTick)), grip = fromFeet(Ships.drawn(c.level(), at, CrankPose.grip(at, out, be.getIndependentAngle(partialTick), turn), partialTick));
         Vec3 there = Vec3.directionFromRotation(0, yaw), ahead = Vec3.directionFromRotation(0, yaw + to);
         // in pixels of the model, u towards the crank and a along it: the near shoulder stays just clear of the bar, and the knob ahead of shoulder and head, so that both hands reach it
         PartPose arm = leftArm.getInitialPose();
         float u = (arm.x + 1.5F) * cos + (1.5F - arm.z) * sin + 0.4F, a = -arm.x * sin - arm.z * cos + 5.5F, wide = look == Look.TRUNDLER || look == Look.UNICOG ? 4.8F : 3.4F, front = switch (look) { case UNICOG -> 4.6F; case TRUNDLER -> 3.3F; case PADDLER -> 10.6F; case COILER -> 10; default -> 10.9F; };
         float tip = u - 7.4F; // as far as the knob comes out: whatever of the face is that close to the crank has to stay behind it
         if (front * sin + wide * cos > tip) a = Math.max(a, Mth.clamp((front * sin - tip) / cos, -wide, wide) * sin + front * cos + 4);
-        double swing = grip.subtract(crank).dot(ahead), along = crank.subtract(feet).dot(ahead) + FOLLOW * swing - a * px;
-        double near = crank.subtract(feet).dot(there) + 1 / 16D - u * px;
+        double swing = grip.subtract(crank).dot(ahead), along = crank.dot(ahead) + FOLLOW * swing - a * px;
+        double near = crank.dot(there) + 1 / 16D - u * px;
         shift = ahead.scale(along * turn).add(there.scale(near * turn));
         aside = to * turn * (1 - skew / 90);
         rolled = (float) (along * turn / px / ARC);
@@ -236,6 +361,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         float swim = pose(c, Cogling.SWIM) * (1 - slump) * (1 - crank), way = swim * c.swimWay(pt);
         float amount = Math.min(1, swingAmount * 1.6F);
         if (rightLeg != null) amount *= 1 - swim; // legs kick instead of walking
+        amount *= 1 - climb;
         float step = Mth.sin(swing * 1.5F);
         if (rightLeg != null && leftLeg != null) {
             rightLeg.xRot = step * 0.55F * amount;
@@ -279,7 +405,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         for (ModelPart t : teeth) t.visible = true;
         if (c.has(Upgrade.SOLES)) onTyre();
         hatFold = 1;
-        float low = c.headroom.low(pt), ceiling = 24 - c.headroom.roof() * 16 / (CoglingRenderer.SCALE * c.getScale()) + 0.5F; // a hair below it
+        float low = c.headroom.low(pt) * (1 - climb), ceiling = 24 - c.headroom.roof() * 16 / (CoglingRenderer.SCALE * c.getScale()) + 0.5F; // a hair below it
         float box = BoxLayer.down(c, pt), lid = box > 0 ? 25.2F - 16 * BoxLayer.lid(c, pt, swing, amount) : -99; // it has to fit under that as well
         covered = box > 0.5F;
         loaded = c.hasFrame() && !c.shownItem().isEmpty();
@@ -287,7 +413,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         if (low > 0 || box > 0) duck(over(ceiling, low, lid), Math.max(pose(c, Cogling.SIT), idle(c, Idle.DOWN)));
         if (swim > 0.01F) swim(age, swim, way, c.swimRise(pt), 1 - Math.max(pose(c, Cogling.STEER), pose(c, Cogling.PULL)));
 
-        float ready = pose(c, Cogling.READY);
+        float ready = pose(c, Cogling.READY) * (1 - climb);
         if (holdsTool(c)) rightArm.xRot -= 0.4F; // a blade doesn't drag along the ground
         if (ready > 0.01F) { // the weapon held up in front
             rightArm.xRot = Mth.lerp(ready, rightArm.xRot, -0.75F + 0.04F * Mth.sin(age * 0.1F));
@@ -300,13 +426,14 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
             rightArm.yRot = -in * carry;
             leftArm.yRot = in * carry;
         }
+        if (climb > 0) climb(c, carry);
         if (crank > 0.01F && c.isAlive()) { // ragdoll mods copy the arms of a broken one: leave them at their own length
             if (c.crank() != null && c.level().getBlockEntity(c.crank()) instanceof HandCrankBlockEntity be) {
                 c.gripIn = be.getBlockPos();
                 c.grip = CrankPose.grip(be.getBlockPos(), be.getBlockState().getValue(HandCrankBlock.FACING), be.getIndependentAngle(pt), c.siding.turn(pt));
             }
             if (c.grip != null) {
-                Vector3f grip = CrankPose.toModel(c.gripIn == null ? c.grip : Ships.drawn(c.level(), c.gripIn, c.grip, pt), c.getPosition(pt).add(shift), Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot) + aside, CoglingRenderer.SCALE * c.getScale());
+                Vector3f grip = CrankPose.toModel(fromFeet(c.gripIn == null ? c.grip : Ships.drawn(c.level(), c.gripIn, c.grip, pt)).subtract(shift), Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot) + aside, CoglingRenderer.SCALE * c.getScale());
                 float beside = c.siding.turn(pt);
                 if (beside < 0.99F) CrankPose.apply(body, head, rightArm, leftArm, armLength, grip, crank * (1 - beside));
                 if (beside > 0.01F) CrankPose.beside(body, head, rightArm, leftArm, armLength, grip, c.siding.side(), skew * Mth.DEG_TO_RAD, twist * Mth.DEG_TO_RAD, lean, crank * beside);
@@ -316,7 +443,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         float fish = pose(c, Cogling.FISH) * (1 - crank);
         if (fish > 0.01F) fish(c, age, fish);
         float pull = pose(c, Cogling.PULL);
-        if (act > 0 && pull < 0.01F && !c.isPassenger()) {
+        if (act > 0 && pull < 0.01F && climb < 0.5F && !c.isPassenger()) {
             if (c.status() == CoglingStatus.FIGHTING && holdsTool(c)) { // swung back over the shoulder, then down
                 float done = 1 - act;
                 rightArm.xRot = done < 0.35F ? Mth.lerp(done / 0.35F, rightArm.xRot, -2.6F) : done < 0.65F ? Mth.lerp((done - 0.35F) / 0.3F, -2.6F, -0.75F) : Mth.lerp((done - 0.65F) / 0.35F, -0.75F, rightArm.xRot);
@@ -492,7 +619,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
             } else CrankPose.apply(body, head, rightArm, leftArm, armLength, toModel(c, at, hands != null ? hands[0] : handle(c, at)), Math.max(steer, pull));
         }
         float pump = pose(c, Cogling.PUMP) * free;
-        if (pump > 0.01F && Handcar.grip(c, pt) instanceof Vec3 grip) CrankPose.apply(body, head, rightArm, leftArm, armLength, CrankPose.toModel(grip, c.getPosition(pt), Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot), CoglingRenderer.SCALE * c.getScale()), pump);
+        if (pump > 0.01F && Handcar.grip(c, pt) instanceof Vec3 grip) CrankPose.apply(body, head, rightArm, leftArm, armLength, CrankPose.toModel(fromFeet(grip), Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot), CoglingRenderer.SCALE * c.getScale()), pump);
         if (watch > 0.01F) { // hands on the spyglass
             float sway = watch * 0.25F * Mth.sin((c.tickCount + pt) * 0.03F);
             head.yRot += sway;
@@ -568,7 +695,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     }
 
     private Vector3f toModel(Cogling c, BlockPos frame, Vec3 at) {
-        return CrankPose.toModel(Ships.drawn(c.level(), frame, at, pt), c.getPosition(pt), Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot), CoglingRenderer.SCALE * c.getScale());
+        return CrankPose.toModel(fromFeet(Ships.drawn(c.level(), frame, at, pt)), Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot), CoglingRenderer.SCALE * c.getScale());
     }
 
     /** The upper part of whatever it is: levers and the like. */
@@ -580,7 +707,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
 
     /** Whether its tool is in its hand. While that hand is busy with something else, the tool hangs at its hip. */
     public boolean holdsTool(Cogling c) {
-        return !c.tool().isEmpty() && Math.max(Math.max(Mth.lerp(pt, c.carryPoseO, c.carryPose), Mth.lerp(pt, c.crankPoseO, c.crankPose)), Math.max(Math.max(pose(c, Cogling.STEER), pose(c, Cogling.PULL)), Math.max(pose(c, Cogling.WATCH), pose(c, Cogling.BRACE)))) < 0.4F;
+        return !c.tool().isEmpty() && climb < 0.4F && Math.max(Math.max(Mth.lerp(pt, c.carryPoseO, c.carryPose), Mth.lerp(pt, c.crankPoseO, c.crankPose)), Math.max(Math.max(pose(c, Cogling.STEER), pose(c, Cogling.PULL)), Math.max(pose(c, Cogling.WATCH), pose(c, Cogling.BRACE)))) < 0.4F;
     }
 
     /** How far the spyglass is up. */
@@ -647,6 +774,8 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         return c.crank() != null && c.level().getBlockEntity(c.crank()) instanceof HandCrankBlockEntity be ? Math.min(1, Math.abs(be.getGeneratedSpeed()) / net.coglings.CoglingsConfig.fastestCrank()) : 0;
     }
 
+    public void toRoot(PoseStack ms) { root.translateAndRotate(ms); }
+
     public void toBody(PoseStack ms) {
         root.translateAndRotate(ms);
         body.translateAndRotate(ms);
@@ -686,6 +815,7 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         body.translateAndRotate(ms);
         if (inCrate && packed) CrateLayer.toHeld(ms, look);
         else if (inCrate) CrateLayer.toLoad(ms, look);
+        else if (climb > 0 && !flat) ms.translate(Mth.lerp(climb, 0, leftArm.x + 2.2F) / 16F, Mth.lerp(climb, handY, leftArm.y + 4.5F) / 16F, Mth.lerp(climb, handZ, -1.5F) / 16F); // under its arm
         else ms.translate(0, handY / 16F, handZ / 16F);
     }
 }

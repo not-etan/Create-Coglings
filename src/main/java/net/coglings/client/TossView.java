@@ -19,6 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Quaternionf;
 
 /** Items on their way through the air between a Cogling and a block. Only a picture: the server has moved them already. */
 final class TossView {
@@ -61,7 +62,9 @@ final class TossView {
     }
 
     private static Vec3 hands(Cogling c, float pt) {
-        return c.getPosition(pt).add(Vec3.directionFromRotation(0, Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot)).scale(0.45)).add(0, 0.6, 0);
+        Vec3 to = Vec3.directionFromRotation(0, Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot)).scale(0.45).add(0, 0.6, 0);
+        Quaternionf lean = c.isPassenger() ? null : c.lean.upright(c, pt);
+        return c.getPosition(pt).add(lean == null ? to : new Vec3(lean.transform(to.toVector3f())));
     }
 
     static void render(RenderLevelStageEvent e) {

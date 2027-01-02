@@ -23,7 +23,7 @@ import net.minecraft.util.Mth;
 
 /** The upgrades that can be seen on the outside. They are fitted to the size of whatever body wears them, so every look has them. */
 class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
-    private static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/upgrades.png");
+    static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/upgrades.png");
     private static final int BRASS = 0, COPPER = 32;
     private final Map<Look, Fitted> fitted = new EnumMap<>(Look.class);
 

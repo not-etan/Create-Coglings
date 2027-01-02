@@ -28,7 +28,7 @@ final class LineView {
     private static final RenderType FLOAT = RenderType.entityCutout(ResourceLocation.withDefaultNamespace("textures/entity/fishing_hook.png"));
     private static final int PARTS = 16;
     private static final Set<Item> KNOWN = new HashSet<>();
-    /** Where the Cogling is drawn, and the tip of its rod as seen from there. */
+    /** Where the Cogling is drawn, upright also when it leans: a line hangs straight down. And and the tip of its rod as seen from there. */
     private static Matrix4f base = new Matrix4f();
     @Nullable private static Vec3 tip;
 
@@ -60,9 +60,9 @@ final class LineView {
         ms.popPose();
     }
 
-    static void draw(Cogling c, float pt, PoseStack ms, MultiBufferSource buf, Vec3 off) {
+    static void draw(Cogling c, float pt, PoseStack ms, MultiBufferSource buf, Vec3 here) {
         if (!c.line.isOut() || tip == null || c.isInvisible()) return;
-        Vec3 here = c.getPosition(pt).add(off), from = tip.add(here), to = c.line.at(from, pt).subtract(here);
+        Vec3 from = tip.add(here), to = c.line.at(from, pt).subtract(here);
         ms.pushPose();
         ms.translate(to.x, to.y, to.z);
         ms.pushPose();

@@ -189,7 +189,7 @@ Sneak-click a redstone source or gauge with the card. Haul, Crank, Harvest, Gath
 - `/coglings crew` prints the same list into the chat.
 
 ## Crews
-All jobs work on moving Sable craft: airships, submarines, walkers, cars. Marks are tied to the nearest Winding Dock (within 64 blocks; a Bell does not do) and follow it when the craft is assembled, taken apart or lands. Coglings slide from about 37 degrees of tilt unless seated. They don't step between ship and shore, but Haul tosses items across: its marks may be ashore and on a ship, or on two ships. The Cogling stays on its own side and throws, or catches, up to `tossRange` (9) blocks far; while the ship is away it waits. The same goes for a ditch it can't cross. Only items fly: fluids have to be carried.
+All jobs work on moving Sable craft: airships, submarines, walkers, cars. Marks are tied to the nearest Winding Dock (within 64 blocks; a Bell does not do) and follow it when the craft is assembled, taken apart or lands. Coglings are drawn at the angle of the deck. Coglings slide from about 37 degrees of tilt unless seated. They don't step between ship and shore, but Haul tosses items across: its marks may be ashore and on a ship, or on two ships. The Cogling stays on its own side and throws, or catches, up to `tossRange` (9) blocks far; while the ship is away it waits. The same goes for a ditch it can't cross. Only items fly: fluids have to be carried.
 How to crew each kind of craft, what to watch and what to avoid: [CREWS.md](CREWS.md).
 
 ## What works with other mods, and what doesn't
@@ -208,7 +208,7 @@ Coglings use the interfaces that mods share: item storage, block states, Create'
 
 ## Good to know
 - The filter of Haul and Gather takes an item or a Create filter, also dragged over from JEI.
-- They open wooden doors and fence gates and close them again. Doors that need redstone or a key stay shut for them (netherite, gold and iron gates of Supplementaries too). They climb ladders, scaffolding and the Brass Pole, up and down, wherever their way leads over one. A Brass Pole (three brass ingots in a column make eight) stands free through a hole in a floor, and they slide down it faster than they come down a ladder. Let it reach one block above the upper floor.
+- They open wooden doors and fence gates and close them again. Doors that need redstone or a key stay shut for them (netherite, gold and iron gates of Supplementaries too). They climb ladders, scaffolding and the Brass Pole, up and down, wherever their way leads over one. A Brass Pole (three brass ingots in a column make eight) stands free through a hole in a floor, and they slide down it faster than they come down a ladder. Let it reach one block above the upper floor. Every look can climb: those on wheels and tracks fold out hooks for it.
 - Haul works with chest minecarts and carts on a marked rail, and feeds machines that only take items by hand (`hand_fed` data map).
 - A Winding Dock gives a comparator signal and can be read by a Display Link.
 - Ponder a Cogling for fourteen scenes, a Punch Card for eleven of them. With JEI both have an information page.

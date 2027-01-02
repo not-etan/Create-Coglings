@@ -21,10 +21,13 @@
 - Crew Ledger: a book with one line for each Cogling you own, also those in places that aren't loaded. Those that need you come first, and a click makes one glow through walls
 - At login you are told which of your Coglings are stuck or run down
 - `/coglings crew` prints the crew list into the chat
-- Card Rack: a wall rack for eight Punch Cards that shows what each is called. Cards named on an anvil show their name on the Job Board too
+- Punch Cards named on an anvil show their name on the Job Board too
+- A card on the Job Board can ask for 0 hands: the board then only keeps it, which pauses that job. Cards for spare time and for vehicles can be kept there as well
+- Lost Coglings: about half of all newly generated abandoned mineshafts have a run-down Cogling in them, with a Punch Card, for whoever finds it. Setting `lostCoglings`
+- Grip Soles can only be made with Sable installed, because only its ships have decks that tilt
 - Chain Conveyor rides: on a long way a Cogling hangs on to a turning chain from wheel to wheel, which costs its spring nothing. Setting `rideChains`
 - Chores for pack makers: a `hand_fed` entry can say when a block wants its item (`property`, `when`), and such a chore is clicked the way a player clicks
-- Ponder scenes for the Job Board and Card Rack, the Cubby, building from a Schematic and riding the chain
+- Ponder scenes for the Job Board, the Cubby, building from a Schematic and riding the chain
 - Other mods: Coglings have map icons in Xaero's Minimap and JourneyMap, one for each look
 - Haulers put down what a machine hands back in exchange when no drop-off takes it, such as the empty ammo container of a Create Big Cannons autocannon, and load a big cannon with a Quick-Firing Breech one shell at a time
 - Other mods: with CC: Tweaked a Winding Dock is a peripheral that lists its crew; with Open Parties and Claims the members of your party count as friends under `ownerOnly`

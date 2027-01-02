@@ -1789,6 +1789,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (hand != InteractionHand.MAIN_HAND || player.isSpectator()) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
         boolean client = level().isClientSide;
+        if (lost && !client && !LostCogling.adopt(this, player)) return InteractionResult.CONSUME;
         if (held.is(Tags.Items.TOOLS_WRENCH)) {
             if (!client) {
                 if (player.isShiftKeyDown()) packUp(player);
@@ -1990,6 +1991,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         p.displayClientMessage(Component.empty().append(status().text()).append(Component.translatable("create_coglings.cogling.status_wound", Math.round(wound() * 100)).withStyle(ChatFormatting.GRAY)), true);
     }
 
+    /** Left behind by somebody, long ago: it sits where it ran down until a player finds it, and nothing harms it meanwhile. */
+    private boolean lost;
+    public void setLost(boolean b) { lost = b; }
+
     // ------------------------------------------------------------------------------------------------ as an item
 
     private void packUp(Player player) {
@@ -2091,6 +2096,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (getVehicle() != null && getVehicle().distanceToSqr(this) > 64 * 64) t.put("Pos", newDoubleList(getVehicle().getX(), getVehicle().getY(), getVehicle().getZ()));
         writeSelf(t);
         t.putBoolean("Paused", paused);
+        if (lost) t.putBoolean("Lost", true);
         if (ride.isPut()) t.putBoolean("Placed", true);
         if (calledOff) t.putBoolean("CalledOff", true);
         t.putString("Look", look().getSerializedName());
@@ -2115,6 +2121,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         readSelf(t);
         aboard.load(t);
         paused = t.getBoolean("Paused");
+        lost = t.getBoolean("Lost");
         if (t.getBoolean("Placed")) ride.put();
         calledOff = t.getBoolean("CalledOff");
         setLook(Look.byName(t.getString("Look")));
@@ -2171,7 +2178,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     @Override
     public boolean isInvulnerableTo(DamageSource s) {
-        return super.isInvulnerableTo(s) || isTuckedIn() && !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || s.is(HARMLESS) || s.getEntity() instanceof Player p && !obeys(p);
+        return super.isInvulnerableTo(s) || (isTuckedIn() || lost) && !s.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) || s.is(HARMLESS) || s.getEntity() instanceof Player p && !obeys(p);
     }
 
     /** On a chain it swings right through the edge of each wheel on the way, which must not choke it. */

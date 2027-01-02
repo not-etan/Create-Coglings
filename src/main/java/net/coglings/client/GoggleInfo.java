@@ -39,8 +39,7 @@ public final class GoggleInfo {
     public static List<Component> lines(Cogling c) {
         List<Component> tip = new ArrayList<>();
         tip.add(Component.literal("    ").append(c.getDisplayName()));
-        if (c.duty() != null) tip.add(row("create_coglings.goggles.duty").append(c.duty().text().withStyle(ChatFormatting.GOLD)));
-        else tip.add(row("create_coglings.goggles.job").append(c.shownJob() == null ? Component.translatable("create_coglings.goggles.no_job").withStyle(ChatFormatting.DARK_GRAY) : c.shownJob().title().withStyle(ChatFormatting.GOLD)));
+        tip.add(row("create_coglings.goggles.job").append(c.trade() == null ? Component.translatable("create_coglings.goggles.no_job").withStyle(ChatFormatting.DARK_GRAY) : c.trade().title().withStyle(ChatFormatting.GOLD)));
         if (c.otherJob() != null) tip.add(row("create_coglings.goggles.other_job").append(c.otherJob().title().withStyle(ChatFormatting.GRAY)));
         tip.add(row("create_coglings.goggles.status").append(c.status().text()));
         if (net.coglings.entity.Advice.on(c) instanceof MutableComponent advice) tip.add(Component.literal("    ").append(advice.withStyle(ChatFormatting.YELLOW)));

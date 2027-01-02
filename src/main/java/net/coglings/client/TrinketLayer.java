@@ -4,12 +4,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
-import net.coglings.Look;
 import net.coglings.Upgrade;
 import net.coglings.card.Job;
 import net.coglings.client.model.CoglingModel;
@@ -29,7 +27,7 @@ import net.minecraft.world.item.ItemStack;
 class TrinketLayer extends RenderLayer<Cogling, CoglingModel> {
     private static final int PINS = 3, PLAIN_LABEL = 0xFFC9483A;
     private static final float STEP = 1.36F;
-    private final Map<Look, Fitted> fitted = new EnumMap<>(Look.class);
+    private final Map<CoglingModel, Fitted> fitted = new java.util.WeakHashMap<>();
 
     TrinketLayer(RenderLayerParent<Cogling, CoglingModel> parent) {
         super(parent);
@@ -38,8 +36,8 @@ class TrinketLayer extends RenderLayer<Cogling, CoglingModel> {
     /** Plates for one, two and three pins. A pin is an order of iron, gold or diamond. */
     record Fitted(ModelPart pocket, ModelPart card, ModelPart stripe, ModelPart box, ModelPart horn, ModelPart record, ModelPart label, ModelPart whistle, ModelPart hammer, ModelPart[] plates, ModelPart[] orders, Fit fit) {}
 
-    static Fitted fit(Look look) {
-        Fit f = Fit.of(look);
+    static Fitted fit(CoglingModel m) {
+        Fit f = Fit.of(m);
         ModelPart pocket = hang(f.pocket(), Fit.box(24, 40, 3, 3, 1, -1.2F, 0, -0.65F, 1.2F, 2.1F, 0));
         ModelPart card = hang(f.pocket(), Fit.box(32, 40, 4, 4, 1, -0.9F, -1.2F, -0.45F, 0.9F, 1.5F, -0.2F)), stripe = hang(f.pocket(), Fit.box(52, 45, 4, 2, 1, -0.91F, -1.21F, -0.47F, 0.91F, -0.65F, -0.19F));
 
@@ -198,7 +196,7 @@ class TrinketLayer extends RenderLayer<Cogling, CoglingModel> {
         boolean roster = c.has(Upgrade.ROSTER), music = c.has(Upgrade.JUKEBOX);
         boolean whistle = c.has(Upgrade.WHISTLE), kit = c.has(Upgrade.KIT);
         if (pins.isEmpty() && !roster && !music && !whistle && !kit) return;
-        Fitted f = fitted.computeIfAbsent(c.look(), TrinketLayer::fit);
+        Fitted f = fitted.computeIfAbsent(getParentModel(), TrinketLayer::fit);
         VertexConsumer out = buf.getBuffer(RenderType.entityCutoutNoCull(PackLayer.SHEET));
         int over = LivingEntityRenderer.getOverlayCoords(c, 0);
         ms.pushPose();

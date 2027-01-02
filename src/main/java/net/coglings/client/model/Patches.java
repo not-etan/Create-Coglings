@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.client.model.geom.ModelPart;
 
@@ -32,24 +33,36 @@ public final class Patches {
     private final boolean all;
     private final int boxes, of;
 
-    public Patches(ModelPart root, Sheet sheet) {
+    public Patches(ModelPart root, Sheet sheet) { this(root, sheet, c -> c); }
+
+    /** @param drawn the box to draw in place of each of the body's own; null for those that are not meant */
+    public Patches(ModelPart root, Sheet sheet, UnaryOperator<ModelPart.Cube> drawn) {
         whole = root;
         Map<String, List<ModelPart.Cube>> shown = new LinkedHashMap<>();
         int[] count = new int[3];
         Corners corners = new Corners();
-        root.visit(new PoseStack(), (pose, path, i, cube) -> {
+        root.visit(new PoseStack(), (pose, path, i, own) -> {
+            ModelPart.Cube cube = drawn.apply(own);
+            if (cube == null) return;
             corners.clear();
             cube.compile(pose, corners, 0, 0, -1);
             count[1]++;
             count[2] += corners.faces();
-            if (!corners.showsOn(sheet)) return;
+            if (corners.faces() > 0 && !corners.showsOn(sheet)) return;
             shown.computeIfAbsent(path, p -> new ArrayList<>()).add(cube);
             count[0]++;
         });
         boxes = count[0];
         of = count[1];
-        all = count[2] == 0; // something stands between the boxes and whoever asks for their faces: better the whole body than none of it
+        all = count[2] == 0 && count[1] > 0 && !swapped(root, drawn); // something stands between the boxes and whoever asks for their faces: better the whole body than none of it
         this.root = all || shown.isEmpty() ? null : build(root, "", shown);
+    }
+
+    /** Drawing the whole body instead is no use where it is on another sheet. */
+    private static boolean swapped(ModelPart root, UnaryOperator<ModelPart.Cube> drawn) {
+        boolean[] other = {false};
+        root.visit(new PoseStack(), (pose, path, i, cube) -> other[0] |= drawn.apply(cube) != cube);
+        return other[0];
     }
 
     private static Shown build(ModelPart part, String path, Map<String, List<ModelPart.Cube>> shown) {

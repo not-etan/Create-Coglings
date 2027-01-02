@@ -304,11 +304,12 @@ For pack makers:
 
 ## Hats and spare time
 - **Names:** type one at the top of the screen where you choose a look. No name tag needed. Empty the field to take the name away.
-- **Hats:** a Brush opens the looks, with a row of hats below: none (the default), one that fits the job, straw hat, hard hat, captain's cap, watchman's helmet, top hat or engineer's cap.
+- **Hats:** a Cogling wears the hat of its trade, so you can see what it does from across the room. The trade follows from its card, its tool and where it works (the table below), and it is also what Engineer's Goggles, Jade and the Crew Ledger call it. Dye colors the trim of most hats along with the body. The Operator's two lamps are red while it waits and green while it works.
+- **Another hat:** a Brush opens the looks, with a row of hats below: no hat, the hat of its trade (the default), straw hat, hard hat, captain's cap, watchman's helmet, top hat or engineer's cap. One you choose stays, whatever the job.
 - **Anything else on its head:** hand it a flower, a sapling, a flower pot, a pumpkin, a cake, a lantern, a bucket or another small thing (item tag `worn_on_head`), and it wears that instead of its hat. Sneak + empty hand takes it off again; picked up or destroyed, it gives it back. `wornItems` hides them for you.
-- **Holidays:** from 24 to 26 December those without a hat of their own wear a red cap, from 29 to 31 October a carved pumpkin. It goes by your computer's date and only you see it (`holidayHats`).
+- **Holidays:** from 24 to 26 December those without a hat you chose wear a red cap, from 29 to 31 October a carved pumpkin. It goes by your computer's date and only you see it (`holidayHats`).
 - **Duck and cover:** while a creeper is within a few blocks, a Cogling that is no guard has a cardboard box over itself and looks out of the slot. That is only a picture: it goes on working, and the box saves it from nothing (`duckAndCover`).
-- **Build day:** every Cogling remembers the day of the year it was made (one that is older than this version takes the day it first wakes up in it). On that day it wears a striped paper hat, unless it has a hat of its own, and its goggles text says so. Picking it up and putting it down again doesn't change the day. It goes by your computer's date (`buildDayHats`).
+- **Build day:** every Cogling remembers the day of the year it was made (one that is older than this version takes the day it first wakes up in it). On that day it wears a striped paper hat, unless you chose a hat for it, and its goggles text says so. Picking it up and putting it down again doesn't change the day. It goes by your computer's date (`buildDayHats`).
 - **Rain:** one that stands about in the rain with nothing to do puts up a little umbrella, out of its head or its hat. The cloth has the color of its paint, red without paint (`umbrellas`).
 - **A pat on the head:** an empty hand on a fully wound Cogling makes it wiggle, and a few little cogs fly up (`pats`).
 - **Overwound:** go on winding a full Cogling, ten times in a row, and it runs in circles for three seconds with its arms flung out, then sits on the floor for three more while the stars go round its head. It loses nothing by it, and you can only do it to one that is not at a ship's controls (`overwinding`).
@@ -324,6 +325,22 @@ For pack makers:
   - It ticks in the last fifth of its spring, slower and slower. Only the nearest three can be heard, from 6 blocks. One that stands around doesn't use its spring and is quiet.
   - Each player sets how loud they are with `noiseVolume` (0 = silent), and `ticking` turns only the ticking off.
 
+### Trades
+
+| Job on the card | What it is called |
+| --- | --- |
+| Harvest | Farmer. With an axe Forester, with a pickaxe Miner, at coral Reefkeeper, at suspicious sand or gravel Relic Hunter |
+| Herd | Herder |
+| Fish | Angler |
+| Gather | Sweeper |
+| Maintenance | Mechanic. With a Schematic Builder, with a sponge on its head Mopper |
+| Guard | Guard. With a Potato Cannon Spudslinger |
+| Haul | Hauler. Aboard a ship Deckhand, filling burners, furnaces or docks Stoker, with an emerald Merchant, sorting packages from a Packager or Postbox Postie, in a kitchen Steward or Cook |
+| Route | On foot Runner, by boat Rower, by car Driver, at a ship's controls Captain |
+| Operate | Operator. Aboard a ship Captain at the helm, Engineer at throttles and burners, otherwise Deckhand |
+| Crank | Cranker |
+| None, following you with a Cargo Frame | Porter |
+
 ## Settings
 In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings-server.toml` (rules, the same for everyone; also per world in `serverconfig`) and `create_coglings-client.toml` (what you see). Changes work right away, also for Coglings that are already there. Only the stress of a dock or crank on a shaft that is already turning changes when that shaft starts again.
 
@@ -332,7 +349,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | `power` | Strength at a crank `crankOutput` (2 = 512 SU at 32 RPM, a player makes 256), cost of cranking (4), fastest speed without a Speedometer (32), how quickly the cost grows with speed `costOfSpeed` (1) |
 | `upgrades` | Slots (3), and what each upgrade does: winding (x2), items per trip (64), fastest cranking (64), range (x2), walking speed (x1.5) and its cost (x1.25), tank (12,000 mB), Winding Pack (48,000 winding), extra health (12) and armor (5), steepest deck (70), how far music reaches (12) and what it does (+10% walking speed, -10% winding), how far the whistle calls (32), swimming speed (x1) |
 | `windingDock` | Winding time `windingTime` (45 seconds), stress `stressImpact` (2 SU per RPM), what rotation (0.25) and fuel (12, 0 = no fuel) store, the dock's own spring (48,000) |
-| `spring` | Full spring (24,000), when they look for a dock (20%), winding by hand (120 per turn, 0 = docks only) and its hunger, cost of walking (1), driving (2), steering (1) and each action (10), what Maintenance gives (3,000) |
+| `spring` | Full spring (24,000), when they look for a dock (20%), winding by hand (240 per turn, so 20 seconds for a full spring; 0 = docks only) and its hunger, cost of walking (1), driving (2), steering (1) and each action (10), what Maintenance gives (3,000) |
 | `body` | Items per trip (16), walking speed (0.25), health (20), armor (8), repair per alloy (5) |
 | `range` | Work (48), dock search (32), Job Board (24), bell (32), roll call (15 s), marks per card (16), largest area (8), longest pause (60 s) |
 | `jobs` | Each of the ten jobs on or off |

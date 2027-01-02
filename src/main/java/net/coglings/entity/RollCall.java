@@ -6,6 +6,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
 import net.coglings.card.Job;
+import net.coglings.card.Trade;
 import net.coglings.card.WorkPoint;
 import net.coglings.card.Words;
 import net.coglings.ships.Ships;
@@ -102,7 +103,7 @@ final class RollCall {
 
     /** Most of them have no name of their own, so the job tells them apart. */
     private static MutableComponent name(Cogling c) {
-        Job j = c.shownJob();
+        Trade j = c.trade();
         return (c.hasCustomName() || j == null ? Component.empty().append(c.getDisplayName()) : Component.translatable("create_coglings.roll_call.with_job", c.getDisplayName(), j.title())).withStyle(ChatFormatting.WHITE);
     }
     private static void add(MutableComponent list, Component one) { list.append(list.getSiblings().isEmpty() ? "" : ", ").append(one); }

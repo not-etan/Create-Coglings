@@ -185,7 +185,7 @@ public class QuestGen {
 
         // ---- a crew with character
         quest("looks", 2.5, 0, "Dressed for Work", "Names, looks, hats and colours.",
-            "Right-click a Cogling with a Brush to choose from thirteen looks, put a hat on it and give it a name. No name tag needed. Dye repaints it.",
+            "Right-click a Cogling with a Brush to choose one of 16 looks or build your own from heads, torsos, legs and arms. Put a hat on it and give it a name there too. No name tag needed. Dye repaints it.",
             "", "They all work the same, so choose the one you like.")
             .after("cogling").optional().icon("minecraft:brush").tick("Give a Cogling a look of its own").gift("minecraft:orange_dye", 4).xp(25).add();
         quest("roll_call", 5, 1, "All Present", "Line up and report.",

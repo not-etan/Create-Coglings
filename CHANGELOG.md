@@ -20,6 +20,9 @@
 - Quartermaster, a new trade: mends worn tools and armor at an Anvil, yours too, and hands out tools to the crew around it
 - Paver, a new trade: turns a way you walked into a road, with lamps beside it and small bridges
 - Yardmaster, a new trade: gives each car, boat or ship that comes to a shared stop a free berth, waves it in, and sends it off when its cargo is done
+- Gardener, a new trade: sweeps snow off paths, mends trampled fields, replants flower beds and feeds a Composter
+- Polisher, a new trade: scrapes copper clean, or down to the age you like, and waxes it
+- Wrecker, a new trade: takes down what a Schematic shows and sorts the blocks into chests
 - A gate is shut again even if the world was closed while a Cogling was on its way through
 - The first block you click with an empty card chooses a fitting trade
 - On Herder and route cards, too, the second chest you click turns orange by itself

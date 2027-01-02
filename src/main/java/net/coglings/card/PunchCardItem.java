@@ -206,10 +206,11 @@ public class PunchCardItem extends Item {
             // with an area job, inventories are where the goods go; sneak to use one as the centre of the area instead
             case HARVEST, GATHER, FISH -> next = old != null ? null : !sneaking && holdsItems(level, pos, state, side) ? PointMode.DEPOSIT : PointMode.WORK;
             // what it needs for repairs comes from the marked inventories
-            case MAINTAIN, GUARD -> next = old != null ? null : card.trade() != Trade.YARDMASTER && !sneaking && holdsItems(level, pos, state, side) ? PointMode.TAKE : PointMode.WORK;
+            case MAINTAIN, GUARD -> next = card.trade() == Trade.WRECKER ? old == null ? PointMode.DEPOSIT : null : old != null ? null : card.trade() != Trade.YARDMASTER && !sneaking && holdsItems(level, pos, state, side) ? PointMode.TAKE : PointMode.WORK;
             default -> next = old == null ? PointMode.WORK : null;
         }
         if (old != null && sneaking) next = null;
+        if (next == PointMode.DEPOSIT && card.trade() == Trade.WRECKER && !holdsItems(level, pos, state, side)) return deny(level, pos, "create_coglings.card.needs_inventory");
         if (next == PointMode.WORK && card.trade() == Trade.QUARTERMASTER && !state.is(net.minecraft.tags.BlockTags.ANVIL)) return deny(level, pos, "create_coglings.card.needs_anvil");
         if (next == PointMode.WORK && card.trade() == Trade.YARDMASTER && card.points(PointMode.WORK).size() >= net.coglings.route.Yards.MOST) return deny(level, pos, "create_coglings.card.berths_full");
         if (next == null) {

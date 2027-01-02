@@ -151,6 +151,9 @@ public final class Handbook {
             case MINER -> new ItemLike[] {card, Items.IRON_PICKAXE};
             case RELIC_HUNTER -> new ItemLike[] {card, Items.BRUSH};
             case PAVER -> new ItemLike[] {card, Items.STONE_BRICKS};
+            case WRECKER -> new ItemLike[] {card, AllItems.SCHEMATIC.get(), Items.SCAFFOLDING};
+            case GARDENER -> new ItemLike[] {card, Items.COMPOSTER};
+            case POLISHER -> new ItemLike[] {card, Items.HONEYCOMB};
             case YARDMASTER -> new ItemLike[] {card, Items.OAK_CHEST_BOAT};
             case QUARTERMASTER -> new ItemLike[] {card, Items.ANVIL};
             case REEFKEEPER -> new ItemLike[] {card, seals, Items.IRON_PICKAXE};
@@ -175,9 +178,9 @@ public final class Handbook {
         trades(Chapter.FARM, Trade.FARMER, Trade.HERDER, Trade.WRANGLER, Trade.ANGLER, Trade.FORESTER, Trade.REEFKEEPER);
         trades(Chapter.MACHINES, Trade.CRANKER, Trade.STOKER, Trade.OPERATOR, Trade.CRAFTER);
         add(Chapter.MACHINES, "lookout").icon(Items.LEVER).needs(card).ponder("lookout");
-        trades(Chapter.UPKEEP, Trade.MECHANIC, Trade.SWEEPER, Trade.LAMPLIGHTER, Trade.FIREFIGHTER, Trade.MOPPER, Trade.QUARTERMASTER);
+        trades(Chapter.UPKEEP, Trade.MECHANIC, Trade.SWEEPER, Trade.LAMPLIGHTER, Trade.FIREFIGHTER, Trade.GARDENER, Trade.POLISHER, Trade.MOPPER, Trade.QUARTERMASTER);
         trades(Chapter.GUARD, Trade.GUARD, Trade.SPUDSLINGER, Trade.MEDIC, Trade.TIDE_WATCHER);
-        trades(Chapter.BUILD, Trade.BUILDER, Trade.PAVER, Trade.MINER, Trade.RELIC_HUNTER);
+        trades(Chapter.BUILD, Trade.BUILDER, Trade.WRECKER, Trade.PAVER, Trade.MINER, Trade.RELIC_HUNTER);
         trades(Chapter.TRANSPORT, Trade.ROWER, Trade.CONDUCTOR, Trade.YARDMASTER);
         with("automobility", Chapter.TRANSPORT, Trade.DRIVER);
         with("sable", Chapter.TRANSPORT, Trade.CAPTAIN, Trade.ENGINEER, Trade.DECKHAND);

@@ -1036,9 +1036,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** One that is so many times as hard. */
     public void strike(Entity e, double times) {
         level().broadcastEntityEvent(this, EVENT_ACT);
-        ItemStack t = tool();
         hit(e, times, true);
-        playSound(t.isEmpty() ? SoundEvents.ANVIL_LAND : SoundEvents.PLAYER_ATTACK_STRONG, t.isEmpty() ? 0.15F : 0.5F, 1.5F);
+        say(Noise.BLOW);
     }
 
     private static final net.minecraft.resources.ResourceLocation FORCE = Coglings.id("force");

@@ -53,7 +53,7 @@ public class NeckLayer extends RenderLayer<Cogling, CoglingModel> {
             case COILER -> new Neck(3.45F, 2.95F, 0.75F, 0.8F, -0.75F, 1.35F, 0.35F, false, 0, true, 1, 0.6F);
             case CRAWLER -> new Neck(3.75F, 3.35F, 0.6F, 0.8F, -0.3F, 1, 0.3F, false, 0, true, 1, 0.3F);
             case STEVEDORE -> new Neck(3.55F, 3.55F, 3.55F, 0.8F, -2.2F, 1.2F, 0.35F, true, 0, true, 1, 0.6F);
-            case MINECART -> new Neck(3.95F, 3.6F, 3.45F, 0.8F, -1.25F, 1.25F, 0.35F, true, 0, true, 1, 1);
+            case MINECART -> new Neck(3.95F, 3.65F, 3.5F, 0.8F, -1.38F, 1.25F, 0.35F, true, 0, true, 1, 1);
             case BEARING -> new Neck(4.9F, 4.9F, 4.9F, 1.9F, -1.35F, 1.25F, 0.35F, true, 0, true, 1, 1);
             default -> new Neck(5.3F, 4.7F, 4.5F, 2.9F, -8, 1.45F, 1, true, 1.3F, false, 0, 0.45F);
         };

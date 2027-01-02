@@ -178,6 +178,7 @@ public final class Made {
             back = Math.max(back, s.at[5]);
             if (s.at[3] - s.at[0] > 7.2F) top = Math.min(top, Math.max(s.at[1], top - 0.3F) - 0.25F); // not in one plane with its shoulders
         }
+        for (int i = 0; i < 4; i++) for (Solid s : near) if (Math.abs(s.at[1] - top) < 0.1F) top = s.at[1] - 0.12F; // nor with anything else
         side += 0.25F;
         front += 0.25F;
         back += 0.25F;

@@ -154,6 +154,7 @@
 - Coglings are drawn with far less work: paint and eyes no longer draw the whole body a second and third time, and Coglings that stand together go to the graphics card together. New setting for each player: `drawInBatches`
 - Items thrown between Coglings no longer make the shine of enchantments and see-through things in hands draw too early
 - A Farmer leaves sea pickles on land that somebody else has claimed
+- All noises of a Cogling are new. It sounds like a small, cheerful computer that talks through its nose and babbles in syllables of its own, with two to six versions of whatever it says. Winding, work, blows, a greeting, docking, getting hurt and falling apart are in that voice now too, where they used Create's and the game's sounds before. New are soft footsteps and a little whirr when it turns its head. Setting for each player: `footsteps`
 
 ## 1.0.0
 First release, for Minecraft 1.21.1, NeoForge and Create 6.0.10 or a newer 6.0.x.

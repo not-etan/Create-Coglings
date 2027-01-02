@@ -333,6 +333,17 @@ public class ArtGen {
         for (int[] r : new int[][] {{3, 3}, {12, 3}, {3, 12}, {12, 12}}) g.px(r[0], r[1], COPPER[4]); g.save("item/flywheel_drive");
         g = new Img(16, 16, 94); g.art(0, 0, p,
             "................", "...0000000000...", "..076665555430..", "...0000000000...", "....*@!%!!@#*...", "...*#@@@##$$*...", "....*********...", "...*@!%!!@@#*...", "...*#@@###$$*...", "....*********...", "...*@!%!!@@#*...", "...*#@@###$$*...", "...0000000000...", "..076665555430..", "...0000000000...", "................"); g.save("item/hasty_spring");
+        // a boot on a coil, a case of pigeonholes, an antenna with waves, tongs with a brass hand
+        p = letters(); String more = "qrstuvRSTUVWXYZ"; int[] of = {LEATHER[0], LEATHER[1], LEATHER[2], LEATHER[3], LEATHER[4], 0xe0b184, 0x6e1916, 0xa92b24, 0xd5503f, 0xf19480, 0x2f7a35, 0x4fa845, 0x3c5f9e, 0x6a90cc, 0xe3cf9f};
+        for (int i = 0; i < of.length; i++) p.put(more.charAt(i), of[i]);
+        g = new Img(16, 16, 95); g.art(0, 0, p,
+            "..qqqqqq........", "..quvvtq........", "..qttssq........", "..quttsq........", "..quttsqqqq.....", "..qutttstttqq...", "..quttttttssrq..", "..qqrrrrrrrrrq..", "..AAAAAAAAAAAA..", "..AHGGFFEEDDCA..", "..AAAAAAAAAAAA..", "....DHGFEDC.....", "...AAAAAAAAA....", "....DHGFEDC.....", "...AAAAAAAAA....", "..AHGGFFEEDDCA.."); g.save("item/spring_heels");
+        g = new Img(16, 16, 96); g.art(0, 0, p,
+            "................", "0000000000000000", "0776655555554430", "06aaacaaacaaac30", "06TTacZZacaaac30", "06SSacZZacWWac30", "06SSacYYacVVac30", "05ffffffffffff30", "05aaacaaacaaac20", "05aaacTTacZZac20", "05XYacSSacYYac20", "05XXacRRacYYac20", "0443333333322220", "0000000000000000", ".0a0........0a0.", "................"); g.save("item/sorting_rack");
+        g = new Img(16, 16, 97); g.art(0, 0, p,
+            "..T...SS...T....", ".T...STUS...T...", ".T...SSTS...T...", "..T...RR...T....", "......nl........", "...iiinliii.....", "...onmnlmlk.....", "...iiinliii.....", "......nl........", ".iiiiinliiiii...", ".onnmmnlmmllk...", ".iiiiinliiiii...", "......nl........", "....000000......", "...07665430.....", "...00000000....."); g.save("item/link_antenna");
+        g = new Img(16, 16, 98); g.art(0, 0, p,
+            "..........00.00.", ".........065064.", "........00540540", ".......065005500", ".......065555540", "........0554440.", "......D.055440..", ".....D65.0000...", "..D.D6.5D.......", "..5D6..D5.......", ".D65..D.........", "D6.5.D6.........", "000065..........", "0765005.........", "0654.0..........", "0000............"); g.save("item/extendo_arms");
     }
 
     /** The letters for drawings of specialties: 0-7 brass, A-H iron, i-p copper, a-h wood. */

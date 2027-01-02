@@ -94,7 +94,7 @@ final class Digger {
             interrupt();
             return CoglingStatus.WORKING;
         }
-        switch (c.travel().to(spot)) {
+        switch (c.travel().stretch(spot)) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> { interrupt(); return CoglingStatus.UNREACHABLE; }
             case ARRIVED -> { }

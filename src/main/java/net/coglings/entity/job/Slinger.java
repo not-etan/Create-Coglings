@@ -43,6 +43,7 @@ final class Slinger {
         if (walks && (c.tickCount + c.getId()) % 4 != 0) return false;
         Way w = way(p);
         if (w == null || w.detour > 0 && throwing() >= WALK * (w.detour * far(p.pos()) - 2) / c.stride().haste()) return false;
+        if (w.detour == 0 && job instanceof HaulJob && far(p.pos()) <= CoglingsConfig.TOSS.get()) return false; // near enough to toss it all over at once: a ship has come closer
         return sees(p);
     }
 

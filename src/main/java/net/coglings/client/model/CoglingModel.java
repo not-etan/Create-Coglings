@@ -484,7 +484,8 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         float fish = pose(c, Cogling.FISH) * (1 - crank);
         if (fish > 0.01F) fish(c, age, fish);
         float pull = pose(c, Cogling.PULL);
-        if (act > 0 && pull < 0.01F && climb < 0.5F && !c.isPassenger()) {
+        stretch(c, pt);
+        if (act > 0 && stretch == 0 && pull < 0.01F && climb < 0.5F && !c.isPassenger()) {
             if (c.status() == CoglingStatus.FIGHTING && holdsTool(c)) { // swung back over the shoulder, then down
                 float done = 1 - act;
                 rightArm.xRot = done < 0.35F ? Mth.lerp(done / 0.35F, rightArm.xRot, -2.6F) : done < 0.65F ? Mth.lerp((done - 0.35F) / 0.3F, -2.6F, -0.75F) : Mth.lerp((done - 0.65F) / 0.35F, -0.75F, rightArm.xRot);
@@ -495,8 +496,37 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
                 body.xRot += reach * 0.15F;
             }
         }
+        float leapt = Mth.lerp(pt, c.leaptO, c.leapt);
+        if (leapt < 40 && !c.onGround() && leapt > 4) { // arms up while it flies
+            float air = Math.min(1, (leapt - 4) / 3);
+            rightArm.xRot = Mth.lerp(air, rightArm.xRot, -2.1F);
+            if (carry < 0.1F) leftArm.xRot = Mth.lerp(air, leftArm.xRot, -2.1F);
+        }
         if (low > 0 || box > 0) press(over(ceiling, low, lid));
+        else if (leapt < 8) press(2.2F * (leapt < 5 ? Mth.sin(leapt / 5 * Mth.HALF_PI) : Math.max(0, 1 - (leapt - 5) / 1.5F)));
         if (box > 0) narrow(Math.min(1, 2 * box), 8 * BoxLayer.wide(c, pt) - 0.7F);
+    }
+
+    /** How far the long arm is out of its right hand at the moment, in pixels. */
+    public float stretch;
+
+    /** Points the right arm at what its long arm works on. */
+    private void stretch(Cogling c, float pt) {
+        stretch = 0;
+        float on = Mth.lerp(pt, c.stretchedO, c.stretched);
+        if (on <= 0 || c.stretchedTo == null || !c.isAlive()) return;
+        Vector3f to = CrankPose.toModel(fromFeet(Ships.drawn(c.level(), c.stretchedTo, Vec3.atCenterOf(c.stretchedTo), pt)), Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot), CoglingRenderer.SCALE * c.getScale()).sub(body.x + rightArm.x, body.y + rightArm.y, body.z + rightArm.z);
+        float out = Mth.clamp(1.6F * Mth.sin(on * Mth.PI), 0, 1), flat = (float) Math.hypot(to.x, to.z);
+        rightArm.xRot = Mth.lerp(out, rightArm.xRot, (float) -Mth.atan2(flat, to.y));
+        rightArm.yRot = Mth.lerp(out, rightArm.yRot, (float) Mth.atan2(-to.x, -to.z));
+        rightArm.zRot *= 1 - out;
+        stretch = Math.max(0, (to.length() - armLength - 3) * out);
+    }
+
+    /** How long the springs at its heels are: short while it crouches, long in the air. */
+    public float spring(Cogling c, float pt) {
+        float t = Mth.lerp(pt, c.leaptO, c.leapt);
+        return t > 40 || c.onGround() && t > 7 ? 1 : t < 5 ? 1 - 0.1F * t : Math.min(1.7F, 0.5F + 0.4F * (t - 5));
     }
 
     /** How far it sticks out of what is above it. */

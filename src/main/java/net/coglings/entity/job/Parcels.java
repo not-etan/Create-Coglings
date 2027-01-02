@@ -105,8 +105,7 @@ final class Parcels {
     }
 
     private boolean hasPlace() {
-        for (ItemStack s : c.load().getItems()) if (s.isEmpty()) return !c.isFull();
-        return false;
+        return !c.isFull();
     }
 
     /** The next outbox that is ready. @param again one that it has just packed from, where it needn't wait */

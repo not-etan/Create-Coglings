@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
 public enum Upgrade {
     // for anyone
     MAINSPRING("precision_mainspring"), FRAME("cargo_frame"), SPEEDOMETER("crank_speedometer"), LENS("farsight_lens"), GEARS("quickstep_gears"), PLATING("brass_plating"), SOLES("grip_soles"), TANK("tank_pack"), BATTERY("battery_pack"), ROSTER("duty_roster"), JUKEBOX("pocket_jukebox"), WHISTLE("signal_whistle"), SEALS("sealed_joints"), KIT("crafting_kit"),
-    MAGNET("magnet_coil"), ARM("throwing_arm"), FLYWHEEL("flywheel_drive"), HASTY("hasty_spring"),
+    MAGNET("magnet_coil"), ARM("throwing_arm"), FLYWHEEL("flywheel_drive"), HASTY("hasty_spring"), HEELS("spring_heels"), RACK("sorting_rack"), ANTENNA("link_antenna"), EXTENDO("extendo_arms"),
     // what makes a specialist. Only the id is saved, so a new one goes to the others of its group
     // guard
     BULWARK("bulwark"), RAM_PLATE("ram_plate"), WHIRLIGIG("whirligig"), LONG_BARREL("long_barrel"), WIDE_BARREL("wide_barrel"), GLUE_POT("glue_pot"),
@@ -96,7 +96,7 @@ public enum Upgrade {
     public Upgrade rival() { return plain() == TANK ? BATTERY : plain() == BATTERY ? TANK : null; }
 
     /** What does the same work as it in another way. There is only room for one of each. */
-    private static final List<List<Upgrade>> INSTEAD = List.of(List.of(MAINSPRING, HASTY), List.of(GEARS, FLYWHEEL));
+    private static final List<List<Upgrade>> INSTEAD = List.of(List.of(MAINSPRING, HASTY), List.of(GEARS, FLYWHEEL, HEELS), List.of(FRAME, RACK));
 
     /** Those it can't be together with, because they belong in the same place. */
     public List<Upgrade> others() {
@@ -126,6 +126,9 @@ public enum Upgrade {
             case ARM -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.ARM_RANGE));
             case FLYWHEEL -> Component.translatable(key, Math.round(100 * CoglingsConfig.get(CoglingsConfig.FLYWHEEL_SPEED) - 100));
             case HASTY -> Component.translatable(key, Math.round(100 * CoglingsConfig.get(CoglingsConfig.HASTY_SPEED) - 100), Math.round(100 - 100 * CoglingsConfig.get(CoglingsConfig.HASTY_SLOW)));
+            case HEELS -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.HEELS_HEIGHT));
+            case RACK -> Component.translatable(key, net.coglings.entity.Cogling.RACK_PLACES, CoglingsConfig.get(CoglingsConfig.LOAD_RACK));
+            case EXTENDO -> Component.translatable(key, CoglingsConfig.get(CoglingsConfig.EXTENDO_RANGE));
             default -> Component.translatable(key);
         };
     }

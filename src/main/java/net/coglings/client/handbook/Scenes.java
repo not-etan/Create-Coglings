@@ -62,7 +62,7 @@ final class Scenes {
     @Nullable
     static Diorama of(String id) {
         for (Upgrade u : Upgrade.values())
-            if (u.id.equals(id)) return one(u == Upgrade.TANK || u == Upgrade.BATTERY || u == Upgrade.FRAME || u == Upgrade.MAINSPRING || u == Upgrade.HASTY ? 215 : 15, c -> {
+            if (u.id.equals(id)) return one(u == Upgrade.TANK || u == Upgrade.BATTERY || u == Upgrade.FRAME || u == Upgrade.RACK || u == Upgrade.HEELS || u == Upgrade.ANTENNA || u == Upgrade.MAINSPRING || u == Upgrade.HASTY ? 215 : 15, c -> {
                 c.setUpgrade(u, true);
                 if (u == Upgrade.TANK) c.showPacks(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000), 0.7F, 0);
                 if (u == Upgrade.BATTERY) c.showPacks(net.neoforged.neoforge.fluids.FluidStack.EMPTY, 0, 0.8F);

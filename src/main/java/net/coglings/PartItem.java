@@ -53,6 +53,7 @@ class PartItem extends Item {
                 for (int r = 2; r < Training.RANKS; r++) if (r <= learnt.rank() && learnt.pick(r) > 0) tip.add(Component.literal(" + ").append(s.talent(r, learnt.pick(r)).title()).withStyle(ChatFormatting.DARK_AQUA));
             }
         }
+        if (upgrade == Upgrade.ANTENNA) tip.add((stack.get(ModRegistry.CHANNEL.get()) instanceof Channel ch ? Component.translatable("create_coglings.antenna.tuned", ch.names()) : Component.translatable("create_coglings.antenna.untuned")).withStyle(ChatFormatting.GOLD));
         List<Upgrade> others = upgrade.others();
         if (!others.isEmpty()) tip.add(Component.translatable("create_coglings.part.instead", net.minecraft.network.chat.ComponentUtils.formatList(others, u -> u.item().getDescription())).withStyle(ChatFormatting.DARK_GRAY));
         tip.add(Component.translatable(upgrade.isEquipment() && Upgrade.hasEquipmentSlot() ? "create_coglings.part.slot.equipment" : "create_coglings.part.slot", Upgrade.slots()).withStyle(ChatFormatting.DARK_GRAY));

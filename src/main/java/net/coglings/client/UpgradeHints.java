@@ -50,6 +50,7 @@ final class UpgradeHints {
             if (!s.serves(c.trade())) return line("only_for", ChatFormatting.GOLD, s.trades.get(0).title());
             return out.isEmpty() ? line("becomes", ChatFormatting.GREEN, s.calling(c.trade())) : line("becomes_for", ChatFormatting.GREEN, s.calling(c.trade()), out.get(0).item().getDescription());
         }
+        if (u == Upgrade.ANTENNA && !net.minecraft.client.Minecraft.getInstance().player.getMainHandItem().has(net.coglings.ModRegistry.CHANNEL.get())) return Component.translatable("create_coglings.antenna.untuned").withStyle(ChatFormatting.GOLD);
         MutableComponent no = idle(c, u);
         if (no != null) return no;
         if (!out.isEmpty()) return line(out.contains(Upgrade.MAINSPRING) && c.wound() * CoglingsConfig.spring(true) > CoglingsConfig.spring(false) ? "swaps_spring" : "swaps", ChatFormatting.GREEN, out.get(0).item().getDescription());
@@ -66,6 +67,7 @@ final class UpgradeHints {
             case TANK -> List.of(Job.HAUL, Job.HERD);
             case BATTERY -> List.of(Job.MAINTAIN);
             case MAGNET -> List.of(Job.GATHER, Job.HARVEST, Job.HERD);
+            case EXTENDO -> List.of(Job.OPERATE, Job.HARVEST, Job.MAINTAIN, Job.ROUTE);
             case ARM -> List.of(Job.HAUL, Job.GATHER, Job.HARVEST, Job.HERD, Job.FISH, Job.MAINTAIN);
             default -> List.of(job);
         };

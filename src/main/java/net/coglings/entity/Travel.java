@@ -8,6 +8,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
+import net.coglings.CoglingsConfig;
+import net.coglings.Upgrade;
 import net.coglings.card.WorkPoint;
 import net.coglings.dock.WindingDockBlock;
 import net.coglings.ships.Ships;
@@ -113,6 +115,7 @@ public final class Travel {
 
     /** Like to, for work with a tool overhead: a deck of ordinary height can be reached all over. */
     public Result upTo(BlockPos pos) {
+        if (stretchesTo(pos, TALL_REACH + 1)) return stretch(pos, TALL_REACH + 1);
         reach = TALL_REACH;
         lowest = -4;
         try {
@@ -225,6 +228,23 @@ public final class Travel {
     public boolean inReach(BlockPos pos) {
         double reach = c.isPassenger() ? Math.max(SEATED_REACH, this.reach) : this.reach;
         return new AABB(pos).distanceToSqr(Ships.toLocal(c.level(), pos, c.position().add(0, 0.6, 0))) <= reach * reach;
+    }
+
+    /** With Extendo Arms: near enough for those, and nothing in between. */
+    public boolean stretchesTo(BlockPos pos) { return stretchesTo(pos, CoglingsConfig.EXTENDO_RANGE.get()); }
+
+    private boolean stretchesTo(BlockPos pos, double far) {
+        return c.has(Upgrade.EXTENDO) && (c.isSteady() || c.isPassenger()) && new AABB(pos).distanceToSqr(Ships.toLocal(c.level(), pos, c.position().add(0, 0.6, 0))) <= far * far && sees(pos);
+    }
+
+    /** Like to, for work that long arms do as well from some way off. */
+    public Result stretch(BlockPos pos) { return stretch(pos, CoglingsConfig.EXTENDO_RANGE.get()); }
+
+    private Result stretch(BlockPos pos, double far) {
+        if (!stretchesTo(pos, far)) return to(pos);
+        stop();
+        failures.remove(pos);
+        return Result.ARRIVED;
     }
 
     /** Walk until the block is within arm's reach. Whoever sits stays seated. */

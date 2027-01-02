@@ -76,7 +76,7 @@ final class CardOutlines {
             AABB box = (shape.isEmpty() ? new AABB(0, 0, 0, 1, 1, 1) : shape.bounds()).move(p.pos());
             Outliner.getInstance().showAABB(Pair.of("cogling_point", p.pos()), box).colored(p.mode().color).lineWidth(1 / 16F);
         }
-        if (card.job().hasArea()) for (WorkCard.Area a : card.areas()) if (a.at().isHere(mc.level))
+        if (card.setting() == Job.Setting.RADIUS) for (WorkCard.Area a : card.areas()) if (a.at().isHere(mc.level))
             Outliner.getInstance().chaseAABB(Pair.of("cogling_area", a.at().pos()), a.box(0, 0)).colored(PointMode.WORK.color).lineWidth(1 / 32F);
     }
 

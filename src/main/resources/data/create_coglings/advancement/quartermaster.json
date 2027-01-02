@@ -1,0 +1,1 @@
+{"parent": "create_coglings:first_job", "display": {"icon": {"id": "minecraft:anvil"}, "title": {"translate": "advancement.create_coglings.quartermaster"}, "description": {"translate": "advancement.create_coglings.quartermaster.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

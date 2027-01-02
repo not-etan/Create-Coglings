@@ -16,10 +16,12 @@
 - Neck gear for the crews of vehicles with a Winding Dock aboard: flying scarf, diving collar, sailor collar or checked cloth, by the kind of vehicle. Display setting: `crewGear`
 - Medic, a new trade: looks after hurt players, pets and villagers around its mark with potions and food from marked chests, or with a bandage that costs only winding
 - Wrangler, a new trade: leads animals that got out back into their pen
+- Quartermaster, a new trade: mends worn tools and armor at an Anvil, yours too, and hands out tools to the crew around it
+- Paver, a new trade: turns a way you walked into a road, with lamps beside it and small bridges
 - A gate is shut again even if the world was closed while a Cogling was on its way through
 - The first block you click with an empty card chooses a fitting trade
 - On Herder and route cards, too, the second chest you click turns orange by itself
-- A Stoker takes fuel to a furnace whichever side of it you click, and a Merchant waits until it has its emerald
+- On a Stoker's card every furnace, burner and dock you click turns orange at once, whichever side you click, and a Merchant waits until it has its emerald
 - Lamplighter, Firefighter, Mopper and Tide Watcher can be chosen by themselves and then do nothing else. A Mechanic still does it all
 - In a minecart or boat, Coglings rest their hands on the edge in front of them, so their arms no longer go through the sides
 - Order Pad: links to one of Create's stock networks, shows what is in stock from anywhere, and sends for it
@@ -124,7 +126,7 @@
 - Saplings are no longer cut as if they were ripe crops
 - New display settings: `wornItems`, `holidayHats`, `duckAndCover`
 - Coglings can be named without a name tag, at the top of the screen where you choose a look
-- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 70 quests. It opens with six first steps, and the rest turns up as you go. Setting: `questChapter`
+- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 74 quests. It opens with six first steps, and the rest turns up as you go. Setting: `questChapter`
 - Coglings can be heard: the key ratchets up as the spring tightens, a low spring ticks slower and slower until it runs down, a new card is greeted, a name is celebrated, and one that can't do its job asks "mwah?"
 - Three new Ponder scenes: jobs that are done in an area, feeding Blaze Burners, and Coglings as Stock Keepers and train conductors. The guide covers them too
 - A pilot that is picked up at the helm puts the controls back to rest, so the ship no longer goes on without it

@@ -976,6 +976,9 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** What it was given to work with: a guard's weapon, a herder's shears. Everything a weapon does by itself, it does here too. */
     public ItemStack tool() { return getMainHandItem(); }
 
+    /** At work, so that a tool is of use to it. */
+    public boolean canGetTool() { return hasJob() && !paused && !calledOff && tension > 0 && !isPassenger(); }
+
     public void setTool(ItemStack s) {
         setItemSlot(EquipmentSlot.MAINHAND, s);
         setDropChance(EquipmentSlot.MAINHAND, 0F); // it falls back into the item together with the Cogling
@@ -1988,6 +1991,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
             return InteractionResult.sidedSuccess(client);
         }
         if (!held.is(Tags.Items.TOOLS_SHEAR) && !held.is(net.minecraft.world.item.Items.EMERALD) && asksGuest(player)) return InteractionResult.sidedSuccess(client);
+        if (trade() == Trade.QUARTERMASTER && held.isDamaged()) { // to be mended, whatever it is
+            if (!client && job instanceof net.coglings.entity.job.MaintainJob m) m.accept(player, held);
+            return InteractionResult.sidedSuccess(client);
+        }
         if (net.coglings.record.Records.isRecord(held)) {
             if (!client) jukebox.put(player, held);
             return InteractionResult.sidedSuccess(client);

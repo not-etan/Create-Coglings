@@ -155,6 +155,7 @@ public class PunchCardItem extends Item {
         if (state.getBlock() instanceof net.minecraft.world.level.block.FarmBlock || state.getBlock() instanceof net.minecraft.world.level.block.CropBlock) return Trade.FARMER;
         if (state.getBlock() instanceof net.minecraft.world.level.block.BrushableBlock) return Trade.RELIC_HUNTER;
         if (state.is(net.minecraft.tags.BlockTags.LOGS)) return Trade.FORESTER;
+        if (state.is(net.minecraft.tags.BlockTags.ANVIL)) return Trade.QUARTERMASTER;
         if (state.getBlock() instanceof net.minecraft.world.level.block.BeehiveBlock) return Trade.HERDER;
         if (state.is(net.minecraft.tags.BlockTags.CORAL_BLOCKS) || state.is(net.minecraft.tags.BlockTags.CORALS)) return Trade.REEFKEEPER;
         if (holdsItems(level, pos, state, side) || Flow.isAt(level, pos, side) || HandFed.of(state) != null || HighSeas.fuelSlot(level, pos) != null || Hatch.at(level, pos, state) != null || net.coglings.order.Cookbook.Bench.at(level, pos) != null || state.getBlock() instanceof SeatBlock) return null;
@@ -173,7 +174,7 @@ public class PunchCardItem extends Item {
             return watch(stack, card, level, pos, side, state);
         PointMode next;
         switch (card.job()) {
-            case ROUTE -> next = old != null && old.mode() == PointMode.WORK ? null : turn(card, old);
+            case ROUTE -> next = card.trade() == Trade.PAVER ? old == null ? PointMode.TAKE : null : old != null && old.mode() == PointMode.WORK ? null : turn(card, old);
             // food and tools come from the first kind of inventory, wool and milk go to the second
             case HERD -> next = old == null ? !sneaking && holdsItems(level, pos, state, side) ? turn(card, null) : PointMode.WORK : old.mode() == PointMode.WORK ? null : turn(card, old);
             case HAUL -> {
@@ -192,6 +193,10 @@ public class PunchCardItem extends Item {
                     break;
                 }
                 if (!goods && !fed) return deny(level, pos, Hatch.at(level, pos, state) != null ? "create_coglings.card.hatch_bare" : "create_coglings.card.needs_inventory");
+                if (card.trade() == Trade.STOKER && Trade.burnsFuel(state)) { // fuel goes there; a furnace that makes charcoal can still be a place to take from, one click further
+                    next = old == null ? PointMode.DEPOSIT : old.mode() == PointMode.DEPOSIT ? PointMode.TAKE : null;
+                    break;
+                }
                 next = fed ? PointMode.DEPOSIT : turn(card, old);
             }
             case CRANK -> {
@@ -205,6 +210,7 @@ public class PunchCardItem extends Item {
             default -> next = old == null ? PointMode.WORK : null;
         }
         if (old != null && sneaking) next = null;
+        if (next == PointMode.WORK && card.trade() == Trade.QUARTERMASTER && !state.is(net.minecraft.tags.BlockTags.ANVIL)) return deny(level, pos, "create_coglings.card.needs_anvil");
         if (next == null) {
             if (old.mode() == PointMode.WORK && card.hasCorners()) { // its partner goes too, or the corners of all later areas would pair up anew
                 List<WorkPoint> corners = card.points(PointMode.WORK);

@@ -1,0 +1,1 @@
+{"parent": "create_coglings:route", "display": {"icon": {"id": "minecraft:stone_bricks"}, "title": {"translate": "advancement.create_coglings.paver"}, "description": {"translate": "advancement.create_coglings.paver.desc"}}, "criteria": {"done": {"trigger": "minecraft:impossible"}}}

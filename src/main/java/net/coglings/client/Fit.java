@@ -227,25 +227,71 @@ public record Fit(Pack pack, Spot strap, Spot pins, float pinSize, Spot pocket, 
         });
     }
 
-    /** The number plate goes where the chest is flat beside the gauge, or as flat as it gets: to the left first. */
+    /** Half the width and height of a number plate, how much of it may be taken off where there is little room, and how far it keeps from the gauge and from every edge. */
+    private static final float PLATE_W = 1, PLATE_H = 1.4F, CLEAR = 0.1F;
+    private static final float[] PLATE_SIZES = {1, 0.9F, 0.8F, 0.7F, 0.6F, 0.5F};
+
+    /**
+     * The number plate goes where the chest is flat and nothing is in front of it: beside the gauge on the left first, then wherever there is room, a little smaller if need be.
+     * It never lies over the gauge or an edge of the body. On a round or ribbed body it is held on one side only, if there is nothing flat.
+     */
     private static float[] plate(Made made, ModelPart needle) {
-        float[] best = {3, 0, 0.05F, 0};
+        float gx0 = -2, gx1 = 2, gy0 = -2, gy1 = 2, neck = 99;
+        for (Solid s : made.solids) if (s.region() == Region.TORSO) {
+            neck = Math.min(neck, s.at()[1] - needle.y);
+            if (!s.covers(needle.x, needle.y) || s.at()[3] - s.at()[0] > 6 || s.at()[4] - s.at()[1] > 6 || Math.abs(s.at()[2] - needle.z) > 1) continue; // part of the gauge
+            gx0 = Math.min(gx0, s.at()[0] - needle.x);
+            gx1 = Math.max(gx1, s.at()[3] - needle.x);
+            gy0 = Math.min(gy0, s.at()[1] - needle.y);
+            gy1 = Math.max(gy1, s.at()[4] - needle.y);
+        }
+        float[] best = {3, 0, 0.05F, 0, 0.9F};
         float least = 99;
-        for (float[] p : new float[][] {{3, 0}, {3, 1}, {-3, 0}, {-3, 1}, {2.7F, 2}, {-2.7F, 2}, {3.4F, 0.5F}, {-3.4F, 0.5F}, {0, 3.6F}, {0, 4.2F}}) {
-            float near = 99, far = -99;
-            boolean gap = false;
-            for (float dx = -0.9F; dx <= 0.91F; dx += 0.9F) for (float dy = -1.3F; dy <= 1.31F; dy += 0.65F) {
-                float z = made.front(needle.x + p[0] + dx, needle.y + p[1] + dy);
-                gap |= Float.isNaN(z);
-                near = Math.min(near, Float.isNaN(z) ? 99 : z);
-                far = Math.max(far, Float.isNaN(z) ? -99 : z);
-            }
-            float rough = far - near + (gap ? 5 : 0);
-            if (near == 99 || rough >= least - 0.05F) continue;
-            least = rough;
-            best = new float[] {p[0], p[1], needle.z - near + 0.06F, 0};
+        for (float size : PLATE_SIZES) for (int i = -18; i <= 18; i++) for (int k = -16; k <= 24; k++) {
+            float x = i / 4F, y = k / 4F, w = PLATE_W * size, h = PLATE_H * size;
+            if (x + w + CLEAR > gx0 + 0.001F && x - w - CLEAR < gx1 - 0.001F && y + h + CLEAR > gy0 + 0.001F && y - h - CLEAR < gy1 - 0.001F) continue;
+            float cost = 9 * (1 - size) + 0.15F * (Math.abs(x - 3) + Math.abs(y)) + (x < 0 ? 0.3F : 0) + Math.max(0, neck + 1.6F - y + h) * 1.5F; // in the shade of the chin, and the neck gear hangs down there
+            if (cost >= least) continue;
+            float rough = rough(made, needle.x + x, needle.y + y, w, h);
+            if (Float.isNaN(rough) || cost + rough >= least) continue;
+            least = cost + rough;
+            best = new float[] {x, y, needle.z - near(made, needle.x + x, needle.y + y, w, h) + 0.06F, 0, size};
         }
         return best;
+    }
+
+    private static boolean overlaps(Solid s, float x, float y, float w, float h) { return s.at()[0] < x + w && s.at()[3] > x - w && s.at()[1] < y + h && s.at()[4] > y - h; }
+
+    /** What stands out farthest behind a plate. */
+    private static float near(Made made, float x, float y, float w, float h) {
+        float near = 99;
+        for (Solid s : made.solids) if (s.region() == Region.TORSO && overlaps(s, x, y, w, h)) near = Math.min(near, s.at()[2] - s.grown());
+        return near;
+    }
+
+    /** The front of the torso at one point as it is drawn, NaN where there is nothing. */
+    private static float front(Made made, float x, float y) {
+        float z = Float.NaN;
+        for (Solid s : made.solids) if (s.region() == Region.TORSO && s.covers(x, y) && !(z <= s.at()[2] - s.grown())) z = s.at()[2] - s.grown();
+        return z;
+    }
+
+    /** How badly a plate would lie here: 0 on something flat. NaN if it can't be here at all. */
+    private static float rough(Made made, float x, float y, float w, float h) {
+        float near = near(made, x, y, w, h);
+        if (near == 99) return Float.NaN;
+        for (Solid s : made.solids) if (s.region() != Region.TORSO && s.at()[2] - s.grown() < near && overlaps(s, x, y, w + CLEAR, h + CLEAR)) return Float.NaN; // hidden by the legs, or under the chin
+        int held = 0, left = 0, right = 0;
+        for (int i = -2; i <= 2; i++) for (int k = -2; k <= 2; k++) {
+            float z = front(made, x + i / 2F * (w + CLEAR - 0.01F), y + k / 2F * (h + CLEAR - 0.01F));
+            if (Float.isNaN(z)) return Float.NaN; // over the edge
+            if (z > near + 0.35F) continue;
+            held++;
+            if (i == -2) left++;
+            if (i == 2) right++;
+        }
+        float eaves = Math.min(near, near(made, x, y - h - 0.5F, w, 0.5F)); // seen from above, whatever stands out over it covers it
+        return Math.max(0, near - eaves - 0.3F) * 2 + 4 * (1 - held / 25F) + (left < 3 || right < 3 ? 3 : 0);
     }
 
     /** A box with a picture of w by h by d pixels, stretched to any size. Without any sides named it has all of them. */

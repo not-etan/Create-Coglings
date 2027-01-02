@@ -714,6 +714,15 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
             body.y -= 0.5F * up * Math.abs(to);
             head.xRot -= 0.12F * up;
         }
+        float five = Mth.lerp(pt, ch.fiveO, ch.five);
+        if (five > 0.01F) { // back a little, and then up and ahead into the hand of the other one
+            float up = bump(1 - five, 0, 0.3F, 0.7F, 1) * free, hit = bump(1 - five, 0.25F, 0.5F, 0.6F, 0.85F);
+            rightArm.xRot = Mth.lerp(up, rightArm.xRot, -2.75F + 0.55F * hit);
+            rightArm.yRot = Mth.lerp(up, rightArm.yRot, -0.42F * hit);
+            rightArm.zRot = Mth.lerp(up, rightArm.zRot, 0.1F);
+            body.xRot += (0.14F * hit - 0.05F) * up;
+            head.xRot -= 0.12F * up;
+        }
         float tea = Mth.lerp(pt, ch.teaO, ch.tea);
         if (tea > 0.01F) { // the can goes up, out to the other one, and then to its mouth with the head back
             float up = Mth.clamp(Math.min(1 - tea, tea) * 7, 0, 1) * free * (1 - carry), out = bump(1 - tea, 0.14F, 0.24F, 0.32F, 0.42F), sip = bump(1 - tea, 0.42F, 0.54F, 0.76F, 0.86F);

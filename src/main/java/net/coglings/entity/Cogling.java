@@ -399,6 +399,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         }
         if (hasJob() && inJobDimension()) try {
             job.observe();
+            if (tickCount % 10 == 0) net.coglings.route.Yards.hurries(this, job instanceof net.coglings.entity.job.HaulJob h && !party.isIn() && h.isAtBerth());
         } catch (RuntimeException | LinkageError e) {
             fumble(e);
         }
@@ -2479,9 +2480,17 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     @Override public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance e) { return false; }
     @Override public boolean shouldDropExperience() { return false; }
     @Override public void makeStuckInBlock(BlockState s, Vec3 v) {} // berry bushes and webs don't hold a clockwork
-    @Override protected SoundEvent getHurtSound(DamageSource s) { return SoundEvents.NETHERITE_BLOCK_HIT; }
-    @Override protected SoundEvent getDeathSound() { return SoundEvents.ITEM_BREAK; }
-    /** Whoever walks all day shouldn't be heard all day. */
+    // it says so itself, as loud as each player has set it
+    @Nullable @Override protected SoundEvent getHurtSound(DamageSource s) { return null; }
+    @Nullable @Override protected SoundEvent getDeathSound() { return null; }
+    @Override protected void playHurtSound(DamageSource s) { say(Noise.HURT); }
+    @Override
+    public void die(DamageSource s) {
+        boolean already = dead;
+        super.die(s);
+        if (dead && !already && !level().isClientSide) say(Noise.DEATH);
+    }
+    /** Its feet are heard by each client for itself, and only the nearest: whoever walks all day shouldn't be heard all day. */
     @Override protected void playStepSound(BlockPos pos, BlockState s) {}
 
     // ------------------------------------------------------------------------------------------------ animation

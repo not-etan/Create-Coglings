@@ -349,7 +349,7 @@ final class DriveJob extends RouteJob implements Fleet.Driver {
             return CoglingStatus.STUCK;
         }
         if (c.tickCount % 10 == 0) {
-            net.coglings.route.Yards.sails(level(), v.getUUID(), stage - left > 8);
+            net.coglings.route.Yards.sails(level(), v.getUUID(), stage - left > 8, true);
             hail(v.getUUID(), false, s + left * dir, left, ASK);
         }
         if (queues && left < LINE) { // outside, until there is a berth for it

@@ -4,7 +4,7 @@ usage: pack.py <folder of the kit's export> <folder of whole.json> <kept.json> <
 Writes assets/create_coglings/cogling/parts.json (shapes) and the sheets parts.png, parts_paint.png and parts_eyes.png.
 parts.png holds the sheet nine times, one below the other: as drawn, then once in each metal of net.coglings.Build.Metal.
 """
-import json, sys, numpy as np
+import json, os, sys, numpy as np
 from PIL import Image
 mixdir, wholedir, kept, repo = sys.argv[1:]
 RES = repo + '/src/main/resources/assets/create_coglings/'
@@ -14,7 +14,7 @@ rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
 load = lambda p: np.array(Image.open(p).convert('RGBA'))
 mix = json.load(open(mixdir + '/mix.json')); mc, mf = load(mixdir + '/col.png'), load(mixdir + '/flag.png')
 whole = json.load(open(wholedir + '/whole.json')); wc, wf = load(wholedir + '/whole-col.png'), load(wholedir + '/whole-flag.png')
-keep = json.load(open(kept))
+keep = json.load(open(kept)); tweaks = json.load(open(os.path.join(os.path.dirname(kept), 'tweaks.json')))
 parts = [next(p for p in mix['parts'] if p['slot'] == s and p['id'] == i) for s in ('head', 'torso', 'legs', 'arms') for i in keep[s]]
 blobs = {}; todo = []
 for p in parts + whole:
@@ -85,7 +85,13 @@ for p in parts + whole:
             g, at = next((g, at) for g, at in where[id(p)] if g[0] <= c[0] and g[1] <= c[1] and c[0] + 2 * (c[5] + c[7]) <= g[2] and c[1] + c[6] + c[7] <= g[3])
             r['c'].append([c[0] - g[0] + at[0], c[1] - g[1] + at[1]] + [num(v) for v in c[2:]])
         e['parts'].append(r)
+    for t in tweaks: # found while looking at every part in every pose, after the kit had drawn them
+        if t[:2] != [e['slot'], e['id']]: continue
+        if t[2] == 'hat': e['hat'] = t[3]
+        elif t[3] == 'o': e['parts'][t[2]]['o'] = t[4]
+        else:
+            box = e['parts'][t[2]]['c'][t[4]]; assert box[2:] == t[5], (e['id'], box, 'was drawn anew: take its line out of tweaks.json'); box[2:] = t[6]
     lines.append(json.dumps(e, separators=(',', ':')))
-import os; os.makedirs(RES + 'cogling', exist_ok=True)
+os.makedirs(RES + 'cogling', exist_ok=True)
 open(RES + 'cogling/parts.json', 'w').write('{"width":%d,"height":%d,"all":[\n' % (W, H) + ',\n'.join(lines) + '\n]}\n')
 print(len(parts), 'parts', len(blobs), 'pieces, sheet', W, 'x', H, 'dye', dye.sum(), 'glow', glow.sum(), 'metal', metal.sum())

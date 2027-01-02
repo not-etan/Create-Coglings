@@ -63,15 +63,15 @@ public class PackLayer extends RenderLayer<Cogling, CoglingModel> {
         float x = r.x(), in = r.r() - 0.22F, s = in * 0.86F, low = -CAP, high = -r.h() + CAP, front = -r.r() - 0.25F;
         if (r.straps()) {
             List<float[]> round = m.around(r.belt());
-            float top = 99, back = -99;
+            float top = 99, back = -99, e = m.made == null ? 0 : 0.06F; // a little more on mixed ones, or it flickers against what stands out from their chests as far as a belt
             for (float[] c : round) {
-                belt.add(Fit.box(0, 48, 8, 1, 6, c[0] - 0.2F, r.belt() - 0.5F, c[2] - 0.2F, c[3] + 0.2F, r.belt() + 0.5F, c[5] + 0.2F));
+                belt.add(Fit.box(0, 48, 8, 1, 6, c[0] - 0.2F - e, r.belt() - 0.5F - e, c[2] - 0.2F - e, c[3] + 0.2F + e, r.belt() + 0.5F + e, c[5] + 0.2F + e));
                 top = Math.min(top, c[1]);
                 back = Math.max(back, c[5]);
             }
             belt.add(Fit.box(0, 0, 2, 2, 3, -0.7F, m.keyAt().y - 0.7F, back - 0.1F, 0.7F, m.keyAt().y + 0.7F, m.keyAt().z + m.keyOut(crate) + 0.3F)); // a sleeve for the longer shaft
-            for (Fit.Spot p : new Fit.Spot[] {f.strap(), f.pins()}) belt.add(Fit.box(48, 24, 1, 3, 1, p.x() - 0.6F, top, p.z() - 0.22F, p.x() + 0.6F, r.belt() + 0.45F, p.z() + 0.1F)); // the pins sit on the left one
-            both.add(Fit.box(48, 24, 1, 3, 1, -x - 1, -r.h() + 0.5F, back - r.z() - 0.05F, x + 1, -0.5F, front + 0.35F)); // the board they are fastened to
+            for (Fit.Spot p : new Fit.Spot[] {f.strap(), f.pins()}) belt.add(Fit.box(48, 24, 1, 3, 1, p.x() - 0.6F, top, p.z() - 0.22F - e, p.x() + 0.6F, r.belt() + 0.45F, p.z() + 0.1F + e)); // the pins sit on the left one
+            both.add(Fit.box(48, 24, 1, 3, 1, -x - 1, -r.h() + 0.5F, back - r.z() - 0.05F, x + 1, -0.5F, front + 0.35F + e)); // the board they are fastened to
         } else {
             if (!m.look().carriesOnTop()) belt.add(Fit.box(0, 0, 2, 2, 3, -0.62F, m.keyAt().y - 0.62F, m.keyAt().z - 0.3F, 0.62F, m.keyAt().y + 0.62F, m.keyAt().z + m.keyOut(crate) + 0.3F));
             both.add(Fit.box(20, 22, 1, 1, 1, -x - r.r() - 0.3F, -0.5F, -r.r() - 0.2F, x + r.r() + 0.3F, 0.35F, r.r() + 0.2F)); // a tray

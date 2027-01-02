@@ -52,7 +52,7 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
         float out = 0; // how much thicker its arm is there
         if (m.made != null) {
             float[] a = m.slice(m.arm(true), wrist - 0.5F, wrist + 0.5F);
-            strap = Fit.part(Fit.box(48, 24, 1, 3, 3, a[0] - 0.15F, wrist - 0.5F, a[2] - 0.15F, a[3] + 0.15F, wrist + 0.5F, a[5] + 0.15F));
+            strap = Fit.part(Fit.box(48, 24, 1, 3, 3, a[0] - 0.19F, wrist - 0.5F, a[2] - 0.19F, a[3] + 0.19F, wrist + 0.5F, a[5] + 0.19F));
             out = a[0] + 1;
         }
         ModelPart dial = Fit.part(Fit.box(0, 16, 1, 4, 4, -1.75F, -wide, -wide, -1.1F, wide, wide)), needle = Fit.part(Fit.box(20, 16, 1, 1, 1, -1.85F, -wide * 0.72F, -0.18F, -1.7F, 0.2F, 0.18F));
@@ -69,8 +69,9 @@ class UpgradeLayer extends RenderLayer<Cogling, CoglingModel> {
                 half = Math.max(-a[0], a[3]);
                 deep = Math.max(-a[2], a[5]);
             }
-            float in = -d * (half + 0.1F), far = d * (half + 0.75F), mid = d * (half + 0.4F);
-            pads[i] = Fit.part(Fit.box(0, 14, 4, 2, 4, Math.min(in, mid), up - 0.5F, -deep - 0.4F, Math.max(in, mid), up + 0.9F, deep + 0.4F), Fit.box(0, 14, 4, 2, 4, Math.min(d * 0.2F, far), up + 0.8F, -deep - 0.2F, Math.max(d * 0.2F, far), up + 1.8F, deep + 0.2F));
+            float more = m.made == null ? 0 : 0.04F; // or they flicker against pauldrons of the same size
+            float in = -d * (half + 0.1F + more), far = d * (half + 0.75F + more), mid = d * (half + 0.4F + more);
+            pads[i] = Fit.part(Fit.box(0, 14, 4, 2, 4, Math.min(in, mid), up - 0.5F - more, -deep - 0.4F - more, Math.max(in, mid), up + 0.9F + more, deep + 0.4F + more), Fit.box(0, 14, 4, 2, 4, Math.min(d * 0.2F, far), up + 0.8F, -deep - 0.2F - more, Math.max(d * 0.2F, far), up + 1.8F + more, deep + 0.2F + more));
         }
         ModelPart skirts = look == Look.SCUTTLER ? Fit.part(Fit.box(16, 14, 1, 3, 11, -7.4F, -1.9F, -3.15F, -6.9F, 1.1F, 7.9F), Fit.box(16, 14, 1, 3, 11, 6.9F, -1.9F, -3.15F, 7.4F, 1.1F, 7.9F)) : null;
 

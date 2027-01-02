@@ -2,6 +2,7 @@ package net.coglings.entity.job;
 
 import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.box.PackageItem;
+import com.simibubi.create.content.logistics.filter.FilterItemStack;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBehaviour;
 import com.simibubi.create.content.logistics.packagerLink.LogisticsManager;
@@ -11,9 +12,12 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
+import net.coglings.Specialty;
+import net.coglings.Talent;
 import net.coglings.Upgrade;
 import net.coglings.card.PointMode;
 import net.coglings.card.WorkPoint;
@@ -129,6 +133,7 @@ public final class Crafting {
         }
         if (best == null) return (!missing.isEmpty() ? Component.translatable("create_coglings.craft.missing", names(missing)) : Component.translatable(full ? "create_coglings.craft.queue" : "create_coglings.craft.nobody")).withStyle(ChatFormatting.GOLD);
         best.orders.add(new Wanted(UUID.randomUUID(), network, p.getUUID(), p.getGameProfile().getName(), address, -1, what.copyWithCount(1), count, new int[1]));
+        best.pattern = what.copyWithCount(Math.min(count, what.getMaxStackSize()));
         return Component.translatable("create_coglings.craft.taken", best.c.getDisplayName(), count, what.getHoverName()).withStyle(ChatFormatting.GREEN);
     }
 
@@ -163,7 +168,7 @@ public final class Crafting {
     }
 
     /** One and the same place for two Packagers on one chest, or a Packager and the chest itself. */
-    private static BlockPos place(Level level, WorkPoint p) { return Hatch.place(level, level.getBlockEntity(p.pos()) instanceof PackagerBlockEntity b && b.targetInventory != null ? b.targetInventory.getTarget().getConnectedPos() : p.pos()); }
+    static BlockPos place(Level level, WorkPoint p) { return Hatch.place(level, level.getBlockEntity(p.pos()) instanceof PackagerBlockEntity b && b.targetInventory != null ? b.targetInventory.getTarget().getConnectedPos() : p.pos()); }
 
     static List<BigItemStack> stock(HaulJob job, @Nullable UUID network) {
         var all = new com.simibubi.create.content.logistics.packager.InventorySummary();
@@ -233,6 +238,181 @@ public final class Crafting {
         return false;
     }
 
+    // ------------------------------------------------------------------------------------------------ unasked
+
+    private static final int LOOK = 200, LATER = 1200, KEPT = 16, NEAR = 16, LOOSE = 64, CREW = 32;
+    private static final float FADES = 0.985F;
+    /** Something to make without an order, and the mark where it belongs. */
+    record Wish(ItemStack what, int count, int shelf) {}
+    private long later;
+
+    /** It has thought of that by itself. */
+    private boolean isAhead(Wanted w) { return w.player.equals(c.getUUID()); }
+
+    /** What it makes when nobody has ordered anything, the most urgent first. Each specialty that works ahead has its own wishes. */
+    private List<Wish> wishes() {
+        if (c.is(Specialty.TALLY_BOARD)) return tally();
+        if (c.is(Specialty.BLUEPRINT_ROLL)) return crew();
+        return List.of();
+    }
+
+    /** With no order waiting it looks every few seconds whether there is something to do anyway. */
+    private void ahead() {
+        long now = c.level().getGameTime();
+        if (now < later || (now + c.getId()) % LOOK != 0 || !isFitted()) return;
+        for (Wish w : wishes()) {
+            if (w.count <= 0 || isMade(w) || !canMake(w, 1)) continue;
+            int n = w.count;
+            while (n > 1 && !canMake(w, n)) n /= 2; // as many as there is something for
+            orders.add(new Wanted(UUID.randomUUID(), null, c.getUUID(), c.getUUID().toString().substring(0, 8), "", w.shelf, w.what.copyWithCount(1), n, new int[1]));
+            return;
+        }
+    }
+
+    private boolean canMake(Wish w, int n) { return new Plan(Cookbook.of(c.level()), spare(), benches(), w.what, n).isGood(); }
+
+    /** Somebody else at the same storage has the same idea. */
+    private boolean isMade(Wish w) {
+        BlockPos here = place(c.level(), job.card.points().get(w.shelf));
+        for (var e : SHOPS.entrySet()) if (e.getValue() != this && !e.getKey().isRemoved() && e.getKey().level() == c.level() && e.getKey().workJob() == e.getValue().job)
+            for (Wanted o : e.getValue().orders) if (o.network == null && o.shelf >= 0 && ItemStack.isSameItemSameComponents(o.what, w.what) && place(c.level(), e.getValue().job.card.points().get(o.shelf)).equals(here)) return true;
+        return false;
+    }
+
+    /** What it may use for its own ideas: some leave a little of everything. */
+    private List<BigItemStack> spare() {
+        List<BigItemStack> l = stock(job, null);
+        if (!c.knows(Talent.KEEPS_SOME)) return l;
+        List<BigItemStack> rest = new ArrayList<>();
+        for (BigItemStack b : l) if (b.count > KEPT) rest.add(new BigItemStack(b.stack, b.count - KEPT));
+        return rest;
+    }
+
+    /** The first of its marks that there is a storage behind, or -1. */
+    private int shelf() {
+        for (WorkPoint p : packagers) if (store(job, p, null) != null) return job.card.points().indexOf(p);
+        return -1;
+    }
+
+    private static int count(List<BigItemStack> stock, ItemStack what) {
+        int n = 0;
+        for (BigItemStack b : stock) if (ItemStack.isSameItemSameComponents(b.stack, what)) n += b.count;
+        return n;
+    }
+
+    /** What is on the card's filter, as many as its mark says. */
+    private List<Wish> tally() {
+        int shelf = shelf(), most = packagers.stream().mapToInt(WorkPoint::amount).filter(n -> n > 0).findFirst().orElse(STACK);
+        if (shelf < 0) return List.of();
+        List<Wish> l = new ArrayList<>();
+        List<BigItemStack> stock = stock(job, null);
+        List<ItemStack> list = listed();
+        ItemStack best = bestSeller(stock, list);
+        for (ItemStack s : list) {
+            int there = count(stock, s), goal = most * (c.knows(Talent.NIGHT_SHIFT) && c.level().isNight() || ItemStack.isSameItemSameComponents(s, best) ? 2 : 1);
+            if (c.knows(Talent.ON_THE_DOT) ? there < goal : 4 * there < 3 * goal) l.add(new Wish(s, Math.min(STACK, goal - there), shelf));
+        }
+        if (c.knows(Talent.PACKS_BLOCKS) && blocks(stock, list, shelf) instanceof Wish w) l.add(w);
+        return l;
+    }
+
+    private record Sale(ItemStack what, int there, float gone) {}
+    private final List<Sale> sales = new ArrayList<>();
+
+    /** Of all on the list, what has been taken out most lately. */
+    private ItemStack bestSeller(List<BigItemStack> stock, List<ItemStack> list) {
+        if (!c.knows(Talent.BEST_SELLERS)) return ItemStack.EMPTY;
+        List<Sale> now = new ArrayList<>();
+        Sale best = null;
+        for (ItemStack s : list) {
+            int there = count(stock, s);
+            float gone = 0;
+            for (Sale old : sales) if (ItemStack.isSameItemSameComponents(old.what, s)) gone = old.gone * FADES + Math.max(0, old.there - there);
+            Sale sale = new Sale(s, there, gone);
+            now.add(sale);
+            if (gone >= 1 && (best == null || gone > best.gone)) best = sale;
+        }
+        sales.clear();
+        sales.addAll(now);
+        return best == null ? ItemStack.EMPTY : best.what;
+    }
+
+    private List<ItemStack> listed() {
+        List<ItemStack> l = new ArrayList<>();
+        FilterItemStack f = CardFilter.of(job.card);
+        if (f instanceof FilterItemStack.ListFilterItemStack many) {
+            if (!many.isBlacklist) for (FilterItemStack one : many.containedItems) if (!one.isFilterItem() && !one.item().isEmpty()) l.add(one.item().copyWithCount(1));
+        } else if (!f.isFilterItem() && !f.item().isEmpty()) l.add(f.item().copyWithCount(1));
+        return l;
+    }
+
+    /** When the storage is nearly full: nine of a kind become a block, if that can be undone. At most one stack stays loose, so there is always room for the blocks. */
+    @Nullable
+    private Wish blocks(List<BigItemStack> stock, List<ItemStack> keep, int shelf) {
+        int free = 0;
+        for (WorkPoint p : packagers) if (store(job, p, null) instanceof IItemHandler h) for (int i = 0; i < h.getSlots(); i++) if (h.getStackInSlot(i).isEmpty()) free++;
+        if (free > 2) return null;
+        Cookbook book = Cookbook.of(c.level());
+        for (BigItemStack b : stock) {
+            if (b.count < 2 * LOOSE || keep.stream().anyMatch(k -> ItemStack.isSameItemSameComponents(k, b.stack))) continue;
+            for (Cookbook.Entry back : book.making(b.stack)) {
+                if (back.out().getCount() != 9 || back.in().stream().filter(i -> !i.isEmpty()).count() != 1) continue;
+                for (ItemStack block : back.in().stream().filter(i -> !i.isEmpty()).findFirst().get().getItems())
+                    for (Cookbook.Entry e : book.making(block)) if (e.bench() == Bench.TABLE && e.out().getCount() == 1 && e.in().size() == 9 && e.in().stream().allMatch(i -> i.test(b.stack))) return new Wish(block.copyWithCount(1), Math.min(STACK, (b.count - LOOSE + 8) / 9), shelf);
+            }
+        }
+        return null;
+    }
+
+    /** What the crew has looked for in the same chests. */
+    private List<Wish> crew() {
+        List<Wish> l = new ArrayList<>();
+        for (WorkPoint p : packagers) if (store(job, p, null) != null) {
+            BlockPos at = place(c.level(), p);
+            List<BigItemStack> stock = stock(job, null);
+            for (ItemStack s : Wishes.at(c, at)) {
+                int n = c.knows(Talent.THINKS_AHEAD) ? s.getMaxStackSize() : s.getCount();
+                if (count(stock, s) < s.getCount()) l.add(new Wish(s.copyWithCount(1), n - Math.min(n - 1, count(stock, s)), job.card.points().indexOf(p)));
+            }
+        }
+        int shelf = shelf();
+        if (shelf < 0) return l;
+        List<BigItemStack> stock = stock(job, null);
+        if (c.knows(Talent.PATTERN_BOOK) && !pattern.isEmpty() && count(stock, pattern) < pattern.getCount()) l.add(new Wish(pattern.copyWithCount(1), pattern.getCount() - count(stock, pattern), shelf));
+        if (c.knows(Talent.SPARE_TOOL)) for (Cogling o : c.level().getEntitiesOfClass(Cogling.class, c.getBoundingBox().inflate(CREW), o -> Objects.equals(o.getOwnerUUID(), c.getOwnerUUID()))) {
+            ItemStack tool = o.getMainHandItem();
+            if (!tool.isDamageableItem() || 4 * tool.getDamageValue() < 3 * tool.getMaxDamage() || stock.stream().anyMatch(b -> b.stack.is(tool.getItem()))) continue;
+            l.add(new Wish(new ItemStack(tool.getItem()), 1, shelf));
+        }
+        return l;
+    }
+
+    /** What was ordered last, and how many of it. */
+    private ItemStack pattern = ItemStack.EMPTY;
+
+    /** On its way through the storage for the last time, to bring what was ordered by hand. */
+    private boolean handing, byPost;
+
+    private boolean canHandOver(Wanted w) {
+        if (byPost || !c.knows(Talent.HAND_DELIVERY) || stacks(List.of(new BigItemStack(w.what, w.count))) > SLOTS) {
+            byPost = false;
+            return false;
+        }
+        ServerPlayer p = c.level().getServer().getPlayerList().getPlayer(w.player);
+        return p != null && p.level() == c.level() && p.isAlive() && p.distanceToSqr(c) < NEAR * NEAR;
+    }
+
+    private CoglingStatus handOver(Wanted w) {
+        needs.clear();
+        needs.add(new BigItemStack(w.what, w.count));
+        inBox.clear();
+        entry = null;
+        bench = null;
+        handing = true;
+        phase = Phase.FETCH;
+        return fetch();
+    }
+
     // ------------------------------------------------------------------------------------------------ work
 
     /** It has something of an order in its arms. */
@@ -246,6 +426,7 @@ public final class Crafting {
     /** Null when there is nothing to make. */
     @Nullable
     CoglingStatus tick() {
+        if (phase == Phase.IDLE && orders.isEmpty()) ahead();
         if (phase == Phase.IDLE && orders.isEmpty()) return null;
         if (phase != Phase.IDLE && phase != Phase.FETCH && phase != Phase.WAIT && !c.isCarrying()) end(); // somebody took it away
         if (bench != null && phase != Phase.IDLE) Claims.claim(c.level(), bench.pos(), c.getUUID());
@@ -262,14 +443,16 @@ public final class Crafting {
         Wanted w = orders.peek();
         rest = 20;
         if (w.made[0] >= w.count) {
-            if (w.network == null) orders.poll(); // it stands in the pantry, and the steward gets it from there
+            if (w.network == null) orders.poll();
+            else if (canHandOver(w)) return handOver(w);
             else if (LogisticsManager.broadcastPackageRequest(w.network, LogisticallyLinkedBehaviour.RequestType.PLAYER, PackageOrderWithCrafts.simple(List.of(new BigItemStack(w.what, w.count))), null, w.address)) orders.poll();
             return CoglingStatus.WORKING;
         }
         if (packagers.stream().noneMatch(p -> store(job, p, w.network) != null)) return null; // out of reach, or not loaded
         if (packagers.stream().anyMatch(p -> store(job, p, w.network) != null && job.holdsBox(p))) return null; // what was made last goes out first
-        Plan plan = new Plan(Cookbook.of(c.level()), stock(job, w.network), benches(), w.what, w.count - w.made[0]);
+        Plan plan = new Plan(Cookbook.of(c.level()), isAhead(w) ? spare() : stock(job, w.network), benches(), w.what, w.count - w.made[0]);
         if (!plan.isGood()) {
+            if (isAhead(w)) later = c.level().getGameTime() + LATER;
             drop(Component.translatable("create_coglings.craft.ran_out", names(plan.missing)));
             return CoglingStatus.WORKING;
         }
@@ -405,6 +588,14 @@ public final class Crafting {
     }
 
     private CoglingStatus carryOn() {
+        if (handing) { // from here on it goes the way of any package that is for someone
+            handing = false;
+            Wanted w = orders.poll();
+            PackageItem.addAddress(c.load().getItem(0), w.name);
+            end();
+            rest = 5;
+            return CoglingStatus.WORKING;
+        }
         phase = Phase.BRING;
         timer = 0;
         return CoglingStatus.WORKING;
@@ -412,6 +603,8 @@ public final class Crafting {
 
     /** Takes what it has back to the storage, and looks at it anew. */
     private CoglingStatus giveUp() {
+        if (handing) byPost = true;
+        handing = false;
         if (c.isCarrying()) job.sendBack(owner());
         end();
         rest = 40;
@@ -422,6 +615,7 @@ public final class Crafting {
         if (bench != null) Claims.release(c.level(), bench.pos(), c.getUUID());
         bench = null;
         phase = Phase.IDLE;
+        handing = false;
     }
 
     /** One package with all of this in its arms. */
@@ -576,7 +770,7 @@ public final class Crafting {
             right |= entry != null && s.is(entry.out().getItem());
             if (w != null && ItemStack.isSameItem(s, w.what)) {
                 w.made[0] += s.getCount();
-                c.award(w.shelf >= 0 ? "job/cook" : "job/craft");
+                c.award(w.shelf >= 0 && !isAhead(w) ? "job/cook" : "job/craft");
             }
         }
         if (!right) drop(Component.translatable("create_coglings.craft.odd", entry.out().getHoverName()));
@@ -593,6 +787,7 @@ public final class Crafting {
     // ------------------------------------------------------------------------------------------------ after a restart
 
     void save(CompoundTag t) {
+        if (!pattern.isEmpty()) t.put("Pattern", pattern.save(c.registryAccess()));
         ListTag l = new ListTag();
         for (Wanted w : orders) {
             CompoundTag o = new CompoundTag();
@@ -612,6 +807,7 @@ public final class Crafting {
     }
 
     void load(CompoundTag t) {
+        pattern = ItemStack.parseOptional(c.registryAccess(), t.getCompound("Pattern"));
         orders.clear();
         for (Tag x : t.getList("Orders", Tag.TAG_COMPOUND)) {
             CompoundTag o = (CompoundTag) x;

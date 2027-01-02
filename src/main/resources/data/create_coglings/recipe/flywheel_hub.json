@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" P ", "CFC"], "key": {"P": {"tag": "c:plates/brass"}, "C": {"item": "create:cogwheel"}, "F": {"item": "create:flywheel"}}, "result": {"id": "create_coglings:flywheel_hub", "count": 1}}

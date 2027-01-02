@@ -1,6 +1,7 @@
 package net.coglings.entity;
 
 import net.coglings.CoglingsConfig;
+import net.coglings.Specialty;
 import net.coglings.Talent;
 import net.coglings.Upgrade;
 import net.minecraft.core.particles.ParticleTypes;
@@ -16,6 +17,8 @@ public final class Stride {
     private static final double EACH = 0.15, MOVES = 0.02;
     /** From this share of its winding on, a Hasty Spring is slow. */
     static final double HALF = 0.5;
+    /** With a Racing Crank. */
+    private static final double SPRINT = 1.5;
     private final Cogling c;
     /** Ticks under way, and ticks without getting on. */
     private int way, still;
@@ -49,7 +52,7 @@ public final class Stride {
     /** What a Hasty Spring does to its walk and to the blows of a guard. */
     public double spring() { return !c.has(Upgrade.HASTY) ? 1 : isHasty() ? CoglingsConfig.HASTY_SPEED.get() : CoglingsConfig.HASTY_SLOW.get(); }
 
-    private double plain() { return (c.has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1) * c.pace().now(); }
+    private double plain() { return (c.has(Upgrade.GEARS) ? CoglingsConfig.GEARS_SPEED.get() : 1) * Math.max(c.pace().now(), c.is(Specialty.RACING_CRANK) && !c.party().isIn() ? SPRINT : 1); }
 
     /** How many times as fast as a plain one it walks. */
     public double haste() { return light() * (c.drags() ? c.knows(Talent.EASY_LOAD) ? 0.85 : 0.6 : 1); }

@@ -16,7 +16,7 @@
 - A gate is shut again even if the world was closed while a Cogling was on its way through
 - The first block you click with an empty card chooses a fitting trade
 - On Herder and route cards, too, the second chest you click turns orange by itself
-- A Stoker takes fuel to a furnace whichever side of it you click, and a Merchant waits until it has its emerald
+- On a Stoker's card every furnace, burner and dock you click turns orange at once, whichever side you click, and a Merchant waits until it has its emerald
 - Lamplighter, Firefighter, Mopper and Tide Watcher can be chosen by themselves and then do nothing else. A Mechanic still does it all
 - In a minecart or boat, Coglings rest their hands on the edge in front of them, so their arms no longer go through the sides
 - Order Pad: links to one of Create's stock networks, shows what is in stock from anywhere, and sends for it

@@ -192,6 +192,10 @@ public class PunchCardItem extends Item {
                     break;
                 }
                 if (!goods && !fed) return deny(level, pos, Hatch.at(level, pos, state) != null ? "create_coglings.card.hatch_bare" : "create_coglings.card.needs_inventory");
+                if (card.trade() == Trade.STOKER && Trade.burnsFuel(state)) { // fuel goes there; a furnace that makes charcoal can still be a place to take from, one click further
+                    next = old == null ? PointMode.DEPOSIT : old.mode() == PointMode.DEPOSIT ? PointMode.TAKE : null;
+                    break;
+                }
                 next = fed ? PointMode.DEPOSIT : turn(card, old);
             }
             case CRANK -> {

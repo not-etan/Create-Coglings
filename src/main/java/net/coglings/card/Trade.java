@@ -122,10 +122,19 @@ public enum Trade implements StringRepresentable {
             case OPERATE -> !aboard ? OPERATOR
                 : has(card, PointMode.WORK, "steering_wheel", "helm", "command_sub", "pilot_controls", "typewriter", "lectern_controller") ? CAPTAIN
                 : has(card, PointMode.WORK, "throttle", "engine_controller", "walker_core", "connector_block", "burner", "steam_vent", "hot_air") ? ENGINEER : DECKHAND;
-            case HAUL -> has(card, PointMode.DEPOSIT, "burner", "engine", "furnace", "boiler", "winding_dock", "smoker") ? STOKER
+            case HAUL -> has(card, PointMode.DEPOSIT, BURNING) ? STOKER
                 : tool.is(Items.EMERALD) ? MERCHANT : aboard ? DECKHAND
                 : card.sorts() && has(card, PointMode.TAKE, "packager", "frogport", "postbox") ? POSTIE : HAULER;
         };
+    }
+
+    private static final String[] BURNING = {"burner", "engine", "furnace", "boiler", "winding_dock", "smoker"};
+
+    /** Places that a stoker brings fuel to. */
+    static boolean burnsFuel(net.minecraft.world.level.block.state.BlockState state) {
+        String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        for (String w : BURNING) if (id.contains(w)) return true;
+        return false;
     }
 
     private static boolean has(WorkCard card, PointMode mode, String... words) {

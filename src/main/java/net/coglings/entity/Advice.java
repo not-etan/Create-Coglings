@@ -36,7 +36,7 @@ public final class Advice {
         if (c.tension() <= 0) return line("wind_first");
         if (c.isPaused()) return line("paused");
         WorkCard card = c.workCard();
-        if (card.job() == Job.GUARD && !c.has(Upgrade.PLATING)) return Component.translatable("create_coglings.goggles.needs", Upgrade.PLATING.item().getDescription());
+        if (card.job() == Job.GUARD && !c.has(Upgrade.PLATING)) return line("fit", Upgrade.PLATING.item().getDescription());
         if (card.job() == Job.FISH && !FishJob.isRod(c.tool()) && card.points(PointMode.DEPOSIT).isEmpty()) return line("no_rod"); // there can be one in the chest
         if (card.job() != Job.ROUTE) for (WorkPoint p : card.points())
             if (p.mode() != PointMode.WATCH && p.isHere(c.level()) && !c.inWorkRange(p.pos())) return line("too_far", Words.name(c.level(), p), c.workRange());

@@ -10,6 +10,7 @@
 - The Punch Card shows eight groups (Farm, Build & Dig, Upkeep, Serve, Transport, Guard, Deliver, Machines) and in each a hat for every trade. The text below says what that trade does and needs. Rare choices are a list to tick behind three dots, and a kind of mark that is still missing is named in red. Cards you already have work as before
 - New on the lists: Crafter (makes what you order on an Order Pad; the Cook keeps to the kitchen), and two that need no card, Conductor and Stock Keeper, with how to get one. Driver and Captain only show when there are cars or ships
 - On the day it was built a Cogling with a job keeps its work hat. Only those without one put on the party hat
+- Neck gear for the crews of vehicles with a Winding Dock aboard: flying scarf, diving collar, sailor collar or checked cloth, by the kind of vehicle. Display setting: `crewGear`
 - The first block you click with an empty card chooses a fitting trade
 - Lamplighter, Firefighter, Mopper and Tide Watcher can be chosen by themselves and then do nothing else. A Mechanic still does it all
 - In a minecart or boat, Coglings rest their hands on the edge in front of them, so their arms no longer go through the sides

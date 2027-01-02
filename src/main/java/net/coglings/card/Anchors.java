@@ -49,6 +49,12 @@ public final class Anchors {
         return level.isLoaded(pos) && level.getBlockEntity(pos) instanceof Holder h && h.anchorId().equals(id) ? new Anchor(id, pos, h.anchorFacing(), Optional.ofNullable(Ships.of(level, pos))) : null;
     }
 
+    public static boolean isAboard(Level level, UUID ship) {
+        Map<UUID, Set<BlockPos>> all = HOLDERS.get(level);
+        if (all != null) for (Set<BlockPos> places : all.values()) for (BlockPos p : places) if (ship.equals(Ships.of(level, p)) && level.isLoaded(p) && level.getBlockEntity(p) instanceof Holder) return true;
+        return false;
+    }
+
     /** Where this anchor is now, or null while it is not loaded. */
     @Nullable
     static Anchor now(Level level, Anchor a) {

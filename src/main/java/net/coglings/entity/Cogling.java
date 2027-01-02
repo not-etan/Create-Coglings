@@ -124,6 +124,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** Clients have to know that a click may open a menu. */
     private static final EntityDataAccessor<Boolean> STEWARD = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> TRADE = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> CRAFT = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
     /** What is in its Tank Pack (one drop of it, as saved), and how full tank and battery are, both per mille in one number. */
     private static final EntityDataAccessor<CompoundTag> FLUID = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<Integer> FILL = SynchedEntityData.defineId(Cogling.class, EntityDataSerializers.INT);
@@ -239,7 +240,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(STATUS, CoglingStatus.UNWOUND.ordinal()).define(JOB, -1).define(WOUND, 0).define(PAINT, COPPER).define(LOOK, 0).define(BUILD, Build.FIRST.bits()).define(HAT, Hat.USUAL.ordinal()).define(UPGRADES, 0)
-            .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(TRADE, -1).define(STEWARD, false).define(OWNER, Optional.empty())
+            .define(SHOWN, ItemStack.EMPTY).define(CRANK, Optional.empty()).define(BOBBER, Optional.empty()).define(AT, Component.empty()).define(SEES, Component.empty()).define(SHIP, Component.empty()).define(TRADE, -1).define(CRAFT, -1).define(STEWARD, false).define(OWNER, Optional.empty())
             .define(FLUID, new CompoundTag()).define(FILL, 0).define(DEEDS, new CompoundTag()).define(OTHER_JOB, -1).define(RECORD, ItemStack.EMPTY).define(MUSIC, 0).define(ON_HEAD, ItemStack.EMPTY);
         b.define(BADGE, 0).define(BUILT, 0).define(AHEAD, 0);
     }
@@ -793,7 +794,23 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     /** What it is called for its work. Null without any. */
     @Nullable public Trade trade() { return Trade.byNumber(entityData.get(TRADE)); }
     public void showTrade(@Nullable Trade t) { entityData.set(TRADE, t == null ? -1 : t.ordinal()); }
-    private void tellTrade() { showTrade(seated() instanceof Trade t ? t : isPorter() && !isMechanic() && !(job instanceof net.coglings.entity.job.GuardJob) ? Trade.PORTER : job == null ? null : tradeNow()); }
+    /** The vehicle whose crew it belongs to. Null ashore. */
+    @Nullable public net.coglings.ships.Craft craft() { return net.coglings.ships.Craft.byNumber(entityData.get(CRAFT)); }
+    public void showCraft(@Nullable net.coglings.ships.Craft c) { entityData.set(CRAFT, c == null ? -1 : c.ordinal()); }
+
+    private void tellTrade() {
+        showTrade(seated() instanceof Trade t ? t : isPorter() && !isMechanic() && !(job instanceof net.coglings.entity.job.GuardJob) ? Trade.PORTER : job == null ? null : tradeNow());
+        showCraft(job == null ? null : craftNow());
+    }
+
+    /** Who steps ashore for a moment still belongs to the ship that its card is about. */
+    @Nullable
+    private net.coglings.ships.Craft craftNow() {
+        UUID ship = Ships.under(this);
+        for (WorkPoint p : workCard().points()) if (ship == null) ship = p.ship().orElse(null);
+        if (ship != null) return level() instanceof ServerLevel s ? net.coglings.ships.Craft.of(s, ship) : null;
+        return trade() == Trade.DRIVER ? net.coglings.ships.Craft.CAR : trade() == Trade.ROWER ? net.coglings.ships.Craft.SHIP : null;
+    }
 
     /** What a seat makes of it, with Create's own rules: at the controls of a train that has a schedule, or beside a Stock Ticker. */
     @Nullable

@@ -83,6 +83,8 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     private final float headTop, capTop;
     private static final float LONGEST = 1.45F;
     private final boolean flat;
+    /** Its collar is of cloth and stays as it is when the head turns. */
+    private final boolean banded;
     /** How far it reaches forward and back from its middle, without arms and key, and how much closer than its wheels it gets to a pole. */
     private final float front, behind, straddle;
     /** How much further out the key is while a pack is on its back. */
@@ -113,7 +115,8 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         crouch = made != null ? root.hasChild("right_leg") ? Math.clamp(hips - 1.9F, 0, 3.2F) : Math.min(1, hips - 3) : switch (look) { case KETTLE -> 1.6F; case MANTEL -> 3.6F; case UNICOG -> 1; case SCUTTLER -> 3; case TRUNDLER -> 1; case DIVER -> 2.4F; case PADDLER, CRAWLER -> 0.8F; case COILER -> 0; default -> 3.2F; };
         tuck = look == Look.TRUNDLER ? 1.8F : look == Look.DIVER ? 1 : look.isLow() ? 0 : made != null ? 1.6F : look == Look.MANTEL || look == Look.KETTLE ? 1.2F : body.hasChild("collar") ? 2 : 3.8F; // further, and collar, cravat or gauge would be in its face
         cap = find("cap");
-        collar = getAnyDescendantWithName("collar").orElse(null);
+        collar = getAnyDescendantWithName("collar").or(() -> getAnyDescendantWithName("neckband")).orElse(null);
+        banded = getAnyDescendantWithName("neckband").isPresent();
         needle = find("needle");
         key = body.getChild("key");
         fineKey = body.getChild("fine_key");
@@ -384,7 +387,10 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
             fineKey.z += out;
         }
 
-        if (collar != null) collar.yRot = turn * 0.8F;
+        if (collar != null) {
+            if (!banded) collar.yRot = turn * 0.8F;
+            collar.visible = net.coglings.client.NeckLayer.craft(c) == null; // makes room for what its crew wears
+        }
         needle.zRot = Mth.lerp(Mth.clamp(c.wound(), 0, 1), -1.9F, 1.9F) + awake * 0.05F * Mth.sin(age * 0.9F);
 
         // short, stiff steps with a little waddle
@@ -942,6 +948,19 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     public void toHead(PoseStack ms) {
         toBody(ms);
         head.translateAndRotate(ms);
+    }
+
+    /**
+     * For what lies round the neck: turned with the head, but only so much of the way. From the head's own joint if it hangs on the head, otherwise from the body.
+     * It gives way at the sides to an arm that goes up past the shoulder.
+     */
+    public void toNeck(PoseStack ms, boolean onHead, float yaw, float pitch) {
+        toBody(ms);
+        ms.translate(head.x / 16F, head.y / 16F, head.z / 16F);
+        ms.mulPose(new Quaternionf().rotationZYX(head.zRot * pitch, head.yRot * yaw, head.xRot * pitch));
+        float up = Mth.clamp(Math.max(Mth.cos(rightArm.xRot) < 0 ? 1 : Math.abs(Mth.sin(rightArm.xRot)), Mth.cos(leftArm.xRot) < 0 ? 1 : Math.abs(Mth.sin(leftArm.xRot))) * 2 - 1, 0, 1);
+        ms.scale(1 - 0.09F * up, 1, 1);
+        if (!onHead) ms.translate(-head.getInitialPose().x / 16F, -head.getInitialPose().y / 16F, -head.getInitialPose().z / 16F);
     }
 
     public void toArm(PoseStack ms, boolean right) {

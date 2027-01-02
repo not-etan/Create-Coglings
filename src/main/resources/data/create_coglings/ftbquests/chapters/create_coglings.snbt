@@ -310,6 +310,16 @@
 		{
 			dependencies: ["4C06F89EC4224E37"],
 			hide_until_deps_complete: true,
+			icon: { count: 1, id: "create:blaze_burner" },
+			id: "4C0677C11E76F27D",
+			tasks: [{ id: "4C062D7DC11AF923", type: "advancement", advancement: "create_coglings:job/stoker", criterion: "", icon: { count: 1, id: "create:blaze_burner" } }],
+			rewards: [{ id: "4C06F7E735E5C687", type: "item", item: { count: 1, id: "minecraft:coal" }, count: 16 }, { id: "4C06F6E735E5C4F8", type: "xp", xp: 75 }],
+			x: -2.0d,
+			y: 3.0d
+		},
+		{
+			dependencies: ["4C06F89EC4224E37"],
+			hide_until_deps_complete: true,
 			id: "4C06D145A5282B2C",
 			tasks: [{ id: "4C06F35A7D7B7B17", type: "item", item: { count: 1, id: "create_coglings:crank_speedometer" }, count: 1L }],
 			rewards: [{ id: "4C06FB80ACF37103", type: "xp", xp: 75 }],
@@ -626,6 +636,16 @@
 			y: 6.0d
 		},
 		{
+			dependencies: ["4C06FB469F19DAF9"],
+			hide_until_deps_complete: true,
+			icon: { count: 1, id: "create:schedule" },
+			id: "4C06041EEEA06267",
+			tasks: [{ id: "4C068DADD1C58598", type: "advancement", advancement: "create_coglings:job/conductor", criterion: "", icon: { count: 1, id: "create:schedule" } }],
+			rewards: [{ id: "4C0663184A7C504B", type: "xp", xp: 100 }],
+			x: 8.5d,
+			y: 3.0d
+		},
+		{
 			create_coglings_needs: ["sable"],
 			dependencies: ["4C0624DFF4DC7E69"],
 			hide_until_deps_complete: true,
@@ -656,6 +676,16 @@
 			tasks: [{ id: "4C060BF069BB5C2A", type: "advancement", advancement: "create_coglings:job/serve", criterion: "", icon: { count: 1, id: "minecraft:cooked_chicken" } }],
 			rewards: [{ id: "4C065572C9997A5C", type: "item", item: { count: 1, id: "minecraft:cookie" }, count: 8 }, { id: "4C065472C9997403", type: "xp", xp: 75 }],
 			x: 9.75d,
+			y: 3.0d
+		},
+		{
+			dependencies: ["4C060F815FC5828F"],
+			hide_until_deps_complete: true,
+			icon: { count: 1, id: "create:stock_ticker" },
+			id: "4C06F5E552643C80",
+			tasks: [{ id: "4C06B6F33ED8C849", type: "advancement", advancement: "create_coglings:job/stock_keeper", criterion: "", icon: { count: 1, id: "create:stock_ticker" } }],
+			rewards: [{ id: "4C06BD72E640FFFA", type: "xp", xp: 75 }],
+			x: 10.85d,
 			y: 3.0d
 		},
 		{

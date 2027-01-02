@@ -5,12 +5,13 @@ issueTrackerURL = "https://github.com/not-etan/Create-Coglings/issues"
 
 [[mods]]
 modId = "create_coglings"
-version = "1.0.0"
+version = "1.1.0"
 displayName = "Create: Coglings"
 logoFile = "create_coglings.png"
 logoBlur = false
 displayURL = "https://github.com/not-etan/Create-Coglings"
 authors = "not-etan"
+credits = "An add-on for Create by the Create team. Written with the help of Claude, an AI model by Anthropic."
 description = '''
 Wind-up brass workers for Create. Coglings carry items, turn hand cranks, tend crops, tidy up and run machines, on the ground and aboard moving ships, following the punch card you give them.
 '''

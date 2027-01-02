@@ -22,6 +22,15 @@ public enum Specialty {
     WIDE_BARREL(Upgrade.WIDE_BARREL, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.POINT_BLANK, Talent.QUICK_HANDS, Talent.FULL_LOAD, Talent.SPUD_SAVER, Talent.RESCUE, Talent.TEACHER, Talent.BLAST_BACK),
     GLUE_POT(Upgrade.GLUE_POT, Upgrade.PLATING, List.of(Trade.SPUDSLINGER), Talent.GUMMED_UP, Talent.GROUNDED, Talent.THICK_GLUE, Talent.EASY_TARGET, Talent.WATCHFUL, Talent.TEACHER, Talent.SPLASH),
     // farm, build and dig
+    SEED_DRILL(Upgrade.SEED_DRILL, null, List.of(Trade.FARMER, Trade.FORESTER, Trade.REEFKEEPER, Trade.GARDENER), Talent.SPROUTED, Talent.STRAIGHT_ROWS, Talent.WELL_WATERED, Talent.SEED_BAG, Talent.TIDY, Talent.TEACHER, Talent.WIDE_DRILL),
+    COMPOST_DRUM(Upgrade.COMPOST_DRUM, null, List.of(Trade.FARMER, Trade.FORESTER, Trade.GARDENER), Talent.WARM_HEAP, Talent.LEFTOVERS, Talent.WELL_FED, Talent.BONE_BAG, Talent.TIDY, Talent.HELPING_HAND, Talent.GREEN_THUMB),
+    WICKER_BASKET(Upgrade.WICKER_BASKET, null, List.of(Trade.FARMER, Trade.REEFKEEPER, Trade.GARDENER), Talent.SPREADER, Talent.HANDFUL, Talent.LUCKY_FIND, Talent.DEEP_POCKETS, Talent.TEACHER, Talent.ALARM, Talent.BUMPER_BASKET),
+    FEEDING_BOTTLE(Upgrade.FEEDING_BOTTLE, null, List.of(Trade.HERDER), Talent.WELL_RAISED, Talent.MANY_SPOUTS, Talent.SECOND_HELPING, Talent.HOMEBODY, Talent.TEACHER, Talent.HELPING_HAND, Talent.TWINS),
+    HAND_BELL(Upgrade.HAND_BELL, null, List.of(Trade.HERDER, Trade.WRANGLER), Talent.KIND_BELL, Talent.WARNING_BELL, Talent.DINNER_BELL, Talent.LULLABY, Talent.TEACHER, Talent.ALARM, Talent.EVENING_BELL),
+    LASSO(Upgrade.LASSO, null, List.of(Trade.WRANGLER), Talent.SWEET_TALK, Talent.ONE_OF_EACH, Talent.TWO_BY_TWO, Talent.LONG_ROPE, Talent.TEACHER, Talent.ALARM, Talent.DOUBLE_LOOP),
+    FISHING_NET(Upgrade.FISHING_NET, null, List.of(Trade.ANGLER), Talent.CHUM, Talent.ICE_HOLE, Talent.FINE_MESH, Talent.SET_NET, Talent.TEACHER, Talent.ALARM, Talent.FULL_NET),
+    SALVAGE_HOOK(Upgrade.SALVAGE_HOOK, null, List.of(Trade.ANGLER), Talent.TAKE_APART, Talent.GETTING_WARMER, Talent.MAGNET, Talent.SAME_SPOT, Talent.TEACHER, Talent.HELPING_HAND, Talent.SUNKEN_CHEST),
+    LOG_TONGS(Upgrade.LOG_TONGS, null, List.of(Trade.FORESTER), Talent.SHAKE_DOWN, Talent.EASY_LOAD, Talent.NURSERY, Talent.WHOLE_GROVE, Talent.TIDY, Talent.TEACHER, Talent.TIMBER),
     // upkeep and machines
     // deliver and serve
     // medics and tide watchers

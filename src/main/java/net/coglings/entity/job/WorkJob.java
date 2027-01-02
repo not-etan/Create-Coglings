@@ -33,11 +33,13 @@ public abstract class WorkJob {
     /** What it carries goes in there, however much there is already. */
     private boolean tooMany;
 
-    protected WorkJob(Cogling c, WorkCard card) {
+    protected WorkJob(Cogling c, WorkCard card) { this(c, card, PointMode.DEPOSIT); }
+
+    protected WorkJob(Cogling c, WorkCard card, PointMode to) {
         this.c = c;
         this.card = card;
         this.work = card.points(PointMode.WORK);
-        this.deposits = card.points(PointMode.DEPOSIT);
+        this.deposits = card.points(to);
         this.areas = card.job().hasArea() ? card.areas() : List.of();
         this.lookout = card.lookout();
     }
@@ -92,6 +94,9 @@ public abstract class WorkJob {
 
     /** Whether someone with nothing to do may see to a spare-time job. */
     public boolean mayLeave() { return true; }
+
+    /** How much it can carry for what it is doing just now, if that is more than usual. */
+    public int loadLimit() { return 0; }
 
     /** True in a tick in which it drives. */
     public boolean steers() { return false; }

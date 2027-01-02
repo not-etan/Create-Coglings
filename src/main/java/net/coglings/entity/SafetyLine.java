@@ -84,6 +84,10 @@ final class SafetyLine {
         if (deck == null) return;
         double far = deck.distanceTo(e.position());
         if (far > (c.knows(Talent.LONG_LINE) ? 2 * FAR : FAR) || !(e.fallDistance > FELL || e.isInWater() && (sails || far > LEFT)) || e.getPersistentData().getLong(CAUGHT) > now) return;
+        if (!Ring.mayTake(c, e)) {
+            crew.remove(e.getUUID());
+            return;
+        }
         Vec3 to = level.noCollision(e, e.getDimensions(e.getPose()).makeBoundingBox(deck.add(0, 0.1, 0))) ? deck : c.position();
         Toss.show(c, e.blockPosition(), Items.LEAD.getDefaultInstance(), true);
         level.playSound(null, e.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.NEUTRAL, 1, 0.8F);

@@ -50,7 +50,7 @@ final class Smithy {
     static final TagKey<Item> WEAPONS = TagKey.create(Registries.ITEM, Coglings.id("guard_weapons"));
     private static final int LOOK_EVERY = 20, CHESTS_EVERY = 60, BLOW = 15, HANDOVER = 15, PATIENCE = 500, MISSED = 400;
     /** One material mends a quarter, as at any anvil. A crewmate's tool is worn when less than this is left of it. */
-    private static final double WORN = 0.25, REACH = 0.9, HALF = 0.5, LORD = 8;
+    private static final double WORN = 0.25, REACH = 0.9, HALF = 0.5, LORD = 12;
     private static final int STILL = 40, QUICKER = 3;
     private final Cogling c;
     private final WorkJob job;

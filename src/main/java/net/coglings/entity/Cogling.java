@@ -800,6 +800,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public Travel travel() { return travel; }
     public Aboard aboard() { return aboard; }
     public Post post() { return post; }
+    /** Client only: since when it needs its owner, or -1. */
+    public int stuckSince = -1;
     public CoglingStatus status() { return CoglingStatus.byId(entityData.get(STATUS)); }
     public void setStatus(CoglingStatus s) { entityData.set(STATUS, s.ordinal()); }
 

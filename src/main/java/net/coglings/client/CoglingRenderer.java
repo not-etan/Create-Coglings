@@ -229,6 +229,7 @@ public class CoglingRenderer extends MobRenderer<Cogling, CoglingModel> {
         waiting = true;
         super.render(c, yaw, pt, ms, buf, light);
         straighten(ms);
+        SignView.draw(c, pt, ms, buf, off, entityRenderDispatcher.cameraOrientation(), entityRenderDispatcher.distanceToSqr(c), shouldShowName(c));
         LineView.draw(c, pt, ms, buf, feet.add(turn == null ? off : new Vec3(turn.transform(off.toVector3f()))));
         ms.popPose();
         ms.popPose();

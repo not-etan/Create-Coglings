@@ -212,6 +212,7 @@ final class Rebuild {
         missing.values().removeIf(t -> t < now);
         Map<Item, Boolean> there = new HashMap<>();
         Item lacks = null;
+        Map<Item, Integer> wishes = new HashMap<>();
         double least = Double.MAX_VALUE;
         shared = false;
         for (Lost l : all) {
@@ -230,12 +231,14 @@ final class Rebuild {
             }
             if (no != null) {
                 lacks = no;
+                wishes.merge(no, 1, Integer::sum);
                 missing.putIfAbsent(no, now + WITHOUT); // large storages take a while to look through
                 continue;
             }
             least = cost;
             next = l;
         }
+        wishes.forEach((i, n) -> Wishes.tell(c, i, n));
         if (next != null && !Claims.claim(level, next.pos(), c.getUUID())) next = null;
         c.setAt(next != null ? Component.translatable("create_coglings.goggles.rebuild", next.state().getBlock().getName(), left)
             : lacks != null ? Component.translatable("create_coglings.goggles.rebuild_needs", new ItemStack(lacks).getHoverName(), left)

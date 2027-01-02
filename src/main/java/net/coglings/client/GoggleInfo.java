@@ -45,6 +45,8 @@ public final class GoggleInfo {
         tip.add(row("create_coglings.goggles.status").append(c.doing()));
         if (net.coglings.entity.Advice.on(c) instanceof MutableComponent advice) tip.add(Component.literal("    ").append(advice.withStyle(ChatFormatting.YELLOW)));
         if (net.coglings.CoglingsConfig.BUILD_DAY.get() && Season.isToday(c.buildDay())) tip.add(Component.literal("    ").append(Component.translatable("create_coglings.goggles.build_day").withStyle(ChatFormatting.GOLD)));
+        if (c.isFresh()) tip.add(Component.literal("    ").append(Component.translatable("create_coglings.goggles.first_day").withStyle(ChatFormatting.GOLD)));
+        if (!c.palName().getString().isEmpty() && net.coglings.CoglingsConfig.WORK_PALS.get()) tip.add(row("create_coglings.goggles.pal").append(c.palName().copy().withStyle(ChatFormatting.WHITE)));
         if (!c.at().getString().isEmpty() && net.coglings.entity.Advice.missing(c) == null) tip.add(row("create_coglings.goggles.at").append(c.at().copy().withStyle(ChatFormatting.WHITE)));
         if (!c.seen().getString().isEmpty()) tip.add(row("create_coglings.goggles.watching").append(c.seen().copy().withStyle(ChatFormatting.WHITE)));
         if (!c.shipName().getString().isEmpty()) tip.add(row("create_coglings.goggles.ship").append(c.shipName().copy().withStyle(ChatFormatting.WHITE)));

@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" H ", "PSP"], "key": {"H": {"item": "create:hand_crank"}, "P": {"tag": "c:plates/brass"}, "S": {"item": "create_coglings:crank_speedometer"}}, "result": {"id": "create_coglings:racing_crank", "count": 1}}

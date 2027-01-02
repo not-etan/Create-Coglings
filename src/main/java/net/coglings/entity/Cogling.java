@@ -1448,6 +1448,15 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         return d.getMonthValue() * 100 + d.getDayOfMonth();
     }
 
+    /** For one from before build days were kept: always the same day for the same Cogling, but never this one, or a whole crew would celebrate the update. */
+    private int someDay() {
+        java.time.LocalDate d = java.time.LocalDate.ofYearDay(2025, 1 + Math.floorMod(getUUID().hashCode(), 365));
+        int day = d.getMonthValue() * 100 + d.getDayOfMonth();
+        if (day != today()) return day;
+        d = d.plusDays(1);
+        return d.getMonthValue() * 100 + d.getDayOfMonth();
+    }
+
     private static void charmed(Cogling c, byte event) {
         c.level().broadcastEntityEvent(c, event);
         Coglings.LOG.debug("Charm {} for {} at {}", event, c.getName().getString(), c.blockPosition());
@@ -2113,6 +2122,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         super.readAdditionalSaveData(t);
         ItemStack hand = tool(); // saved as it was held, whichever card had its turn
         readSelf(t);
+        if (buildDay() == 0) setBuildDay(someDay());
         aboard.load(t);
         paused = t.getBoolean("Paused");
         if (t.getBoolean("Placed")) ride.put();

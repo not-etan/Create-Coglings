@@ -36,15 +36,57 @@ public final class Aboard {
     /** When it was last awake. The world can stand still around it for a moment while its ship flies on. */
     private long awake;
 
+    private final Dive dive;
+
     Aboard(Cogling c) {
         this.c = c;
+        dive = new Dive(c);
     }
 
     /** The ship it works on, also while that is not loaded. */
-    @Nullable public UUID ship() { return ship; }
+    @Nullable public UUID ship() { return dive.isOut() ? null : ship; }
+    /** The same, but also while it is out in the water. */
+    @Nullable UUID mother() { return ship; }
+    public Dive dive() { return dive; }
+
+    /** On the way to this block: whether that means going over the side, or back aboard. */
+    boolean crosses(BlockPos to) {
+        if (ship == null) return false;
+        if (!dive.isOut()) return dive.leaves(ship, to);
+        if (!ship.equals(Ships.of(c.level(), to))) return false;
+        dive.headsHome();
+        return true;
+    }
+
+    /** What a diver does while it is on its way back to its ship. */
+    @Nullable CoglingStatus dives(CoglingStatus now) { return ship == null ? null : dive.tick(ship, now); }
+
+    /** A diver comes in on its line. */
+    void hauledIn() {
+        if (ship == null || berth == null || !(Ships.ashore(c.level(), ship, berth) instanceof Vec3 place)) return;
+        climbBack(place);
+        if (c.position().distanceToSqr(place) > 1) { // something stands there now
+            forget();
+            return;
+        }
+        dive.ends();
+        waiting = true; // until it stands there: the water it came from may still cling to it for a tick, and that is not a way ashore
+        c.spend(CoglingsConfig.ACTION_COST.get());
+        c.playSound(SoundEvents.CHAIN_PLACE, 0.7F, 1.1F);
+    }
+
+    /** While it is out there only the ship itself counts, not what it happens to touch. */
+    private void tickOut() {
+        if (Ships.ashore(c.level(), ship, berth) == null) {
+            if (!(c.level() instanceof ServerLevel s && Ships.isAway(s, ship)) && c.tickCount > SETTLE_TICKS) forget(); // no such ship any more
+            return;
+        }
+        dive.watch(ship);
+        if (dive.isShipMoving() || c.tension() <= 0) hauledIn();
+    }
     /** Hanging on in the air until its ship is back. */
     public boolean isWaiting() { return waiting; }
-    public boolean isSteep() { return ship != null && Ships.tilt(c.level(), ship) > SAFE_TILT; }
+    public boolean isSteep() { return ship != null && !dive.isOut() && Ships.tilt(c.level(), ship) > SAFE_TILT; }
 
     /** Grip Soles: on a steep deck it stays where it stands until that levels out, and works what it reaches from there. */
     private void grip() {
@@ -77,6 +119,12 @@ public final class Aboard {
         long now = c.level().getGameTime();
         boolean left = awake != 0 && now - awake > 1;
         awake = now;
+        if (dive.isOut()) {
+            if (ship == null || berth == null) forget();
+            else tickOut();
+            return;
+        }
+        if (ship != null) dive.watch(ship);
         if (left && !waiting && ship != null && berth != null && CoglingsConfig.CLIMB_BACK.get() && Ships.ashore(c.level(), ship, berth) instanceof Vec3 was && was.distanceToSqr(c.position()) > 1.5 * 1.5) climbBack(was); // the ship went on without it
         UUID under = Ships.under(c);
         if (under == null && hold != null && grips() && !c.isPassenger() && Ships.ashore(c.level(), ship, hold) != null) under = ship; // hanging on by its feet counts as aboard
@@ -167,6 +215,7 @@ public final class Aboard {
     }
 
     void forget() {
+        dive.forget();
         hold = null;
         ship = null;
         berth = null;
@@ -182,6 +231,7 @@ public final class Aboard {
         s.putDouble("X", berth.x);
         s.putDouble("Y", berth.y);
         s.putDouble("Z", berth.z);
+        dive.save(s);
         t.put("Aboard", s);
     }
 
@@ -191,6 +241,7 @@ public final class Aboard {
         if (!s.hasUUID("Ship")) return;
         ship = s.getUUID("Ship");
         berth = new Vec3(s.getDouble("X"), s.getDouble("Y"), s.getDouble("Z"));
-        waiting = true; // a ship under way is saved a moment later than its crew, and is found some blocks further on: they belong back on deck
+        dive.load(s);
+        waiting = !dive.isOut(); // a ship under way is saved a moment later than its crew, and is found some blocks further on: they belong back on deck
     }
 }

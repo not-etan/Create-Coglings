@@ -147,7 +147,7 @@ public final class CrewBell {
         Vec3 from = Ships.centre(level, bell);
         // someone whose own card has them ring this bell doesn't take it as an order
         // and whoever is on the road with a player has left the workshop
-        return level.getEntities(ModRegistry.COGLING.get(), c -> c.isAlive() && !c.party().isIn() && (team == null || c.paint() == paint) && Objects.equals(Ships.under(c), ship)
+        return level.getEntities(ModRegistry.COGLING.get(), c -> c.isAlive() && !c.party().isIn() && (team == null || c.paint() == paint) && Dive.isCrew(c, ship)
             && (ship != null || c.getOwnerUUID() == null || c.getOwnerUUID().equals(ringer)) && (ship != null || c.position().distanceToSqr(from) <= range * range) && c.firstCard().pointAt(bell) == null && (c.spareCard() == null || c.spareCard().pointAt(bell) == null));
     }
 

@@ -499,6 +499,10 @@ final class PilotJob extends RouteJob {
 
     // ------------------------------------------------------------------------------------------------ at a stop
 
+    /** For how long it has waited for its divers, who have been called back. */
+    private static final int RECALL = 300;
+    private int waitedFor;
+
     private CoglingStatus stop(UUID ship) {
         CoglingStatus s = handle(Order.STOP, Order.STRAIGHT, Order.LEVEL);
         helm.lost();
@@ -516,7 +520,12 @@ final class PilotJob extends RouteJob {
         } else hold = reason(s != null, ship, true, 20 * next / Math.max(2, 0.6 * helm.top()), CoglingsConfig.STEER_COST.get());
         if (hold == Hold.WINDING && c.tickCount % 40 == 0 && hasRelief(ship)) return handOver(ship); // a mate has enough left
         if ((hold == Hold.SIGNAL || hold == Hold.WINDING) && here % 20 == 0 && here < 12000 && isCrewBusy(ship)) idle = 0;
+        if (hold == null && waitedFor < RECALL && net.coglings.entity.Dive.recall(level(), ship) > 0) {
+            if (waitedFor++ % 40 == 0 && waitedFor < 100) level().playSound(null, c.blockPosition(), net.minecraft.sounds.SoundEvents.BELL_BLOCK, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 1.2F);
+            hold = Hold.DIVERS;
+        }
         if (hold == null) {
+            waitedFor = 0;
             under = next > 0.01;
             if (!under) return CoglingStatus.NOTHING;
             if (fares.on()) helm.dir = fares.heading(track, helm.s, helm.dir);

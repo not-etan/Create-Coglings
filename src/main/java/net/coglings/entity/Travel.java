@@ -161,6 +161,7 @@ public final class Travel {
 
     /** The ship it belongs to at the moment, or null for the ground. A hop in the air doesn't count as leaving. */
     @Nullable public UUID side() {
+        if (c.aboard().dive().isOut()) return null;
         UUID under = Ships.under(c);
         return under != null ? under : c.aboard().ship();
     }
@@ -176,6 +177,7 @@ public final class Travel {
             counted = null;
             return Result.ARRIVED;
         }
+        if (c.aboard().crosses(pos)) return Result.MOVING;
         Vec3 world = Ships.centre(c.level(), pos), there = here == null ? world : Ships.aboard(c.level(), here, world);
         Result r = Result.FAILED;
         if (there != null && !c.isPassenger() && (here != null || isHarbour(BlockPos.containing(there)))) {
@@ -366,6 +368,7 @@ public final class Travel {
             c.getNavigation().stop();
             return Result.MOVING;
         }
+        if (!quiet && c.aboard().crosses(pos)) return Result.MOVING;
         if (chain.isOn()) { // part of the way on a Chain Conveyor: from where it lets go, it looks for the rest of the way afresh
             if (chain.ride()) return Result.MOVING;
             ticks = still = retries = 0;

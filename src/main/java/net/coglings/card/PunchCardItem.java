@@ -155,6 +155,7 @@ public class PunchCardItem extends Item {
         if (state.getBlock() instanceof net.minecraft.world.level.block.FarmBlock || state.getBlock() instanceof net.minecraft.world.level.block.CropBlock) return Trade.FARMER;
         if (state.getBlock() instanceof net.minecraft.world.level.block.BrushableBlock) return Trade.RELIC_HUNTER;
         if (state.is(net.minecraft.tags.BlockTags.LOGS)) return Trade.FORESTER;
+        if (state.getBlock() instanceof net.minecraft.world.level.block.BeehiveBlock) return Trade.HERDER;
         if (state.is(net.minecraft.tags.BlockTags.CORAL_BLOCKS) || state.is(net.minecraft.tags.BlockTags.CORALS)) return Trade.REEFKEEPER;
         if (holdsItems(level, pos, state, side) || Flow.isAt(level, pos, side) || HandFed.of(state) != null || HighSeas.fuelSlot(level, pos) != null || Hatch.at(level, pos, state) != null || net.coglings.order.Cookbook.Bench.at(level, pos) != null || state.getBlock() instanceof SeatBlock) return null;
         return !state.is(PRESS_ONLY) && Dials.at(level, pos, side, click, player) != null || OperateJob.canPress(level, pos, state, side) ? Trade.OPERATOR : null;

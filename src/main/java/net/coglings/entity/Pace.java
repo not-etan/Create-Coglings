@@ -31,6 +31,9 @@ public final class Pace {
         c.level().playSound(null, c.blockPosition(), SoundEvents.SLIME_JUMP_SMALL, SoundSource.NEUTRAL, 0.15F, 1.7F);
     }
 
+    /** Somebody has done it good: it is quick for so long. */
+    public void spurt(int ticks) { quicken(ticks); }
+
     /** For as long as the reason lasts, asked once a second. */
     public void keep() { quicken(WHILE); }
 

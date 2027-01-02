@@ -71,6 +71,8 @@ final class Rebuild {
     /** What none of the inventories had, and until when it doesn't ask again. */
     private final Map<Item, Long> missing = new HashMap<>();
     @Nullable private Lost next;
+    /** What a pumper puts fires out with. */
+    @Nullable PumpHose hose;
     @Nullable private BlockPos fire, aside;
     private int look, flight, pause, left;
     /** What is left to do is in the hands of others. */
@@ -179,6 +181,9 @@ final class Rebuild {
 
     // ------------------------------------------------------------------------------------------------ what to do
 
+    /** While it fills its spare time with something else: something burns that it could put out. */
+    boolean burns(ServerLevel level) { return CoglingsConfig.DOUSE.get() && fire(level, places()) != null; }
+
     private void choose(ServerLevel level) {
         List<AABB> places = places();
         Trade only = card.trade() != null && card.trade().isSpecialist() ? card.trade() : null;
@@ -221,7 +226,7 @@ final class Rebuild {
                 shared = true;
                 continue;
             }
-            double cost = 100 * p.getY() + Math.sqrt(p.distToCenterSqr(c.travel().seenFrom(p))) + (SchematicPrinter.shouldDeferBlock(l.state()) ? 100_000 : 0);
+            double cost = 100 * p.getY() - (isCarried(l) ? AT_HAND : 0) + Math.sqrt(p.distToCenterSqr(c.travel().seenFrom(p))) + (SchematicPrinter.shouldDeferBlock(l.state()) ? 100_000 : 0);
             if (cost >= least || !job.usable(p) || !fits(level, l, false)) continue;
             Item no = lacking(l, there);
             Lost simple = no == null ? null : l.simpler();
@@ -244,6 +249,15 @@ final class Rebuild {
             : lacks != null ? Component.translatable("create_coglings.goggles.rebuild_needs", new ItemStack(lacks).getHoverName(), left)
             : tooHigh > now ? Component.translatable("create_coglings.goggles.needs_scaffolding", left)
             : shared ? Component.empty() : Component.translatable("create_coglings.goggles.rebuild_waits", left));
+    }
+
+    /** What it has in its arms goes first, one layer further up at most: that saves many a way to the chest. */
+    private static final int AT_HAND = 150;
+
+    private boolean isCarried(Lost l) {
+        if (!c.isCarrying() || l.cost().isEmpty()) return false;
+        for (ItemStack need : l.cost()) if (supply.held(is(need)) < need.getCount()) return false;
+        return true;
     }
 
     /** The first thing on the list that is neither in its arms nor in one of the inventories. */
@@ -507,11 +521,19 @@ final class Rebuild {
     }
 
     /** Somebody wants that fire to burn. */
-    private static boolean isHearth(BlockState below) { return below.is(BlockTags.INFINIBURN_OVERWORLD) || below.is(BlockTags.SOUL_FIRE_BASE_BLOCKS) || below.is(net.neoforged.neoforge.common.Tags.Blocks.NETHERRACKS); }
+    static boolean isHearth(BlockState below) { return below.is(BlockTags.INFINIBURN_OVERWORLD) || below.is(BlockTags.SOUL_FIRE_BASE_BLOCKS) || below.is(net.neoforged.neoforge.common.Tags.Blocks.NETHERRACKS); }
+
+    private int doused;
 
     private CoglingStatus douse(ServerLevel level) {
         BlockPos p = fire;
         if (!level.getBlockState(p).is(BlockTags.FIRE) || !Claims.claim(level, p, c.getUUID())) return again();
+        if (hose != null && c.is(net.coglings.Specialty.PUMP_HOSE)) {
+            CoglingStatus s = hose.douse(level, p);
+            if (s != null && s != CoglingStatus.UNREACHABLE) return s;
+            again();
+            return s == null ? CoglingStatus.WORKING : s;
+        }
         switch (c.travel().near(p, 4)) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> { again(); return CoglingStatus.UNREACHABLE; }
@@ -521,6 +543,8 @@ final class Rebuild {
         level.removeBlock(p, false);
         level.playSound(null, p, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.4F, 1.6F);
         level.sendParticles(ParticleTypes.SMOKE, p.getX() + 0.5, p.getY() + 0.4, p.getZ() + 0.5, 6, 0.2, 0.2, 0.2, 0.01);
+        c.mastery().learn(net.coglings.card.Job.MAINTAIN);
+        if (++doused % 5 == 0) c.service().add(net.coglings.card.Job.MAINTAIN, 1); // a big fire is one deed, not a hundred
         return again();
     }
 }

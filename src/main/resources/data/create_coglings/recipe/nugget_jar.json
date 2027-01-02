@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" F ", "PBP"], "key": {"F": {"item": "create:andesite_funnel"}, "B": {"item": "minecraft:glass_bottle"}, "P": {"tag": "c:plates/copper"}}, "result": {"id": "create_coglings:nugget_jar", "count": 1}}

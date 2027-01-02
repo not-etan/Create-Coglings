@@ -385,7 +385,7 @@ public class HaulJob extends WorkJob {
                 flows = false;
                 stuck = pack.isStuck();
                 needs = lacks();
-                noRoom = !kept.isEmpty() && (noRoom || rounds++ % 5 == 0 && isNoRoom(kept));
+                noRoom = !kept.isEmpty() && !tongs.isOn() && (noRoom || rounds++ % 5 == 0 && isNoRoom(kept));
                 c.setAt(needs != null ? needs.needed() : noRoom ? Component.translatable("create_coglings.goggles.no_room", kept.get(0).stack().getHoverName()) : parcels.trouble() != null ? parcels.trouble() : Component.empty());
                 return false;
             }
@@ -735,6 +735,37 @@ public class HaulJob extends WorkJob {
         kit.load(t);
         serving.load(t);
         ash = Math.clamp(t.getInt("Ash"), 0, ASH);
+    }
+
+    // ------------------------------------------------------------------------------------------------ in its spare time
+
+    private static final int LISTEN = 4, LOOK_IN = 54;
+    private int listen;
+
+    /** An order from a pad or a table, a guest, a package to bring, or something to be put away. The shop stays open meanwhile. */
+    @Override
+    public boolean calls() {
+        kit.isHere();
+        if (super.calls()) return true;
+        if (!card.sorts() || listen-- > 0) return false; // asked every five ticks
+        listen = LISTEN - 1;
+        return allowed() && (kit.isCalled() || serving.isCalled() || hasPost());
+    }
+
+    /** With a guest waiting it stays, even if there is nothing to do but wait for the cook. */
+    @Override public boolean mayLeave() { return !serving.isAwaited(); }
+
+    private boolean hasPost() {
+        for (WorkPoint p : sources) if (usable(p.pos())) {
+            boolean packs = c.level().getBlockEntity(p.pos()) instanceof PackagerBlockEntity;
+            if (packs && Returns.find(c, p.pos(), r -> Mail.isWithin(c, r, p.pos()) && !c.travel().isAvoided(Ships.blockAt(r))) != null) return true;
+            if (!packs && card.trade() != net.coglings.card.Trade.POSTIE || !(c.port(p) instanceof ItemPort port)) continue;
+            for (int i = 0; i < Math.min(LOOK_IN, port.slots()); i++) {
+                ItemStack box = port.peek(i, 1);
+                if (PackageItem.isPackage(box) && filter.test(c.level(), box) && (reader(box, p) != null || findDeposit(box, p.pos()) != null)) return true;
+            }
+        }
+        return false;
     }
 
     /** Somebody picks it up, or has other work for it. */

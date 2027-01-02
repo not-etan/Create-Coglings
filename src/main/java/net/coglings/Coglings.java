@@ -34,8 +34,10 @@ public class Coglings {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.Weather::onBolt);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.Weather::onStruck);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Cogling::spareOwn);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.Fitting::onDeployer);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.Stove::eaten);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.Trail::falls);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.job.Hook::falls);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, Cogling::beforeShop);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, Cogling::askOwner);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.job.GuardJob::shun);
@@ -52,6 +54,7 @@ public class Coglings {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.coglings.entity.Wreckage::exploded);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.coglings.entity.Wreckage::broken);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.job.Tended::drops);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.job.Bundler::drops);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.entity.HandbookItem::given);
         net.coglings.ships.Ships.init();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.coglings.route.Fleet::tick);
@@ -80,6 +83,7 @@ public class Coglings {
         modBus.addListener(net.coglings.entity.NamePacket::register);
         modBus.addListener(net.coglings.entity.Toss::register);
         modBus.addListener(net.coglings.entity.Glide::register);
+        modBus.addListener(net.coglings.entity.HookLine::register);
         modBus.addListener(net.coglings.machine.Offers::register);
         modBus.addListener(net.coglings.machine.StateControl::register);
         modBus.addListener((net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent e) -> {

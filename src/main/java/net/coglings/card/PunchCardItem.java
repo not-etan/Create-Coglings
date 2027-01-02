@@ -211,7 +211,7 @@ public class PunchCardItem extends Item {
         }
         if (old != null && sneaking) next = null;
         if (next == PointMode.DEPOSIT && card.trade() == Trade.WRECKER && !holdsItems(level, pos, state, side)) return deny(level, pos, "create_coglings.card.needs_inventory");
-        if (next == PointMode.WORK && card.trade() == Trade.QUARTERMASTER && !state.is(net.minecraft.tags.BlockTags.ANVIL)) return deny(level, pos, "create_coglings.card.needs_anvil");
+        if (next == PointMode.WORK && card.trade() == Trade.QUARTERMASTER && !sneaking && !state.is(net.minecraft.tags.BlockTags.ANVIL)) return deny(level, pos, "create_coglings.card.needs_anvil");
         if (next == PointMode.WORK && card.trade() == Trade.YARDMASTER && card.points(PointMode.WORK).size() >= net.coglings.route.Yards.MOST) return deny(level, pos, "create_coglings.card.berths_full");
         if (next == null) {
             if (old.mode() == PointMode.WORK && card.hasCorners()) { // its partner goes too, or the corners of all later areas would pair up anew

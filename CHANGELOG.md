@@ -18,8 +18,17 @@
 - Specialties for building and digging: Folding Crane, Earth Scoop, Treasure Compass, Jackhammer, Wrecking Ball, Pry Bar and Mason's Chisel
 - Specialties for deliverers: Catcher's Mitt, Sorting Satchel, Hose Reel, Parcel Twine, Mail Glider, Tool Roll, Trail Compass, Camp Stove and Guide's Flag
 - Specialties for machines and workshops: Pantograph, Signal Book, Load Gauge, Racing Crank, Flywheel Hub, Fire Tongs, Thermometer, Tally Board and Blueprint Roll
+- Fourteen specialties for upkeep: Mechanics, Firefighters, Sweepers, Lamplighters, Moppers, Polishers and Quartermasters can wind, patch and rescue your crew, light caves and streets, plug leaks, age copper, restore old walls, and turn worn gear back into metal
+- Specialties for those who serve: Picnic Basket (brings food to whoever gets hungry at work), Brass Scales (spends your emeralds on what you ask for), Recipe Box and Stock Slate. Cooks can wear a Camp Stove, Stewards and Merchants a Sorting Satchel
 - Specialties for boats, cars, ships and trains: Ticket Punch (waits for passengers and comes when you wait at a stop), Loading List, Plow, Storm Boots, Railway Watch and Starting Handle
 - New upgrades: the Magnet Coil draws in what lies around, the Throwing Arm throws what it delivers, the Flywheel Drive gets faster on long ways, and the Hasty Spring is quick while well wound. Put in another spring or other gears, and the old ones come back to you
+- Twelve more upgrades. For the legs and hands: Spring Heels, Extendo Arms, Sorting Rack, Crew Toolbox, Ender Pouch and Lamp Belt. For winding and Redstone: Little Water Wheel, Pocket Lightning Rod, Throttle Valve and Link Antenna. The Ender Tether saves a Cogling that breaks, and the Sturdy Casing adds a slot
+- Records have a mood: with a lively one your Coglings nearby walk 20% faster, a calm one saves 20% of their winding, and a stirring one helps those who fight. Settings `musicSpeed` and `musicSaving` are gone; see `livelySpeed`, `calmSaving`, `stirringBlows` and `stirringGuard`
+- Duty Roster: a Cogling drops its spare-time job as soon as it is called, by an order, a guest, a letter, a fire, a monster, a whistle or somebody who is hurt. Until now that could take half a minute. Kitchens and workshops stay on the Order Pad meanwhile
+- Farsight Lens: guards notice monsters from half as far again, and a Spudslinger shoots a third farther. Setting: `lensSight`
+- Signal Whistle: works in a traveling party, and only one whistles for the same monster
+- Deployers fit upgrades to Coglings that come past on a belt or lie on a Depot, and one with a Punch Card gives them their job
+- Builders place the blocks they already carry first, which saves many trips to the chest
 - Upgrades, music and talents together make a Cogling walk 2.1 times as fast at most. In a party, music no longer adds to the pace. Setting: `fastestWalk`
 - A Forester cuts all of a thick trunk before it carries wood home
 - Talents build on each other: one shoots what another has glued, stunned or lit up, and a line in the talent screen says what goes well together
@@ -156,7 +165,7 @@
 - Saplings are no longer cut as if they were ripe crops
 - New display settings: `wornItems`, `holidayHats`, `duckAndCover`
 - Coglings can be named without a name tag, at the top of the screen where you choose a look
-- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 85 quests. It opens with six first steps, and the rest turns up as you go. Setting: `questChapter`
+- With FTB Quests installed, its quest book gets a chapter about Coglings, with up to 97 quests. It opens with six first steps, and the rest turns up as you go. Setting: `questChapter`
 - Coglings can be heard: the key ratchets up as the spring tightens, a low spring ticks slower and slower until it runs down, a new card is greeted, a name is celebrated, and one that can't do its job asks "mwah?"
 - Three new Ponder scenes: jobs that are done in an area, feeding Blaze Burners, and Coglings as Stock Keepers and train conductors. The guide covers them too
 - A pilot that is picked up at the helm puts the controls back to rest, so the ship no longer goes on without it

@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PDC", "PA "], "key": {"P": {"tag": "c:plates/iron"}, "D": {"item": "minecraft:dispenser"}, "C": {"item": "create:cogwheel"}, "A": {"item": "create:andesite_alloy"}}, "result": {"id": "create_coglings:rivet_gun", "count": 1}}

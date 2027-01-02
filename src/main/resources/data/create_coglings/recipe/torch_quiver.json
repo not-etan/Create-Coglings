@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" T ", "SLS", " P "], "key": {"T": {"item": "minecraft:torch"}, "S": {"tag": "c:strings"}, "L": {"tag": "c:leathers"}, "P": {"tag": "c:plates/iron"}}, "result": {"id": "create_coglings:torch_quiver", "count": 1}}

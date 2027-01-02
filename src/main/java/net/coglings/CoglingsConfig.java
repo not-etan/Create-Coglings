@@ -27,7 +27,7 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.BooleanValue REEF, BRUSH, SPONGES, BREATH, INK;
     public static final ModConfigSpec.IntValue MAX_TENSION, HAND_WIND, WALK_COST, DRIVE_COST, CRANK_COST, CRANK_FASTEST, CRANK_PLAIN, SLOTS, SOLES_HOLD, STEER_COST, ACTION_COST, GIFT, LOAD, LOAD_FRAME, LOAD_RACK, DOCK_STORE,
         WORK_RANGE, DOCK_RANGE, BOARD_RANGE, BELL_RANGE, ROLL_CALL, CARD_MARKS, CARD_RADIUS, CARD_INTERVAL, MOST_EACH, TANK_SIZE, PACK_WINDING, MUSIC_RANGE, WHISTLE_RANGE, MAGNET_RANGE, ARM_RANGE, ARM_COST, POUCH_COST, WHEEL_RAIN, WHEEL_STREAM, ROD_RANGE, ROD_CREW, TOOLBOX_RANGE, HEELS_HEIGHT, HEELS_COST, EXTENDO_RANGE;
-    public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, LIVELY_SPEED, CALM_SAVING, STIRRING_BLOWS, STIRRING_GUARD, FLYWHEEL_SPEED, HASTY_SPEED, HASTY_SLOW, FASTEST_WALK, THROTTLE_SLOW, THROTTLE_FAST, SWIM_SPEED, FISH_CHANCE;
+    public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, LENS_SIGHT, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, LIVELY_SPEED, CALM_SAVING, STIRRING_BLOWS, STIRRING_GUARD, FLYWHEEL_SPEED, HASTY_SPEED, HASTY_SLOW, FASTEST_WALK, THROTTLE_SLOW, THROTTLE_FAST, SWIM_SPEED, FISH_CHANCE;
     public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, TEA, FIRST_DAY, BRIGADE, DIVE_TEAM, WORK_PALS, PRESENTS, POOL_DAY, GIVE_HANDBOOK, EQUIPMENT_SLOT;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
     public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER, BUILD_DAY, UMBRELLAS, CREW_GEAR;
@@ -83,6 +83,7 @@ public final class CoglingsConfig {
         LOAD_FRAME = b.comment("Cargo Frame: items carried per trip.").defineInRange("carryLimitWithCargoFrame", 64, 1, 256);
         CRANK_FASTEST = b.comment("Crank Speedometer: the highest speed in RPM at a Hand Crank, in steps of 8. This is also as far as the slider on a Punch Card goes.").defineInRange("fastestCrankWithSpeedometer", 64, 8, 256);
         LENS_RANGE = b.comment("Farsight Lens: how many times as far a Cogling goes for work and for a Winding Dock, up to 96 blocks.").defineInRange("lensRange", 2.0, 1.0, 12.0);
+        LENS_SIGHT = b.comment("Farsight Lens: how many times as far from its marks a guard notices monsters.").defineInRange("lensSight", 1.5, 1.0, 3.0);
         GEARS_SPEED = b.comment("Quickstep Gears: how many times as fast it walks.").defineInRange("gearsSpeed", 1.5, 1.0, 4.0);
         GEARS_COST = b.comment("Quickstep Gears: how many times as much tension walking costs.").defineInRange("gearsWalkCost", 1.25, 0.0, 100.0);
         PLATING_HEALTH = b.comment("Brass Plating: extra health. 12 = six hearts.").defineInRange("platingHealth", 12.0, 0.0, 1024.0);
@@ -266,6 +267,8 @@ public final class CoglingsConfig {
     /** Blocks. */
     public static int workRange(boolean lens) { return reach(get(WORK_RANGE), lens); }
     public static int dockRange(boolean lens) { return reach(get(DOCK_RANGE), lens); }
+    /** How many times as far a guard looks. */
+    public static double sight(boolean lens) { return lens ? get(LENS_SIGHT) : 1; }
     private static int reach(int blocks, boolean lens) { return lens ? Math.max(blocks, (int) Math.min(96, blocks * get(LENS_RANGE))) : blocks; }
 
     /** As far as the slider goes. */

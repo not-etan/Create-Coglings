@@ -124,15 +124,27 @@ With an upgrade in your hand, a line above the hotbar says whether it fits the C
 | Precision Mainspring | twice the winding, and a dock fills it in the same time | Precision Mechanism, 4 brass sheets |
 | Cargo Frame | 64 items per trip instead of 16 | wooden barrel, 2 brass sheets, 5 andesite alloy |
 | Crank Speedometer | cranks at up to 64 RPM instead of 32 | Speedometer, 3 brass sheets, electron tube |
-| Farsight Lens | works up to 96 blocks away instead of 48, looks 64 blocks far for a dock instead of 32 | spyglass, polished rose quartz, 2 brass sheets |
+| Farsight Lens | works up to 96 blocks away instead of 48, looks 64 blocks far for a dock instead of 32; guards notice monsters from half as far again, and a Spudslinger shoots a third farther | spyglass, polished rose quartz, 2 brass sheets |
 | Quickstep Gears | walks 50% faster, for 25% more winding per second, so 17% less per block | cogwheel, large cogwheel, copper sheet, brass sheet |
 | Flywheel Drive | walks 15% faster each second without a stop, up to 80%; the best legs for ways of 50 blocks and more. Takes the place of Quickstep Gears | flywheel, cogwheel, 2 brass sheets |
 | Hasty Spring | walks and guards 30% faster above half wound, 20% slower below, and goes to a dock sooner. Takes the place of a Precision Mainspring | blaze powder, 2 brass sheets, 2 copper sheets |
 | Throwing Arm | throws 16 items at a time up to 16 blocks, where that is quicker than walking, also across a river | Brass Hand, cogwheel, brass and copper sheets |
+| Spring Heels | leaps over fences and up ledges 3 blocks high, for 20 winding a leap. Take the place of Quickstep Gears or a Flywheel Drive | 2 andesite alloy, 2 slimeballs, 2 iron sheets |
+| Sorting Rack | up to 8 kinds of things on one trip, 32 items in all. Takes the place of a Cargo Frame, which carries more of one kind | 6 planks, 2 brass sheets, chest |
+| Extendo Arms | reach 4 blocks for levers, plants and blocks, also from a seat | Brass Hand, 2 piston extension poles, 2 brass sheets |
+| Crew Toolbox | holds a stack each of four kinds. Mates within 8 blocks take blocks, ammunition or potions from it, and it fills up at marked chests it passes | 2 leather, brass sheet, 2 iron sheets, chest |
+| Ender Pouch | what it gathers, harvests or hauls lands in your Ender Chest | 2 string, brass sheet, 3 leather, Ender Chest |
+| Lamp Belt | puts up torches where a runner's route or a guard's patrol is dark; holds 32 | 3 torches, 2 leather, iron sheet |
 | Magnet Coil | draws in what lies within 4 blocks, if its job has a use for it | iron sheets, copper sheet, redstone |
 | Signal Whistle | calls guards and mechanics from up to 32 blocks away; in your hand it works like a bell | 3 brass sheets, copper sheet, string |
 | Duty Roster | holds a second card, for when there is nothing to do on the first | 2 Punch Cards, Clipboard, brass sheet |
-| Pocket Jukebox | plays records; your Coglings within 12 blocks walk 10% faster and use 10% less winding ([Music](#music)) | jukebox, 2 brass sheets, copper sheet, cogwheel |
+| Link Antenna | right-click a Redstone Link with it first: all Links with the same two items are on while the Cogling works, or while a Guard fights | electron tube, Redstone Link, brass sheet |
+| Throttle Valve | right-click a Redstone Link with it first: the signal sets its pace, from 30% slower to 60% faster. Also turns a Hand Crank slower or faster, and stops it without a signal | red dye, Fluid Valve, Redstone Link, 2 brass nuggets |
+| Little Water Wheel | winds itself: in the rain as much as walking costs, in or beside flowing water as much as cranking at 32 RPM costs. One that has run down gets up again | 4 planks, 4 wooden slabs, brass sheet |
+| Pocket Lightning Rod | under the open sky it draws lightning from 48 blocks around. That does no harm and winds all your Coglings within 12 blocks | Lightning Rod, brass sheet, leather |
+| Ender Tether | a Cogling that breaks wakes up at its Winding Dock with everything it had, but nearly run down | Precision Mechanism, ender pearl, 2 popped chorus fruit, brass sheet |
+| Sturdy Casing | one more slot, and takes none itself; one fits in each Cogling | on an assembly line: sturdy sheet, then another, a Precision Mechanism, a brass sheet, and a press |
+| Pocket Jukebox | plays records, and each has a mood that helps your Coglings within 12 blocks ([Music](#music)) | jukebox, 2 brass sheets, copper sheet, cogwheel |
 | Equipment | Effect | Made of |
 | --- | --- | --- |
 | Brass Plating | +6 hearts, +5 armor; every Guard and Spudslinger needs it | 7 brass sheets, iron sheet |
@@ -146,7 +158,7 @@ There is only room for one pack: Tank or Winding. One spring and one kind of leg
 
 However much you combine, gears, springs, music and talents together make a Cogling walk 2.1 times as fast at most (`fastestWalk`), and what they add is paid for in winding. In a traveling party none of it counts.
 
-Good pairs: Throwing Arm + Cargo Frame for deliveries of up to 24 blocks, Flywheel Drive + Cargo Frame for longer ones, Speedometer + Mainspring for a cranker (half the trips to the dock, about 9% more power on average at 32 RPM and 17% at 64), Frame + Gears for a carrier, Lens + Gears for a big farm, Sealed Joints + Brass Plating for a wet and dangerous place (one of them in the slot for equipment).
+Good pairs: Link Antenna + Throttle Valve for a crew that runs on Redstone, Little Water Wheel for a cranker beside a stream, Ender Pouch + Magnet Coil for a Sweeper far from home, Throwing Arm + Cargo Frame for deliveries of up to 24 blocks, Flywheel Drive + Cargo Frame for longer ones, Speedometer + Mainspring for a cranker (half the trips to the dock, about 9% more power on average at 32 RPM and 17% at 64), Frame + Gears for a carrier, Lens + Gears for a big farm, Sealed Joints + Brass Plating for a wet and dangerous place (one of them in the slot for equipment).
 
 **Winding Pack.** It makes a Mechanic the one who keeps a crew running. When there is nothing else to do it goes to a Winding Dock and fills the pack, then winds everyone around its mark who is down to half a spring, whoever has least left first. They go on working meanwhile; someone who is walking stops for a moment. Crankers need not leave the crank for a dock any more: measured in the game over 20 minutes, four crankers with one mechanic and a dock at 64 RPM were at work 98 to 99.9% of the time, and 86% without the pack.
 - **What it holds:** 48,000 winding, two full springs (`packWinding`). Four crankers at 32 RPM use that up in a little over 2 minutes, so the mechanic is back at the dock regularly, and a Precision Mainspring takes twice as much to fill.
@@ -156,7 +168,7 @@ Good pairs: Throwing Arm + Cargo Frame for deliveries of up to 24 blocks, Flywhe
 
 **Sealed Joints.** Four good uses: a kelp farm (a Farmer cuts kelp from three blocks up and leaves the root; dried, it is fuel for your docks), a Sweeper over a pond or a drop farm with water, chests and machines under water, and haulers whose way would lead round a lake. Without them a Cogling sinks and walks along the bottom, and that stays so. With them it takes the straight way through the water, also where there is no floor, picks up things that float, and climbs out by itself at a bank up to one block high. Its winding key is the propeller. Swimming costs as much winding as walking, and one that runs down in the water floats up to where you can reach it. A Cogling that belongs to a ship still climbs back aboard. Setting: `swimSpeed`.
 
-**Signal Whistle.** A Cogling with one blows it when a monster is within 10 blocks. Up to three of your guards within 32 blocks come, also from outside their own area, for at most 30 seconds, and then go back to their posts. A guard with a whistle only calls for help against three or more, or when it is badly hurt. It also whistles when it has run down or is below half its health: one of your Mechanics comes, and if there is none you get a short message with its position. All of them have to be on the same ship, or on the ground. In your own hand the whistle works like a bell on the wall: right-click for a break or back to work, sneak and right-click for roll call. Setting: `whistleRange`.
+**Signal Whistle.** A Cogling with one blows it when a monster is within 10 blocks. Up to three of your guards within 32 blocks come, also from outside their own area, for at most 30 seconds, and then go back to their posts. A guard with a whistle only calls for help against three or more, or when it is badly hurt. It also whistles when it has run down or is below half its health: one of your Mechanics comes, and if there is none you get a short message with its position. All of them have to be on the same ship, or on the ground. In your own hand the whistle works like a bell on the wall: right-click for a break or back to work, sneak and right-click for roll call. Setting: `whistleRange`. When several of them see the same monster, only one whistles. In a traveling party the whistle calls the bodyguards who came along, and guards near the way.
 
 ### Specialties
 A specialty is equipment that makes a Cogling a specialist at its trade, and it gets better the longer it works. It sits in the slot for equipment and counts as the equipment it is made from: a Bulwark is Brass Plating as well.
@@ -196,15 +208,34 @@ Right-click a Cogling with a Brush and choose **Upgrades**. Without a specialty 
 | Stoker | Thermometer | Heat Keeper | Lights a burner only when there is something to heat |
 | Crafter | Tally Board | Restocker | Keeps as many in stock as you say, without being asked |
 | Crafter | Blueprint Roll | Outfitter | Makes what your crew runs out of |
+| Mechanic | Field Winder | Winder | Tops up mates from its pack. Counts as a Winding Pack |
+| Mechanic | Rivet Gun | Riveter | Patches dented mates from 8 blocks away |
+| Mechanic, Firefighter | Rescue Hook | Tow Hand, Rescuer | Pulls mates out of pits, and people out of lava |
+| Firefighter | Pump Hose | Pumper | What it has sprayed can't catch fire for a minute |
+| Sweeper | Nugget Jar | Gleaner | Sweeps up experience too, as nuggets |
+| Sweeper | Folding Box | Bundler | Packs what it finds into a box and carries twice as much |
+| Lamplighter | Torch Quiver | Cave Lighter | Follows caves and tunnels into the dark and lights them |
+| Lamplighter | Lantern Hook | Street Lighter | Hangs up lanterns and builds lamp posts |
+| Mopper | Bung Bag | Caulker | Plugs small holes, then dries. Counts as Sealed Joints |
+| Mopper | Canal Rake | Canal Hand | Clears ice and weeds. Counts as Sealed Joints |
+| Polisher | Patina Flask | Weatherer | Turns copper green, one shade at a time |
+| Polisher | Mason's Trowel | Restorer | Makes cracked, mossy and overgrown walls whole again |
+| Quartermaster | Pocket Anvil | Field Smith | Goes to its mates and mends their tools, no anvil needed |
+| Quartermaster | Scrap Hammer | Scrapper | Takes worn gear apart in a chest you sneak-click |
 | Hauler, Postie, Deckhand | Catcher's Mitt | Catcher, Relay Postie, Catcher | Throws its load to the next one that has a mitt |
-| Hauler, Postie, Deckhand | Sorting Satchel | Sorter, Letter Carrier, Sorter | Takes up to four different things on one trip |
-| Hauler, Runner, Deckhand, Herder | Hose Reel | Tanker, Tank Runner, Tanker, Milker | Also carries fluids along a route. Counts as a Tank Pack |
+| Hauler, Postie, Deckhand, Steward, Merchant | Sorting Satchel | Sorter, Letter Carrier, Sorter, Head Waiter, Peddler | Takes up to four different things on one trip |
+| Hauler, Runner, Deckhand, Herder, Stoker | Hose Reel | Tanker, Tank Runner, Tanker, Milker, Boilerman | Also carries fluids along a route. Counts as a Tank Pack |
 | Postie | Parcel Twine | Packer | Packs what is in a chest with a name on a sign, and delivers it |
 | Postie | Mail Glider | Air Mail Pilot | Sends your package by air when you are outdoors |
 | Porter | Tool Roll | Squire | Hands you a new tool or more blocks when yours run out |
 | Porter | Trail Compass | Pathfinder | Hold a Compass out to it, and it leads you back the way you came |
 | Porter | Camp Stove | Camp Cook | Cooks the raw food it carries while you rest |
+| Cook | Camp Stove | Field Cook | A stove of its own, so it cooks wherever it is |
 | Runner | Guide's Flag | Guide | Leads you along its route and waits for you |
+| Steward | Picnic Basket | Butler | Brings you food when you get hungry, also at work |
+| Merchant | Brass Scales | Buyer | Spends your emeralds on what its filter asks for |
+| Cook | Recipe Box | Larder Cook | Cooks ahead, so that favourites never run out |
+| Stock Keeper | Stock Slate | Stocktaker | Tells you when something in storage runs low |
 | Medic | Doctor's Bag | Field Medic | Packs two potions and eight meals from its chests and goes on treating you with them, also in a traveling party |
 | Medic | Hot Water Bottle | Nurse | Everybody who stays within 4 blocks slowly gets well, and nobody needs a bandage |
 | Medic | Flask Sling | Battle Medic | Packs three potions and throws them to whoever is hurt, up to 8 blocks away. By hand when a monster is too close |
@@ -263,6 +294,20 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 | Thermometer | Odds and Ends or Good Aim | Ash Pan or Hot Spot | Speaks Up or Teacher | Steam Sense |
 | Tally Board | On the Dot or Saves Some | Best Sellers or Night Shift | Speaks Up or Teacher | Space Saver |
 | Blueprint Roll | Thinks Ahead or Saves Some | Spare Tool or Pattern Book | Teacher or Helping Hand | Hand Delivery |
+| Field Winder | Quick Key or Long Key | On Call or Good Start | Teacher or Speaks Up | Two Keys |
+| Rivet Gun | Far Shot or Ricochet | Overplate or Golem Smith | Teacher or Watchful | Pin Down |
+| Rescue Hook | Winch Cable or Bandages | On Call or Wet Blanket | Watchful or Teacher | Safety Net |
+| Pump Hose | High Pressure or Drench | Shower or Water Jet | Teacher or Helping Hand | Fire Watch |
+| Nugget Jar | Draws In or Neat Blocks | For You or Mends Tools | Helping Hand or Teacher | Bottles |
+| Folding Box | Two Parcels or Express | Address Book or Lost and Found | Teacher or Helping Hand | Safe Keeping |
+| Torch Quiver | Deep Caves or Flare | Prospector or Lava Lid | Speaks Up or Helping Hand | Own Torches |
+| Lantern Hook | High Ceilings or Tall Posts | Candles or Flower Beds | Teacher or Helping Hand | Searchlight |
+| Bung Bag | Wide Plugs or Big Sponge | Air Line or Doorman | Speaks Up or Teacher | Steam Dry |
+| Canal Rake | Deep Rake or Ice Saw | Dolphin's Friend or Mudlark | Teacher or Helping Hand | Ice Roads |
+| Patina Flask | Drip or Long Brush | Moss or Patchwork | Teacher or Speaks Up | One Stroke |
+| Mason's Trowel | Scrapings or Long Brush | Fills Gaps or Mends Anvils | Teacher or Helping Hand | One Stroke |
+| Pocket Anvil | Quick Hammer or Dents Too | Your Gear or Nuggets | Helping Hand or Teacher | New for Old |
+| Scrap Hammer | Every Screw or Handles | Saves Books or Crew First | Teacher or Speaks Up | Two into One |
 | Catcher's Mitt | Spring in Its Step or High Ball | Far Throw or In Stride | Teacher or Good Rhythm | Field Catch |
 | Sorting Satchel | Deep Pockets or Light Way Back | Two Stops or Short Way | Teacher or Tidy | Everything in Its Place |
 | Hose Reel | Strong Pump or Light Way Back | Big Tank or Wide Nozzle | Teacher or Fire Bucket | Long Hose |
@@ -272,6 +317,10 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 | Trail Compass | Good Pace or Safety Line | Torch Bearer or Old Camps | Watchful or Helping Hand | Glowing Trail |
 | Camp Stove | Quick Flame or Well Seasoned | Big Pan or Keeps Simmering | Pass It Round or Helping Hand | Warm Stove |
 | Guide's Flag | Good Pace or Tea Break | Patient or Storyteller | Watchful or Teacher | Tour Group |
+| Picnic Basket | Hot Service or Well Seasoned | Room Service or Second Plate | Teacher or Helping Hand | Packed Lunch |
+| Brass Scales | Knows Everyone or Regular | Bargain Hunter or Worldly | Teacher or Alarm | Two Prices |
+| Recipe Box | Nothing Wasted or Well Seasoned | Dish of the Day or Night Shift | Teacher or Tidy | Full Menu |
+| Stock Slate | Forecast or Morning Report | Rush Order or Sharp Eye | Teacher or Helping Hand | Has It Made |
 | Doctor's Bag | On the Double or Deep Pockets | Roll of Gauze or Antidote | Helping Hand or Watchful | Smelling Salts |
 | Hot Water Bottle | Hot Cocoa or Warm Gears | Warm Room or Deep Rest | Teacher or Helping Hand | Golden Glow |
 | Flask Sling | Bitter Pill or Sweet Aftertaste | Strong Arm or Two from One | Teacher or Watchful | Battle Brew |
@@ -304,6 +353,18 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 - **Tally Board.** Put what you want in stock on the card's filter, and set the number on the mark of the Packager (64 if you set none). The Crafter starts again when a quarter is missing.
 - **Blueprint Roll.** The Crafter makes what other Coglings at the same chest run out of.
 
+**Kitchens, shops and storage.**
+- **Picnic Basket.** The Steward needs its pantry and a table as before. It brings food to you and your teammates when you get hungry within its range, and leaves golden apples alone. What you ordered last is what you like best.
+- **Recipe Box.** The Cook remembers what guests order or take and keeps 16 of it ready. It always leaves eight of every ingredient.
+- **Brass Scales.** Put what you want to buy into the filter slot of the Merchant's card. Without a filter it buys nothing and says so.
+- **Stock Slate.** Right-click a Stock Keeper with it while it sits at its Stock Ticker. It writes to its owner when something runs low.
+
+**Upkeep.**
+- **Scrap Hammer.** Sneak-click the chest for old gear with the Punch Card. Give what you want to keep a name.
+- **Patina Flask.** Put a piece of copper in the card's filter to choose the shade. Waxed copper stays as it is. To keep a shade for good, let a plain Polisher with the same copper in its filter wax it.
+- **Folding Box.** Put a sign on a Postbox or Frogport, and the Bundler leaves its packages there closed, with that name on them. With Lost and Found it looks after what you drop when you die, as long as it lies in its area.
+- **Torch Quiver.** It follows a cave up to 48 blocks from its mark. Under the open sky it stays in its area.
+
 **On the farm.** Crops in rows of different kinds grow faster. That is a rule of Minecraft, and a Sower with Straight Rows makes use of it. A Seed Drill and a Compost Drum in one field help each other.
 
 **Letters and guests.** A Parcel Twine turns a chest with a name on its sign into an outbox. Whoever stands beside a Guide when it leaves a stop is its guest. For a quarry, a Miner with an Earth Scoop needs the card's corners switched on and two marks.
@@ -311,7 +372,7 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 **What you can see.** Upgrades show on the body. A pack is a pair of cylinders on its back, with the winding key between them (on top of the shell of a Scuttler): the tank shows its fluid and how full it is, the Winding Pack shows two steel springs, which are pressed together as they are wound. The Cargo Frame is an open crate on its back with the load looking out, covered with a cloth while it is empty. The Speedometer is worn on the right wrist, the Lens over the right eye. Under a low ceiling a Cogling ducks, so its hat fits through where it does. With a Duty Roster, the card that waits for its turn sticks out of a belt pocket, with a stripe in the colour of its job. A Pocket Jukebox is a little box with a brass horn, and its record turns while it plays.
 
 ## Two jobs and service pins
-**Spare-time job.** Tick "Only in spare time" behind the three dots of a Punch Card, and give it to a Cogling with a Duty Roster that already has a first card. When there has been nothing to do on the first for 5 seconds, it turns to the second. It comes back when the first card's signal comes on, when a guard sees a monster, when a machine is due, and otherwise every 30 seconds to have a look. What it has in its arms is put away and taken out again with the card it belongs to, and a guard who also herds has a tool for each job. The two jobs must lie within its range of each other (48 blocks). If both cards carry fluids, it stays at one until its tank is empty, because it has only one tank. A sneaking, empty hand clears the spare-time card first. A Route can't be combined with another job.
+**Spare-time job.** Tick "Only in spare time" behind the three dots of a Punch Card, and give it to a Cogling with a Duty Roster that already has a first card. When there has been nothing to do on the first for 5 seconds, it turns to the second. It comes back as soon as it is called, and otherwise every 30 seconds to have a look. What calls it: the signal on its first card, a machine that is due, an order or a guest at the table, somebody hungry a Picnic Basket is for, a package to deliver, a fire, a monster, a mate's whistle, or somebody who is hurt or runs out of air. Its kitchen or workshop stays on the Order Pad meanwhile. If it can't do anything about a call, it doesn't listen for 10 seconds. What it has in its arms is put away and taken out again with the card it belongs to, and a guard who also herds has a tool for each job. The two jobs must lie within its range of each other (48 blocks). If both cards carry fluids, it stays at one until its tank is empty, because it has only one tank. A sneaking, empty hand clears the spare-time card first. A Route can't be combined with another job.
 
 **Service record.** Each Cogling counts what it has done in each job, also when you carry it around as an item. Pins on an enamel plate show it, on its chest or on the sides of a shell, in iron, gold or diamond (say 1,000, 10,000 and 100,000 items hauled); it wears its best three. Sneak while you look at it with goggles to read the record. Pins change nothing about its work.
 
@@ -319,7 +380,15 @@ On ranks II, III and IV you choose one of two talents. A green arrow over its he
 
 **Pocket Jukebox.** Build it into a Cogling, then right-click the Cogling with any music disc, also one from another mod. It plays the disc while it works, over and over, and goes on through short breaks. The music follows it and can be heard about 24 blocks away. Another disc swaps the old one out. Sneak and right-click with an empty hand to take it out. If two of your jukeboxes are within 16 blocks of each other, only one plays.
 
-**Work goes better with music.** While one of your Coglings plays, or while your crew sings a work song, all your Coglings within 12 blocks walk 10% faster and use 10% less winding. Two songs at once don't add up. Settings: `musicRange`, `musicSpeed`, `musicSaving`.
+**Work goes better with music.** While one of your Coglings plays, or while your crew sings a work song, it helps all your Coglings within 12 blocks. How depends on the mood of the record, which is written on each disc:
+
+| Mood | What it does | Which |
+| --- | --- | --- |
+| Lively | walk 20% faster | all others, work songs and discs of other mods too |
+| Calm | use 20% less winding | cat, far, mellohi, Relic, Creator (Music Box), Waterwheel Waltz, Last Lamp Lit |
+| Stirring | hit 20% harder and take 20% less harm from mobs and players | 5, 11, 13, ward, Pigstep, Precipice, Heave Brass Heave |
+
+A crew follows one tune at a time. Settings: `musicRange`, `livelySpeed`, `calmSaving`, `stirringBlows`, `stirringGuard`. Data packs can sort more songs with the `jukebox_song` tags `create_coglings:calm` and `create_coglings:stirring`.
 
 **Blank Records.** Four from 3 dried kelp, a sheet of paper and a copper sheet. Right-click with one to see everything that can be pressed onto it: search, listen, press. Records play in the Pocket Jukebox and in a normal Jukebox. A record in the crafting grid becomes blank again.
 
@@ -331,7 +400,7 @@ Music of other mods is only read from those mods while it plays; none of it is p
 
 Data packs can add songs to the list with the `jukebox_song` tag `create_coglings:recordable`. Vanilla discs are not in it on purpose, so that they stay worth finding.
 
-Balance: the saving also counts for cranking. One Cogling with its own dock then averages about 386 SU instead of 380 (calculated). Winding that a Mechanic gives away is not made cheaper by music.
+Balance: what a calm record saves also counts for cranking. Winding that a Mechanic gives away is not made cheaper by music.
 
 ## Routes
 A Route card holds a way through the world and its stops. Choose Runner, Rower, Driver or Captain on the card, press record on its screen, go along the way once (on foot, by boat, by car, by ship), add stops with the small button where you like, and press again to finish. If you end near the start it is a round trip, otherwise the way is taken there and back. Both ends are stops anyway. Your walk to the vehicle isn't recorded, nor is what you do after getting out. Another job for the card deletes the route, so that takes a second click. The wait at each stop is set on the card; a signal marked with a sneaking click must also be on before it leaves.
@@ -517,7 +586,7 @@ Sneak-click a redstone source or gauge with the card. Most trades then only work
 
 **Paint is the team.** Paint a Cogling with a dye, and that colour is its team. Rub the same dye onto a Job Board, a Bell or a Steam Whistle (right-click; the dye is not used up) and it speaks only to the Coglings painted that colour: the blue board hires the blue ones, the red bell sends the red ones on their break and leaves the others at work. The same dye once more and it speaks to everyone again. With a dye in your other hand, a Signal Whistle or a bell you ring by hand calls that colour for this one call, and the roll call lines up only that colour. A little cloud in the colour shows whom a call was for, and goggles show a board's colour. Unpainted Coglings are in no team. Setting: `paintTeams`.
 
-**Coglings off the line.** For a big crew, build them by Sequenced Assembly instead of by hand: a brass sheet on a belt or Depot, then Deployers with a Cogwheel, Andesite Alloy, a Golden Sheet and an Electron Tube, in that order, and a Mechanical Press at the end. That is half the brass, cogwheels and alloy of the crafting recipe, and one gold instead of the four in a clock. Every Cogling comes off the line, none is lost. They arrive wound down and with the first look; pick another on the look screen.
+**Coglings off the line.** For a big crew, build them by Sequenced Assembly instead of by hand: a brass sheet on a belt or Depot, then Deployers with a Cogwheel, Andesite Alloy, a Golden Sheet and an Electron Tube, in that order, and a Mechanical Press at the end. That is half the brass, cogwheels and alloy of the crafting recipe, and one gold instead of the four in a clock. Every Cogling comes off the line, none is lost. They arrive wound down and with the first look; pick another on the look screen. Further down the line, Deployers can fit upgrades to them, and one with a Punch Card gives them their job. A Deployer only puts in what has room and never takes anything out.
 
 ## Crews
 All jobs work on moving Sable craft: airships, submarines, walkers, cars. Marks are tied to the nearest Winding Dock (within 64 blocks; a Bell does not do) and follow it when the craft is assembled, taken apart or lands. Coglings are drawn at the angle of the deck. Coglings slide from about 37 degrees of tilt unless seated. They don't step between ship and shore, but Haulers toss items across: its marks may be ashore and on a ship, or on two ships. The Cogling stays on its own side and throws, or catches, up to `tossRange` (9) blocks far; while the ship is away it waits. The same goes for a ditch it can't cross. Only items fly: fluids have to be carried.
@@ -561,7 +630,7 @@ For pack makers:
 - The chapter comes from the mod's jar and is not written into `config/ftbquests`, so it grows with the mod. It stands behind your own chapters.
 - Edit it in the game like any other (`/ftbquests editing_mode`). From then on your book has its own copy, `chapters/create_coglings.snbt`, and that is the one that counts. Delete the file to get the mod's chapter back.
 - To do without it, turn off `questChapter`, and delete that file if there is one. The setting is in `config/create_coglings-server.toml` and goes for every world of the pack.
-- For quests of your own there is an advancement for each job, given when one of a player's Coglings has done something in it: `create_coglings:job/haul`, `crank`, `harvest`, `gather`, `operate`, `maintain`, `guard`, `herd`, `route` and `fish`, and for some trades `serve`, `cook`, `craft`, `tickle` (squid), `air`, `dry`, `carry` (Porter), `medic`, `wrangler`, `quartermaster`, `paver`, `yardmaster`, `gardener`, `polisher`, `wrecker`, `stoker`, `conductor` and `stock_keeper`. `create_coglings:step/ride` is for riding a Chain Conveyor, and `step/specialty`, `step/rank` and `step/talent` are for the first specialty built in, rank and talent. Players don't see them.
+- For quests of your own there is an advancement for each job, given when one of a player's Coglings has done something in it: `create_coglings:job/haul`, `crank`, `harvest`, `gather`, `operate`, `maintain`, `guard`, `herd`, `route` and `fish`, and for some trades `serve`, `cook`, `craft`, `tickle` (squid), `air`, `dry`, `carry` (Porter), `medic`, `wrangler`, `quartermaster`, `paver`, `yardmaster`, `gardener`, `polisher`, `wrecker`, `stoker`, `conductor`, `stock_keeper` and `buyer`. `create_coglings:step/ride` is for riding a Chain Conveyor, and `step/specialty`, `step/rank` and `step/talent` are for the first specialty built in, rank and talent. Some are for what one upgrade or specialty does: `step/sower`, `step/crane`, `step/mitt`, `step/smelter` (empties a furnace), `step/ferryman` (somebody gets on board), `step/toolbox`, `step/water_wheel`, `step/lightning`, `step/tether` and `step/calm` (a calm record for a crew). Players don't see them.
 
 ## For other mods and data packs
 - Block capabilities `create_coglings:control` (`CoglingControl`) and `create_coglings:gauge` (`CoglingGauge`) in `net.coglings.api`: a machine offers its own settings or a value to watch.
@@ -609,7 +678,7 @@ In the game: Mods, Create: Coglings, Config. Or edit the files: `create_coglings
 | Group | What can be set (default) |
 | --- | --- |
 | `power` | Strength at a crank `crankOutput` (2 = 512 SU at 32 RPM, a player makes 256), cost of cranking (4), fastest speed without a Speedometer (32), how quickly the cost grows with speed `costOfSpeed` (1) |
-| `upgrades` | Slots (3), one more for equipment (on), minutes of work until rank V (600) and how much of it is kept when a specialty is taken off (0.5), and what each upgrade does: winding (x2), items per trip (64), fastest cranking (64), range (x2), walking speed (x1.5) and its cost (x1.25), tank (12,000 mB), Winding Pack (48,000 winding), extra health (12) and armor (5), steepest deck (70), how far music reaches (12) and what it does (+10% walking speed, -10% winding), how far the whistle calls (32), swimming speed (x1) |
+| `upgrades` | Slots (3), one more for equipment (on), minutes of work until rank V (600) and how much of it is kept when a specialty is taken off (0.5), and what each upgrade does: winding (x2), items per trip (64), fastest cranking (64), range (x2), walking speed (x1.5) and its cost (x1.25), tank (12,000 mB), Winding Pack (48,000 winding), extra health (12) and armor (5), steepest deck (70), how far music reaches (12) and what each mood does (20%), how far the whistle calls (32), swimming speed (x1) |
 | `windingDock` | Winding time `windingTime` (45 seconds), stress `stressImpact` (2 SU per RPM), what rotation (0.25) and fuel (12, 0 = no fuel) store, the dock's own spring (48,000) |
 | `spring` | Full spring (24,000), when they look for a dock (20%), winding by hand (240 per turn, so 20 seconds for a full spring; 0 = docks only) and its hunger, cost of walking (1), driving (2), steering (1) and each action (10), what Maintenance gives (3,000) |
 | `body` | Items per trip (16), walking speed (0.25), health (20), armor (8), repair per alloy (5) |

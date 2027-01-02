@@ -57,8 +57,8 @@ final class Picnic {
     void served(Player p) { FED.put(p.getUUID(), c.level().getGameTime() + (c.knows(Talent.SECOND_PLATE) ? REST / 2 : REST)); }
 
     /** Who is hungry out there? */
-    void look(List<BigItemStack> known) {
-        if (!c.is(Specialty.PICNIC_BASKET) || c.tickCount % LOOK_EVERY >= 10) return; // it is asked every ten ticks
+    void look() {
+        if (!c.is(Specialty.PICNIC_BASKET) || c.tickCount % LOOK_EVERY >= 10) return; // it is asked every five or ten ticks
         long now = c.level().getGameTime();
         List<BigItemStack> stock = null;
         for (Player q : c.level().players()) {

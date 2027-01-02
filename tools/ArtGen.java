@@ -551,6 +551,13 @@ public class ArtGen {
         for (int k = 0; k < 16; k++) { int x = k * 8; g.rect(x, 0, 5, 7, 0x2a2420); for (int i = 0; i < 5; i++) { g.px(x + i, 0, 0x3a322c); g.px(x + i, 6, 0x1c1815); }
             for (int r = 0; r < 5; r++) for (int q = 0; q < 3; q++) if (glyph[k][r].charAt(q) == '1') g.px(x + 1 + q, 1 + r, r < 2 ? 0xf4e6c2 : 0xe3cf9f); }
         g.save("entity/cogling/badges");
+        g = new Img(8, 8, 42); // the L plate of the first day
+        g.rect(0, 0, 5, 7, 0xf2efe6); g.rect(1, 1, 1, 5, 0xc8321f); g.rect(1, 5, 3, 1, 0xc8321f); for (int i = 0; i < 5; i++) g.px(i, 6, 0xcfcabb);
+        g.save("entity/cogling/learner");
+        Map<Character, Integer> p = new HashMap<>(Map.of('0', 0x1d3a44, '1', 0x2f6b78, '2', 0x479aa4, '3', 0x73c6c6, '4', 0xb5eee6, '5', 0xffffff)); // a pebble, smooth and wet
+        g = new Img(16, 16, 43); g.art(3, 4, p, "...0000...", ".00233320.", ".0234533200".substring(0, 10), "0234432221", "0233222211", "0122221110", ".011111100", "..000000.."); g.save("item/shiny_pebble");
+        p = new HashMap<>(Map.of('e', 0x6d5233, 'w', 0xf4e9cf, 's', 0x8ecbe0, 'c', 0xe9f6f8, 'h', 0x6f9d4a, 'g', 0x4d7a38, 'y', 0xf2c84b, 'r', 0xb8402e, 'v', 0xd9c9a3)); // hills and a sun, with a stamp
+        g = new Img(16, 16, 44); g.art(0, 2, p, "eeeeeeeeeeeeeeee", "ewwwwwwwwwwwwwwe", "ewssssssssswrrwe", "ewsyysscccswrrwe", "ewsyyssssssswwwe".substring(0, 16), "ewssssssshhssswe", "ewsshhhshhhhhswe", "ewshhhhhhgghhhwe", "ewhhgghhggggghwe", "ewggggggggggggwe", "ewwwwwwwwwwwwwwe", "evvvvvvvvvvvvvve", "eeeeeeeeeeeeeeee"); g.save("item/postcard");
         signs();
     }
 

@@ -98,6 +98,8 @@ public final class ModRegistry {
     static { ITEMS.addAlias(Coglings.id("crew_ledger"), Coglings.id("handbook")); } // the crew list is a part of the handbook now
     public static final DeferredItem<net.coglings.order.OrderPadItem> ORDER_PAD = ITEMS.registerItem("order_pad", net.coglings.order.OrderPadItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<PunchCardItem> PUNCH_CARD = ITEMS.registerItem("punch_card", PunchCardItem::new, new Item.Properties().stacksTo(16));
+    /** Little presents. They are good for nothing but to be kept. */
+    public static final DeferredItem<Item> SHINY_PEBBLE = ITEMS.registerSimpleItem("shiny_pebble", new Item.Properties()), POSTCARD = ITEMS.registerSimpleItem("postcard", new Item.Properties().stacksTo(16));
     public static final Map<Upgrade, DeferredItem<PartItem>> UPGRADES = new EnumMap<>(Upgrade.class);
     static { for (Upgrade u : Upgrade.values()) UPGRADES.put(u, ITEMS.register(u.id, () -> new PartItem(u))); }
 
@@ -128,6 +130,8 @@ public final class ModRegistry {
             out.accept(BRASS_POLE_ITEM.get());
             out.accept(ORDER_PAD.get());
             for (Upgrade u : Upgrade.values()) if (u.isOfUse()) out.accept(u.item());
+            out.accept(SHINY_PEBBLE.get());
+            out.accept(POSTCARD.get());
             net.coglings.record.Records.show(out::accept);
         }).build());
 

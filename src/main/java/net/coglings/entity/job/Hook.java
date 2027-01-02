@@ -49,10 +49,10 @@ public final class Hook {
     /** From its eyes, or over the edge of the hole that somebody sits in. */
     private boolean sees(Entity e) {
         Vec3 eye = c.getEyePosition(), at = e.position().add(0, e.getBbHeight() * 0.6, 0), over = new Vec3(at.x, eye.y, at.z);
-        return isClear(eye, at) || at.y < eye.y && isClear(eye, over) && isClear(over, at);
+        return isClear(c, eye, at) || at.y < eye.y && isClear(c, eye, over) && isClear(c, over, at);
     }
 
-    private boolean isClear(Vec3 a, Vec3 b) { return c.level().clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c)).getType() == HitResult.Type.MISS; }
+    static boolean isClear(Cogling c, Vec3 a, Vec3 b) { return c.level().clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c)).getType() == HitResult.Type.MISS; }
 
     /** Where there is room beside it, not in a fire and not over an edge. */
     @Nullable

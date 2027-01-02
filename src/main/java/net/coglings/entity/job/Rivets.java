@@ -56,7 +56,16 @@ final class Rivets {
 
     static double reach(Cogling c) { return c.knows(Talent.FAR_SHOT) ? FAR : REACH; }
 
-    boolean hits(LivingEntity e) { return c.is(Specialty.RIVET_GUN) && c.distanceTo(e) <= reach(c) && c.hasLineOfSight(e); }
+    boolean hits(LivingEntity e) { return c.is(Specialty.RIVET_GUN) && c.distanceTo(e) <= reach(c) && sees(e); }
+
+    /** Straight at it, or in an arc over a fence or a low wall. */
+    private boolean sees(LivingEntity e) {
+        if (c.hasLineOfSight(e)) return true;
+        net.minecraft.world.phys.Vec3 a = c.getEyePosition(), b = e.getEyePosition();
+        double top = Math.max(a.y, b.y) + 1.1;
+        net.minecraft.world.phys.Vec3 up = new net.minecraft.world.phys.Vec3(a.x, top, a.z), down = new net.minecraft.world.phys.Vec3(b.x, top, b.z);
+        return Hook.isClear(c, a, up) && Hook.isClear(c, up, down) && Hook.isClear(c, down, b);
+    }
 
     private void shoot(LivingEntity at, ItemStack what) {
         ServerLevel level = (ServerLevel) c.level();

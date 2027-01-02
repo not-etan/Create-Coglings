@@ -20,7 +20,7 @@ class SpecialtyLayer extends RenderLayer<Cogling, CoglingModel> {
         GuardWear.add(ALL);
         // farm, build and dig
         // upkeep and machines
-        // deliver and serve
+        DeliverWear.add(ALL);
         // transport
     }
     private final Map<CoglingModel, Map<Specialty, Wear>> fitted = new java.util.WeakHashMap<>();

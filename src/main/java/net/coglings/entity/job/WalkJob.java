@@ -24,6 +24,8 @@ final class WalkJob extends RouteJob {
     private static final int CHECK = 100, BACK = 200;
 
     private final Freight freight;
+    private final Kegs kegs;
+    private final Tour tour;
     private double s, left, usual = 0.13;
     private int dir = 1;
     private boolean under, placed, lost, tired;
@@ -31,6 +33,8 @@ final class WalkJob extends RouteJob {
     WalkJob(Cogling c, WorkCard card) {
         super(c, card, false);
         freight = new Freight(c, card);
+        kegs = new Kegs(c, card);
+        tour = new Tour(c);
     }
 
     @Override protected double place() { return s; }
@@ -155,7 +159,7 @@ final class WalkJob extends RouteJob {
         if (tired && c.tension() >= 0.05 * c.maxTension()) idle = 0; // on with the cargo
         tired = c.tension() < 0.05 * c.maxTension(); // tossing things is work, too, and the last of its spring is for the way to a dock
         if (freight.pauses()) busy = true;
-        else if (!tired && atStop && (idle < 20 || here % 20 == 0)) busy = freight.move(c, null); // then once a second will do
+        else if (!tired && atStop && (idle < 20 || here % 20 == 0)) busy = kegs.pour(!freight.loading) || freight.move(c, null) || kegs.pour(!freight.loading); // then once a second will do
         int turn = track.turn(s, dir);
         double next = track.toNextStop(s, turn);
         hold = reason(busy, null, false, next / usual, walkCost());
@@ -163,6 +167,10 @@ final class WalkJob extends RouteJob {
             dir = turn;
             left = next;
             under = left > 0.01;
+            if (under) {
+                int from = track.stopAt(s);
+                tour.leave(track.stopAt(track.stop(track.wrap(s + left * dir))) + 1, track.stopCount(), dir > 0 && from == 0 || dir < 0 && from == track.stopCount() - 1);
+            }
             go();
             freight.loading = false;
             fresh();
@@ -202,6 +210,13 @@ final class WalkJob extends RouteJob {
         if (aground > 0) {
             if (--aground == 0) fresh();
             return CoglingStatus.STUCK;
+        }
+        if (tour.waits()) {
+            c.travel().stop();
+            going = 0;
+            was = left;
+            c.setAt(tour.goggles());
+            return CoglingStatus.WATCHING;
         }
         if (goal == null || to > 0 && left - to < NEAR) aim(Math.max(0, left - HOP));
         if (!ticking(goal)) { // the world ends here for now: it goes on when it doesn't
@@ -266,6 +281,8 @@ final class WalkJob extends RouteJob {
         freight.reset();
         fresh();
         c.travel().stop();
+        int at = track.stopAt(s);
+        tour.arrive(at + 1, track.stopCount(), dir > 0 && at == track.stopCount() - 1 || dir < 0 && at == 0);
         c.award("route");
         c.service().add(Job.ROUTE, 1);
         return CoglingStatus.RESTING;

@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" D ", "DTD", " B "], "key": {"D": {"item": "minecraft:dried_kelp"}, "T": {"item": "create_coglings:tank_pack"}, "B": {"tag": "c:plates/brass"}}, "result": {"id": "create_coglings:hose_reel", "count": 1}}

@@ -8,6 +8,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
 import net.coglings.ModRegistry;
+import net.coglings.Specialty;
 import net.coglings.card.PointMode;
 import net.coglings.card.Trade;
 import net.coglings.card.WorkCard;
@@ -47,8 +48,11 @@ final class Brigade {
         this.card = card;
     }
 
+    /** With a Catcher's Mitt it throws farther and better in its own way, and a Sorting Satchel holds too many kinds to hand on: neither has a place in the line. */
+    private static boolean isOwnWay(Cogling c) { return c.is(Specialty.CATCHERS_MITT) || c.is(Specialty.SORTING_SATCHEL); }
+
     private boolean isFit() {
-        return card.trade() != Trade.MERCHANT && !card.sorts() && c.onGround() && !c.isPassenger() && !c.party().isIn() && (c.status() == CoglingStatus.WALKING || c.status() == CoglingStatus.IN_LINE) && Ships.under(c) == null;
+        return !isOwnWay(c) && card.trade() != Trade.MERCHANT && !card.sorts() && c.onGround() && !c.isPassenger() && !c.party().isIn() && (c.status() == CoglingStatus.WALKING || c.status() == CoglingStatus.IN_LINE) && Ships.under(c) == null;
     }
 
     private boolean isSame(WorkCard o) {
@@ -130,7 +134,7 @@ final class Brigade {
 
     @Nullable
     private BlockPos place(WorkPoint source, List<WorkPoint> deposits) {
-        if (card.trade() == Trade.MERCHANT || card.sorts() || c.party().isIn() || c.isPassenger() || Ships.under(c) != null || deposits.isEmpty()) return null;
+        if (isOwnWay(c) || card.trade() == Trade.MERCHANT || card.sorts() || c.party().isIn() || c.isPassenger() || Ships.under(c) != null || deposits.isEmpty()) return null;
         WorkPoint to = deposits.get(0);
         for (WorkPoint p : card.points()) if (p.ship().isPresent() || p.mode() != PointMode.WATCH && Math.min(p.pos().distSqr(source.pos()), p.pos().distSqr(to.pos())) > CLOSE * CLOSE) return null;
         double way = Math.sqrt(source.pos().distSqr(to.pos())), mine = along(c, source, to);
@@ -141,7 +145,7 @@ final class Brigade {
         if (!waits) expected.clear();
         for (Cogling o : c.level().getEntities(ModRegistry.COGLING.get(), all, o -> o != c && o.hauling() != null && Objects.equals(o.getOwnerUUID(), c.getOwnerUUID()))) {
             Brigade b = o.hauling().brigade();
-            if (o.tickCount < b.alone || !isSame(b.card) || !b.isAtWork()) continue;
+            if (isOwnWay(o) || o.tickCount < b.alone || !isSame(b.card) || !b.isAtWork()) continue;
             crew++;
             double its = along(o, source, to);
             if (waits && o.isCarrying()) {

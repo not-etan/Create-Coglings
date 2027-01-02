@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["SCS", "CAC", "SCS"], "key": {"S": {"tag": "c:strings"}, "C": {"item": "create:cardboard"}, "A": {"item": "create:andesite_alloy"}}, "result": {"id": "create_coglings:parcel_twine", "count": 1}}

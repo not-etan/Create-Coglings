@@ -203,6 +203,13 @@ public class QuestGen {
         quest("gather", 0, 3, "Upkeep: Finders Keepers", "Upkeep, then Sweeper, on the card.",
             "The Sweeper picks up everything that lies around a mark and puts it into the chest you marked. Good below a mob farm, or wherever things get dropped.")
             .after("winding_dock").icon("minecraft:hopper").deed("job/gather", "Have a Cogling pick something up").xp(75).add();
+        quest("gardener", -1.1, 3, "Neat and Tidy", "Upkeep, then Gardener, on the card.",
+            "Mark the middle of your grounds, and a blue chest with flowers and plant scraps. The Gardener sweeps snow off paths, mends trampled fields and replants flowers that were picked. With a Composter in its area it makes bone meal, too.")
+            .after("gather").icon("minecraft:composter").deed("job/gardener", "Have a Cogling tidy the grounds").gift("minecraft:poppy", 8).xp(75).add();
+        quest("polisher", 1.1, 3, "Rise and Shine", "Upkeep, then Polisher, on the card.",
+            "Mark the middle of an area with copper in it, and a blue chest with honeycomb. The Polisher scrapes old copper clean and waxes it, so that it stays that way.",
+            "", "Do you like it green? Put copper of the color you want into the filter slot of the card.")
+            .after("gather").icon("minecraft:exposed_copper").deed("job/polisher", "Have a Cogling scrape or wax copper").gift("minecraft:honeycomb", 8).xp(75).add();
         quest("quickstep_gears", 1, 4.5, "Quick March", "Walks half as fast again.",
             "With Quickstep Gears, each second of walking costs 25% more winding, but a Cogling gets so much further that every block is cheaper.")
             .after("gather").have("create_coglings:quickstep_gears").xp(75).add();
@@ -260,6 +267,11 @@ public class QuestGen {
             "", "It only digs up natural ground. What somebody has built stays.")
             .after("digger").icon("minecraft:stone_bricks").deed("job/paver", "Have a Cogling lay a piece of road").gift("minecraft:lantern", 2).xp(100).add();
 
+        quest("wrecker", 4.2, 7.5, "Wrecking Crew", "Build and Dig, then Wrecker, on the card.",
+            "Save a building with a Schematic and Quill, and put the Schematic right where the building stands. Mark orange chests on a Wrecker card, and hand over first the card, then the Schematic. The Cogling takes the building down from the top, and every block lands in your chests.",
+            "", "It only takes blocks that are the same as in the Schematic.")
+            .after("architect").icon("minecraft:cracked_stone_bricks").deed("job/wrecker", "Have a Cogling take down a building").gift("minecraft:scaffolding", 16).xp(100).add();
+
         // ---- transport
         quest("route", 7.4, 3, "Transport: Next Stop", "Deliver, then Runner, on the card.",
             "Press record on the card, walk the way once and add stops. Mark chests by the stops: blue to load there, orange to unload. The Runner then walks its round with the cargo in its arms.",
@@ -274,6 +286,10 @@ public class QuestGen {
         quest("chain", 8.4, 4.5, "Hang On!", "Chains and elevators.",
             "On a long way, a Cogling takes hold of a Chain Conveyor and rides along. The chain has to turn at 32 RPM or more, with a floor two to five blocks below its wheels. Where there are no stairs, Coglings call a Create elevator.")
             .after("route").optional().icon("create:chain_conveyor").deed("step/ride", "Have a Cogling ride a Chain Conveyor").xp(75).add();
+        quest("yardmaster", 7.9, 6, "Right This Way", "Transport, then Yardmaster, on the card.",
+            "When several cars, boats or ships come to the same stop, they get in each other's way. Mark the ground beside each berth on a Yardmaster card, always at the same spot. Whoever comes gets a free berth, and is waved in and out again.",
+            "", "One of the berths has to be at the recorded stop.")
+            .after("ferry").icon("create:track_signal").deed("yardmaster", "Have a Yardmaster wave in a vehicle").xp(100).add();
         quest("crew", 6.4, 6.25, "All Hands on Deck", "A crew for your ship.",
             "All jobs work aboard moving ships. Keep a Winding Dock on board: the marks on the cards are tied to it and move along with the ship.")
             .after("ferry").needs("sable").shape("hexagon", 1.5).icon("minecraft:bell").deed("crew", "Have three Coglings at work on the same ship").xp(150).add();

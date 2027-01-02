@@ -26,6 +26,7 @@
 - Ferry: a Cogling with a Route recorded in a boat rows a boat along it, and loads and unloads a Boat with Chest at its stops. The Route job now has two ways to be useful with only Create: on foot and by boat
 - New setting: `rowBoats`
 - Fixed: a builder with its arms full of blocks found no room for Scaffolding and stopped below high spots
+- Fixed: a Cogling could shut a door that a player had opened. It now closes only the doors it opened itself
 - Fixed: the blank Clipboard opened when it was held out to a builder, and closing it wiped the list
 - Fixed: a lamplighter carried its torches back to the chest before it reached a dark spot further off
 - A Cogling remembers the scaffolding it put up through being picked up and through a new card, and takes it down the next time it has nothing left to build
@@ -35,6 +36,7 @@
 - Digger: a Harvest Cogling with a pickaxe digs out marked blocks whenever they grow back, for cobblestone and basalt generators, ice, obsidian and amethyst
 - A digger whose pickaxe breaks takes another from the chests its stone goes to
 - Fixed: digging, placing a torch and emptying a hive each used the winding of two actions
+- Fixed: a swimming Cogling could hang on the edge of a block under water for good, pushing against it until it ran down
 - Beekeeper: a Herd Cogling bottles the honey of full hives, or cuts the combs with its shears, without upsetting the bees
 - New settings: `lightUp`, `digMarks`, `tendHives`
 - Builder: a Maintenance Cogling that is handed a placed Schematic builds it block by block from its marked chests
@@ -42,6 +44,8 @@
 - Where a building or rebuilding Cogling can't reach, it puts up Scaffolding from its chests beside the spot and takes it down again when the work is done
 - New settings: `buildSchematics`, `buildScaffolds`
 - Coglings climb ladders and scaffolding, up and down, wherever their way leads over one
+- All thirteen looks have a climbing animation: those with legs go hand over hand, those on wheels and tracks fold out hooks, and on a Brass Pole they hold tight and slide. Aboard a ship (Sable) they turn and lean with its ladders
+- Aboard a leaning ship (Sable), Coglings stand, walk and work at the angle of the deck instead of upright. Only the picture leans, not the hitbox. Works with and without Aeronautics Player Tilt
 - Brass Pole: a pole through a hole in a floor that Coglings climb and slide down. Players climb it like a ladder
 - New setting: `boardRange`
 - Fixed: a Punch Card could not be pinned to a Job Board by hand

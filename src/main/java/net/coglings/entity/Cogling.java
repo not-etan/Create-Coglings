@@ -170,6 +170,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     public final Murmur murmur = new Murmur();
     public final Headroom headroom = new Headroom();
     public final Siding siding = new Siding();
+    public final Rungs rungs = new Rungs();
+    public final Lean lean = new Lean();
     public float key, keyO, slump, slumpO, crankPose, crankPoseO, carryPose, carryPoseO, act, actO, salute, saluteO;
     /** How far it is into each pose of a crew member, 0 to 1. */
     public static final int SIT = 0, STEER = 1, PULL = 2, WATCH = 3, BRACE = 4, READY = 5, PUMP = 6, SWIM = 7, FISH = 8;
@@ -254,7 +256,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(1, new OpenDoorGoal(this, true) { @Override public boolean canUse() { return CoglingsConfig.OPEN_GATES.get() && super.canUse(); } });
+        // Only doors it finds shut: taking over an open one would close it behind whoever opened it.
+        goalSelector.addGoal(1, new OpenDoorGoal(this, true) { @Override public boolean canUse() { return CoglingsConfig.OPEN_GATES.get() && super.canUse() && !isOpen(); } });
         goalSelector.addGoal(1, gates = new GateGoal(this));
         goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6F) {
             @Override public boolean canUse() { return isLoitering() && super.canUse(); }
@@ -1950,6 +1953,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (isAddedToLevel()) {
             headroom.tick(this);
             siding.tick(this);
+            rungs.tick(this);
+            lean.tick(this);
             murmur.tick(this);
             swim.animate();
         }
@@ -1961,7 +1966,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         saluteO = salute;
         salute = Math.max(0, salute - 0.04F);
         boxedO = boxed;
-        if ((tickCount + getId()) % 10 == 0) ducks = CoglingsConfig.CLIENT.isLoaded() && CoglingsConfig.DUCK_AND_COVER.get() && shownJob() != Job.GUARD && s != CoglingStatus.UNWOUND
+        if ((tickCount + getId()) % 10 == 0) ducks = CoglingsConfig.CLIENT.isLoaded() && CoglingsConfig.DUCK_AND_COVER.get() && shownJob() != Job.GUARD && s != CoglingStatus.UNWOUND && rungs.on(1) == 0
             && !level().getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class, getBoundingBox().inflate(6, 3, 6), net.minecraft.world.entity.LivingEntity::isAlive).isEmpty();
         boxed = ducks ? Math.min(1, boxed + 0.2F) : Math.max(0, boxed - 0.08F);
         boolean station = crank() != null;

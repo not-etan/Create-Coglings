@@ -42,9 +42,9 @@ public final class CrankPose {
         return knob.add(arm.scale(aside * level * END / RADIUS)).subtract(out.scale(aside * IN));
     }
 
-    /** From the world to the model's pixels, undoing what the entity renderer does. */
-    public static Vector3f toModel(Vec3 world, Vec3 feet, float bodyYaw, float scale) {
-        Vector3f v = world.subtract(feet).toVector3f().rotateY((bodyYaw - 180) * Mth.DEG_TO_RAD);
+    /** From its feet to the model's pixels, undoing what the entity renderer does. */
+    public static Vector3f toModel(Vec3 fromFeet, float bodyYaw, float scale) {
+        Vector3f v = fromFeet.toVector3f().rotateY((bodyYaw - 180) * Mth.DEG_TO_RAD);
         return new Vector3f(-v.x / scale, -v.y / scale + 1.501F, v.z / scale).mul(16);
     }
 

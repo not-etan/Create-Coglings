@@ -30,9 +30,44 @@ public final class Track {
         stops = s.stream().mapToDouble(d -> d).distinct().sorted().toArray();
     }
 
+    private Track(List<Vec3> at, double[] far, double[] stops, boolean round) {
+        this.at = at;
+        this.far = far;
+        this.stops = stops;
+        this.round = round;
+    }
+
+    /**
+     * The same way, but for one stop that lies somewhere else this time: the line swings over to it and back again. Every place keeps its number, so whoever is on the way just goes on.
+     * @param flat how far before and after the stop the line runs past it as it used to, @param swing and over how many blocks it gets there
+     */
+    public Track shifted(double stop, Vec3 by, double flat, double swing) {
+        java.util.TreeSet<Double> knots = new java.util.TreeSet<>();
+        for (double f : far) knots.add(f);
+        for (double d = 0; d <= 6; d++) for (int side : new int[] {-1, 1}) {
+            double s = stop + side * (flat + swing * d / 6);
+            if (round || s > 0 && s < length()) knots.add(wrap(s));
+        }
+        double[] f = knots.stream().mapToDouble(d -> d).toArray();
+        List<Vec3> l = new ArrayList<>();
+        for (int i = 0; i < f.length; i++) {
+            double d = Math.abs(f[i] - stop);
+            if (round) d = Math.min(d, length() - d);
+            double w = Math.clamp(1 - (d - flat) / swing, 0, 1);
+            l.add((i == f.length - 1 ? at.get(at.size() - 1) : at(f[i])).add(by.scale(w * w * (3 - 2 * w))));
+        }
+        return new Track(l, f, stops, round);
+    }
+
     public double length() { return far[far.length - 1]; }
     public boolean isRound() { return round; }
     public int stopCount() { return stops.length; }
+
+    /** Exactly where the stop is that lies here, or the place itself when there is none. */
+    public double stop(double s) {
+        int i = stopAt(wrap(s));
+        return i < 0 ? wrap(s) : stops[i];
+    }
 
     /** Which stop this is, counted from 0, or -1. */
     public int stopAt(double s) {

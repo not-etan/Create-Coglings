@@ -157,7 +157,7 @@ public class MaintainJob extends WorkJob {
     /** Mates far away that have run down, and when it asks again. */
     private List<Cogling> calls = List.of();
     private long callsAt;
-    private static final double ANSWERS = 48, KEY = 5, BESIDE = 3;
+    private static final double ANSWERS = 48, STAYS = 8, KEY = 5, BESIDE = 3;
 
     private static int gift() { return CoglingsConfig.gift(); }
 
@@ -445,7 +445,7 @@ public class MaintainJob extends WorkJob {
                 callsAt = level.getGameTime() + 100;
                 calls = level.getEntitiesOfClass(Cogling.class, c.getBoundingBox().inflate(ANSWERS, 24, ANSWERS), m -> isOurs(m) && m != c && m.needsKey());
             }
-            for (Cogling m : calls) if (isOurs(m) && m.needsKey()) l.add(m);
+            for (Cogling m : calls) if (isOurs(m) && (m.needsKey() || c.distanceToSqr(m) < STAYS * STAYS)) l.add(m); // once there it does the rest too
         }
         return List.copyOf(l);
     }

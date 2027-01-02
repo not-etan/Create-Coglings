@@ -23,7 +23,7 @@ import net.minecraft.world.phys.AABB;
 
 /** A firefighter for people: whoever burns in its area comes before any burning beam. With a hook it also pulls them out of lava. */
 final class Rescue {
-    private static final int LOOK_EVERY = 5, SPLASH = 50, AGAIN = 40, PAUSE = 8, TIRED = 100;
+    private static final int LOOK_EVERY = 5, SPLASH = 50, AGAIN = 40, PAUSE = 8, TIRED = 100, ANSWERS = 48;
     private static final double REACH = 8;
     private final Cogling c;
     private final WorkJob job;
@@ -53,6 +53,9 @@ final class Rescue {
 
     private static boolean burns(LivingEntity e) { return e.isAlive() && !(e instanceof Enemy) && !e.fireImmune() && !e.isSpectator() && !(e instanceof Player p && p.isCreative()) && (e.isOnFire() || e.isInLava()); }
 
+    /** Who may call from afar. Coglings don't burn. */
+    private static boolean isPerson(LivingEntity e) { return e instanceof Player || e instanceof net.minecraft.world.entity.npc.AbstractVillager; }
+
     /** Null when nobody burns. */
     @Nullable
     CoglingStatus tick(ServerLevel level) {
@@ -68,6 +71,9 @@ final class Rescue {
             missed.values().removeIf(t -> t < level.getGameTime());
             for (WorkPoint p : work) if (job.usable(p.pos()))
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(Ships.centre(level, p.pos()), 2 * radius + 1, 2 * radius + 1, 2 * radius + 1), e -> burns(e) && !missed.containsKey(e.getId())))
+                    if (who == null || c.distanceToSqr(e) < c.distanceToSqr(who)) who = e;
+            if (who == null && c.knows(Talent.ON_CALL))
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(ANSWERS, 24, ANSWERS), e -> isPerson(e) && burns(e) && !missed.containsKey(e.getId())))
                     if (who == null || c.distanceToSqr(e) < c.distanceToSqr(who)) who = e;
             if (who == null) return null;
         }

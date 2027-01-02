@@ -190,6 +190,17 @@ It sticks to simple work. Mixing, anything with fluids or heat, sequenced assemb
 
 Without sorting, packages are carried like any other item.
 
+## A kitchen and its guests
+Two Coglings run a small restaurant, and all they need to share is a pantry: a chest, or a Packager on one. Nothing has to be linked.
+
+**Steward.** Turn on sorting on a Haul card, mark the pantry once, and then mark one or more tables. A table is any block that holds nothing and isn't a bench: a fence with a pressure plate, a slab, a bar top. Whoever comes within about four blocks of it, standing or sitting, is a guest. The steward walks over once per visit, and a right-click on it opens the menu: first what is ready in the pantry, with its number, then what can be made from what is there. A guest can order up to 16 things at a time and have three orders open. The steward brings what is ready first and the rest as it gets done. Guests don't have to own the steward, also with `ownerOnly`. If a guest leaves, their food goes back to the pantry after a moment. A steward that has run down is wound by a right-click, as always, and sneaking does what it does on any Cogling.
+
+**Cook.** Build in a Crafting Kit, turn on sorting, mark the same pantry once and then the benches: crafting table, smoker, furnace. It makes what the steward's guests order and puts it into the pantry. If something runs out in the meantime, the steward says sorry. A cook can take orders from an Order Pad as well, if its pantry is a Packager. It is no wizard: suspicious stew and anything brewed or mixed with fluids stay with you.
+
+**Farmer's Delight.** Mark a Cooking Pot over a fire as a bench. The cook puts in the ingredients and the bowls, and brings empty buckets and bottles back to the pantry. It doesn't use the Cutting Board.
+
+What counts as food is whatever can be eaten or drunk, without raw meat and fish and without what makes you ill. Item tags: `create_coglings:on_menu` for more (cakes, for example), `create_coglings:not_on_menu` for less.
+
 ## Lookouts
 Sneak-click a redstone source or gauge with the card. Haul, Crank, Harvest, Gather, Guard, Herd, Fish: they only work while it is on. Sneak-click it again for "while it is off", a third time removes it. Operate: on is the first setting, off the second. The card's -/+ sets how strong the signal must be (a Herd card takes any signal), or "follow" slides between both settings. A short signal still gives one full round on and one off (not on a card that works one machine at a time: there the pauses stop with the signal).
 

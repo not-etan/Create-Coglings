@@ -39,7 +39,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 final class Drum {
     private static final TagKey<Item> GROUND_UP = TagKey.create(Registries.ITEM, Coglings.id("ground_up"));
-    private static final int FULL = 8, LAYERS = 7, SACK = 4, REACH = 4, LOOK_EVERY = 20, KEEP = 4, PLENTY = 128, ARMFUL = 16;
+    private static final int FULL = 8, LAYERS = 5, SACK = 4, REACH = 4, LOOK_EVERY = 20, KEEP = 4, PLENTY = 64, ARMFUL = 32;
     private final Cogling c;
     private final WorkJob job;
     private final Supply supply;
@@ -60,6 +60,11 @@ final class Drum {
     void interrupt() {
         plant = null;
         spare = null;
+    }
+
+    void spill() {
+        if (meals > 0) Ground.hand(c, new ItemStack(Items.BONE_MEAL, meals));
+        meals = 0;
     }
 
     void save(CompoundTag t) {
@@ -110,7 +115,7 @@ final class Drum {
         return false;
     }
 
-    private static final int WARM_EVERY = 30, WARM_TRIES = 12;
+    private static final int WARM_EVERY = 55, WARM_TRIES = 12;
     private static final float ROTS = 0.03F;
 
     /** WARM_HEAP: with something rotting in it the drum is warm, and what stands near grows faster. */

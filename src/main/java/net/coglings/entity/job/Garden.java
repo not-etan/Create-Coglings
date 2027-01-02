@@ -356,6 +356,8 @@ final class Garden extends Rounds {
 
     // ------------------------------------------------------------------------------------------------ what it remembers
 
+    void spill() { drum.spill(); }
+
     void save(CompoundTag t) {
         t.put("Fields", write(fields));
         t.put("Beds", write(beds));

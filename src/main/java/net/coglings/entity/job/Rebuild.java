@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.coglings.CoglingsConfig;
+import net.coglings.Talent;
 import net.coglings.card.PointMode;
 import net.coglings.card.Trade;
 import net.coglings.card.WorkCard;
@@ -60,6 +61,11 @@ final class Rebuild {
     /** What the Schematic in its hand asks for, if it holds one. */
     private final Plan plan;
     private final Scaffold scaffold;
+    private final Terrain terrain;
+    private final Swing swing;
+    /** All that it came past when it last looked, for those who set several at once. */
+    private List<Lost> lately = List.of();
+    private int cutting;
     /** Where something is still to go, as of the last look: no scaffolding there. */
     private final java.util.Set<BlockPos> sites = new java.util.HashSet<>();
     /** What none of the inventories had, and until when it doesn't ask again. */
@@ -83,6 +89,8 @@ final class Rebuild {
         supply = new Supply(c, job, card.points(PointMode.TAKE));
         plan = new Plan(c);
         scaffold = new Scaffold(c, supply);
+        terrain = new Terrain(c, plan, supply);
+        swing = new Swing(c);
         look = c.getId() % LOOK_EVERY;
     }
 
@@ -94,6 +102,8 @@ final class Rebuild {
         leftovers = false;
         supply.forget();
         scaffold.interrupt();
+        terrain.interrupt();
+        cutting = 0;
     }
 
     /** What the plan in its hand still takes, ticked off where the marked inventories and its arms already hold enough. Null without a plan. */
@@ -107,8 +117,16 @@ final class Rebuild {
         return list.createWrittenClipboard();
     }
 
-    void save(net.minecraft.nbt.CompoundTag t) { scaffold.save(t); }
-    void load(net.minecraft.nbt.CompoundTag t) { scaffold.load(t); }
+    void spill() { terrain.ground.spill(); }
+
+    void save(net.minecraft.nbt.CompoundTag t) {
+        scaffold.save(t);
+        terrain.ground.save(t);
+    }
+    void load(net.minecraft.nbt.CompoundTag t) {
+        scaffold.load(t);
+        terrain.ground.load(t);
+    }
 
     private boolean isOn() { return card.rebuilds() && CoglingsConfig.REBUILD.get(); }
 
@@ -130,10 +148,16 @@ final class Rebuild {
     @Nullable
     CoglingStatus tick() {
         ServerLevel level = (ServerLevel) c.level();
+        if (terrain.isBusy()) {
+            CoglingStatus s = terrain.tick(level, job);
+            if (!terrain.isBusy()) look = 0;
+            return s == null ? CoglingStatus.WORKING : s;
+        }
         if (fire == null && next == null) {
             if (look-- <= 0) {
                 look = LOOK_EVERY;
                 choose(level);
+                if (terrain.isBusy()) return CoglingStatus.WORKING;
                 leftovers = fire == null && next == null && c.isCarrying();
             }
             if (fire == null && next == null) {
@@ -167,6 +191,11 @@ final class Rebuild {
             all = new ArrayList<>(all);
             all.addAll(planned);
         }
+        if (terrain.choose(level, job)) {
+            c.setAt(Component.translatable("create_coglings.goggles.makes_room"));
+            return;
+        }
+        lately = all;
         sites.clear();
         for (Lost l : all) sites.add(l.pos());
         if (plan.isJustDone()) {
@@ -217,7 +246,7 @@ final class Rebuild {
     /** The first thing on the list that is neither in its arms nor in one of the inventories. */
     @Nullable
     private Item lacking(Lost l, Map<Item, Boolean> there) {
-        for (ItemStack need : l.cost()) if (supply.held(is(need)) < need.getCount() && !there.computeIfAbsent(need.getItem(), i -> !missing.containsKey(i) && supply.any(is(need)))) return need.getItem();
+        for (ItemStack need : l.cost()) if (supply.held(is(need)) < need.getCount() && !there.computeIfAbsent(need.getItem(), i -> !missing.containsKey(i) && supply.any(is(need)) || Cuts.of(c, (ServerLevel) c.level(), i, supply) != null)) return need.getItem();
         return null;
     }
 
@@ -262,7 +291,9 @@ final class Rebuild {
         if (!Claims.claim(level, p, c.getUUID()) || !level.getBlockState(p).canBeReplaced()) return again();
         if (flight > 0) {
             if (--flight == 0) {
-                if (fits(level, l, true)) put(level, l); else again();
+                if (!fits(level, l, true)) return again();
+                put(level, l);
+                more(level, l);
             }
             return CoglingStatus.WORKING;
         }
@@ -284,6 +315,7 @@ final class Rebuild {
                 return CoglingStatus.UNREACHABLE;
             }
         }
+        if (l.cost().size() == 1 && l.cost().get(0).getComponentsPatch().isEmpty() && cut(level, l.cost().get(0)) instanceof CoglingStatus s) return s;
         Predicate<ItemStack> any = s -> l.cost().stream().anyMatch(n -> is(n).test(s));
         for (ItemStack need : l.cost()) {
             // for a whole wall it brings an armful at once
@@ -296,7 +328,7 @@ final class Rebuild {
             }
             return s;
         }
-        switch (c.travel().near(p, CoglingsConfig.TOSS.get())) {
+        switch (c.travel().near(p, Crane.reach(c))) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> {
                 // too high up: a column of scaffolding beside it, which is in nobody's plan, and from its top it goes on
@@ -320,7 +352,56 @@ final class Rebuild {
             return again();
         }
         c.toss(p, l.cost().get(0), false);
-        flight = FLIGHT;
+        flight = swing.time(Crane.isSwing(c, p) ? SWING : FLIGHT);
+        if (Crane.isSwing(c, p)) c.spend(CoglingsConfig.ACTION_COST.get());
+        return CoglingStatus.WORKING;
+    }
+
+    private static final int SWING = 15, CUT = 8, CUTS = 16;
+
+    /** TWO_HANDS and THREE_HOOKS: the next ones of the same kind beside it go along. */
+    private void more(ServerLevel level, Lost l) {
+        int n = c.knows(Talent.THREE_HOOKS) ? 2 : c.knows(Talent.TWO_HANDS) ? 1 : 0;
+        if (n == 0 || l.cost().size() != 1 || !level.getBlockState(l.pos()).is(l.state().getBlock()) && !Weathering.is(level.getBlockState(l.pos()), l.state())) return;
+        ItemStack need = l.cost().get(0);
+        for (Lost m : lately) {
+            if (n == 0) return;
+            BlockPos p = m.pos();
+            if (m == l || p.distSqr(l.pos()) > 6 || m.cost().size() != 1 || !is(need).test(m.cost().get(0)) || supply.held(is(need)) < m.cost().get(0).getCount() || !level.getBlockState(p).canBeReplaced()
+                || !job.usable(p) || !Claims.isFree(level, p, c.getUUID()) || !level.mayInteract(c.hands(), p) || !fits(level, m, true) || isInTheWay(level, m)) continue;
+            n--;
+            c.toss(p, need, false);
+            put(level, m);
+            c.spend(CoglingsConfig.ACTION_COST.get());
+        }
+    }
+
+    /** With a chisel: if what it needs isn't to be had, but something to cut it from. Null if there is nothing to cut. */
+    @Nullable
+    private CoglingStatus cut(ServerLevel level, ItemStack need) {
+        if (supply.held(is(need)) >= need.getCount() || supply.with(is(need)) != null) return null;
+        Cuts.Cut k = Cuts.of(c, level, need.getItem(), supply);
+        if (k == null) return null;
+        int times = Math.max(1, Math.min(CUTS, left * need.getCount()) / k.out());
+        CoglingStatus s = supply.fetch(k.of(), x -> k.of().test(x) || is(need).test(x) || x.is(k.makes()), k.in(), k.in() * times);
+        if (s == CoglingStatus.STUCK || s == CoglingStatus.UNREACHABLE) {
+            missing.put(need.getItem(), level.getGameTime() + WITHOUT);
+            again();
+        }
+        if (s != null) return s;
+        if (cutting++ % 4 == 0) {
+            c.swing(c.blockPosition().relative(c.getDirection()));
+            level.playSound(null, c.blockPosition(), k.wood() ? SoundEvents.AXE_STRIP : SoundEvents.UI_STONECUTTER_TAKE_RESULT, SoundSource.BLOCKS, 0.5F, 1.1F);
+            level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, new ItemStack(k.makes())), c.getX() + 0.4 * c.getLookAngle().x, c.getY() + 0.6, c.getZ() + 0.4 * c.getLookAngle().z, 5, 0.1, 0.1, 0.1, 0.03);
+        }
+        if (cutting < CUT) return CoglingStatus.WORKING;
+        cutting = 0;
+        ItemStack made = new ItemStack(k.makes(), k.out());
+        supply.use(k.of(), k.in());
+        ItemStack over = c.pickUp(made);
+        if (!over.isEmpty()) c.spawnAtLocation(over);
+        c.spend(CoglingsConfig.ACTION_COST.get());
+        c.award("step/chisel");
         return CoglingStatus.WORKING;
     }
 
@@ -341,9 +422,10 @@ final class Rebuild {
         List<BlockSnapshot> before = new ArrayList<>();
         before.add(BlockSnapshot.create(level.dimension(), level, p));
         if (other != null) before.add(BlockSnapshot.create(level.dimension(), level, other));
-        BlockHelper.placeSchematicBlock(level, l.state(), p, l.cost().get(0).copy(), l.data() == null ? null : l.data().copy());
+        BlockState state = Weathering.of(c, p, l.state());
+        BlockHelper.placeSchematicBlock(level, state, p, l.cost().get(0).copy(), l.data() == null ? null : l.data().copy());
         BlockState now = level.getBlockState(p);
-        if (!now.is(l.state().getBlock())) {
+        if (!now.is(state.getBlock())) {
             c.travel().avoid(p);
             again();
             return;
@@ -353,6 +435,7 @@ final class Rebuild {
             for (BlockSnapshot b : before.reversed()) b.restore(Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS); // or half a bed would fall out
             level.restoringBlockSnapshots = false;
             Wreckage.done(level, p);
+            c.travel().refuse(p); // and on with what is on its own side
             again();
             return;
         }
@@ -370,7 +453,9 @@ final class Rebuild {
         level.playSound(null, p, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1F) / 2F, sound.getPitch() * 0.8F);
         level.sendParticles(ParticleTypes.CLOUD, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0.01);
         again();
-        pause = PAUSE;
+        swing.blow();
+        if (Crane.isOn(c)) c.award("step/crane");
+        pause = swing.time(PAUSE);
     }
 
     /** The first half of a double chest stands alone at first. The second one makes them whole again. */

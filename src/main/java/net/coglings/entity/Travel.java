@@ -36,7 +36,7 @@ public final class Travel {
     private static final double REACH = 1.85; // enough for a block two above the floor from anywhere the pathfinder calls "there"
     private static final double SEATED_REACH = 2.5; // leaning out of a seat, which has machines on all sides
     private static final double TALL_REACH = 3.7;
-    private static final int AVOID_TICKS = 200;
+    private static final int AVOID_TICKS = 200, REFUSED_TICKS = 12000;
     private final Cogling c;
     private final Map<BlockPos, Long> avoided = new HashMap<>();
     private double reach = REACH;
@@ -72,6 +72,9 @@ public final class Travel {
         failures.merge(pos.immutable(), 1, Integer::sum);
         shun(pos);
     }
+
+    /** Land that isn't its own: it could get there, but may not touch it. Ten minutes at once, or a whole border full of such places would keep it from what it may do. */
+    public void refuse(BlockPos pos) { avoided.put(pos.immutable(), c.level().getGameTime() + REFUSED_TICKS); }
 
     /** The wait that goes with the failures so far. An eighth more or less for each Cogling, so that a crew that got stuck together doesn't look again all in the same tick. */
     private void shun(BlockPos pos) {
@@ -127,7 +130,12 @@ public final class Travel {
     }
 
     /** Walk until the block is so near that something can be tossed there. */
-    public Result near(BlockPos pos, double range) {
+    public Result near(BlockPos pos, double range) { return near(pos, range, Math.max(1, (int) range - 2)); }
+
+    /** What is over its head and a step into the wall. */
+    public Result above(BlockPos pos) { return near(pos, 3, 4); }
+
+    private Result near(BlockPos pos, double range, int steps) {
         double d = pos.distToCenterSqr(seenFrom(pos).add(0, 0.8, 0));
         if (d <= range * range && c.isSteady() || d <= (range + 2) * (range + 2) && c.isPassenger()) {
             stop();
@@ -135,7 +143,7 @@ public final class Travel {
             return Result.ARRIVED;
         }
         if (c.isPassenger() && !c.ride().isDriver()) return fail(pos);
-        about = Math.max(1, (int) range - 2);
+        about = steps;
         try {
             return walk(pos, false, Set.of(pos));
         } finally {

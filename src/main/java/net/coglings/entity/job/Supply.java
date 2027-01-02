@@ -26,6 +26,7 @@ final class Supply {
     }
 
     void forget() { store = null; }
+    List<WorkPoint> stores() { return stores; }
 
     int held(Predicate<ItemStack> what) {
         int n = 0;
@@ -44,6 +45,23 @@ final class Supply {
 
     /** Whether there is any to be had: in an inventory, or from a mate with a Crew Toolbox. */
     boolean any(Predicate<ItemStack> what) { return with(what) != null || net.coglings.entity.Toolbox.has(c, what); }
+
+    /** The most of this that lies in one of the inventories. */
+    int most(Predicate<ItemStack> what) {
+        int best = 0;
+        for (WorkPoint p : stores) if (job.usable(p.pos()) && c.port(p) instanceof ItemPort port) {
+            int n = 0;
+            for (int k = 0; k < port.slots(); k++) {
+                ItemStack s = port.peek(k, 64);
+                if (!s.isEmpty() && what.test(s)) n += s.getCount();
+            }
+            best = Math.max(best, n);
+        }
+        return best;
+    }
+
+    /** To a chest, or with a HOIST only so near that its crane reaches it. */
+    private net.coglings.entity.Travel.Result to(WorkPoint p) { return Crane.hoists(c) ? c.travel().near(p.pos(), Crane.reach(c)) : c.travel().to(p.pos()); }
 
     /** Everything it could get at: in its arms and in the inventories. */
     void count(it.unimi.dsi.fastutil.objects.Object2IntMap<Item> into) {
@@ -74,7 +92,7 @@ final class Supply {
             boolean fits = false;
             for (ItemStack s : c.load().getItems()) fits |= !s.isEmpty() && what.test(s) && port.insert(s, true).getCount() < s.getCount();
             if (!fits) continue;
-            switch (c.travel().to(p.pos())) {
+            switch (to(p)) {
                 case MOVING -> { return CoglingStatus.WALKING; }
                 case FAILED -> { continue; }
                 case ARRIVED -> { }
@@ -114,7 +132,7 @@ final class Supply {
             store = null;
             return CoglingStatus.STUCK;
         }
-        switch (c.travel().to(store.pos())) {
+        switch (to(store)) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> { store = null; return CoglingStatus.UNREACHABLE; }
             case ARRIVED -> { }
@@ -131,7 +149,8 @@ final class Supply {
             ItemStack over = c.pickUp(taken);
             if (!over.isEmpty()) c.spawnAtLocation(over);
         }
-        c.act(store.pos());
+        if (Crane.hoists(c) && !c.travel().inReach(store.pos()) && !c.load().isEmpty()) c.toss(store.pos(), c.load().getItem(0), true);
+        else c.act(store.pos());
         store = null;
         return has >= least ? null : got ? CoglingStatus.WORKING : CoglingStatus.STUCK;
     }

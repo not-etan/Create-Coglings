@@ -13,6 +13,8 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.coglings.Coglings;
 import net.coglings.CoglingsConfig;
+import net.coglings.Specialty;
+import net.coglings.Talent;
 import net.coglings.card.Job;
 import net.coglings.card.PointMode;
 import net.coglings.card.WorkCard;
@@ -42,6 +44,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -65,7 +68,7 @@ final class PaveJob extends WorkJob {
     private record Cell(int x, int z, double k, double off) {}
     /** The road at one place: how high it lies, whether something has to carry it there, and whether nothing does yet. */
     private record Bed(int y, boolean bridge, boolean gap, boolean closed) {}
-    private enum Act { PAVE, FILL, BRIDGE, DIG, POST, LAMP }
+    private enum Act { PAVE, FILL, BRIDGE, DIG, POST, LAMP, STAIR }
     private record Todo(Act act, BlockPos at) {}
 
     @Nullable private final Track track;
@@ -75,6 +78,7 @@ final class PaveJob extends WorkJob {
     @Nullable private WorkPoint store;
     private final Supply supply;
     private final FilterItemStack filter;
+    private final Swing swing;
     private final Map<BlockPos, Long> shunned = new HashMap<>();
     /** Chunks where a land claim said no a few times, and until when it asks no more there. Or it would walk up and down in them for good, a minute after the first no. */
     private final Map<Long, Long> closed = new HashMap<>();
@@ -105,6 +109,7 @@ final class PaveJob extends WorkJob {
         stores = new ArrayList<>(all);
         supply = new Supply(c, this, stores);
         filter = CardFilter.of(card);
+        swing = new Swing(c);
     }
 
     @Override public void save(CompoundTag t) {
@@ -263,9 +268,12 @@ final class PaveJob extends WorkJob {
         return b;
     }
 
+    /** With a crane three times as far. */
+    private int longest() { return CoglingsConfig.LONGEST_BRIDGE.get() * (Crane.isOn(c) ? 3 : 1); }
+
     /** How long the gap is that this place is in, as far as it matters. */
     private int gap(ServerLevel level, int k) {
-        int n = 1, most = CoglingsConfig.LONGEST_BRIDGE.get() + 1;
+        int n = 1, most = longest() + 1;
         for (int d = -1; d < 2; d += 2) for (int i = k + d; i >= 0 && i <= track.length() && n < most && bed(level, i).gap; i += d) n++;
         return n;
     }
@@ -283,16 +291,39 @@ final class PaveJob extends WorkJob {
             return null;
         }
         if (bed.closed) return null;
-        if (bed.gap && gap(level, k) > CoglingsConfig.LONGEST_BRIDGE.get()) {
+        if (bed.gap && gap(level, k) > longest()) {
             wide = true;
             return null;
         }
         BlockState here = level.getBlockState(at), above = level.getBlockState(over);
         if (isSolid(level, over)) return above.is(GROUND) && !isSolid(level, over.above()) && cell.off > 0.8 ? new Todo(Act.DIG, over) : null; // a bump at the side. Anything else there has its reasons
         if (isGround(here)) return new Todo(Act.PAVE, at);
-        if (!here.canBeReplaced()) return null;
+        if (!here.canBeReplaced()) {
+            if (!above.canBeReplaced() || !above.getFluidState().isEmpty()) return null;
+            if (c.is(Specialty.MASON_CHISEL) && rises(level, k, bed) != null && !(here.getBlock() instanceof StairBlock)) return new Todo(Act.STAIR, over);
+            return Crane.isOn(c) && bed.bridge && half > 1.2 && cell.off > half - 0.95 && !posts.isEmpty() && isOverNothing(level, at) ? new Todo(Act.POST, over) : null; // a railing
+        }
         if (bed.bridge) return new Todo(Act.BRIDGE, at);
         return isSolid(level, at.below()) && here.getFluidState().isEmpty() ? new Todo(Act.FILL, at) : null;
+    }
+
+    private static boolean isOverNothing(ServerLevel level, BlockPos at) {
+        for (int d = 1; d <= 2; d++) if (isSolid(level, at.below(d))) return false;
+        return true;
+    }
+
+    /** Which way the road goes up by one from here, if it does. */
+    @Nullable
+    private Direction rises(ServerLevel level, int k, Bed bed) {
+        for (int d = -1; d < 2; d += 2) {
+            if (k + d < 0 || k + d > track.length()) continue;
+            Bed next = bed(level, k + d);
+            if (next.y != bed.y + 1 || next.gap || next.closed) continue;
+            Vec3 a = track.at(Math.min(k, track.length() - 1e-4)), b = track.at(Math.min(k + d, track.length() - 1e-4));
+            if (level.getBlockState(BlockPos.containing(b.x, next.y, b.z)).getBlock() instanceof StairBlock) continue;
+            return Direction.getNearest(b.x - a.x, 0, b.z - a.z);
+        }
+        return null;
     }
 
     /** A lamp beside the middle of this stretch, on a post if there are fences. Null if there is light already, or no lamp. */
@@ -420,11 +451,12 @@ final class PaveJob extends WorkJob {
         List<Item> l = switch (t.act) {
             case DIG -> null;
             case POST -> posts;
+            case STAIR -> paving.stream().filter(i -> Cuts.stairs(c, level, i) != null).toList();
             case LAMP -> lamps;
             case BRIDGE -> planks.isEmpty() ? paving.stream().filter(i -> !(Block.byItem(i) instanceof FallingBlock)).toList() : planks;
             default -> paving;
         };
-        return l == null || l.isEmpty() ? null : pick(l, t.act == Act.BRIDGE || t.act == Act.POST || t.act == Act.LAMP ? BlockPos.ZERO : t.at);
+        return l == null || l.isEmpty() ? null : pick(l, t.act == Act.BRIDGE || t.act == Act.STAIR || t.act == Act.POST || t.act == Act.LAMP ? BlockPos.ZERO : t.at);
     }
 
     /** An armful with some of each kind. Null when it has what it needs. */
@@ -472,9 +504,11 @@ final class PaveJob extends WorkJob {
         if (flight > 0) {
             if (--flight > 0) return CoglingStatus.WORKING;
             put(level, t);
+            more(level, t);
             laying = ItemStack.EMPTY;
             todo = null;
-            pause = PAUSE;
+            swing.blow();
+            pause = swing.time(PAUSE);
             return CoglingStatus.WORKING;
         }
         if (t.act != Act.DIG) {
@@ -486,7 +520,7 @@ final class PaveJob extends WorkJob {
             return s == CoglingStatus.STUCK ? give(t, level) : s;
         }
         hop = null;
-        switch (c.travel().near(t.at, REACH)) {
+        switch (c.travel().near(t.at, Crane.isOn(c) ? Crane.reach(c) : REACH)) {
             case MOVING -> { return CoglingStatus.WALKING; }
             case FAILED -> { return give(t, level); }
             case ARRIVED -> { }
@@ -495,10 +529,26 @@ final class PaveJob extends WorkJob {
         if (t.act == Act.DIG) c.act(t.at);
         else {
             laying = new ItemStack(item);
-            c.toss(t.at, laying, false);
+            c.toss(t.at, t.act == Act.STAIR ? new ItemStack(Cuts.stairs(c, level, item)) : laying, false);
         }
-        flight = t.act == Act.DIG ? 5 : FLIGHT;
+        flight = t.act == Act.DIG ? 5 : swing.time(Crane.isSwing(c, t.at) ? 2 * FLIGHT : FLIGHT);
+        if (Crane.isSwing(c, t.at)) c.spend(CoglingsConfig.ACTION_COST.get());
         return CoglingStatus.WORKING;
+    }
+
+    /** TWO_HANDS and THREE_HOOKS: the next places that take the same go along. */
+    private void more(ServerLevel level, Todo t) {
+        int n = c.knows(Talent.THREE_HOOKS) ? 2 : c.knows(Talent.TWO_HANDS) ? 1 : 0;
+        if (n == 0 || t.act != Act.PAVE && t.act != Act.FILL && t.act != Act.BRIDGE || level.getBlockState(t.at).canBeReplaced()) return;
+        beds.clear();
+        for (Cell cell : cells()) {
+            if (n == 0) return;
+            if (Math.abs(cell.x - t.at.getX()) > 2 || Math.abs(cell.z - t.at.getZ()) > 2 || !(look(level, cell) instanceof Todo m) || m.act != t.act || material(level, m) != laying.getItem() || supply.held(s -> s.is(laying.getItem())) == 0 || !level.mayInteract(c.hands(), m.at)) continue;
+            n--;
+            c.toss(m.at, laying, false);
+            put(level, m);
+            c.spend(CoglingsConfig.ACTION_COST.get());
+        }
     }
 
     private boolean isClosed(BlockPos p) { return closed.containsKey(net.minecraft.world.level.ChunkPos.asLong(p)); }
@@ -529,7 +579,7 @@ final class PaveJob extends WorkJob {
         if (takes ? !isGroundOr(was, t.act) : !was.canBeReplaced()) return; // somebody was faster
         Item item = laying.getItem();
         if (t.act != Act.DIG && supply.held(s -> s.is(item)) == 0) return;
-        if (t.act != Act.DIG && t.act != Act.LAMP && t.act != Act.POST && !clear(level, p.above())) {
+        if (t.act != Act.DIG && t.act != Act.LAMP && t.act != Act.POST && t.act != Act.STAIR && !clear(level, p.above())) {
             give(t, level);
             return;
         }
@@ -551,7 +601,15 @@ final class PaveJob extends WorkJob {
                 return;
             }
         }
-        BlockState state = Block.updateFromNeighbourShapes(Block.byItem(item).defaultBlockState(), level, p);
+        BlockState whole = Weathering.of(c, p, Block.byItem(item).defaultBlockState());
+        if (t.act == Act.STAIR) {
+            Direction up = null;
+            for (Cell cell : cells()) if (cell.x == p.getX() && cell.z == p.getZ()) up = rises(level, (int) Math.round(cell.k), bed(level, (int) Math.round(cell.k)));
+            if (up == null || !(Cuts.stairs(c, level, item) instanceof net.minecraft.world.item.BlockItem stair)) return;
+            whole = Weathering.of(c, p, stair.getBlock().defaultBlockState().setValue(StairBlock.FACING, up));
+            c.award("step/chisel");
+        } else if (Crane.isOn(c) && t.act == Act.BRIDGE) c.award("step/crane");
+        BlockState state = Block.updateFromNeighbourShapes(whole, level, p);
         BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, p);
         if (!state.canSurvive(level, p) || !level.setBlock(p, state, Block.UPDATE_ALL)) {
             give(t, level);

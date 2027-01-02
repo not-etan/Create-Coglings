@@ -30,12 +30,14 @@ public final class CoglingsConfig {
     public static final ModConfigSpec.DoubleValue SPRING_FACTOR, HAND_EXHAUSTION, LOW_TENSION, CRANK_OUTPUT, CRANK_HASTE, DOCK_IMPACT, DOCK_SECONDS, DOCK_PER_RPM, DOCK_FUEL, HEALTH, ARMOR, SPEED, REPAIR, LENS_RANGE, GEARS_SPEED, GEARS_COST, PLATING_HEALTH, PLATING_ARMOR, MUSIC_SPEED, MUSIC_SAVING, SWIM_SPEED, FISH_CHANCE;
     public static final ModConfigSpec.BooleanValue OPEN_GATES, DRIVE, CLIMB_BACK, OWNER_ONLY, QUESTS, REBUILD, DOUSE, AS_DATA, SONGS, PLANS, SCAFFOLDS, LAMPS, DIG, HIVES, FERRY, PORTER, TRADE, WHISTLE_BELL, ALARM, POTATO, TEAMS, CUBBIES, CHAINS, LIFTS, PATS, OVERWIND, HAT_TIPS, WELCOME, CATCH, FIRESIDE, GIVE_HANDBOOK, EQUIPMENT_SLOT;
     /** Little things to look at. Each is only a picture, and each can be turned off by itself. */
-    public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER, BUILD_DAY, UMBRELLAS;
+    public static final ModConfigSpec.BooleanValue WORN_ITEMS, HOLIDAY_HATS, DUCK_AND_COVER, BUILD_DAY, UMBRELLAS, CREW_GEAR;
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
     public enum Away { NEVER, CARD, ALWAYS }
     public static final ModConfigSpec.EnumValue<Away> AWAY;
     public static final ModConfigSpec.IntValue LOST, BLOW_COST, MILK_EVERY, INK_EVERY, FISH_SECONDS, REBUILD_DAYS, TOSS, PARTY_SIZE, PARTY_WIND_RANGE, ROUTE_LENGTH, MOST_CARS, MOST_SHIPS;
     public static final ModConfigSpec.DoubleValue BLOW, PARTY_PACE, PARTY_WIND_MORE;
+    public static final ModConfigSpec.IntValue BANDAGE_WAIT, BANDAGE_COST;
+    public static final ModConfigSpec.DoubleValue BANDAGE;
     private static final Map<Job, ModConfigSpec.BooleanValue> JOBS = new EnumMap<>(Job.class);
 
     /** What only the player at this computer sees. */
@@ -128,6 +130,9 @@ public final class CoglingsConfig {
         INK_EVERY = b.comment("Seconds before the same squid can be tickled again.").defineInRange("tickleEvery", 600, 1, 1_000_000);
         FISH_CHANCE = b.comment("How often a Cogling lands what has taken its bait. 0.35 = about one bite in three.").defineInRange("fishChance", 0.35, 0.0, 1.0);
         FISH_SECONDS = b.comment("How long a Cogling waits for a bite, on average, in seconds. Lure and rain make it shorter.").defineInRange("fishSeconds", 20, 3, 3600);
+        BANDAGE = b.comment("Hearts that a Medic's bandage heals, one every five seconds. It is made of nothing but winding. 0 = no bandages, only what its marked inventories hold.").defineInRange("bandageHearts", 3.0, 0.0, 100.0);
+        BANDAGE_WAIT = b.comment("Seconds after a bandage has done its work before the same patient can get another one, from whichever Medic.").defineInRange("bandageWait", 15, 0, 3600);
+        BANDAGE_COST = b.comment("Tension used by each bandage.").defineInRange("bandageCost", 100, 0, 100_000);
         REBUILD = b.comment("Mechanics rebuild what explosions, monsters and fire destroy around their marks, for the same material a player would need. Turning this off also forgets the damage that is still to be repaired.").define("rebuild", true);
         REBUILD_DAYS = b.comment("After this many days in the game, damage nobody has repaired is forgotten.").defineInRange("rebuildDays", 7, 1, 10_000);
         PLANS = b.comment("A Mechanic that is handed a Schematic which has been put in its place builds it, block by block, from the inventories marked on its card.").define("buildSchematics", true);
@@ -196,6 +201,7 @@ public final class CoglingsConfig {
         NOISES = b.comment("How loud Coglings are, in percent: winding, clicks at work, and what they say for themselves. 0 = silent. Work songs and records go by the volume of Jukebox/Note Blocks instead.").defineInRange("noiseVolume", 100, 0, 100);
         TICKING = b.comment("Coglings tick quietly while the last fifth of their spring runs out. Only the nearest three can be heard, from a few blocks away.").define("ticking", true);
         BATCHES = b.comment("Coglings that stand together are sent to the graphics card together, which is a good deal faster with a large crew. The picture is the same. Turn it off if Coglings ever look wrong with shaders or another graphics mod.").define("drawInBatches", true);
+        CREW_GEAR = b.comment("Show what the crews of vehicles wear round the neck: a scarf on airships, a diving collar on submarines, a sailor collar on ships and a checked cloth in cars.").define("crewGear", true);
         WORN_ITEMS = b.comment("Show the flower, pumpkin or flower pot that a Cogling was handed to wear on its head.").define("wornItems", true);
         HOLIDAY_HATS = b.comment("On a few days of the year Coglings without a hat of their own turn up in season: red caps from 24 to 26 December, pumpkins from 29 to 31 October. It goes by the date of your computer.").define("holidayHats", true);
         DUCK_AND_COVER = b.comment("A Cogling that is no guard pulls a cardboard box over itself while a creeper is close. Only a picture: it goes on working underneath, and the box protects it from nothing.").define("duckAndCover", true);

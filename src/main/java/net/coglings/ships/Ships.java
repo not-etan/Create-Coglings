@@ -37,6 +37,7 @@ public final class Ships {
         @Nullable default Vec3 place(Level level, UUID ship) { return null; }
         default double length(Level level, UUID ship) { return 0; }
         default boolean keep(ServerLevel level, UUID ship, boolean on) { return false; }
+        default java.util.List<net.minecraft.world.level.chunk.LevelChunk> hull(ServerLevel level, UUID ship) { return java.util.List.of(); }
     }
 
     private static final Bridge BRIDGE = find();
@@ -92,6 +93,9 @@ public final class Ships {
     /** Keeps a ship, and the ground under it, loaded with nobody around, or no longer. Holds over a restart. False when the ship isn't here to be asked. */
     public static boolean keep(ServerLevel level, UUID ship, boolean on) { return BRIDGE.keep(level, ship, on); }
     /** Before a world is loaded: what is saved about ships has to be known by then. */
+    /** The chunks that hold its blocks. */
+    public static java.util.List<net.minecraft.world.level.chunk.LevelChunk> hull(ServerLevel level, UUID ship) { return BRIDGE.hull(level, ship); }
+
     public static void init() {}
 
     /** The block an entity is in, in the coordinates of the ship it stands on. */

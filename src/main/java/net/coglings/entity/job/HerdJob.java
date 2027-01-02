@@ -74,6 +74,8 @@ public class HerdJob extends WorkJob {
     private final Supply supply;
     private Hives hives;
     private Squids squids;
+    /** Instead of everything else. */
+    @Nullable private final Roundup roundup;
     private final Approach approach;
     private final GatherJob gather;
     private final Pouring milk;
@@ -97,6 +99,7 @@ public class HerdJob extends WorkJob {
         squids = new Squids(c, this, areas);
         milk = new Pouring(this, c, List.of(), deposits, CardFilter.of(card));
         look = c.getId() % LOOK_EVERY;
+        roundup = card.trade() == net.coglings.card.Trade.WRANGLER ? new Roundup(c, this, areas, this::herd) : null;
     }
 
     @Override
@@ -107,6 +110,7 @@ public class HerdJob extends WorkJob {
 
     @Override
     public void interrupt() {
+        if (roundup != null) roundup.interrupt();
         if (hives != null) hives.interrupt();
         if (squids != null) squids.interrupt();
         super.interrupt();
@@ -114,6 +118,11 @@ public class HerdJob extends WorkJob {
         milk.interrupt();
         drop();
     }
+
+    /** Who follows it on a rope just now. */
+    @Nullable public Animal led() { return roundup == null ? null : roundup.led(); }
+    @Override public void save(net.minecraft.nbt.CompoundTag t) { if (roundup != null) roundup.save(t); }
+    @Override public void load(net.minecraft.nbt.CompoundTag t) { if (roundup != null) roundup.load(t); }
 
     private void drop() {
         if (task != null) {
@@ -128,11 +137,12 @@ public class HerdJob extends WorkJob {
     }
 
     /** What only one herder at a time looks after; no block is that deep down. */
-    private static BlockPos key(Animal a) { return new BlockPos(a.getId(), -100000, 0); }
+    static BlockPos key(Animal a) { return new BlockPos(a.getId(), -100000, 0); }
 
     @Override
     public CoglingStatus tick() {
         if (work.isEmpty()) return CoglingStatus.NOTHING;
+        if (roundup != null) return allowed() || roundup.led() != null ? roundup.tick((ServerLevel) c.level()) : unreachableOr(CoglingStatus.WATCHING);
         if (task != null) return doIt();
         if (milk.isBusy()) return milk.tick();
         if (!moreMilk && c.tickCount % 20 == 0) {
@@ -317,7 +327,7 @@ public class HerdJob extends WorkJob {
     }
 
     /** Pets, and whoever has a name or a rider, are somebody's business. Most tamable animals only breed when they are tame. */
-    private static boolean isOnesOwn(Animal a) {
+    static boolean isOnesOwn(Animal a) {
         return a instanceof OwnableEntity o && o.getOwnerUUID() != null || a instanceof AbstractHorse h && h.isTamed() || a instanceof Saddleable s && s.isSaddled() || a.hasCustomName() || a.isLeashed() || a.isVehicle() || a.isPassenger();
     }
 

@@ -143,6 +143,9 @@ public final class WorkCard {
     }
     public List<WorkPoint> points() { return points; }
     public Optional<ResourceKey<Level>> dimension() { return dimension; }
+    /** A wrangler knows its herd. */
+    public boolean takesFilter() { return job.usesFilter && trade != Trade.WRANGLER; }
+
     /** A copy, because Create's filters change the stack they are given. */
     public ItemStack filter() { return filter.copy(); }
     public int radius() { return Math.min(radius, CoglingsConfig.get(CoglingsConfig.CARD_RADIUS)); }

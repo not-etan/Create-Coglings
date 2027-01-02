@@ -89,6 +89,14 @@ public class QuestGen {
             "Put two chests down. With the card, right-click the one to take from, then the one to deliver to. Blue is where things come from, orange is where they go. Another click on a mark changes it.",
             "", "Then right-click the Cogling with the card, and it sets off. To take its job away again, sneak and right-click it with an empty hand.")
             .after("punch_card").shown().icon("minecraft:chest").deed("first_job", "Have a Cogling do its first work").gift("minecraft:bread", 4).xp(50).add();
+        quest("lost", 2.25, -6, "Lost and Found", "No brass yet?",
+            "About half of all abandoned mineshafts have a Cogling sitting in them, run down and dented, with a lantern beside it. Right-click it, and it is yours, along with the Punch Card it still had.",
+            "", "Finding one is pure luck, and only happens in new parts of your world. You don't need it to go on.")
+            .shown().optional().icon("minecraft:lantern").deed("lost_and_found", "Find a Cogling somebody left behind").gift("create:andesite_alloy", 8).xp(75).add();
+        quest("party", -1.5, -1.25, "Come Along!", "Take up to four Coglings with you.",
+            "Hold a Lead out to a Cogling, and it follows you. Hold it out again, and it stays. Turn the key of one, and the others close by line up and are wound along with it.",
+            "", "Later on, a Guard looks after you on the way, and a Mechanic looks after the party.")
+            .after("haul").optional().icon("minecraft:lead").deed("porter", "Have a Cogling come along with you").gift("minecraft:lead", 1).xp(50).add();
         quest("goggles", 1.5, -1.25, "See What They See", "Step 5: if something looks wrong.",
             "Right-click a Cogling with an empty hand, and it tells you what keeps it from its work. With Engineer's Goggles on, a look is enough, and the places it works at light up.")
             .after("haul").optional().have("create:goggles").xp(25).add();
@@ -99,15 +107,15 @@ public class QuestGen {
 
         // ---- deliver
         quest("cargo_frame", -9, 3, "Deliver: Heavy Lifting", "64 items per trip instead of 16.",
-            "A Cargo Frame is an upgrade for your Hauler. Right-click a Cogling with an upgrade to build it in. There is room for three, and Shears take the last one off again.")
+            "A Cargo Frame is an upgrade for your Hauler. Right-click a Cogling with an upgrade to build it in. There is room for three, and equipment such as Brass Plating has a slot of its own. Shears take the last one off again.")
             .after("winding_dock").have("create_coglings:cargo_frame").xp(75).add();
         quest("porter", -10.25, 3, "Carry That for You?", "The Porter comes along with you.",
-            "Hold a Lead out to a Cogling that has a Cargo Frame and no job, and it follows you. Hand it things with a right-click, and sneak-click it with an empty hand to get them back.",
+            "Hold a Lead out to a Cogling with a Cargo Frame, and it follows you. Hand it things with a right-click, up to four stacks, and sneak-click it with an empty hand to get them back. When your pockets are full, it picks up the rest.",
             "", "Hold out the Lead once more to send it off duty.")
-            .after("cargo_frame").icon("minecraft:lead").deed("porter", "Have a Cogling carry your things").xp(75).add();
+            .after("cargo_frame").icon("minecraft:bundle").deed("job/carry", "Hand a Cogling something to carry for you").xp(75).add();
         quest("amounts", -10, 4.5, "Just Enough", "How much to bring, how much to leave.",
             "Hold a Hauler card, sneak and turn the mouse wheel over a mark. On an orange mark, the number is how many of each item to keep there. On a blue one, it is how many to leave behind.")
-            .after("cargo_frame").optional().icon("minecraft:bundle").tick("Set an amount on a Hauler card").xp(25).add();
+            .after("cargo_frame").optional().icon("minecraft:paper").tick("Set an amount on a Hauler card").xp(25).add();
         quest("tank_pack", -9, 4.5, "Liquid Assets", "Hauling fluids.",
             "With a Tank Pack, a Cogling carries up to 12 buckets of one fluid at a time. Mark tanks on the card just like chests.")
             .after("cargo_frame").have("create_coglings:tank_pack").xp(75).add();
@@ -183,9 +191,9 @@ public class QuestGen {
             "Sneak and right-click a redstone source or a gauge with the card. The Cogling then only works while it is on. Sneak-click it again for the opposite.",
             "", "Nearly every job can have such a lookout.")
             .after("operate").icon("minecraft:spyglass").deed("lookout", "Give a Cogling something to keep an eye on").gift("minecraft:redstone", 16).xp(75).add();
-        quest("specialist", -2, 7.75, "Specialist", "Fill every slot of one Cogling.",
-            "Three upgrades fit into a Cogling. Good pairs: Speedometer and Mainspring for a Cranker, Cargo Frame and Quickstep Gears for a Hauler, Farsight Lens and Quickstep Gears for a big farm.")
-            .after("mainspring").shape("hexagon", 1.5).icon("create_coglings:cogling").deed("specialist", "Fill every upgrade slot of a Cogling").gift("create:brass_ingot", 4).xp(150).add();
+        quest("specialist", -2, 7.75, "Specialist", "Build three upgrades into one Cogling.",
+            "Three upgrades fit into a Cogling, and one piece of equipment besides. Good pairs: Speedometer and Mainspring for a Cranker, Cargo Frame and Quickstep Gears for a Hauler, Farsight Lens and Quickstep Gears for a big farm.")
+            .after("mainspring").shape("hexagon", 1.5).icon("create_coglings:cogling").deed("specialist", "Build three upgrades into one Cogling").gift("create:brass_ingot", 4).xp(150).add();
 
         // ---- upkeep
         quest("gather", 0, 3, "Upkeep: Finders Keepers", "Upkeep, then Sweeper, on the card.",

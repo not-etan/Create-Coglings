@@ -49,6 +49,26 @@
 			y: -1.25d
 		},
 		{
+			icon: { count: 1, id: "minecraft:lantern" },
+			id: "4C06E8AD7126D770",
+			optional: true,
+			tasks: [{ id: "4C06A508252BB330", type: "advancement", advancement: "create_coglings:lost_and_found", criterion: "" }],
+			rewards: [{ id: "4C064F0B50E30B5E", type: "item", item: { count: 1, id: "create:andesite_alloy" }, count: 8 }, { id: "4C064E0B50E30D91", type: "xp", xp: 75 }],
+			x: 2.25d,
+			y: -6.0d
+		},
+		{
+			dependencies: ["4C06BECC742B792A"],
+			hide_until_deps_complete: true,
+			icon: { count: 1, id: "minecraft:lead" },
+			id: "4C06A3A7A1F96EA6",
+			optional: true,
+			tasks: [{ id: "4C062F6447390A89", type: "advancement", advancement: "create_coglings:porter", criterion: "" }],
+			rewards: [{ id: "4C06FB71B839FCD5", type: "item", item: { count: 1, id: "minecraft:lead" }, count: 1 }, { id: "4C06FA71B839FA62", type: "xp", xp: 50 }],
+			x: -1.5d,
+			y: -1.25d
+		},
+		{
 			dependencies: ["4C06BECC742B792A"],
 			hide_until_deps_complete: true,
 			id: "4C067AE884D83BF9",
@@ -80,9 +100,9 @@
 		{
 			dependencies: ["4C0667D09E1D8AB2"],
 			hide_until_deps_complete: true,
-			icon: { count: 1, id: "minecraft:lead" },
+			icon: { count: 1, id: "minecraft:bundle" },
 			id: "4C0606D110A48B29",
-			tasks: [{ id: "4C06F52B0195D38A", type: "advancement", advancement: "create_coglings:porter", criterion: "" }],
+			tasks: [{ id: "4C06F52B0195D38A", type: "advancement", advancement: "create_coglings:job/carry", criterion: "", icon: { count: 1, id: "minecraft:bundle" } }],
 			rewards: [{ id: "4C06C037835675D1", type: "xp", xp: 75 }],
 			x: -10.25d,
 			y: 3.0d
@@ -90,7 +110,7 @@
 		{
 			dependencies: ["4C0667D09E1D8AB2"],
 			hide_until_deps_complete: true,
-			icon: { count: 1, id: "minecraft:bundle" },
+			icon: { count: 1, id: "minecraft:paper" },
 			id: "4C068B2E7375914C",
 			optional: true,
 			tasks: [{ id: "4C06B6AC2B67CF27", type: "checkmark" }],

@@ -26,7 +26,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 final class CrewPages {
     private static final int ROW = 12, WIDE = 134, BAR = 4;
     /** Where the columns begin: two on the left page, three on the right. */
-    private static final int NAME = 10, JOB = 74, SPRING = 88, PLACE = 92;
+    private static final int NAME = 10, JOB = 74, SPRING = 84, PLACE = 88;
 
     private static List<Roster.Line> crew = List.of();
     private static boolean known;
@@ -173,13 +173,21 @@ final class CrewPages {
     /** How far and which way, where that can be said; otherwise where on the map. */
     private static String place(Roster.Line l) {
         var p = Minecraft.getInstance().player;
-        if (p == null || !p.level().dimension().location().equals(l.dim())) return l.dim().getPath();
+        if (p == null || !p.level().dimension().location().equals(l.dim())) return world(l.dim());
         double dx = l.pos().getX() + 0.5 - p.getX(), dz = l.pos().getZ() + 0.5 - p.getZ();
         int far = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
         if (far < 2) return Component.translatable("create_coglings.ledger.here").getString();
         String[] winds = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
         int w = Math.floorMod(Math.round((float) (Mth.atan2(-dx, dz) * 4 / Math.PI)), 8);
-        return far + Component.translatable("create_coglings.ledger.wind." + winds[w].toLowerCase(Locale.ROOT)).getString();
+        String length = far < 1000 ? "" + far : (far < 9950 ? "" + Math.round(far / 100.0) / 10.0 : "" + Math.round(far / 1000.0)) + "k"; // the unit comes with the direction
+        return length + Component.translatable("create_coglings.ledger.wind." + winds[w].toLowerCase(Locale.ROOT)).getString();
+    }
+
+    /** Another world by its name: those of the game have a short one here, others are called what their id says. */
+    private static String world(net.minecraft.resources.ResourceLocation id) {
+        String key = Handbook.KEY + "crew.world." + id.getPath();
+        if (id.getNamespace().equals("minecraft") && net.minecraft.locale.Language.getInstance().has(key)) return Component.translatable(key).getString();
+        return org.apache.commons.lang3.StringUtils.capitalize(id.getPath().substring(id.getPath().lastIndexOf('/') + 1).replace('_', ' '));
     }
 
     private static List<Component> about(Roster.Line l) {
@@ -190,7 +198,7 @@ final class CrewPages {
         t.add(l.state().text());
         if (!l.at().getString().isEmpty() && l.state() != CoglingStatus.UNWOUND) t.add(l.at().copy().withStyle(ChatFormatting.GRAY));
         t.add(CoglingStatus.bar(l.wound()));
-        t.add(Component.translatable("create_coglings.crew.at", l.pos().getX(), l.pos().getY(), l.pos().getZ()).append(p != null && p.level().dimension().location().equals(l.dim()) ? "" : " \u00b7 " + l.dim()).withStyle(ChatFormatting.GRAY));
+        t.add(Component.translatable("create_coglings.crew.at", l.pos().getX(), l.pos().getY(), l.pos().getZ()).append(p != null && p.level().dimension().location().equals(l.dim()) ? "" : " \u00b7 " + world(l.dim())).withStyle(ChatFormatting.GRAY));
         if (!l.awake()) t.add(Component.translatable("create_coglings.ledger.last_seen").withStyle(ChatFormatting.DARK_GRAY));
         return t;
     }

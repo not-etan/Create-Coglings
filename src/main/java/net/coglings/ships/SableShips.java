@@ -76,6 +76,17 @@ final class SableShips implements Ships.Bridge {
         return s == null ? local : s.logicalPose().transformPosition(local);
     }
 
+    @Override public java.util.List<net.minecraft.world.level.chunk.LevelChunk> hull(ServerLevel level, UUID ship) {
+        if (containers) try {
+            ServerSubLevelContainer c = SubLevelContainer.getContainer(level);
+            if (c == null || !(c.getSubLevel(ship) instanceof ServerSubLevel s)) return java.util.List.of();
+            java.util.List<net.minecraft.world.level.chunk.LevelChunk> l = new java.util.ArrayList<>();
+            for (var h : s.getPlot().getLoadedChunks()) if (h.getChunk() != null) l.add(h.getChunk());
+            return l;
+        } catch (LinkageError e) { unknown(e); }
+        return java.util.List.of();
+    }
+
     @Override public Vec3 drawn(Level level, BlockPos frame, Vec3 local, float pt) {
         SubLevelAccess s = SABLE.getContaining(level, frame);
         if (s == null) return local;

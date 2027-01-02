@@ -29,7 +29,7 @@ public enum Specialty {
     RACING_CRANK(Upgrade.RACING_CRANK, Upgrade.SPEEDOMETER, List.of(Trade.CRANKER), Talent.LAST_DROP, Talent.QUICK_SIP, Talent.RUN_UP, Talent.FRESH_START, Talent.TEACHER, Talent.HELPING_HAND, Talent.HAND_OVER),
     FLYWHEEL_HUB(Upgrade.FLYWHEEL_HUB, null, List.of(Trade.CRANKER), Talent.HEAVY_WHEEL, Talent.QUICK_SIP, Talent.PEAK_POWER, Talent.TWO_CRANKS, Talent.HELPING_HAND, Talent.SPEAKS_UP, Talent.LONG_SWING),
     FIRE_TONGS(Upgrade.FIRE_TONGS, null, List.of(Trade.STOKER), Talent.BIG_BATCH, Talent.HOT_HANDS, Talent.SPARKS, Talent.SCRAPS, Talent.TEACHER, Talent.TIDY, Talent.CHARCOAL),
-    THERMOMETER(Upgrade.THERMOMETER, null, List.of(Trade.STOKER), Talent.LEFTOVERS, Talent.GOOD_AIM, Talent.ASHES, Talent.HOT_SPOT, Talent.SPEAKS_UP, Talent.TEACHER, Talent.STEAM_SENSE),
+    THERMOMETER(Upgrade.THERMOMETER, null, List.of(Trade.STOKER), Talent.ODDS_AND_ENDS, Talent.GOOD_AIM, Talent.ASHES, Talent.HOT_SPOT, Talent.SPEAKS_UP, Talent.TEACHER, Talent.STEAM_SENSE),
     TALLY_BOARD(Upgrade.TALLY_BOARD, Upgrade.KIT, List.of(Trade.CRAFTER), Talent.ON_THE_DOT, Talent.KEEPS_SOME, Talent.BEST_SELLERS, Talent.NIGHT_SHIFT, Talent.SPEAKS_UP, Talent.TEACHER, Talent.PACKS_BLOCKS),
     BLUEPRINT_ROLL(Upgrade.BLUEPRINT_ROLL, Upgrade.KIT, List.of(Trade.CRAFTER), Talent.THINKS_AHEAD, Talent.KEEPS_SOME, Talent.SPARE_TOOL, Talent.PATTERN_BOOK, Talent.TEACHER, Talent.HELPING_HAND, Talent.HAND_DELIVERY),
     // deliver and serve

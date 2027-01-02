@@ -220,6 +220,7 @@ final class Sponges {
         c.toss(spot, new ItemStack(Items.SPONGE), false);
         level.playSound(null, spot, SoundEvents.SPONGE_ABSORB, SoundSource.BLOCKS, 1F, 1F);
         c.service().add(net.coglings.card.Job.MAINTAIN, 1);
+        c.award("job/dry");
     }
 
     /** Land claims have their say, as if a player took the water away. */

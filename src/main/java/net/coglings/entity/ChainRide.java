@@ -129,6 +129,7 @@ public final class ChainRide {
         }
         c.getNavigation().stop();
         on = true;
+        c.award("step/ride"); // for a quest
         leg = 0;
         along = 0;
         stalled = 0;

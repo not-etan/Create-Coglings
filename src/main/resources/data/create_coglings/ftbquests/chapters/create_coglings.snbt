@@ -24,7 +24,7 @@
 			dependencies: ["4C0653C937178DB9"],
 			icon: { count: 1, id: "minecraft:clock" },
 			id: "4C060EF655604327",
-			tasks: [{ id: "4C065508A5D88F21", type: "advancement", advancement: "create_coglings:step/wind", criterion: "" }],
+			tasks: [{ id: "4C065508A5D88F21", type: "advancement", advancement: "create_coglings:wound", criterion: "" }],
 			rewards: [{ id: "4C06FB9634581561", type: "xp", xp: 25 }],
 			x: 0.0d,
 			y: -4.25d
@@ -43,7 +43,7 @@
 			dependencies: ["4C06062AA88A1038"],
 			icon: { count: 1, id: "minecraft:chest" },
 			id: "4C06BECC742B792A",
-			tasks: [{ id: "4C063A67D121604F", type: "advancement", advancement: "create_coglings:job/haul", criterion: "" }],
+			tasks: [{ id: "4C063A67D121604F", type: "advancement", advancement: "create_coglings:first_job", criterion: "" }],
 			rewards: [{ id: "4C06CE850921E597", type: "item", item: { count: 1, id: "minecraft:bread" }, count: 4 }, { id: "4C06CD850921E7D8", type: "xp", xp: 50 }],
 			x: 0.0d,
 			y: -1.25d

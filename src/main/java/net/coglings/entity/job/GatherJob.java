@@ -14,6 +14,7 @@ import net.coglings.ships.Ships;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
@@ -25,16 +26,28 @@ public class GatherJob extends WorkJob {
     private Entity item;
     private boolean delivering;
     private int rest, fails;
+    private final Gleaner gleaner;
 
     public GatherJob(Cogling c, WorkCard card) {
         super(c, card);
         filter = CardFilter.of(card);
+        gleaner = new Gleaner(c, this);
     }
 
     @Override
     public void interrupt() {
         super.interrupt();
         item = null;
+        gleaner.forget();
+    }
+
+    @Override public void save(net.minecraft.nbt.CompoundTag t) { gleaner.save(t); }
+    @Override public void load(net.minecraft.nbt.CompoundTag t) { gleaner.load(t); }
+
+    @Override
+    public void observe() {
+        super.observe();
+        if (!work.isEmpty() && !deposits.isEmpty() && allowed()) gleaner.tick();
     }
 
     boolean isDelivering() { return delivering; }
@@ -51,6 +64,8 @@ public class GatherJob extends WorkJob {
         }
         if (item != null && !wanted(item)) item = null;
         if (item == null) {
+            CoglingStatus fills = rest > 0 && !c.isCarrying() ? gleaner.idle() : null;
+            if (fills != null) return fills;
             if (rest > 0) {
                 rest--;
                 return unreachableOr(CoglingStatus.NOTHING);
@@ -71,17 +86,33 @@ public class GatherJob extends WorkJob {
         }
         fails = 0;
         c.travel().stop();
-        ItemStack all = stack(item), left = c.pickUp(all.copy());
-        if (left.getCount() < all.getCount()) {
-            if (left.isEmpty()) item.discard();
-            else if (item instanceof ItemEntity e) e.setItem(left);
-            c.playSound(SoundEvents.ITEM_PICKUP, 0.2F, 1.4F);
-            c.act(place);
-            c.service().add(net.coglings.card.Job.GATHER, all.getCount() - left.getCount());
-        }
-        if (!left.isEmpty() || c.isFull()) delivering = true;
+        boolean more = take(item);
+        c.act(place);
+        if (more || c.isFull()) delivering = true;
         item = null;
         return CoglingStatus.WORKING;
+    }
+
+    /** True when it couldn't take all of it. */
+    boolean take(Entity e) {
+        if (e instanceof ExperienceOrb o) {
+            gleaner.sweep(o);
+            return false;
+        }
+        ItemStack all = stack(e), left = c.pickUp(all.copy());
+        if (left.getCount() < all.getCount()) {
+            if (left.isEmpty()) e.discard();
+            else if (e instanceof ItemEntity i) i.setItem(left);
+            c.playSound(SoundEvents.ITEM_PICKUP, 0.2F, 1.4F);
+            c.service().add(net.coglings.card.Job.GATHER, all.getCount() - left.getCount());
+        }
+        return !left.isEmpty();
+    }
+
+    /** Whether something lies in one of its areas, on a ship as well. */
+    boolean isInArea(Entity e) {
+        for (WorkCard.Area a : areas) if (a.box(2, 2).contains(a.at().ship().isPresent() ? Ships.toLocal(c.level(), a.at().pos(), e.position().add(0, 0.1, 0)) : e.position())) return true;
+        return false;
     }
 
     /** Dropped items on a deck have a place in the world, but the way to them is on the ship. */
@@ -92,9 +123,10 @@ public class GatherJob extends WorkJob {
     }
 
     /** A package lies around as something of its own, not as an item. */
-    private static ItemStack stack(Entity e) { return e instanceof PackageEntity p ? p.getBox() : e instanceof ItemEntity i ? i.getItem() : ItemStack.EMPTY; }
+    private static ItemStack stack(Entity e) { return e instanceof ExperienceOrb ? Gleaner.nugget() : e instanceof PackageEntity p ? p.getBox() : e instanceof ItemEntity i ? i.getItem() : ItemStack.EMPTY; }
 
-    private boolean wanted(Entity e) {
+    boolean wanted(Entity e) {
+        if (e instanceof ExperienceOrb o && !gleaner.isLitter(o)) return false;
         ItemStack s = stack(e);
         return e.isAlive() && !s.isEmpty() && !(e instanceof ItemEntity i && i.hasPickUpDelay()) && !e.isPassenger() && c.roomFor(s) > 0 && filter.test(c.level(), s);
     }

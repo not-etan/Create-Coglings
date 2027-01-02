@@ -633,7 +633,7 @@ final class CoglingScenes {
         ElementLink<EntityElement> keeper = spawn(scene, 2.5, 1.5, 90, CoglingStatus.IDLE, 1);
         scene.idle(20);
         scene.overlay().showControls(util.vector().of(1.5, 1.6, 2.5), Pointing.DOWN, 50).withItem(new ItemStack(Items.LEAD));
-        scene.overlay().showText(80).attachKeyFrame().text("Some work needs no card. Lead a Cogling onto a Seat with a Lead, and it stays there").pointAt(util.vector().of(1.5, 1.5, 2.5)).placeNearTarget();
+        scene.overlay().showText(80).attachKeyFrame().text("Some work needs no card. Sneak to tie a Lead to a Cogling, lead it onto a Seat, and it stays there").pointAt(util.vector().of(1.5, 1.5, 2.5)).placeNearTarget();
         scene.idle(30);
         walk(scene, keeper, 2.5, 1.5, 2.1, 2.5);
         sit(scene, keeper, 1.5, 1.41, 2.5);
@@ -671,8 +671,8 @@ final class CoglingScenes {
         scene.configureBasePlate(0, 0, 5);
         scene.showBasePlate();
         scene.idle(10);
-        BlockPos board = util.grid().at(2, 1, 4), rack = util.grid().at(3, 2, 1);
-        Vec3 front = new Vec3(2.5, 1.6, 4), pockets = new Vec3(3.8, 2.5, 1.5);
+        BlockPos board = util.grid().at(2, 1, 4);
+        Vec3 front = new Vec3(2.5, 1.6, 4);
         scene.world().showSection(util.select().position(board), Direction.DOWN);
         scene.idle(15);
         ItemStack card = new ItemStack(ModRegistry.PUNCH_CARD.get());
@@ -695,13 +695,12 @@ final class CoglingScenes {
         scene.idle(20);
         scene.overlay().showText(80).text("The card stays on the board. Pick that Cogling up or hand it another card, and the next free one takes over").pointAt(front).placeNearTarget();
         scene.idle(90);
-        scene.world().showSection(util.select().fromTo(3, 1, 1, 4, 2, 1), Direction.DOWN);
-        scene.idle(15);
-        scene.overlay().showControls(pockets, Pointing.RIGHT, 40).rightClick().withItem(card);
-        scene.idle(8);
-        scene.world().modifyBlock(rack, s -> s.setValue(net.coglings.rack.CardRackBlock.CARD[0], true).setValue(net.coglings.rack.CardRackBlock.CARD[1], true), false);
-        scene.overlay().showText(90).attachKeyFrame().text("A Card Rack on the wall keeps the cards that are not in use, one to a pocket, and a look at it shows what each is called").pointAt(pockets).placeNearTarget();
-        scene.idle(100);
+        scene.overlay().showControls(front, Pointing.RIGHT, 40).rightClick();
+        scene.overlay().showText(90).attachKeyFrame().text("With an empty hand you set how many hands a card asks for. With 0 the board only keeps it, until you need that work again").pointAt(front).placeNearTarget();
+        scene.idle(25);
+        walk(scene, bot, 0.7, 2.5, 1.5, 1.5);
+        change(scene, bot, c -> { c.faceYaw(180); c.setStatus(CoglingStatus.IDLE); });
+        scene.idle(75);
         scene.markAsFinished();
     }
 

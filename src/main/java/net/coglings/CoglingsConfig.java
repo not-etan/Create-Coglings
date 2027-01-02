@@ -34,8 +34,8 @@ public final class CoglingsConfig {
     /** Whether vehicles go on while their owner is not there: never, if their Route card says so, or always. */
     public enum Away { NEVER, CARD, ALWAYS }
     public static final ModConfigSpec.EnumValue<Away> AWAY;
-    public static final ModConfigSpec.IntValue BLOW_COST, MILK_EVERY, INK_EVERY, FISH_SECONDS, REBUILD_DAYS, TOSS, ROUTE_LENGTH, MOST_CARS, MOST_SHIPS;
-    public static final ModConfigSpec.DoubleValue BLOW;
+    public static final ModConfigSpec.IntValue LOST, BLOW_COST, MILK_EVERY, INK_EVERY, FISH_SECONDS, REBUILD_DAYS, TOSS, PARTY_SIZE, PARTY_WIND_RANGE, ROUTE_LENGTH, MOST_CARS, MOST_SHIPS;
+    public static final ModConfigSpec.DoubleValue BLOW, PARTY_PACE, PARTY_WIND_MORE;
     private static final Map<Job, ModConfigSpec.BooleanValue> JOBS = new EnumMap<>(Job.class);
 
     /** What only the player at this computer sees. */
@@ -134,10 +134,11 @@ public final class CoglingsConfig {
         POTATO = b.comment("A guard with Create's Potato Cannon shoots what its marked inventories hold for it. Slower than a player, and weaker than a blade.").define("potatoCannonGuards", true);
         WHISTLE_BELL = b.comment("A Steam Whistle on a heated boiler calls the Coglings of whoever placed it off their work when it starts to blow, and back with the next blast, as a Bell does. The range is bellRange.").define("steamWhistleCalls", true);
         TEAMS = b.comment("A dye rubbed onto a Bell, a Steam Whistle or a Job Board makes it speak only to the Coglings painted that colour. A dye in the other hand does the same for a Signal Whistle or a bell rung by hand.").define("paintTeams", true);
+        LOST = b.comment("How many of a hundred abandoned mineshafts have a run-down Cogling in them that somebody left behind. Counts for places that are generated from now on. 0 = none.").defineInRange("lostCoglings", 50, 0, 100);
         CUBBIES = b.comment("A Cogling with no job walks to a free Cubby of its owner's within 16 blocks and sleeps in it until it gets work. Asleep it costs the server next to nothing.").define("cubbies", true);
         ALARM = b.comment("A Winding Dock powers a Redstone Lamp or a Nixie Tube on top of it while a Cogling within 24 blocks is stuck, blocked, run down or otherwise needs its owner.").define("dockAlarm", true);
         FERRY = b.comment("A Cogling with a Route that was recorded in a boat rows a boat along it, and loads and unloads a boat with a chest at its stops. Needs driveVehicles.").define("rowBoats", true);
-        PORTER = b.comment("A Cogling with a Cargo Frame and no job comes along with whoever holds a Lead out to it, and carries what it is handed.").define("porters", true);
+        PORTER = b.comment("A Cogling with no job comes along with its owner when they hold a Lead out to it, and carries what it is handed.").define("porters", true);
         TRADE = b.comment("A Cogling with the Haul job and an emerald in its hand sells what it carries to the villagers around the place it delivers to, and delivers the emeralds.").define("tradeWithVillagers", true);
         LAMPS = b.comment("A Cogling with the Maintenance job puts torches from its marked inventories wherever the floor of its area is dark enough for monsters.").define("lightUp", true);
         REEF = b.comment("A Cogling with the Harvest job and a Silk Touch tool cuts living coral where it stands close. In warm oceans it also grows more, with bone meal from where its harvest goes.").define("tendReefs", true);
@@ -149,6 +150,12 @@ public final class CoglingsConfig {
         HIVES = b.comment("A Cogling with the Herd job takes the honey from full hives in its area: into glass bottles from its marked inventories, or as combs with its shears.").define("tendHives", true);
         DOUSE = b.comment("Coglings with the Maintenance job put out fires around their marks.").define("putOutFires", true);
         TOSS = b.comment("How many blocks far a Cogling can toss items: from the shore onto a ship, from a ship ashore, over a ditch it can't cross, and to where it is building.").defineInRange("tossRange", 9, 2, 32);
+
+        b.pop().comment("Coglings that come along with a player. Whether they do at all is the setting porters.").push("party");
+        PARTY_SIZE = b.comment("How many Coglings come along with one player at the same time.").defineInRange("partySize", 4, 1, 64);
+        PARTY_PACE = b.comment("How many times as fast as it walks one runs that has fallen behind. 2.1 = as fast as a player sprints. It costs no more than walking.").defineInRange("partyPace", 2.1, 1.0, 6.0);
+        PARTY_WIND_RANGE = b.comment("Turning the key of one in a party winds all of the party within this many blocks: they line up, each with its hands on the key of the next. 0 = everyone is wound by itself.").defineInRange("partyWindRange", 5, 0, 16);
+        PARTY_WIND_MORE = b.comment("How much longer it takes to wind a party for each Cogling after the first. 0.25 = a quarter, so four take 1.75 times as long as one. 1 = as long as one after the other.").defineInRange("partyWindMore", 0.25, 0.0, 1.0);
 
         b.pop().comment("Cars and ships that Coglings take along a route.").push("routes");
         ROUTE_LENGTH = b.comment("The longest route that can be written on a card, in blocks.").defineInRange("longestRoute", 20_000, 16, 1_000_000);

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.coglings.Coglings;
 import net.coglings.CoglingsConfig;
+import net.coglings.client.model.CoglingModel;
 import net.coglings.dock.WindingDockBlockEntity;
 import net.coglings.entity.Cogling;
 import net.coglings.entity.CoglingStatus;
@@ -28,19 +29,29 @@ final class SignView {
     /** Blocks. The sheet: plates of 11 x 11, 16 apart. */
     private static final float SIZE = 0.3F;
 
-    static void draw(Cogling c, float pt, PoseStack ms, MultiBufferSource buf, Vec3 off, Quaternionf camera, double distance, boolean named) {
+    /** Free air between the sign and what is under it. */
+    private static final float GAP = 0.08F;
+
+    /** @param name how much higher than usual its name is, or less than 0 if it shows none */
+    static void draw(Cogling c, float pt, PoseStack ms, MultiBufferSource buf, Vec3 off, Quaternionf camera, double distance, CoglingModel model, float name) {
         CoglingStatus s = c.status();
         if (WindingDockBlockEntity.needsOwner(s)) c.stuckLast = s == CoglingStatus.UNWOUND ? -1 : c.tickCount;
         else if (c.stuckSince < 0 || c.stuckLast < 0 || c.tickCount - c.stuckLast > CALM || s != CoglingStatus.WALKING && s != CoglingStatus.NOTHING) { // on its way, it may only be trying again
             c.stuckSince = -1;
             return;
         }
-        if (c.stuckSince < 0) c.stuckSince = c.tickCount;
+        if (c.stuckSince < 0) {
+            c.stuckSince = c.tickCount;
+            c.stuckTop = 0;
+        }
         Minecraft mc = Minecraft.getInstance();
         if (c.tickCount - c.stuckSince < (s == CoglingStatus.BLOCKED ? FULL : SOON) || !CoglingsConfig.STUCK_MARKS.get() || distance > FAR * FAR || c.isInvisible() || mc.options.hideGui
             || mc.player == null || c.level() != mc.level || !mc.player.getUUID().equals(c.getOwnerUUID())) return;
+        float top = (24 - model.top() + CharmLayer.tall(c, pt)) * CoglingRenderer.SCALE / 16;
+        c.stuckTop = Math.max(top, Mth.lerp(0.02F, c.stuckTop, top)); // a nod doesn't pull it down
+        double over = Math.max(c.getBbHeight() + (name < 0 ? 0.5F : 0.85F + name), c.stuckTop + GAP + SIZE / 2);
         ms.pushPose();
-        ms.translate(off.x, off.y + c.getBbHeight() + (named ? 0.85 : 0.5) + 0.03 * Mth.sin((c.tickCount + pt) * 0.1F), off.z);
+        ms.translate(off.x, off.y + over + 0.03 * Mth.sin((c.tickCount + pt) * 0.1F), off.z);
         ms.mulPose(camera);
         float h = SIZE / 2, u = s == CoglingStatus.UNWOUND ? 0.5F : 0;
         VertexConsumer v = buf.getBuffer(RenderType.entityCutoutNoCull(SHEET));

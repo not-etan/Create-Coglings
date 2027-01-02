@@ -69,11 +69,11 @@ public class JobBoardScreen extends AbstractContainerScreen<JobBoardMenu> {
             }
             int have = menu.taken(i), want = menu.wanted(i);
             g.drawString(font, PunchCardItem.shortLabel(card), x + 30, ry + 1, CREAM, false);
-            g.drawString(font, Component.translatable("create_coglings.board.hands", have, want), x + 30, ry + 10, have >= want ? 0x8FD16A : 0xFFB347, false);
-            knob(g, x + LESS, ry + 3, "-", want > 1, mx, my);
+            g.drawString(font, want == 0 ? Component.translatable("create_coglings.board.kept") : Component.translatable("create_coglings.board.hands", have, want), x + 30, ry + 10, want == 0 ? FAINT : have >= want ? 0x8FD16A : 0xFFB347, false);
+            knob(g, x + LESS, ry + 3, "-", want > 0, mx, my);
             String n = Integer.toString(want);
             g.drawString(font, n, x + LESS + KNOB + (MORE - LESS - KNOB - font.width(n)) / 2 + 1, ry + 5, CREAM, false);
-            knob(g, x + MORE, ry + 3, "+", want < JobBoardBlockEntity.MOST, mx, my);
+            knob(g, x + MORE, ry + 3, "+", want < JobBoardBlockEntity.MOST && !JobBoardBlockEntity.isOnlyKept(card), mx, my);
         }
         int iy = y + JobBoardMenu.INV_Y;
         for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++) well(g, x + JobBoardMenu.INV_X + col * 18 - 1, iy + row * 18 - 1, x + JobBoardMenu.INV_X + col * 18 + 17, iy + row * 18 + 17);

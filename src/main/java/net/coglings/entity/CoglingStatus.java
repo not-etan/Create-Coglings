@@ -44,9 +44,9 @@ public enum CoglingStatus {
     /** No open water in sight. */
     DRY("dry", ChatFormatting.GOLD),
     NO_ROD("no_rod", ChatFormatting.GOLD),
-    /** A porter at the heels of its player. */
+    /** In a party, at the heels of its player. */
     FOLLOWING("following", ChatFormatting.GREEN),
-    /** A porter whose player is out of sight. */
+    /** In a party whose player is out of sight. */
     LEFT_BEHIND("left_behind", ChatFormatting.GOLD),
     /** Asleep in its cubby until there is work. */
     TUCKED_IN("tucked_in", ChatFormatting.GRAY),
@@ -60,7 +60,9 @@ public enum CoglingStatus {
     ON_CHAIN("on_chain", ChatFormatting.GREEN),
     /** Waiting for a Create elevator, and riding in it. */
     AT_LIFT("at_lift", ChatFormatting.GOLD),
-    IN_LIFT("in_lift", ChatFormatting.GREEN);
+    IN_LIFT("in_lift", ChatFormatting.GREEN),
+    /** In a party that is being wound: its hands are on the key of the one in front. */
+    WINDING_LINE("winding_line", ChatFormatting.AQUA);
 
     private static final CoglingStatus[] VALUES = values();
     private final String name;
@@ -77,7 +79,7 @@ public enum CoglingStatus {
 
     /** Standing at a fixed spot and facing its work, so the body should turn with the head at once. */
     public boolean isStationed() {
-        return this == CRANKING || this == DOCKED || this == WORKING || this == STEERING || this == BRACED || this == ROLL_CALL;
+        return this == CRANKING || this == DOCKED || this == WORKING || this == STEERING || this == BRACED || this == ROLL_CALL || this == WINDING_LINE;
     }
 
     /** A spring drawn as twenty strokes and a percentage. */

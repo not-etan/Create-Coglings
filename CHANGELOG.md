@@ -5,6 +5,7 @@
 - A hat for each of the 28 trades, worn from the start. Dye colors the trim of most of them, and the Operator's lamps show whether it is at work. A hat you chose stays. "No hat" has to be chosen once more on Coglings from before this version
 - Build your own look: 30 heads, 30 torsos, 30 legs and 30 arms to mix on the Brush's screen, and 21 sets to start from. Each part takes its own dye and one of eight metals, or Sync colors keeps the whole Cogling in step
 - Six new ready-made looks: Hefter, Hoop, Night Owl, Bear, Minecart and Bearing. Apprentice, Kettle and Mantel are no longer offered, but Coglings that have one of them keep it
+- In a minecart or boat, Coglings rest their hands on the edge in front of them, so their arms no longer go through the sides
 - Order Pad: links to one of Create's stock networks, shows what is in stock from anywhere, and sends for it
 - The Order Pad also sends things back: a Cogling with a sorting card fetches them from you and takes them to the Packager
 - Crafting Kit, a new upgrade: a Cogling makes what you order on the Order Pad, at a crafting table, in furnaces and under a Mechanical Press. What is missing on the way, such as iron sheets, is made first
@@ -29,12 +30,15 @@
 - A small sign floats over a Cogling of yours that needs you: a key when it has run down, an exclamation mark when it is stuck. Display setting: `stuckMarks`
 - Goggles on a Winding Dock say how long the winding for one Cogling takes at its speed or on fuel, and that it can be turned faster when that is slow
 - `/coglings crew` prints the crew list into the chat
+- Punch Cards named on an anvil show their name on the Job Board too
+- A card on the Job Board can ask for 0 hands: the board then only keeps it, which pauses that job. Cards for spare time and for vehicles can be kept there as well
+- Lost Coglings: about half of all newly generated abandoned mineshafts have a run-down Cogling in them, with a Punch Card, for whoever finds it. Setting `lostCoglings`
+- Grip Soles can only be made with Sable installed, because only its ships have decks that tilt
 - Winding a Cogling by hand is twice as quick and half as tiring: 20 seconds for a full spring. A world or server that already has a settings file keeps its old `handWind` of 120 until you change it to 240
 - The Cogling recipe turns up in the recipe book with your first brass ingot instead of your first clock, and the Winding Dock follows with your first Cogling
-- Card Rack: a wall rack for eight Punch Cards that shows what each is called. Cards named on an anvil show their name on the Job Board too
 - Chain Conveyor rides: on a long way a Cogling hangs on to a turning chain from wheel to wheel, which costs its spring nothing. Setting `rideChains`
 - Chores for pack makers: a `hand_fed` entry can say when a block wants its item (`property`, `when`), and such a chore is clicked the way a player clicks
-- Ponder scenes for the Job Board and Card Rack, the Cubby, building from a Schematic and riding the chain
+- Ponder scenes for the Job Board, the Cubby, building from a Schematic and riding the chain
 - Other mods: Coglings have map icons in Xaero's Minimap and JourneyMap, one for each look
 - Haulers put down what a machine hands back in exchange when no drop-off takes it, such as the empty ammo container of a Create Big Cannons autocannon, and load a big cannon with a Quick-Firing Breech one shell at a time
 - Other mods: with CC: Tweaked a Winding Dock is a peripheral that lists its crew; with Open Parties and Claims the members of your party count as friends under `ownerOnly`
@@ -52,10 +56,12 @@
 - A Deployer with a Punch Card no longer resets a Cogling that has that job already, so it can brief whoever walks past
 - New settings: `steamWhistleCalls`, `dockAlarm`
 - Merchant: a Haul Cogling with an emerald in its hand sells what it carries to the villagers around its delivery chests and delivers the emeralds. With too little left for one more trade it keeps that and goes back for more
-- Porter: a Cogling with a Cargo Frame and no job comes along with whoever holds a Lead out to it, and carries four stacks for them
+- The party: up to four Coglings without a job come along with whoever holds a Lead out to them. They run to keep up for no more than walking costs, wind themselves at docks when you rest, tell you where they are when they lose you, and remember you when they are picked up and put down. To tie the rope on, sneak
+- Turning the key of one in a party winds them all: they line up, each with its hands on the key of the next. Four take less than twice as long as one
+- Porter: the one in the party with a Cargo Frame carries four stacks for you, and picks up what you have no room for
 - Fixed: a Punch Card turned Hand Cranks and Valve Handles instead of marking them
 - Fixed: a mechanic whose mark is higher above the ground than its area is wide said "Can't reach its work" once it had nothing to do
-- New settings: `tradeWithVillagers`, `porters`
+- New settings: `tradeWithVillagers`, `porters`, `partySize`, `partyPace`, `partyWindRange`, `partyWindMore`
 - Ferry: a Cogling with a Route recorded in a boat rows a boat along it, and loads and unloads a Boat with Chest at its stops. The Route job now has two ways to be useful with only Create: on foot and by boat
 - New setting: `rowBoats`
 - Fixed: a builder with its arms full of blocks found no room for Scaffolding and stopped below high spots

@@ -108,10 +108,9 @@ public class PunchCardItem extends Item {
         Level level = ctx.getLevel();
         if (player == null || !player.mayBuild()) return InteractionResult.PASS;
         // a Job Board is not marked but pinned to, and that is the board's business. Sneaking still marks it, as a signal like any block
-        // the same for a Card Rack, and for the front of a Deployer, which takes what is held out to it
+        // the same for the front of a Deployer, which takes what is held out to it
         net.minecraft.world.level.block.state.BlockState clicked = level.getBlockState(ctx.getClickedPos());
-        if (!player.isShiftKeyDown() && (clicked.getBlock() instanceof net.coglings.board.JobBoardBlock || clicked.getBlock() instanceof net.coglings.rack.CardRackBlock
-            || com.simibubi.create.AllBlocks.DEPLOYER.has(clicked) && clicked.getValue(com.simibubi.create.content.kinetics.deployer.DeployerBlock.FACING) == ctx.getClickedFace())) return InteractionResult.PASS;
+        if (!player.isShiftKeyDown() && (clicked.getBlock() instanceof net.coglings.board.JobBoardBlock || com.simibubi.create.AllBlocks.DEPLOYER.has(clicked) && clicked.getValue(com.simibubi.create.content.kinetics.deployer.DeployerBlock.FACING) == ctx.getClickedFace())) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (HighSeas.tillerOf(player) instanceof BlockPos tiller) mark(stack, level, tiller, Direction.UP, null, player, ctx.getHand()); // whatever they are looking at
         else mark(stack, level, ctx.getClickedPos(), ctx.getClickedFace(), ctx.getClickLocation(), player, ctx.getHand());

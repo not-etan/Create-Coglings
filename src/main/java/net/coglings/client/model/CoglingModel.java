@@ -87,6 +87,8 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     private final float front, behind, straddle;
     /** How much further out the key is while a pack is on its back. */
     private final float keyOut;
+    /** Where the key is at rest, in pixels: up from the floor, and back from the middle. */
+    private final float restY, restZ;
 
     public static ModelLayerLocation layer(Look look) {
         return new ModelLayerLocation(Coglings.id(look == Look.ORIGINAL ? "cogling" : "cogling_" + look.getSerializedName()), "main");
@@ -116,6 +118,8 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         key = body.getChild("key");
         fineKey = body.getChild("fine_key");
         keyAt = new Vector3f(key.x, key.y, key.z);
+        restY = 24 - body.y - key.y;
+        restZ = body.z + key.z;
         rightArm = body.getChild("right_arm");
         leftArm = body.getChild("left_arm");
         droop = switch (look) { case PADDLER, COILER, CRAWLER -> 0.2F; case SCUTTLER -> 0.4F; default -> 1; };
@@ -458,6 +462,10 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
                 c.gripIn = be.getBlockPos();
                 c.grip = CrankPose.grip(be.getBlockPos(), be.getBlockState().getValue(HandCrankBlock.FACING), be.getIndependentAngle(pt), c.siding.turn(pt));
             }
+            else if (c.status() == net.coglings.entity.CoglingStatus.WINDING_LINE && c.getAhead() instanceof Cogling next) {
+                c.gripIn = null;
+                c.grip = keyOf(next, pt, age);
+            }
             if (c.grip != null) {
                 Vector3f grip = CrankPose.toModel(fromFeet(c.gripIn == null ? c.grip : Ships.drawn(c.level(), c.gripIn, c.grip, pt)).subtract(shift), Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot) + aside, CoglingRenderer.SCALE * c.getScale());
                 float beside = c.siding.turn(pt);
@@ -604,6 +612,9 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         head.xRot += 0.12F * fish;
     }
 
+    /** How far the arms come up in a cart or boat. */
+    private static final float HANDS_UP = -1.3F;
+
     private float pose(Cogling c, int which) { return Mth.lerp(pt, c.poseO[which], c.pose[which]); }
 
     /** The poses of a crew: sitting, at the wheel, pulling a lever, on the lookout, holding on, saluting. */
@@ -618,6 +629,13 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
                 leg.z -= 1.5F * sit;
                 leg.xRot = Mth.lerp(sit, leg.xRot, -1.45F);
                 leg.yRot = Mth.lerp(sit, leg.yRot, leg == rightLeg ? 0.15F : -0.15F);
+            }
+        }
+        if (c.isPassenger() && !look.isLow() && (c.getVehicle() instanceof net.minecraft.world.entity.vehicle.AbstractMinecart || c.getVehicle() instanceof net.minecraft.world.entity.vehicle.Boat)) {
+            float up = pose(c, Cogling.SIT) * free; // hands on the edge in front of it: hanging down they would go through the sides
+            for (ModelPart arm : new ModelPart[] {rightArm, leftArm}) {
+                arm.xRot = Mth.lerp(up, arm.xRot, Math.min(arm.xRot, HANDS_UP));
+                arm.zRot = Mth.lerp(up, arm.zRot, 0);
             }
         }
         idle(c, rest, free);
@@ -819,6 +837,18 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
     public Vector3f keyAt() { return keyAt; }
     /** How much further out the key is behind a pack. A crate is flat, with buckles, so it needs more room than two cylinders. */
     public float keyOut(boolean crate) { return crate && !look.carriesOnTop() ? keyOut + 1 : keyOut; }
+    /** What others are drawn with. */
+    public static java.util.function.Function<Cogling, CoglingModel> of = c -> null;
+
+    /** Where to take hold of someone's key in the world. The hands rock with it. */
+    private static Vec3 keyOf(Cogling c, float pt, float age) {
+        CoglingModel m = of.apply(c);
+        if (m == null) return c.getPosition(pt).add(0, 0.45, 0);
+        double px = CoglingRenderer.SCALE * c.getScale() / 16, back = m.restZ + (c.wearsPack() || c.hasFrame() ? m.keyOut + (c.wearsCrate() && !c.look().carriesOnTop() ? 1 : 0) : 0) + 2.2;
+        Vec3 behind = Vec3.directionFromRotation(0, Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot)).scale(-back * px), aside = new Vec3(-behind.z, 0, behind.x).normalize();
+        return c.getPosition(pt).add(behind).add(0, (m.restY + 1.3 * Mth.sin(age * 0.5F)) * px, 0).add(aside.scale(1.3 * Mth.cos(age * 0.5F) * px));
+    }
+
     public ModelPart arm(boolean right) { return right ? rightArm : leftArm; }
     /** Everything it stands on, apart from wheels and tracks. */
     public List<ModelPart> feet() { return feet; }

@@ -77,13 +77,15 @@ final class Whistle {
         if (!builders.isEmpty()) Wreckage.watch(level, new UUID(c.getUUID().getMostSignificantBits(), ~c.getUUID().getLeastSignificantBits()), c.getOwnerUUID(), List.of(around)); // from now on it is noted what breaks here
         if (now < nextCry) return;
         for (MaintainJob.Help h : MaintainJob.Help.values()) {
-            if (!h.isNeeded(level, c, around)) continue;
+            BlockPos there = h.where(level, c, around);
+            if (there == null) continue;
+            List<? extends Cogling> l = crew(o -> o.helps(h) != null && o.canComeOver());
+            if (l.isEmpty() || l.stream().anyMatch(o -> o.helps(h).isSentTo(there))) continue; // nobody can come, or somebody does already
+            Cogling best = l.stream().<Cogling>map(o -> o).filter(o -> o.wound() >= CoglingsConfig.LOW_TENSION.get()).findFirst().orElse(l.get(0)); // the others would go to a dock first
             nextCry = now + CRY_AGAIN;
-            List<? extends Cogling> l = crew(o -> o.helps(h) != null);
-            if (l.isEmpty()) continue;
             blow(h == MaintainJob.Help.FIRE);
-            l.get(0).helps(h).send(here);
-            tell(h.name().toLowerCase(java.util.Locale.ROOT), l.get(0).getDisplayName());
+            best.helps(h).send(here);
+            tell(h.name().toLowerCase(java.util.Locale.ROOT), best.getDisplayName());
             return; // one thing at a time, and the worst first
         }
     }

@@ -1194,6 +1194,8 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     @Nullable net.coglings.entity.job.MaintainJob isBusyMending() { return isWorking() && onCall(net.coglings.entity.job.MaintainJob.class) instanceof net.coglings.entity.job.MaintainJob m && m.isMechanic() ? m : null; }
     /** Its work, if it can help with this. */
     @Nullable net.coglings.entity.job.MaintainJob helps(net.coglings.entity.job.MaintainJob.Help h) { return isWorking() && !party.isIn() && onCall(net.coglings.entity.job.MaintainJob.class) instanceof net.coglings.entity.job.MaintainJob m && m.helps(h) ? m : null; }
+    /** Whether it could set out at once: it isn't winding up or waiting for that, and nobody put it where it is. */
+    boolean canComeOver() { return !isAtDock() && status() != CoglingStatus.WAITING && !isPassenger() && !ride.isPut() && job.isAtRest(); }
     public Travel travel() { return travel; }
     public Aboard aboard() { return aboard; }
     public Post post() { return post; }

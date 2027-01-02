@@ -219,9 +219,10 @@ public final class Care {
         return l;
     }
 
-    /** Whether somebody in there could do with a medic. */
-    static boolean isNeeded(ServerLevel level, AABB in) {
-        return !level.getEntitiesOfClass(LivingEntity.class, in, e -> isPatient(e) && health(e) < HURT && !e.hasEffect(MobEffects.REGENERATION) && level.getGameTime() >= e.getPersistentData().getLong(BANDAGED)).isEmpty();
+    /** Somebody in there who could do with a medic. */
+    @Nullable
+    static BlockPos hurt(ServerLevel level, AABB in) {
+        return level.getEntitiesOfClass(LivingEntity.class, in, e -> isPatient(e) && health(e) < HURT && !e.hasEffect(MobEffects.REGENERATION) && level.getGameTime() >= e.getPersistentData().getLong(BANDAGED)).stream().findFirst().map(Ships::blockAt).orElse(null);
     }
 
     /** With a bag it looks after its player and those around them on the road as well. During a fight only whoever is badly hurt. Null when nobody needs it. */

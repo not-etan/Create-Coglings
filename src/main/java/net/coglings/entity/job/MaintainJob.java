@@ -86,11 +86,13 @@ public class MaintainJob extends WorkJob {
     public enum Help {
         HURT, FIRE, WRECK;
 
-        public boolean isNeeded(ServerLevel level, Cogling by, net.minecraft.world.phys.AABB around) {
+        /** A place in there where it is needed, or null. */
+        @Nullable
+        public BlockPos where(ServerLevel level, Cogling by, net.minecraft.world.phys.AABB around) {
             return switch (this) {
-                case HURT -> Care.isNeeded(level, by.getBoundingBox().inflate(8, 5, 8));
-                case FIRE -> net.coglings.CoglingsConfig.DOUSE.get() && Rebuild.burns(level, around);
-                case WRECK -> !net.coglings.entity.Wreckage.in(level, List.of(around)).isEmpty();
+                case HURT -> Care.hurt(level, by.getBoundingBox().inflate(8, 5, 8));
+                case FIRE -> net.coglings.CoglingsConfig.DOUSE.get() ? Rebuild.burning(level, around) : null;
+                case WRECK -> net.coglings.entity.Wreckage.in(level, List.of(around)).stream().findFirst().map(net.coglings.entity.Wreckage.Lost::pos).orElse(null);
             };
         }
     }
@@ -108,6 +110,12 @@ public class MaintainJob extends WorkJob {
         errandUntil = c.level().getGameTime() + LISTEN / 2;
         look = 0;
     }
+
+    /** What counts as that place. */
+    private static net.minecraft.world.phys.AABB around(BlockPos p) { return new net.minecraft.world.phys.AABB(p).inflate(8, 5, 8); }
+
+    /** Somebody has whistled for this already, and it sees to it. */
+    public boolean isSentTo(BlockPos p) { return errand() != null && around(errand).contains(p.getCenter()); }
 
     @Nullable
     BlockPos errand() {
@@ -186,7 +194,7 @@ public class MaintainJob extends WorkJob {
         if (does(Trade.TIDE_WATCHER) && breath.calls(level)) return true;
         if (listen-- > 0) return false; // asked every five ticks
         listen = LISTEN_EVERY - 1;
-        return only == Trade.MEDIC && care.calls(level) || does(Trade.FIREFIGHTER) && rebuild.burns(level) || errand() != null && helps(Help.WRECK) && Help.WRECK.isNeeded(level, c, new net.minecraft.world.phys.AABB(errand).inflate(8, 5, 8)) || only == null && caller != null && caller.isAlive() && level.getGameTime() < callUntil;
+        return only == Trade.MEDIC && care.calls(level) || does(Trade.FIREFIGHTER) && rebuild.burns(level) || errand() != null && helps(Help.WRECK) && Help.WRECK.where(level, c, around(errand)) != null || only == null && caller != null && caller.isAlive() && level.getGameTime() < callUntil;
     }
 
     private void drop() {

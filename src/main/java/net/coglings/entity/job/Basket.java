@@ -54,7 +54,7 @@ final class Basket {
         if (likes.size() > KNOWN) likes.remove(likes.keySet().iterator().next());
     }
 
-    void served(Player p) { FED.put(p.getUUID(), c.level().getGameTime() + (c.knows(Talent.SECOND_HELPING) ? REST / 2 : REST)); }
+    void served(Player p) { FED.put(p.getUUID(), c.level().getGameTime() + (c.knows(Talent.SECOND_PLATE) ? REST / 2 : REST)); }
 
     /** Who is hungry out there? */
     void look(List<BigItemStack> known) {
@@ -75,7 +75,7 @@ final class Basket {
             if (best.isEmpty()) continue;
             var food = best.get(DataComponents.FOOD);
             int n = food == null || food.nutrition() <= 0 ? 1 : Math.clamp(Math.ceilDiv(20 - p.getFoodData().getFoodLevel(), food.nutrition()), 1, MOST);
-            if (c.knows(Talent.SECOND_HELPING)) n *= 2;
+            if (c.knows(Talent.SECOND_PLATE)) n *= 2;
             if (lunch && there) n = Math.max(n, LUNCH - p.getInventory().countItem(best.getItem()));
             if (there) n = Math.min(n, count(stock, best));
             served(p); // nobody else needs to come, and if this comes to nothing it asks again in a while

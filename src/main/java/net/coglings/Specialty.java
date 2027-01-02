@@ -33,7 +33,7 @@ public enum Specialty {
     TRAIL_COMPASS(Upgrade.TRAIL_COMPASS, null, List.of(Trade.PORTER), Talent.GOOD_PACE, Talent.SAFETY_LINE, Talent.TORCH_BEARER, Talent.OLD_CAMPS, Talent.WATCHFUL, Talent.HELPING_HAND, Talent.GLOWING_TRAIL),
     CAMP_STOVE(Upgrade.CAMP_STOVE, Upgrade.KIT, List.of(Trade.PORTER), Talent.QUICK_FLAME, Talent.WELL_SEASONED, Talent.BIG_PAN, Talent.SIMMERING, Talent.PASS_IT_ROUND, Talent.HELPING_HAND, Talent.WARM_STOVE),
     GUIDES_FLAG(Upgrade.GUIDES_FLAG, null, List.of(Trade.RUNNER), Talent.GOOD_PACE, Talent.TEA_BREAK, Talent.PATIENT, Talent.STORYTELLER, Talent.WATCHFUL, Talent.TEACHER, Talent.TOUR_GROUP),
-    PICNIC_BASKET(Upgrade.PICNIC_BASKET, null, List.of(Trade.STEWARD), Talent.HOT_SERVICE, Talent.WELL_SEASONED, Talent.ROOM_SERVICE, Talent.SECOND_HELPING, Talent.TEACHER, Talent.HELPING_HAND, Talent.FAVOURITES),
+    PICNIC_BASKET(Upgrade.PICNIC_BASKET, null, List.of(Trade.STEWARD), Talent.HOT_SERVICE, Talent.WELL_SEASONED, Talent.ROOM_SERVICE, Talent.SECOND_PLATE, Talent.TEACHER, Talent.HELPING_HAND, Talent.FAVOURITES),
     BRASS_SCALES(Upgrade.BRASS_SCALES, null, List.of(Trade.MERCHANT), Talent.KNOWS_EVERYONE, Talent.REGULAR, Talent.BARGAIN_HUNTER, Talent.WANDERERS, Talent.TEACHER, Talent.ALARM, Talent.TWO_PRICES),
     // transport
     ;

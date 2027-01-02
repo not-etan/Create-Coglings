@@ -31,6 +31,13 @@ public enum Specialty {
     FISHING_NET(Upgrade.FISHING_NET, null, List.of(Trade.ANGLER), Talent.CHUM, Talent.ICE_HOLE, Talent.FINE_MESH, Talent.SET_NET, Talent.TEACHER, Talent.ALARM, Talent.FULL_NET),
     SALVAGE_HOOK(Upgrade.SALVAGE_HOOK, null, List.of(Trade.ANGLER), Talent.TAKE_APART, Talent.GETTING_WARMER, Talent.MAGNET, Talent.SAME_SPOT, Talent.TEACHER, Talent.HELPING_HAND, Talent.SUNKEN_CHEST),
     LOG_TONGS(Upgrade.LOG_TONGS, null, List.of(Trade.FORESTER), Talent.SHAKE_DOWN, Talent.EASY_LOAD, Talent.NURSERY, Talent.WHOLE_GROVE, Talent.TIDY, Talent.TEACHER, Talent.TIMBER),
+    FOLDING_CRANE(Upgrade.FOLDING_CRANE, null, List.of(Trade.BUILDER, Trade.WRECKER, Trade.PAVER), Talent.HOIST, Talent.IN_THE_SWING, Talent.LONG_JIB, Talent.CRANE_CREW, Talent.TIDY, Talent.TEACHER, Talent.THREE_HOOKS),
+    EARTH_SCOOP(Upgrade.EARTH_SCOOP, null, List.of(Trade.BUILDER, Trade.MINER, Trade.RELIC_HUNTER), Talent.FILL_IN, Talent.SIFTER, Talent.PIT_LAMPS, Talent.PAY_DIRT, Talent.TIDY, Talent.HELPING_HAND, Talent.WIDE_SCOOP),
+    TREASURE_COMPASS(Upgrade.TREASURE_COMPASS, null, List.of(Trade.MINER, Trade.RELIC_HUNTER), Talent.DEEP_NEEDLE, Talent.FULL_VEIN, Talent.PIT_LAMPS, Talent.LUCKY_STRIKE, Talent.TEACHER, Talent.ALARM, Talent.TUNNELS),
+    JACKHAMMER(Upgrade.JACKHAMMER, null, List.of(Trade.MINER), Talent.HARD_BIT, Talent.GRAVEL, Talent.AIR_HOSE, Talent.IN_THE_SWING, Talent.TEACHER, Talent.HELPING_HAND, Talent.FULL_STEAM),
+    WRECKING_BALL(Upgrade.WRECKING_BALL, null, List.of(Trade.WRECKER), Talent.GRAVEL, Talent.SOFT_LANDING, Talent.STAND_BACK, Talent.IN_THE_SWING, Talent.TIDY, Talent.TEACHER, Talent.BIG_SWING),
+    PRY_BAR(Upgrade.PRY_BAR, null, List.of(Trade.WRECKER), Talent.STRIP_DOWN, Talent.BEHIND_THE_WALL, Talent.FILL_IN, Talent.IN_THE_SWING, Talent.TIDY, Talent.HELPING_HAND, Talent.WHOLE_WALL),
+    MASON_CHISEL(Upgrade.MASON_CHISEL, null, List.of(Trade.BUILDER, Trade.PAVER), Talent.CARPENTER, Talent.WEATHERED, Talent.SECOND_CUT, Talent.DEEP_POCKETS, Talent.TEACHER, Talent.TIDY, Talent.TWO_HANDS),
     // upkeep and machines
     // deliver and serve
     // transport

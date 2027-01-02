@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" A ", "CKC", " B "], "key": {"A": {"item": "minecraft:amethyst_shard"}, "C": {"tag": "c:plates/copper"}, "K": {"item": "minecraft:compass"}, "B": {"tag": "c:plates/brass"}}, "result": {"id": "create_coglings:treasure_compass", "count": 1}}

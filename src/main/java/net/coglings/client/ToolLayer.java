@@ -25,7 +25,7 @@ class ToolLayer extends RenderLayer<Cogling, CoglingModel> {
 
     @Override
     public void render(PoseStack ms, MultiBufferSource buf, int light, Cogling c, float swing, float amount, float pt, float age, float yaw, float pitch) {
-        ItemStack tool = c.tool();
+        ItemStack tool = CoglingModel.held(c);
         if (tool.isEmpty() || c.isInvisible() || getParentModel().covered) return;
         CoglingModel m = getParentModel();
         ms.pushPose();
@@ -39,7 +39,7 @@ class ToolLayer extends RenderLayer<Cogling, CoglingModel> {
             ms.scale(0.7F, 0.7F, 0.7F);
             if (rod) LineView.rod(ms, c, tool);
             items.renderItem(c, tool, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, false, ms, buf, light);
-        } else {
+        } else if (!c.tool().isEmpty()) {
             m.toHip(ms);
             ms.translate(c.has(Upgrade.GEARS) ? -0.1F : -0.03F, 0, 0);
             ms.mulPose(Axis.XP.rotationDegrees(tool.is(ItemTags.SWORDS) ? 235 : 20)); // a blade points down and back, an axe hangs by its head

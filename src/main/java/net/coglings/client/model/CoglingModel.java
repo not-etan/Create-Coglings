@@ -835,9 +835,14 @@ public class CoglingModel extends HierarchicalModel<Cogling> {
         return new Vec3(at.getX() + (box.minX + box.maxX) / 2, at.getY() + Mth.lerp(0.8, box.minY, box.maxY), at.getZ() + (box.minZ + box.maxZ) / 2);
     }
 
+    private static final net.minecraft.world.item.ItemStack JACKHAMMER = net.coglings.ModRegistry.UPGRADES.get(net.coglings.Upgrade.JACKHAMMER).toStack();
+
+    /** Its tool. One with a jackhammer needs no other. */
+    public static net.minecraft.world.item.ItemStack held(Cogling c) { return c.tool().isEmpty() && c.specialty() == net.coglings.Specialty.JACKHAMMER ? JACKHAMMER : c.tool(); }
+
     /** Whether its tool is in its hand. While that hand is busy with something else, the tool hangs at its hip. */
     public boolean holdsTool(Cogling c) {
-        return !c.tool().isEmpty() && climb < 0.4F && Math.max(Math.max(Mth.lerp(pt, c.carryPoseO, c.carryPose), Mth.lerp(pt, c.crankPoseO, c.crankPose)), Math.max(Math.max(pose(c, Cogling.STEER), pose(c, Cogling.PULL)), Math.max(pose(c, Cogling.WATCH), pose(c, Cogling.BRACE)))) < 0.4F;
+        return !held(c).isEmpty() && climb < 0.4F && Math.max(Math.max(Mth.lerp(pt, c.carryPoseO, c.carryPose), Mth.lerp(pt, c.crankPoseO, c.crankPose)), Math.max(Math.max(pose(c, Cogling.STEER), pose(c, Cogling.PULL)), Math.max(pose(c, Cogling.WATCH), pose(c, Cogling.BRACE)))) < 0.4F;
     }
 
     /** How far the spyglass is up. */

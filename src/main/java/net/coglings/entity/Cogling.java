@@ -873,6 +873,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         if (job instanceof net.coglings.entity.job.HaulJob h && h.isCook()) return Trade.withKit(w);
         Trade t = Trade.of(w, tool(), Ships.under(this) != null);
         if (t == Trade.DRIVER && (getVehicle() instanceof net.minecraft.world.entity.vehicle.Boat || getVehicle() == null && startsOnWater(w))) return Trade.ROWER;
+        if (t == Trade.FARMER && w.trade() == null && has(Upgrade.JACKHAMMER)) return Trade.MINER; // it does without the pickaxe that would tell
         return t == Trade.MECHANIC && CoglingsConfig.get(CoglingsConfig.SPONGES) && onHead().is(net.minecraft.world.item.Items.SPONGE) ? Trade.MOPPER : t;
     }
 
@@ -2334,7 +2335,10 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
     private void packUp(Player player) {
         if (packed) return;
         packed = true;
-        if (job != null) job.abandon();
+        if (job != null) {
+            job.abandon();
+            job.spill();
+        }
         halt();
         IWrenchable.playRemoveSound(level(), blockPosition());
         player.getInventory().placeItemBackInInventory(toItem());
@@ -2503,6 +2507,7 @@ public class Cogling extends PathfinderMob implements OwnableEntity {
         super.dropAllDeathLoot(level, source);
         if (packed) return;
         packed = true;
+        if (job != null) job.spill();
         List<ItemStack> all = new java.util.ArrayList<>(List.of(toItem()));
         all.addAll(load.removeAllItems());
         all.addAll(otherLoad.removeAllItems());

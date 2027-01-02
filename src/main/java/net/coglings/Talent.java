@@ -37,6 +37,13 @@ public enum Talent {
     CHUM(() -> Items.BREAD), ICE_HOLE(() -> Items.ICE), FINE_MESH(() -> Items.STRING), SET_NET(() -> Items.LILY_PAD), FULL_NET(() -> Items.COD),
     TAKE_APART(() -> Items.LEATHER_BOOTS), GETTING_WARMER(() -> Items.BLAZE_POWDER), MAGNET(() -> Items.IRON_NUGGET), SAME_SPOT(() -> Items.NAUTILUS_SHELL), SUNKEN_CHEST(() -> Items.CHEST),
     SHAKE_DOWN(() -> Items.APPLE), EASY_LOAD(() -> Items.CHAIN), NURSERY(() -> Items.OAK_SAPLING), WHOLE_GROVE(() -> Items.IRON_AXE), TIMBER(() -> AllBlocks.MECHANICAL_SAW.get()),
+    HOIST(() -> AllBlocks.ROPE_PULLEY.get()), IN_THE_SWING(() -> AllBlocks.FLYWHEEL.get()), LONG_JIB(() -> AllBlocks.PISTON_EXTENSION_POLE.get()), CRANE_CREW(() -> Items.LEAD), THREE_HOOKS(() -> Items.TRIPWIRE_HOOK),
+    FILL_IN(() -> Items.DIRT), SIFTER(() -> Items.FLINT), PIT_LAMPS(() -> Items.TORCH), PAY_DIRT(() -> Items.IRON_ORE), WIDE_SCOOP(() -> Items.IRON_SHOVEL),
+    DEEP_NEEDLE(() -> Items.DEEPSLATE), FULL_VEIN(() -> Items.RAW_COPPER), LUCKY_STRIKE(() -> Items.EMERALD), TUNNELS(() -> Items.RAIL),
+    HARD_BIT(() -> Items.OBSIDIAN), GRAVEL(() -> Items.GRAVEL), AIR_HOSE(() -> AllBlocks.FLUID_PIPE.get()), FULL_STEAM(() -> AllBlocks.STEAM_ENGINE.get()),
+    SOFT_LANDING(() -> Items.WHITE_WOOL), STAND_BACK(() -> Items.SHIELD), BIG_SWING(() -> Items.ANVIL),
+    STRIP_DOWN(() -> Items.LANTERN), BEHIND_THE_WALL(() -> Items.BRICK), WHOLE_WALL(() -> Items.BRICK_WALL),
+    CARPENTER(() -> Items.OAK_STAIRS), WEATHERED(() -> Items.MOSSY_STONE_BRICKS), SECOND_CUT(() -> Items.STONE_BRICK_SLAB), TWO_HANDS(() -> Items.STONE_BRICKS),
     // upkeep and machines
     // deliver and serve
     // transport

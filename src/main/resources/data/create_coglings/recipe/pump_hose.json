@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["F ", "MK", " P"], "key": {"F": {"item": "create:fluid_pipe"}, "M": {"item": "create:mechanical_pump"}, "K": {"item": "minecraft:dried_kelp"}, "P": {"tag": "c:plates/copper"}}, "result": {"id": "create_coglings:pump_hose", "count": 1}}

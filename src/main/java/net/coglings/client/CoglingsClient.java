@@ -52,10 +52,11 @@ public class CoglingsClient {
         net.coglings.client.music.TuneSounds.init();
         Noises noises = Noises.init();
         bus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(CoglingsClient::setup));
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> { CardOutlines.tick(); UpgradeHints.tick(); TossView.tick(); GlideView.tick(); CharmView.tick(); noises.tick(); });
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> { CardOutlines.tick(); UpgradeHints.tick(); TossView.tick(); GlideView.tick(); HookView.tick(); CharmView.tick(); noises.tick(); });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered e) -> { if (e.isUseItem()) UpgradeHints.clicked(); });
         NeoForge.EVENT_BUS.addListener(TossView::render);
         NeoForge.EVENT_BUS.addListener(GlideView::render);
+        NeoForge.EVENT_BUS.addListener(HookView::render);
         NeoForge.EVENT_BUS.addListener(CharmView::render);
         NeoForge.EVENT_BUS.addListener(CardOutlines::scroll);
         bus.addListener(CoglingRenderer::batch);
@@ -89,6 +90,7 @@ public class CoglingsClient {
         PonderIndex.addPlugin(new CoglingsPonder());
         net.coglings.entity.Toss.shown = TossView::add;
         net.coglings.entity.Glide.shown = GlideView::add;
+        net.coglings.entity.HookLine.shown = HookView::add;
         net.coglings.entity.Charm.show = new CharmView();
         net.coglings.entity.MarksPacket.arrived = CardOutlines::arrived;
         net.coglings.entity.LedgerPacket.arrived = net.coglings.client.handbook.HandbookScreen::arrived;

@@ -15,6 +15,7 @@ import net.coglings.ships.Ships;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
@@ -26,6 +27,8 @@ public class GatherJob extends WorkJob {
     private Entity item;
     private boolean delivering;
     private int rest, fails;
+    private final Gleaner gleaner;
+    private final Bundler bundler;
     /** How far around a chest it looks, for someone whose job has no area. */
     private static final int AROUND = 4;
 
@@ -34,11 +37,15 @@ public class GatherJob extends WorkJob {
     private GatherJob(Cogling c, WorkCard card, PointMode to) {
         super(c, card, to);
         filter = CardFilter.of(card);
+        gleaner = new Gleaner(c, this);
+        bundler = new Bundler(c, this);
     }
 
     private GatherJob(Cogling c, WorkCard card, PointMode to, List<WorkPoint> at) {
         super(c, card, to, at, at.stream().map(p -> new WorkCard.Area(p, p.pos().offset(-AROUND, 0, -AROUND), p.pos().offset(AROUND, 0, AROUND))).toList());
         filter = CardFilter.of(card);
+        gleaner = new Gleaner(c, this);
+        bundler = new Bundler(c, this);
     }
 
     /** For someone with another job, who picks up what lies around it. What gets sorted goes back to where it comes from, and is then sorted like everything else. */
@@ -54,6 +61,19 @@ public class GatherJob extends WorkJob {
     public void interrupt() {
         super.interrupt();
         item = null;
+        gleaner.forget();
+        bundler.forget();
+    }
+
+    @Override public void save(net.minecraft.nbt.CompoundTag t) { gleaner.save(t); }
+    @Override public void load(net.minecraft.nbt.CompoundTag t) { gleaner.load(t); }
+
+    @Override
+    public void observe() {
+        super.observe();
+        if (work.isEmpty() || deposits.isEmpty() || !allowed()) return;
+        gleaner.tick();
+        bundler.keep();
     }
 
     boolean isDelivering() { return delivering; }
@@ -62,16 +82,19 @@ public class GatherJob extends WorkJob {
 
     @Override
     public CoglingStatus tick() {
-        if (delivering && c.isCarrying()) return deliver();
+        bundler.tidy();
+        if (delivering && c.isCarrying()) return bring();
         delivering = false;
         if (work.isEmpty() || deposits.isEmpty()) return CoglingStatus.NOTHING;
         if (!allowed()) {
             item = null;
             delivering = c.isCarrying();
-            return delivering ? deliver() : unreachableOr(CoglingStatus.WATCHING);
+            return delivering ? bring() : unreachableOr(CoglingStatus.WATCHING);
         }
         if (item != null && !wanted(item)) item = null;
         if (item == null) {
+            CoglingStatus fills = rest > 0 && !c.isCarrying() ? gleaner.idle() : null;
+            if (fills != null) return fills;
             if (rest > 0) {
                 rest--;
                 return unreachableOr(CoglingStatus.NOTHING);
@@ -80,8 +103,9 @@ public class GatherJob extends WorkJob {
             item = nearest();
             if (item == null) {
                 if (c.isCarrying()) {
+                    if (bundler.waits()) return CoglingStatus.NOTHING;
                     delivering = true;
-                    return deliver();
+                    return bring();
                 }
                 rest = 30;
                 return unreachableOr(CoglingStatus.NOTHING);
@@ -95,17 +119,38 @@ public class GatherJob extends WorkJob {
         }
         fails = 0;
         c.travel().stop();
-        ItemStack all = stack(item), left = c.pickUp(all.copy());
-        if (left.getCount() < all.getCount()) {
-            if (left.isEmpty()) item.discard();
-            else if (item instanceof ItemEntity e) e.setItem(left);
-            c.playSound(SoundEvents.ITEM_PICKUP, 0.2F, 1.4F);
-            c.act(place);
-            c.service().add(net.coglings.card.Job.GATHER, all.getCount() - left.getCount());
-        }
-        if (!left.isEmpty() || c.isFull()) delivering = true;
+        boolean more = take(item);
+        c.act(place);
+        if (more || c.isFull() || bundler.isFull()) delivering = true;
         item = null;
         return CoglingStatus.WORKING;
+    }
+
+    private CoglingStatus bring() {
+        CoglingStatus s = bundler.bring();
+        return s != null ? s : c.isCarrying() ? deliver() : CoglingStatus.WORKING;
+    }
+
+    /** True when it couldn't take all of it. */
+    boolean take(Entity e) {
+        if (e instanceof ExperienceOrb o) {
+            gleaner.sweep(o);
+            return false;
+        }
+        ItemStack all = stack(e), left = bundler.packs(all) ? bundler.pack(all.copy(), Bundler.loser(c, e)) : c.pickUp(all.copy());
+        if (left.getCount() < all.getCount()) {
+            if (left.isEmpty()) e.discard();
+            else if (e instanceof ItemEntity i) i.setItem(left);
+            c.playSound(SoundEvents.ITEM_PICKUP, 0.2F, 1.4F);
+            c.service().add(net.coglings.card.Job.GATHER, all.getCount() - left.getCount());
+        }
+        return !left.isEmpty();
+    }
+
+    /** Whether something lies in one of its areas, on a ship as well. */
+    boolean isInArea(Entity e) {
+        for (WorkCard.Area a : areas) if (a.box(2, 2).contains(a.at().ship().isPresent() ? Ships.toLocal(c.level(), a.at().pos(), e.position().add(0, 0.1, 0)) : e.position())) return true;
+        return false;
     }
 
     /** Dropped items on a deck have a place in the world, but the way to them is on the ship. */
@@ -116,11 +161,12 @@ public class GatherJob extends WorkJob {
     }
 
     /** A package lies around as something of its own, not as an item. */
-    static ItemStack stack(Entity e) { return e instanceof PackageEntity p ? p.getBox() : e instanceof ItemEntity i ? i.getItem() : ItemStack.EMPTY; }
+    static ItemStack stack(Entity e) { return e instanceof ExperienceOrb ? Gleaner.nugget() : e instanceof PackageEntity p ? p.getBox() : e instanceof ItemEntity i ? i.getItem() : ItemStack.EMPTY; }
 
-    private boolean wanted(Entity e) {
+    boolean wanted(Entity e) {
+        if (e instanceof ExperienceOrb o && !gleaner.isLitter(o)) return false;
         ItemStack s = stack(e);
-        return e.isAlive() && !s.isEmpty() && !(e instanceof ItemEntity i && i.hasPickUpDelay()) && !e.isPassenger() && c.roomFor(s) > 0 && filter.test(c.level(), s);
+        return e.isAlive() && !s.isEmpty() && !(e instanceof ItemEntity i && i.hasPickUpDelay()) && !e.isPassenger() && (bundler.packs(s) ? bundler.hasRoom(s, Bundler.loser(c, e)) : c.roomFor(s) > 0) && (filter.test(c.level(), s) || !Bundler.loser(c, e).isEmpty());
     }
 
     @Override boolean draws(Entity e) { return wanted(e) && Magnet.isAround(this, e, 0, 2); }
@@ -142,7 +188,7 @@ public class GatherJob extends WorkJob {
                 if (moving && !area.contains(Ships.toLocal(c.level(), p.pos(), e.position().add(0, 0.1, 0)))) continue;
                 double d = c.distanceToSqr(e);
                 // something nobody could store would only be carried around
-                if (d < dist && usable(place(e)) && storable.computeIfAbsent(new ItemKey(stack(e)), k -> findDeposit(k.stack(), null) != null)) {
+                if (d < dist && usable(place(e)) && storable.computeIfAbsent(new ItemKey(stack(e)), k -> findDeposit(k.stack(), null) != null || bundler.packs(k.stack()) && bundler.post() != null)) {
                     best = e;
                     dist = d;
                 }

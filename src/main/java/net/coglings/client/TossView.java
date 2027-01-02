@@ -63,7 +63,7 @@ final class TossView {
         return true;
     }
 
-    private static Vec3 hands(Cogling c, float pt) {
+    static Vec3 hands(Cogling c, float pt) {
         Vec3 to = Vec3.directionFromRotation(0, Mth.rotLerp(pt, c.yBodyRotO, c.yBodyRot)).scale(0.45).add(0, 0.6, 0);
         Quaternionf lean = c.isPassenger() ? null : c.lean.upright(c, pt);
         return c.getPosition(pt).add(lean == null ? to : new Vec3(lean.transform(to.toVector3f())));

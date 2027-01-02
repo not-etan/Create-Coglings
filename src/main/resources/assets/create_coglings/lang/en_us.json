@@ -363,6 +363,8 @@
   "create_coglings.dock.on_fuel" : "Running on fuel",
   "create_coglings.dock.on_rotation" : "Running on rotation",
   "create_coglings.dock.reserve" : "Fuel in reserve",
+  "create_coglings.dock.takes" : "Winding for one Cogling takes %s minutes",
+  "create_coglings.dock.slow" : "Turn it faster to fill it sooner",
   "create_coglings.dock.stored" : "Stored:",
   "create_coglings.dock.title" : "Winding Dock:",
   "create_coglings.board.title" : "Job Board:",

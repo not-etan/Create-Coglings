@@ -22,7 +22,7 @@ import org.joml.Quaternionf;
 final class SignView {
     private SignView() {}
 
-    private static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/signs.png");
+    static final ResourceLocation SHEET = Coglings.id("textures/entity/cogling/signs.png");
     private static final double FAR = 32;
     /** Ticks of trouble before it shows: most of it passes by itself. A full chest is often meant to be full for a while. */
     private static final int SOON = 60, FULL = 400, CALM = 200;

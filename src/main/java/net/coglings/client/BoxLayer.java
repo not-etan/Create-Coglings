@@ -24,7 +24,7 @@ import net.minecraft.util.Mth;
  */
 public class BoxLayer extends RenderLayer<Cogling, CoglingModel> {
     private static final float TALL = 1.07F;
-    private static final ResourceLocation BOX = Coglings.id("textures/entity/cogling/box.png");
+    static final ResourceLocation BOX = Coglings.id("textures/entity/cogling/box.png");
     /** One block, standing on the ground with its middle at the origin. */
     private static final ModelPart CUBE = new ModelPart(List.of(new ModelPart.Cube(0, 0, -8, -16, -8, 16, 16, 16, 0, 0, 0, false, 64, 32, EnumSet.allOf(Direction.class))), Map.of());
 
